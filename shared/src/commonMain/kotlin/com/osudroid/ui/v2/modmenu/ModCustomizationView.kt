@@ -143,7 +143,7 @@ class ModCustomizationView(
 
         selectedMod = mod
         sections.values.forEach { it.isVisible = it === section }
-        entries.values.forEach { it.restyle() }
+        entries.values.forEach { it.theme.reapply() }
         settingsScroll.scrollY = 0f
 
         section.clearTransforms()
