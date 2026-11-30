@@ -106,7 +106,7 @@ class LinearVisualizer : Canvas() {
         val height = bounds.height
         val thickness = barThickness.toPixels()
         val step = bounds.width / bars.size
-        val color = contentColor
+        val color = this.color
 
         bars.forEachIndexedTolerant { index, barInfo ->
             val length = height * barInfo.currentHeight.coerceIn(0f, 1f)
