@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.game
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.scoring.Statistic
 import kotlin.random.Random
 import com.osudroid.settings.OsuSettings
@@ -10,7 +11,6 @@ import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
@@ -60,7 +60,7 @@ class FlashLightEntity(flashlight: ModFlashlight) : Container() {
 
         it.origin = Anchor.Center
         it.scale = FLASHLIGHT_BASE_SIZE
-        it.color = Color4.Black
+        it.color = Colors.Black
         it.alpha = 0f
         it.setSize(texture?.displayWidth ?: 0f, texture?.displayHeight ?: 0f)
         +it

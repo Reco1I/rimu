@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.test
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.ui.v2.SkinTextures
@@ -206,7 +207,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                             } catch (e: Exception) {
                                 text {
                                     width = fill()
-                                    color = Color4.Red400
+                                    color = Colors.Red400
                                     text = "Failed to create: ${e.cause ?: e}"
                                 }
                                 return@container

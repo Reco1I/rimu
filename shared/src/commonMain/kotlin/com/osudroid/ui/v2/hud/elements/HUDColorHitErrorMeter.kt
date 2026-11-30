@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.data.Colors
+import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.hud.GameplayState
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.px
@@ -9,7 +11,7 @@ import com.reco1l.verktex.data.Color4
 import com.osudroid.beatmaps.constants.HitObjectType
 
 class HUDColorHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
-    private val indicators = MutableList(20) { Indicator(it, 0f, Color4.Black) }
+    private val indicators = MutableList(20) { Indicator(it, 0f, Colors.Black) }
     private var currentIndicatorIndex = 0
 
     init {
@@ -22,7 +24,7 @@ class HUDColorHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
         background = Background.Color(Color4.Black.alpha(0.6f))
     }
 
-    override fun addResult(type: HitObjectType, accuracy: Float, color: Color4) {
+    override fun addResult(type: HitObjectType, accuracy: Float, color: Color3) {
         indicators.forEach { it.alpha = (it.alpha - ALPHA_RAMP).coerceAtLeast(0f) }
 
         val indicator = indicators[currentIndicatorIndex]
@@ -55,7 +57,7 @@ class HUDColorHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
         }
     }
 
-    private data class Indicator(val index: Int, var alpha: Float, var color: Color4)
+    private data class Indicator(val index: Int, var alpha: Float, var color: Color3)
 
     companion object {
         private const val INDICATOR_SIZE = 30f

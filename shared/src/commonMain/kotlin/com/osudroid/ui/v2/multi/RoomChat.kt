@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.multi
 
+import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.game.Gameplay
 import com.reco1l.verktex.data.Background
@@ -287,7 +288,7 @@ class RoomChat : Container() {
 
         appendMessage(
             SystemMessage(
-                color = Color4(color),
+                color = Color4(color).rgb,
                 content = message
             )
         )
@@ -312,8 +313,8 @@ class RoomChat : Container() {
     }
 
 
-    private fun getPlayerTagColor(player: RoomPlayer): Color4 {
-        return Color4(
+    private fun getPlayerTagColor(player: RoomPlayer): Color3 {
+        return Color3(
             when {
                 player.id in DEVELOPERS -> "#F280FF"
                 Multiplayer.room?.host == player.id -> "#00FFEA"
@@ -515,7 +516,7 @@ data class PlayerMessage(
 ) : Message
 
 data class SystemMessage(
-    val color: Color4,
+    val color: Color3,
 
     override val content: String,
     override val time: Long = currentTimeMillis(),

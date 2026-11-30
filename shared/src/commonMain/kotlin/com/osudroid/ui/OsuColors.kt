@@ -1,6 +1,7 @@
 package com.osudroid.ui
 
-import com.reco1l.verktex.data.Color4
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.ColorInterpolation
 import com.reco1l.framework.math.roundBy
 import kotlin.math.ceil
@@ -13,18 +14,18 @@ object OsuColors {
     // Source from: https://github.com/ppy/osu/blob/b9b341affd4faea65cd29c9678385176628ace5d/osu.Game/Graphics/OsuColour.cs#L26
     private val starRatingColorSpectrum = LinearColorScale(
         listOf(
-            0.1f to Color4(0xFFaaaaaa.toInt()),
-            0.1f to Color4(0xFF4290fb.toInt()),
-            1.25f to Color4(0xFF4fc0ff.toInt()),
-            2.0f to Color4(0xFF4fffd5.toInt()),
-            2.5f to Color4(0xFF7cff4f.toInt()),
-            3.3f to Color4(0xFFf6f05c.toInt()),
-            4.2f to Color4(0xFFff8068.toInt()),
-            4.9f to Color4(0xFFff4e6f.toInt()),
-            5.8f to Color4(0xFFc645b8.toInt()),
-            6.7f to Color4(0xFF6563de.toInt()),
-            7.7f to Color4(0xFF18158e.toInt()),
-            9.0f to Color4(0xFF000000.toInt())
+            0.1f to Color3(0xaaaaaa),
+            0.1f to Color3(0x4290fb),
+            1.25f to Color3(0x4fc0ff),
+            2.0f to Color3(0x4fffd5),
+            2.5f to Color3(0x7cff4f),
+            3.3f to Color3(0xf6f05c),
+            4.2f to Color3(0xff8068),
+            4.9f to Color3(0xff4e6f),
+            5.8f to Color3(0xc645b8),
+            6.7f to Color3(0x6563de),
+            7.7f to Color3(0x18158e),
+            9.0f to Color3(0x000000)
         )
     )
 
@@ -33,23 +34,23 @@ object OsuColors {
     // In addition to that, gamma correction is ignored, following similar spectrum behavior of the star rating color itself.
     private val starRatingTextColorSpectrum = LinearColorScale(
         listOf(
-            9.0f to Color4(0xFFF6F05C.toInt()),
-            9.9f to Color4(0xFFFF8068.toInt()),
-            10.6f to Color4(0xFFFF4E6F.toInt()),
-            11.5f to Color4(0xFFC645B8.toInt()),
-            12.4f to Color4(0xFF6563DE.toInt())
+            9.0f to Color3(0xF6F05C),
+            9.9f to Color3(0xFF8068),
+            10.6f to Color3(0xFF4E6F),
+            11.5f to Color3(0xC645B8),
+            12.4f to Color3(0x6563DE)
         )
     )
 
     /**
      * Retrieves the colour for a given point in the star range.
      */
-    fun getStarRatingColor(point: Double): Color4 {
+    fun getStarRatingColor(point: Double): Color3 {
         // Mimics the MidpointRounding.AwayFromZero rounding from C#
         val sr = ceil(point).toFloat().roundBy(2)
 
         if (sr < 0.1f) {
-            return Color4(0xFFAAAAAA)
+            return Color3(0xAAAAAA)
         }
 
         return starRatingColorSpectrum.get(sr)
@@ -58,37 +59,37 @@ object OsuColors {
     /**
      * Retrieves the text colour for a given point in the star range.
      */
-    fun getStarRatingTextColor(point: Double): Color4 {
+    fun getStarRatingTextColor(point: Double): Color3 {
         // Mimics the MidpointRounding.AwayFromZero rounding from C#
         val sr = ceil(point).toFloat().roundBy(2)
 
         if (sr < 6.5) {
-            return Color4.Black
+            return Colors.Black
         }
 
         return starRatingTextColorSpectrum.get(sr)
     }
 
-    val green = Color4(0xFF88B300)
-    val red = Color4(0xFFED1121)
-    val blue = Color4(0xFF66CCFF)
+    val green = Color3(0x88B300)
+    val red = Color3(0xED1121)
+    val blue = Color3(0x66CCFF)
 
-    val redLight = Color4(0xFFED7787)
-    val redDark = Color4(0xFFBA0011)
+    val redLight = Color3(0xED7787)
+    val redDark = Color3(0xBA0011)
 
-    val purple = Color4(0xFF8866EE)
-    val purpleDark = Color4(0xFF441188)
+    val purple = Color3(0x8866EE)
+    val purpleDark = Color3(0x441188)
 
-    val yellow = Color4(0xFFFFCC22)
-    val yellowDark = Color4(0xFFEEAA00)
-    val yellowDarker = Color4(0xFFCC6600)
+    val yellow = Color3(0xFFCC22)
+    val yellowDark = Color3(0xEEAA00)
+    val yellowDarker = Color3(0xCC6600)
 }
 
 private class LinearColorScale(
-    private val gradient: List<Pair<Float, Color4>>,
+    private val gradient: List<Pair<Float, Color3>>,
     private val clamp: Boolean = true
 ) {
-    fun get(point: Float): Color4 {
+    fun get(point: Float): Color3 {
         if (clamp) {
             if (point <= gradient.first().first) {
                 return gradient.first().second

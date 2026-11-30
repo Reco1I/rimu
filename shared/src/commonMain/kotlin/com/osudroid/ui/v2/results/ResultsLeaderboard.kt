@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.results
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.scoring.Statistic
@@ -8,7 +9,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
@@ -44,7 +44,8 @@ class ResultsLeaderboard(
         text {
             text = com.osudroid.resources.Res.string.results_match
             fontSettings = themed { typography.caption }
-            color = themed { palette.accent.alpha(0.75f) }
+            color = themed { palette.accent }
+            alpha = 0.75f
         }
 
         scrollableContainer {
@@ -92,13 +93,14 @@ class ResultsLeaderboard(
                     width = fill()
                     fontSettings = themed { typography.body }
                     // A player who failed is red.
-                    color = themed { if (stat.isAlive) palette.accent else Color4("#ED1121") }
+                    color = themed { if (stat.isAlive) palette.accent else Color3("#ED1121") }
                 }
 
                 text {
                     text = formatNumber(stat.totalScoreWithMultiplier)
                     fontSettings = themed { typography.smallCaption }
-                    color = themed { palette.accent.alpha(0.75f) }
+                    color = themed { palette.accent }
+                    alpha = 0.75f
                 }
 
                 text {
@@ -107,7 +109,8 @@ class ResultsLeaderboard(
                         else -> "${formatNumber(stat.scoreMaxCombo)}x"
                     }
                     fontSettings = themed { typography.smallCaption }
-                    color = themed { palette.accent.alpha(0.75f) }
+                    color = themed { palette.accent }
+                    alpha = 0.75f
                 }
             }
 
@@ -116,7 +119,8 @@ class ResultsLeaderboard(
                 origin = Anchor.CenterRight
                 text = "#${index + 1}"
                 fontSettings = themed { typography.h3 }
-                color = themed { palette.accent.alpha(0.5f) }
+                color = themed { palette.accent }
+                alpha = 0.5f
             }
         }
     }

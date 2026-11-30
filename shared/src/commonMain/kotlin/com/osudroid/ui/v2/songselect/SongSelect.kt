@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.songselect
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.game.Gameplay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.OsuGame
@@ -28,7 +29,6 @@ import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.audio.AudioStream
 import com.reco1l.verktex.ui.shape.Box
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.data.Dimension
@@ -474,7 +474,7 @@ class SongSelect : Scene() {
             addButton {
                 text = "Delete"
                 leadingIcon = faSolidIcon(FAIcon.Trash)
-                color = Color4("#FFBFBF")
+                color = Color3("#FFBFBF")
                 onActionUp = {
                     ConfirmDialog().apply {
                         this.title = "Delete beatmap set"

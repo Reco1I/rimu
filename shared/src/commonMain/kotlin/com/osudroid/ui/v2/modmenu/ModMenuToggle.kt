@@ -9,7 +9,6 @@ import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.fonts.Font
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip

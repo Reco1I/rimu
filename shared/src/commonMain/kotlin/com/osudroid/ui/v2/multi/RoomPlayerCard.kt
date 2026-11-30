@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.multi
 
+import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.texture.reference
 import com.reco1l.verktex.texture.TextureReference
 import com.osudroid.settings.OsuSettings
@@ -21,7 +22,6 @@ import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Shadow
@@ -75,8 +75,8 @@ class RoomPlayerCard : LinearContainer() {
             }
 
             teamColorBar.background = Background.Color(when (player.team) {
-                Blue -> Color4(0xFF538FD9)
-                Red -> Color4(0xFFD86262)
+                Blue -> Color3(0x538FD9)
+                Red -> Color3(0xD86262)
                 null -> Verktex.theme.palette.contentMuted
             })
 
@@ -227,7 +227,7 @@ class RoomPlayerCard : LinearContainer() {
                 Ready -> READY_COLOR
                 NotReady, MissingBeatmap -> NOT_READY_COLOR
             }
-            border = border.withColor(statusColor)
+            border = border.withColor(statusColor.alpha(1f))
             shadow = Shadow(statusColor.alpha(0.4f), blur = GLOW_RADIUS)
 
             if (lastPlayerId != player.id) {
@@ -313,7 +313,7 @@ class RoomPlayerCard : LinearContainer() {
 
                             addButton {
                                 text = Res.string.multiplayer_room_player_menu_kick
-                                color = Color4("#FFBFBF")
+                                color = Color3("#FFBFBF")
                                 onActionUp = {
                                     ConfirmDialog().apply {
                                         title = Res.string.multiplayer_room_player_kick_dialog_title.format(player.name)
@@ -409,7 +409,7 @@ class RoomPlayerCard : LinearContainer() {
 
         private val AVATAR_SIZE = 50f.dip
 
-        private val READY_COLOR = Color4(0xFF86EFAC)
-        private val NOT_READY_COLOR = Color4(0xFFFCA5A5)
+        private val READY_COLOR = Color3(0x86EFAC)
+        private val NOT_READY_COLOR = Color3(0xFCA5A5)
     }
 }

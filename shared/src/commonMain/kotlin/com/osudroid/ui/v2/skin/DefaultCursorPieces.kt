@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.px
@@ -21,7 +22,8 @@ class DefaultFollowPointPiece : FollowPointPiece() {
         height = SIZE.px
 
         +disc(SIZE).apply {
-            color = Color4.White.alpha(0.5f)
+            color = Colors.White
+            alpha = 0.5f
             blendMode = BlendMode.Additive
         }
     }
@@ -46,11 +48,11 @@ class DefaultCursorPiece : CursorPiece() {
         width = size.px
         height = size.px
 
-        +disc(size).apply { color = Color4.Black.alpha(0.4f) }
+        +disc(size).apply { color = Colors.Black; alpha = 0.4f }
         +ring(size, size * 0.12f).apply {
             shadow = Shadow(Color4.White.alpha(0.5f), blur = (size * 0.15f).px, cutout = true)
         }
-        +disc(size * 0.2f).apply { color = Color4.White }
+        +disc(size * 0.2f).apply { color = Colors.White }
     }
 }
 

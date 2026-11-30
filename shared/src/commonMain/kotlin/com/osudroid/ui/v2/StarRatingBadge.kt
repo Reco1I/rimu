@@ -1,9 +1,9 @@
 package com.osudroid.ui.v2
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.toFixed
 import com.reco1l.verktex.data.Background
 import com.osudroid.ui.OsuColors
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.Theme
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.time.FrameClock
@@ -64,7 +64,7 @@ class StarRatingBadge : Badge() {
             color = OsuColors.getStarRatingTextColor(value)
             alpha = 1f
         } else {
-            color = Color4.Black
+            color = Colors.Black
             alpha = 0.75f
         }
     }

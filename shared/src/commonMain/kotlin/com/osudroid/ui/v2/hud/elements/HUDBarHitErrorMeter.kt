@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.hud.GameplayState
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.px
@@ -9,7 +11,6 @@ import com.reco1l.verktex.graphics.Renderer
 import com.reco1l.verktex.time.FrameClock
 
 import com.reco1l.verktex.ui.shape.Box
-import com.reco1l.verktex.data.Color4
 import com.osudroid.utils.*
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.reco1l.verktex.data.Anchor
@@ -63,7 +64,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
             origin = Anchor.Center
             width = (INDICATOR_WIDTH / 2).px
             height = (INDICATOR_HEIGHT).px
-            color = Color4.White
+            color = Colors.White
         }
 
         mehWindow.alpha = 0.6f
@@ -71,7 +72,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
         greatWindow.alpha = 0.6f
     }
 
-    override fun addResult(type: HitObjectType, accuracy: Float, color: Color4) {
+    override fun addResult(type: HitObjectType, accuracy: Float, color: Color3) {
         if (type == HitObjectType.Spinner) {
             return
         }
@@ -82,7 +83,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
             return
         }
 
-        val indicator = expiredIndicators.acquire() ?: Indicator(0f, 0f, Color4.White)
+        val indicator = expiredIndicators.acquire() ?: Indicator(0f, 0f, Colors.White)
 
         indicator.x = (WIDTH / 2f) * (accuracyMs / hitWindow.mehWindow.toFloat())
         indicator.alpha = 1f
@@ -140,7 +141,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
     //endregion
 
 
-    private inner class Indicator(var x: Float, var alpha: Float, var color: Color4) : IPoolable {
+    private inner class Indicator(var x: Float, var alpha: Float, var color: Color3) : IPoolable {
         override var isRecycled = false
 
         /**

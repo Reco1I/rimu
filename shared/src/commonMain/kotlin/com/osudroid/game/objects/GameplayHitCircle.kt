@@ -95,7 +95,7 @@ class GameplayHitCircle : GameObject() {
             (Settings[OsuSettings.ShowFirstApproachCircle] && context.traceable!!.firstObject === beatmapCircle)
 
         approachCircle = obtain(if (context.isTraceable) SkinComponent.TraceableApproachCircle else SkinComponent.ApproachCircle)
-        approachCircle.color = comboColor
+        approachCircle.color = comboColor.rgb
         approachCircle.scale = scale * 3 * (beatmapCircle.timePreempt / context.originalTimePreempt).toFloat()
         approachCircle.alpha = 0f
         approachCircle.setPosition(this.position.x, this.position.y)

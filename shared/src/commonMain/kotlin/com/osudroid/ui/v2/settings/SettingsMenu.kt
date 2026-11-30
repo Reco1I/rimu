@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.settings
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.coverParentPadding
 import com.osudroid.OsuGame
@@ -13,7 +14,6 @@ import com.osudroid.ui.v2.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.data.dip
@@ -386,7 +386,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
         private var previousPlayfieldSize = OsuSettings.playfieldSize
 
         init {
-            color = Color4.White
+            color = Colors.White
             alpha = 0f
         }
 

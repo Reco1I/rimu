@@ -1,8 +1,8 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.game.HitResult
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.choreographyTransitions
@@ -101,10 +101,10 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         const val MISS_ROTATION = 20f
 
         // The colours osu!lazer gives the results (OsuColour.ForHitResult).
-        val GREAT = Color4("#66CCFF")
-        val OK = Color4("#B3D944")
-        val MEH = Color4("#FFCC22")
-        val MISS = Color4("#ED1121")
+        val GREAT = Color3("#66CCFF")
+        val OK = Color3("#B3D944")
+        val MEH = Color3("#FFCC22")
+        val MISS = Color3("#ED1121")
 
         fun colorOf(result: HitResult) = when (result) {
             HitResult.Great, HitResult.SliderPoint, HitResult.Tick -> GREAT

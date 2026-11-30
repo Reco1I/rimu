@@ -115,7 +115,7 @@ class LegacyClassicSpinnerPiece : SpinnerPiece() {
     override fun start(hitTime: Float, duration: Float, timePreempt: Float, isBackgroundVisible: Boolean, isApproachCircleVisible: Boolean) {
         spinnerBackground.isVisible = isBackgroundVisible
         metre.clipFactorY = 0f
-        spinnerBackground.color = OsuSkin.current.utils.spinnerBackgroundColor
+        spinnerBackground.color = OsuSkin.current.utils.spinnerBackgroundColor.rgb
 
         add(0, spinText)
 

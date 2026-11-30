@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.ui.container.Container
@@ -33,7 +35,7 @@ class HUDLinearSongProgress : HUDSongProgress() {
         origin = Anchor.BottomLeft
         width = Dimension.FillAvailable
         height = BAR_HEIGHT.px
-        color = Color4.Black
+        color = Colors.Black
         alpha = 0.3f
     }
 
@@ -57,11 +59,8 @@ class HUDLinearSongProgress : HUDSongProgress() {
 
     override fun setProgress(progress: Float, isIntro: Boolean) {
 
-        if (isIntro) {
-            progressRect.color = Color4(153f / 255f, 204f / 255f, 51f / 255f).alpha(0.4f)
-        } else {
-            progressRect.color = Color4(1f, 1f, 150f / 255f).alpha(0.4f)
-        }
+        progressRect.color = if (isIntro) Color3(153f / 255f, 204f / 255f, 51f / 255f) else Color3(1f, 1f, 150f / 255f)
+        progressRect.alpha = 0.4f
 
         progressRect.width = (bounds.width * progress).px
     }
@@ -112,8 +111,7 @@ class HUDPieSongProgress : HUDSongProgress() {
             dot.height = 4f.px
             dot.anchor = Anchor.Center
             dot.origin = Anchor.Center
-            dot.color = Color4.White
-
+            dot.color = Colors.White
             +dot
         }
     }
@@ -125,10 +123,12 @@ class HUDPieSongProgress : HUDSongProgress() {
         val snappedProgress = (progress * PROGRESS_STEPS).roundToInt() / PROGRESS_STEPS
 
         if (isIntro) {
-            circularProgress.color = Color4(199f / 255f, 1f, 47f / 255f, PROGRESS_ALPHA)
+            circularProgress.color = Color3(199f / 255f, 1f, 47f / 255f)
+            circularProgress.alpha = PROGRESS_ALPHA
             circularProgress.setPortion(-1f + snappedProgress)
         } else {
-            circularProgress.color = Color4(1f, 1f, 1f, PROGRESS_ALPHA)
+            circularProgress.color = Color3(1f, 1f, 1f)
+            circularProgress.alpha = PROGRESS_ALPHA
             circularProgress.setPortion(snappedProgress)
         }
     }

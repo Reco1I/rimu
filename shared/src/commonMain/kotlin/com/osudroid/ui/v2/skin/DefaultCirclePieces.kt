@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.fonts.Font
 import com.reco1l.verktex.fonts.FontFamily
@@ -40,7 +41,7 @@ private fun skinText(size: Float, family: FontFamily, weight: Font.Weight) = Tex
     fontWeight = weight
     fontSize = (size * DefaultSkin.TEXT_RESOLUTION).px
     scale = 1f / DefaultSkin.TEXT_RESOLUTION
-    color = Color4.White
+    color = Colors.White
 }
 
 /**
@@ -139,7 +140,7 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
     private val number = fredokaText(size * NUMBER_SIZE).apply { isVisible = hasNumber }
 
     private val flash = disc(size).apply {
-        color = Color4.White
+        color = Colors.White
         blendMode = BlendMode.Additive
         alpha = 0f
     }
@@ -174,7 +175,7 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
         outerFill.background = Background.Color(color.darken(4f))
         outerGradient.colorStart = color
         outerGradient.colorEnd = color.darken(0.1f)
-        innerFill.color = color.darken(4f)
+        innerFill.color = color.darken(4f).rgb
     }
 
     override fun setComboNumber(value: Int) {

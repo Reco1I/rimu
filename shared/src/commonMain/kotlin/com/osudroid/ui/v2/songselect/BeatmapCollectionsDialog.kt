@@ -1,11 +1,12 @@
 package com.osudroid.ui.v2.songselect
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.osudroid.data.DatabaseManager
 import com.osudroid.resources.Res.string
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.pct
@@ -102,7 +103,8 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                 width = fill()
                 alignment = Anchor.Center
                 padding = themed { Padding(gap.md) }
-                color = Color4.White.alpha(0.6f)
+                color = Colors.White
+                alpha = 0.6f
                 text = "There are no collections yet."
             }
             return
@@ -160,7 +162,8 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
 
         private val countText = Text().apply {
             fontSettings = themed { typography.smallBody }
-            color = Color4.White.alpha(0.6f)
+            color = Colors.White
+            alpha = 0.6f
         }
 
         private val toggleButton = IconButton().apply {
@@ -209,7 +212,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                 origin = Anchor.CenterLeft
                 variant = Button.Variant.Ghost
                 icon = FAIcon.Trash
-                color = Color4("#FFBFBF")
+                color = Color3("#FFBFBF")
                 onActionUp = { confirmDeletion() }
             }
 

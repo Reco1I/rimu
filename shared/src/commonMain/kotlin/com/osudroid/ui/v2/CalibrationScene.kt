@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
@@ -353,7 +354,7 @@ class CalibrationScene(
                 text = string.opt_offset_calibration_reset
                 anchor = Anchor.TopCenter
                 origin = Anchor.TopCenter
-                color = Color4(0xFFFFBFBF)
+                color = Color3(0xFFBFBF)
                 background = Background.Color(Color4(0xFF342121))
                 onActionUp = {
                     playShortClickSound()
@@ -542,11 +543,11 @@ class CalibrationScene(
         punchCircle()
     }
 
-    private enum class Judgement(val label: LocalizedString, val color: Color4) {
-        PERFECT(string.opt_offset_calibration_judgement_perfect, Color4(0xFF6ECFFF)),
-        GOOD(string.opt_offset_calibration_judgement_good, Color4(0xFF64DC28)),
-        MEH(string.opt_offset_calibration_judgement_meh, Color4(0xFFc8b46e)),
-        MISS(string.opt_offset_calibration_judgement_miss, Color4(0xFFFF4444))
+    private enum class Judgement(val label: LocalizedString, val color: Color3) {
+        PERFECT(string.opt_offset_calibration_judgement_perfect, Color3(0x6ECFFF)),
+        GOOD(string.opt_offset_calibration_judgement_good, Color3(0x64DC28)),
+        MEH(string.opt_offset_calibration_judgement_meh, Color3(0xc8b46e)),
+        MISS(string.opt_offset_calibration_judgement_miss, Color3(0xFF4444))
     }
 
     /** Pop-in judgement badge above the hit circle: scale 0.7 → 1.1 → fade out. */
@@ -569,7 +570,7 @@ class CalibrationScene(
     private fun triggerRipple(judgement: Judgement) {
         rippleCircle.apply {
             clearTransforms()
-            border = border.withColor(judgement.color)
+            border = border.withColor(judgement.color.alpha(1f))
             scale = 1f
             alpha = 0.75f
 
@@ -596,8 +597,7 @@ class CalibrationScene(
             when {
                 successfulTapStreak >= 10 -> {
                     text = string.opt_offset_calibration_streak.format(successfulTapStreak)
-                    color = Color4(0xFFFFAA00)
-
+                    color = Color3(0xFFAA00)
                     // tiny pulse on milestone
                     if (judgement != null && successfulTapStreak % 10 == 0) {
                         clearTransforms()
@@ -609,7 +609,7 @@ class CalibrationScene(
 
                 successfulTapStreak >= 3 -> {
                     text = string.opt_offset_calibration_streak_combo.format(successfulTapStreak)
-                    color = Color4(0xFF88FF88)
+                    color = Color3(0x88FF88)
                 }
 
                 else -> text = ""
@@ -633,13 +633,13 @@ class CalibrationScene(
 
             tapFeedbackText.text = "$detail  •  ${tapOffsets.size} ${string.opt_offset_calibration_feedback_tap_count}"
             tapFeedbackText.color = when {
-                absErr < judgementHitWindow.greatWindow -> Color4(0xFF88FF88)
-                absErr < judgementHitWindow.okWindow -> Color4(0xFFFFFF88)
-                else -> Color4(0xFFFF8888)
+                absErr < judgementHitWindow.greatWindow -> Color3(0x88FF88)
+                absErr < judgementHitWindow.okWindow -> Color3(0xFFFF88)
+                else -> Color3(0xFF8888)
             }
         } else {
             tapFeedbackText.text = if (tapOffsets.isNotEmpty()) "${tapOffsets.size} ${string.opt_offset_calibration_feedback_tap_count}" else ""
-            tapFeedbackText.color = Color4(0xFFAAAAAA)
+            tapFeedbackText.color = Color3(0xAAAAAA)
         }
     }
 

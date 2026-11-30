@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
@@ -26,7 +27,7 @@ class DefaultSpinnerPiece : SpinnerPiece() {
 
     private val size = SkinDimensions.SPINNER_TOP.width
 
-    private val fill = disc(size).apply { color = Color4.Black.alpha(0.5f) }
+    private val fill = disc(size).apply { color = Colors.Black; alpha = 0.5f }
 
     private val outerRing = ring(size, size * 0.012f)
 
@@ -42,7 +43,7 @@ class DefaultSpinnerPiece : SpinnerPiece() {
         origin = Anchor.Center
         thickness = size * 0.02f
         roundedCaps = true
-        color = Color4.White
+        color = Colors.White
         progress = 0f
     }
 
@@ -71,12 +72,13 @@ class DefaultSpinnerPiece : SpinnerPiece() {
                 y = (size / 2f - cos(radians) * tickDistance).px
                 rotationZ = degrees
                 radius = CornerRadius((tickWidth / 2f).px)
-                color = Color4.White.alpha(0.6f)
+                color = Colors.White
+                alpha = 0.6f
             }
         }
     }
 
-    private val centre = disc(size * 0.12f).apply { color = Color4.White }
+    private val centre = disc(size * 0.12f).apply { color = Colors.White }
 
     private val spinnerDisc = Container().apply {
         width = size.px
@@ -155,7 +157,7 @@ class DefaultSpinnerPiece : SpinnerPiece() {
         if (animate) {
             // The centre flashes with each bonus spin.
             centre.clearAnimations()
-            centre.choreographNow { sequence -> sequence.colorTo(GLOW).colorTo(Color4.White, 0.2f) }
+            centre.choreographNow { sequence -> sequence.colorTo(GLOW.rgb).colorTo(Colors.White, 0.2f) }
 
         }
         return bonusScore
@@ -168,7 +170,7 @@ class DefaultSpinnerPiece : SpinnerPiece() {
         for (piece in arrayOf<Component>(spinnerDisc, spinText, clearText, bonusScore)) {
             piece.removeSelf()
         }
-        centre.color = Color4.White
+        centre.color = Colors.White
     }
 
     private companion object {

@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.modmenu
 
+import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.coverParentPadding
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.OsuGame
@@ -211,7 +212,7 @@ class ModMenu(val mods: ModHashMap) : Container() {
 
                         textButton {
                             text = "Clear"
-                            color = Color4(0xFFFFBFBF)
+                            color = Color3(0xFFBFBF)
                             background = Background.Color(Color4(0xFF342121))
                             leadingIcon = faSolidIcon(FAIcon.DeleteLeft)
                             onActionUp = {
@@ -321,7 +322,7 @@ class ModMenu(val mods: ModHashMap) : Container() {
                         rankedBadge = badge {
                             text = "Ranked"
                             background = Background.Color(Color4(0xFF342121))
-                            color = Color4(0xFF161622)
+                            color = Color3(0x161622)
                         }
 
                         scoreMultiplierBadge = StatisticsBadge { formatString("%.2fx", it) }.apply {
@@ -566,10 +567,10 @@ class ModMenu(val mods: ModHashMap) : Container() {
             text = if (isRanked) "Ranked" else "Unranked"
 
             clearTransforms()
-            colorTo(if (isRanked) Color4(0xFF161622) else Verktex.theme.palette.accent, 0.1f)
+            colorTo(if (isRanked) Color3(0x161622) else Verktex.theme.palette.accent, 0.1f)
 
             background = Background.Color(
-                if (isRanked) Color4(0xFF83DF6B) else Verktex.theme.palette.surfaceHigh
+                if (isRanked) Color3(0x83DF6B) else Verktex.theme.palette.surfaceHigh
             )
         }
 
@@ -661,11 +662,11 @@ class ModMenu(val mods: ModHashMap) : Container() {
 
             valueComponent.clearTransforms()
             valueComponent.colorTo(
-                Color4(
+                Color3(
                     when {
-                        initialValue < finalValue -> 0xFFF78383
-                        initialValue > finalValue -> 0xFF40CF5D
-                        else -> 0xFFFFFFFF
+                        initialValue < finalValue -> 0xF78383
+                        initialValue > finalValue -> 0x40CF5D
+                        else -> 0xFFFFFF
                     }
                 ), counter.rollingDuration, counter.rollingEasing
             )

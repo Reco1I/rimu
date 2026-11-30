@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Vec2
@@ -33,10 +35,10 @@ import kotlin.math.sin
  * shows up as a consistent offset regardless of approach angle.
  */
 class HUDAimErrorMeter : HUDElement() {
-    private val greatColor = Color4(70, 180, 220)
-    private val okColor = Color4(100, 220, 40)
-    private val mehColor = Color4(200, 180, 110)
-    private val missColor = Color4(255, 9, 9)
+    private val greatColor = Color3(70, 180, 220)
+    private val okColor = Color3(100, 220, 40)
+    private val mehColor = Color3(200, 180, 110)
+    private val missColor = Color3(255, 9, 9)
 
     private val expiredIndicators = SynchronizedPool<Indicator>(30)
     private val activeIndicators = mutableListOf<Indicator>()
@@ -53,7 +55,7 @@ class HUDAimErrorMeter : HUDElement() {
             origin = Anchor.Center
             width = (AVERAGE_MARKER_SIZE).px
             height = (AVERAGE_MARKER_THICKNESS).px
-            color = Color4.White
+            color = Colors.White
         }
 
         box {
@@ -62,7 +64,7 @@ class HUDAimErrorMeter : HUDElement() {
             width = (AVERAGE_MARKER_SIZE).px
             height = (AVERAGE_MARKER_THICKNESS).px
             rotationZ = 90f
-            color = Color4.White
+            color = Colors.White
         }
     }
 
@@ -87,7 +89,7 @@ class HUDAimErrorMeter : HUDElement() {
             origin = Anchor.Center
             width = (SIZE * INNER_PORTION).px
             height = (SIZE * INNER_PORTION).px
-            color = Color4(128, 128, 128)
+            color = Color3(128, 128, 128)
             alpha = 0.3f
         }
 
@@ -124,7 +126,7 @@ class HUDAimErrorMeter : HUDElement() {
                 origin = Anchor.Center
                 width = (LINE_THICKNESS).px
                 height = (shaftLength).px
-                color = Color4.White
+                color = Colors.White
                 alpha = 0.7f
             }
 
@@ -139,7 +141,7 @@ class HUDAimErrorMeter : HUDElement() {
                 y = (-shaftLength / 2f).px
                 rotationOrigin = Anchor.TopCenter
                 rotationZ = -45f
-                color = Color4.White
+                color = Colors.White
                 alpha = 0.7f
             }
 
@@ -151,7 +153,7 @@ class HUDAimErrorMeter : HUDElement() {
                 y = (-shaftLength / 2f).px
                 rotationOrigin = Anchor.TopCenter
                 rotationZ = 45f
-                color = Color4.White
+                color = Colors.White
                 alpha = 0.7f
             }
         }
@@ -165,7 +167,7 @@ class HUDAimErrorMeter : HUDElement() {
         width = (thickness).px
         height = (SIZE * INNER_PORTION * 0.9f).px
         rotationZ = rotationDegrees
-        color = Color4.White
+        color = Colors.White
         alpha = guideAlpha
     }
 
@@ -185,7 +187,7 @@ class HUDAimErrorMeter : HUDElement() {
             else -> greatColor
         }
 
-        val indicator = expiredIndicators.acquire() ?: Indicator(0f, 0f, Color4.White, 0f)
+        val indicator = expiredIndicators.acquire() ?: Indicator(0f, 0f, Colors.White, 0f)
 
         indicator.x = hitPositionX * SIZE
         indicator.y = hitPositionY * SIZE
@@ -307,7 +309,7 @@ class HUDAimErrorMeter : HUDElement() {
 
     //endregion
 
-    private inner class Indicator(var x: Float, var y: Float, var color: Color4, var alpha: Float) : IPoolable {
+    private inner class Indicator(var x: Float, var y: Float, var color: Color3, var alpha: Float) : IPoolable {
         override var isRecycled = false
 
         /**

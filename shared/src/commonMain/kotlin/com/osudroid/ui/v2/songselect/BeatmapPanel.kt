@@ -118,7 +118,7 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         val accent = Verktex.theme.palette.accent
 
         expansion.run {
-            animateColor(borderColorProperty, if (expanded) accent else accent.alpha(0.3f), EXPANSION_DURATION, Easing.OutQuint)
+            animateColor(borderColorProperty, accent.alpha(if (expanded) 1f else 0.3f), EXPANSION_DURATION, Easing.OutQuint)
             animate(extraWidthProperty, if (expanded) EXPANDED_EXTRA_WIDTH.dip.toPixels() else 0f, EXPANSION_DURATION, Easing.OutQuint)
             animate(glowProperty, if (expanded) 1f else 0f, EXPANSION_DURATION, Easing.OutQuint)
         }

@@ -1,9 +1,9 @@
 package com.osudroid.ui.v2.mainmenu
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.OsuGame
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Verktex
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.fonts.Font
@@ -35,7 +35,7 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
     }
 
     private val label = logoText().apply {
-        color = themed { ColorInterpolation.colorAt(TINT, Color4.White, palette.accent, 0f, 1f) }
+        color = themed { ColorInterpolation.colorAt(TINT, Colors.White, palette.accent, 0f, 1f) }
     }
 
 
@@ -51,7 +51,7 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
         fontFamily = BuiltIn.Fonts.Fredoka
         fontWeight = Font.Weight.Bold
         fontSize = 96f.dip
-        color = Color4.White
+        color = Colors.White
         wrapText = false
 
         // The effects are drawn past the glyphs, the padding keeps them inside the bounds.
@@ -60,7 +60,7 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
 
     private fun updateEffects() {
         val accent = Verktex.theme.palette.accent
-        glow.effects = listOf(TextEffect.Glow(accent, GLOW_RADIUS, 1.5f))
+        glow.effects = listOf(TextEffect.Glow(accent.alpha(1f), GLOW_RADIUS, 1.5f))
         label.effects = listOf(TextEffect.Outline(Verktex.theme.palette.contentSubtle.alpha(0.35f), OUTLINE_WIDTH))
     }
 

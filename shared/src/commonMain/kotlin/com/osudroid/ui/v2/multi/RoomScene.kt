@@ -399,7 +399,8 @@ class RoomScene(
                                 iconSpacing = 6f.dip
                                 text = Res.string.multiplayer_room_click_to_change_beatmap
                                 fontSettings = themed { typography.smallCaption }
-                                color = themed { palette.accent.alpha(0.7f) }
+                                color = themed { palette.accent }
+                                alpha = 0.7f
                             }
                         }
                     }

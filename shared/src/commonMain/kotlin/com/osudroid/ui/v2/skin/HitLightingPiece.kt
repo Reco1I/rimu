@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
@@ -36,7 +37,7 @@ class HitLightingPiece(glow: Texture.Region? = null) : Sprite() {
         // Reference https://github.com/ppy/osu/blob/a7e110f6693beca6f6e6a20efb69a6913d58550e/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableOsuJudgement.cs#L71-L88
         clearAnimations()
         setPosition(x, y)
-        this.color = color ?: Color4.White
+        this.color = color?.rgb ?: Colors.White
         this.scale = scale * 0.8f
         alpha = 1f
 

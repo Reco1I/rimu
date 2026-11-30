@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.osudroid.BeatmapSelection
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.settings.OsuSettings
@@ -7,7 +9,6 @@ import com.osudroid.utils.async
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Background
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.graphics.Texture
@@ -49,7 +50,7 @@ object BeatmapBackground : Container() {
     private val fallback = Box().apply {
         width = fill()
         height = fill()
-        color = Color4.Black
+        color = Colors.Black
     }
 
     private val sprite = CrossfadeSprite().apply {
@@ -78,7 +79,7 @@ object BeatmapBackground : Container() {
      * The color shown where there's no texture, or around one that doesn't fill the window, e.g.
      * the one of a beatmap's events. Black by default.
      */
-    var fallbackColor: Color4
+    var fallbackColor: Color3
         get() = fallback.color
         set(value) {
             fallback.color = value

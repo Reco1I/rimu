@@ -80,7 +80,9 @@ class BeatmapInfoWedge(
             skewOrigin = Anchor.TopLeft
             skewX = -12f
 
-            color = themed { palette.surface.alpha(0.75f) }
+            color = themed { palette.surface }
+
+            alpha = 0.75f
             radius = CornerRadius(Dimension.Zero, Dimension.Zero, 12f.dip, Dimension.Zero)
             border = themed { Border(2f.px, palette.border) }
         })

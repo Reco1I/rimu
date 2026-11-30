@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.skinTexture
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.OsuGame
@@ -11,7 +13,6 @@ import com.reco1l.verktex.time.FrameClock
 
 import com.reco1l.verktex.ui.shape.Circle
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.math.FloatInterpolation
 import com.osudroid.ui.v2.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
@@ -40,7 +41,7 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
         setPortion(0f)
         anchor = Anchor.Center
         origin = Anchor.Center
-        color = Color4.White
+        color = Colors.White
         depthState = DepthState(enabled = true, writeEnabled = true, function = CompareFunction.Less)
 
         width = Dimension.FillAvailable
@@ -50,7 +51,7 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
     private val frontCircle = Circle().apply {
         anchor = Anchor.Center
         origin = Anchor.Center
-        color = Color4(0xFF002626)
+        color = Color3(0x002626)
         clearDepthBeforeDraw = true
         depthState = DepthState(enabled = true, writeEnabled = true, function = CompareFunction.Less)
 

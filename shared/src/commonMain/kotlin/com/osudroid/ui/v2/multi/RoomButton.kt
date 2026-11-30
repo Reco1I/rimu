@@ -66,7 +66,8 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
                     ?: if (room.playerCount > 0) "${room.playerCount} player${if (room.playerCount != 1) "s" else ""}"
                        else string.multiplayer_room_no_players
                 fontSize = themed { typography.smallCaption.size }
-                color = themed { palette.accent.alpha(0.95f) }
+                color = themed { palette.accent }
+                alpha = 0.95f
             }
 
             linearContainer {

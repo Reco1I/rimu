@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.results
 
+import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Color4
@@ -37,7 +38,8 @@ open class ResultsSection(title: CharSequence, icon: Int) : LinearContainer() {
             leadingIcon = faSolidIcon(icon)
             iconSpacing = 8f.dip
             fontSettings = themed { typography.caption }
-            color = themed { palette.accent.alpha(0.75f) }
+            color = themed { palette.accent }
+            alpha = 0.75f
         }
     }
 }
@@ -65,7 +67,8 @@ open class ResultsTile(label: CharSequence, value: CharSequence) : LinearContain
         labelText = text {
             text = label
             fontSettings = themed { typography.smallCaption }
-            color = themed { palette.accent.alpha(0.65f) }
+            color = themed { palette.accent }
+            alpha = 0.65f
         }
 
         valueText = text {
@@ -80,7 +83,7 @@ open class ResultsTile(label: CharSequence, value: CharSequence) : LinearContain
 /**
  * The count of a judgement, its label in the judgement's color, over a bar of its share of the notes.
  */
-class JudgementTile(label: String, count: Int, share: Float, judgementColor: Color4) : ResultsTile(label, "${count}x") {
+class JudgementTile(label: String, count: Int, share: Float, judgementColor: Color3) : ResultsTile(label, "${count}x") {
 
     init {
         labelText.color = judgementColor
@@ -107,7 +110,7 @@ class JudgementTile(label: String, count: Int, share: Float, judgementColor: Col
 /**
  * A horizontal bar [fraction] full of [color].
  */
-fun Container.progressBar(fraction: Float, color: Color4) = container {
+fun Container.progressBar(fraction: Float, color: Color3) = container {
     width = fill()
     height = 6f.dip
     radius = CornerRadius(3f.dip)

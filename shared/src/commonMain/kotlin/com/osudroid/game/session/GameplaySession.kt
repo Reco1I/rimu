@@ -1,5 +1,6 @@
 package com.osudroid.game.session
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.game.Gameplay
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
@@ -391,7 +392,7 @@ class GameplaySession(
     // The background is the game's, which shows the selected beatmap's, in the color of the beatmap's events where it
     // has no texture.
     private fun applyBackgroundStyle() {
-        BeatmapBackground.fallbackColor = playableBeatmap.events.backgroundColor ?: Color4.Black
+        BeatmapBackground.fallbackColor = playableBeatmap.events.backgroundColor?.rgb ?: Colors.Black
     }
 
     /**
@@ -2407,7 +2408,7 @@ class GameplaySession(
         // The scenes after gameplay show the game's background as everywhere else.
         override fun onLeave() {
             super.onLeave()
-            BeatmapBackground.fallbackColor = Color4.Black
+            BeatmapBackground.fallbackColor = Colors.Black
         }
 
         override fun onInputEvent(event: InputEvent): Boolean {

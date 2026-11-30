@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.hud
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Background
@@ -365,7 +366,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
 
         if (connectionLine == null) {
             connectionLine = Line().apply {
-                color = Color4(0xFFF27272)
+                color = Color3(0xF27272)
                 lineWidth = 10f.px
                 alpha = 0f
             }

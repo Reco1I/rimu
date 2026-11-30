@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.beatmaplisting
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.beatmaplisting.BeatmapDownloader
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.resources.Res
@@ -74,7 +75,8 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
         box {
             width = fill()
             height = fill()
-            color = Color4.Black.alpha(0.6f)
+            color = Colors.Black
+            alpha = 0.6f
         }
 
         statusBadge = badge {

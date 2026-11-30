@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.results
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.mods.ModCustomSpeed
@@ -200,7 +202,8 @@ class ResultsScene(
                     width = fill()
                     text = "[${beatmapInfo.version}]"
                     fontSettings = themed { typography.caption }
-                    color = themed { palette.accent.alpha(0.7f) }
+                    color = themed { palette.accent }
+                    alpha = 0.7f
                     wrapText = false
                     autoScrollAxes = Axis.X
                 }
@@ -262,7 +265,7 @@ class ResultsScene(
                     text = string.results_perfect
                     leadingIcon = faSolidIcon(FAIcon.Award)
                     background = Background.Color(Color4("#FFCC22"))
-                    color = Color4("#2B1A00")
+                    color = Color3("#2B1A00")
                 }
             }
 
@@ -272,7 +275,7 @@ class ResultsScene(
                 fontFamily = BuiltIn.Fonts.Fredoka
                 fontWeight = Font.Weight.Bold
                 fontSize = 40f.dip
-                color = Color4.White
+                color = Colors.White
                 wrapText = false
             }
 
@@ -393,7 +396,7 @@ class ResultsScene(
             )
         }
 
-        section.progressBar((performance.pp / max(performance.maxPp, 0.01)).toFloat(), Color4("#FFCC22"))
+        section.progressBar((performance.pp / max(performance.maxPp, 0.01)).toFloat(), Color3("#FFCC22"))
     }
 
     private fun Container.timing() = resultsSection(string.results_timing, FAIcon.Stopwatch) {
@@ -438,7 +441,7 @@ class ResultsScene(
                 origin = Anchor.Center
                 width = 2f.dip
                 height = fill()
-                color = Color4.White
+                color = Colors.White
             }
         }
     }
@@ -454,7 +457,8 @@ class ResultsScene(
         text {
             text = string.results_mapped_by.format(beatmapInfo.creator)
             fontSettings = themed { typography.smallBody }
-            color = themed { palette.accent.alpha(0.75f) }
+            color = themed { palette.accent }
+            alpha = 0.75f
         }
 
         val adjustments = adjustments()
@@ -468,7 +472,8 @@ class ResultsScene(
                     origin = Anchor.CenterLeft
                     text = string.results_adjusted
                     fontSettings = themed { typography.smallCaption }
-                    color = themed { palette.accent.alpha(0.65f) }
+                    color = themed { palette.accent }
+                    alpha = 0.65f
                 }
 
                 for (adjustment in adjustments) {
@@ -495,13 +500,15 @@ class ResultsScene(
             leadingIcon = faSolidIcon(FAIcon.CalendarDays)
             iconSpacing = 6f.dip
             fontSettings = themed { typography.smallBody }
-            color = themed { palette.accent.alpha(0.75f) }
+            color = themed { palette.accent }
+            alpha = 0.75f
         }
 
         text {
             text = string.results_game_version.format(Platform.application.versionName, Platform.application.buildType)
             fontSettings = themed { typography.smallCaption }
-            color = themed { palette.accent.alpha(0.55f) }
+            color = themed { palette.accent }
+            alpha = 0.55f
         }
     }
 
@@ -665,8 +672,8 @@ class ResultsScene(
     private companion object {
 
         // Lighter tones of the judgements they're the perfect sections of.
-        val GEKI = Color4("#B3E6FF")
-        val KATU = Color4("#D6EC9A")
+        val GEKI = Color3("#B3E6FF")
+        val KATU = Color3("#D6EC9A")
 
         // Padded to eight digits as osu! shows scores.
         fun formatScore(score: Long) = score.toString().padStart(8, '0')

@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.shape.Box
@@ -82,7 +83,7 @@ class DefaultFollowCirclePiece : FollowCirclePiece() {
 
     private val size = SkinDimensions.FOLLOW_CIRCLE.width
 
-    private val fill = disc(size * 0.96f).apply { color = Color4.White.alpha(FILL_ALPHA) }
+    private val fill = disc(size * 0.96f).apply { color = Colors.White; alpha = FILL_ALPHA }
 
     init {
         width = size.px
@@ -97,8 +98,8 @@ class DefaultFollowCirclePiece : FollowCirclePiece() {
 
 
     override fun setComboColor(color: Color4) {
-        // The colour carries the alpha.
-        fill.color = color.alpha(FILL_ALPHA)
+        fill.color = color.rgb
+        fill.alpha = FILL_ALPHA
     }
 
     override fun playTrackingStart(scale: Float, remainingTime: Float) {
@@ -174,7 +175,7 @@ class DefaultSliderTick : Container() {
         height = size.px
         origin = Anchor.Center
 
-        +disc(size).apply { color = Color4.Black.alpha(0.5f) }
+        +disc(size).apply { color = Colors.Black; alpha = 0.5f }
         +ring(size, size * 0.2f)
     }
 }
@@ -204,7 +205,7 @@ internal fun chevron(size: Float, reach: Float, thickness: Float) = Container().
             fromPoint = end
             toPoint = tip
             lineWidth = thickness.px
-            color = Color4.White
+            color = Colors.White
         }
     }
 
@@ -217,7 +218,7 @@ internal fun chevron(size: Float, reach: Float, thickness: Float) = Container().
             x = point.x.px
             y = point.y.px
             radius = CornerRadius((thickness / 2).px)
-            color = Color4.White
+            color = Colors.White
         }
     }
 }

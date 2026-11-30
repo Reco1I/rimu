@@ -1,5 +1,6 @@
 package com.osudroid.game.replay
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Verktex
@@ -256,7 +257,7 @@ class ReplayControls : Container() {
                 anchor = Anchor.CenterLeft
                 origin = Anchor.CenterLeft
                 iconCode = FAIcon.Forward
-                color = Color4.White
+                color = Colors.White
             }
         }
     }
@@ -608,7 +609,7 @@ class ReplayControls : Container() {
                 anchor = Anchor.TopCenter
                 origin = Anchor.TopCenter
                 iconCode = if (side < 0) FAIcon.Backward else FAIcon.Forward
-                color = Color4.White
+                color = Colors.White
             }
             label = column.text {
                 anchor = Anchor.TopCenter

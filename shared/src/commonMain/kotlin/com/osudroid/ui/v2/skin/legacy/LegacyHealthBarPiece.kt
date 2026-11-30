@@ -1,9 +1,10 @@
 package com.osudroid.ui.v2.skin.legacy
 
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.ui.v2.skin.HealthBarPiece
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.graphics.Texture
@@ -173,10 +174,10 @@ class LegacyHealthBarPiece : HealthBarPiece() {
 
     private fun getFillColor(hp: Float) = when {
 
-        hp < 0.2f -> ColorInterpolation.colorAt(0.2f - hp, Color4.Black, Color4(0xFFEF4444), 0f, 0.2f)
-        hp < EPIC_CUTOFF -> ColorInterpolation.colorAt(0.5f - hp, Color4.White, Color4.Black, 0f, 0.5f)
+        hp < 0.2f -> ColorInterpolation.colorAt(0.2f - hp, Colors.Black, Color3(0xEF4444), 0f, 0.2f)
+        hp < EPIC_CUTOFF -> ColorInterpolation.colorAt(0.5f - hp, Colors.White, Colors.Black, 0f, 0.5f)
 
-        else -> Color4.White
+        else -> Colors.White
     }
 
     private companion object {

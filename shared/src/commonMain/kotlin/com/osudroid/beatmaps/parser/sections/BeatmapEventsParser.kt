@@ -1,5 +1,6 @@
 package com.osudroid.beatmaps.parser.sections
 
+import com.reco1l.verktex.data.Color4
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.timings.BreakPeriod
 import com.reco1l.verktex.data.rgb
@@ -39,7 +40,7 @@ object BeatmapEventsParser : BeatmapSectionParser() {
             }
     
             if (it.size >= 5 && line.startsWith("3")) {
-                beatmap.events.backgroundColor = rgb(
+                beatmap.events.backgroundColor = Color4(
                     parseInt(it[2]),
                     parseInt(it[3]),
                     parseInt(it[4])

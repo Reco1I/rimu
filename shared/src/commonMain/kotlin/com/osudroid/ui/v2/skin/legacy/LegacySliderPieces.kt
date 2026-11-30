@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin.legacy
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.ui.v2.skin.FollowCirclePiece
 import com.osudroid.ui.v2.skin.SliderBallPiece
@@ -53,7 +54,7 @@ class LegacySliderBallPiece : SliderBallPiece() {
 
 
     override fun setComboColor(color: Color4) {
-        ball.color = if (OsuSkin.current.utils.allowSliderBallTint) color else Color4.White
+        ball.color = if (OsuSkin.current.utils.allowSliderBallTint) color.rgb else Colors.White
 
         // Only shown with the default ball: a skin's own ball ignores them. Looked up again as the skin may have
         // changed while this piece was pooled.

@@ -1,5 +1,6 @@
 package com.osudroid.beatmaps.parser.sections
 
+import com.reco1l.verktex.data.Color4
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.ComboColor
 import com.reco1l.verktex.data.rgb
@@ -20,7 +21,7 @@ object BeatmapColorParser : BeatmapKeyValueSectionParser() {
             throw UnsupportedOperationException("Color specified in incorrect format (should be R,G,B or R,G,B,A)")
         }
 
-        val color = rgb(
+        val color = Color4(
             parseInt(s[0]),
             parseInt(s[1]),
             parseInt(s[2])

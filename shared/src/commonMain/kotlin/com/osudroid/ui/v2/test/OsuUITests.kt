@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.test
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.FAIcon
@@ -112,7 +113,7 @@ object OsuUITests : UITestSuite("osu!") {
 
                         approachCircles += SkinPieces.current.create(SkinComponent.ApproachCircle).also {
                             it.anchor = Anchor.Center
-                            it.color = color
+                            it.color = color.rgb
                             +it
                         }
                     }
@@ -194,7 +195,7 @@ object OsuUITests : UITestSuite("osu!") {
                                 +circle
 
                                 approach.anchor = Anchor.Center
-                                approach.color = COMBO_COLORS[2]
+                                approach.color = COMBO_COLORS[2].rgb
                                 +approach
                             }
 
@@ -291,7 +292,7 @@ object OsuUITests : UITestSuite("osu!") {
                             val texture = SkinTextures[name]
 
                             if (texture == null) {
-                                text { text = "$name missing"; color = Color4.Red400 }
+                                text { text = "$name missing"; color = Colors.Red400 }
                             } else {
                                 +Sprite(texture).apply {
                                     width = 96f.dip
@@ -309,7 +310,7 @@ object OsuUITests : UITestSuite("osu!") {
 
             column {
                 if (texture == null) {
-                    text { text = "menu-background missing"; color = Color4.Red400 }
+                    text { text = "menu-background missing"; color = Colors.Red400 }
                     return@column
                 }
 
@@ -322,7 +323,7 @@ object OsuUITests : UITestSuite("osu!") {
                                 this.height = height.dip
                                 background = Background.Texture(texture, scaleType)
                                 radius = CornerRadius(24f.dip, 4f.dip, 24f.dip, 4f.dip)
-                                border = Border(3f.dip, top = Color4.Red400, right = Color4.Green400, bottom = Color4.Blue400, left = Color4.Yellow400)
+                                border = Border(3f.dip, top = Colors.Red400.alpha(1f), right = Colors.Green400.alpha(1f), bottom = Colors.Blue400.alpha(1f), left = Colors.Yellow400.alpha(1f))
 
                                 text {
                                     text = scaleType.name
@@ -338,7 +339,7 @@ object OsuUITests : UITestSuite("osu!") {
                     container {
                         width = 220f.dip
                         height = 90f.dip
-                        background = Background.Texture(texture, ScaleType.Fit, Anchor.CenterLeft, Color4.Blue400)
+                        background = Background.Texture(texture, ScaleType.Fit, Anchor.CenterLeft, Colors.Blue400.alpha(1f))
                         radius = CornerRadius(16f.dip)
                     }
                 }

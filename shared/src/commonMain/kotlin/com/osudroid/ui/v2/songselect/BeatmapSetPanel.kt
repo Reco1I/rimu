@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.songselect
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
@@ -9,7 +10,6 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.ui.OsuColors
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.Padding
@@ -155,7 +155,8 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 box {
                     width = fill()
                     height = fill()
-                    color = Color4.Black.alpha(0.6f)
+                    color = Colors.Black
+                    alpha = 0.6f
                     radius = themed { CornerRadius(radius.xl) }
                 }
 
@@ -274,7 +275,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         expansion.run {
             animate(buttonExtraWidthProperty, if (expanded) EXPANDED_EXTRA_WIDTH.dip.toPixels() else 0f, EXPANSION_DURATION, Easing.OutQuint)
             animate(buttonGlowProperty, target, EXPANSION_DURATION, Easing.OutQuint)
-            animateColor(buttonBorderColorProperty, if (expanded) accent else accent.alpha(0.3f), EXPANSION_DURATION, Easing.OutQuint)
+            animateColor(buttonBorderColorProperty, accent.alpha(if (expanded) 1f else 0.3f), EXPANSION_DURATION, Easing.OutQuint)
             animate(panelsAlphaProperty, target, EXPANSION_DURATION, Easing.OutQuint)
             animate(panelsExpansionProperty, target, EXPANSION_DURATION, Easing.OutQuint).after {
                 isTransitioning = false

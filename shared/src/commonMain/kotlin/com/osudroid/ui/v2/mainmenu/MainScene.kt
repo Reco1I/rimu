@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.mainmenu
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.texture.reference
 import com.osudroid.game.Gameplay
 import com.reco1l.verktex.data.Background
@@ -195,7 +196,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 width = Dimension.FillAvailable
                 height = Dimension.FillAvailable
                 gradientAngle = 270f
-                colorStart = Verktex.theme.palette.inset
+                colorStart = Verktex.theme.palette.inset.alpha(1f)
                 colorEnd = Verktex.theme.palette.inset.alpha(0.5f)
             }
 
@@ -227,7 +228,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             flash = box {
                 width = Dimension.FillAvailable
                 height = Dimension.FillAvailable
-                color = Color4.White
+                color = Colors.White
                 alpha = 0f
             }
         }
@@ -462,7 +463,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             height = Dimension.FillAvailable
             // Over the whole window, the safe area included.
             padding = coverParentPadding()
-            color = Color4.Black
+            color = Colors.Black
             alpha = 0f
 
             fadeIn(3f).after {

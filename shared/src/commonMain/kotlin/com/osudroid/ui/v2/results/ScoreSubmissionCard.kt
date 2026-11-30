@@ -1,10 +1,10 @@
 package com.osudroid.ui.v2.results
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.resources.Res.string
 import com.osudroid.utils.formatNumber
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.localization.formatString
@@ -71,7 +71,7 @@ class ScoreSubmissionCard(
         tiles.clearChildren()
 
         // The map rank is gold when the score beats the player's best on the beatmap.
-        tiles += tile(string.results_map_rank, "#${formatNumber(newMapRank)}", null, if (newScore > score) Color4("#FFCC22") else null)
+        tiles += tile(string.results_map_rank, "#${formatNumber(newMapRank)}", null, if (newScore > score) Color3("#FFCC22") else null)
 
         tiles += tile(
             string.results_overall_rank,
@@ -120,10 +120,10 @@ class ScoreSubmissionCard(
         tiles.isVisible = false
         status.forEach { if (it !is Text) it.isVisible = false }
         statusText.text = string.results_submission_failed
-        statusText.color = Color4("#ED1121")
+        statusText.color = Color3("#ED1121")
     }
 
-    private fun tile(label: CharSequence, value: String, change: String?, valueColor: Color4?, isGain: Boolean = false) =
+    private fun tile(label: CharSequence, value: String, change: String?, valueColor: Color3?, isGain: Boolean = false) =
         ResultsTile(label, value).apply {
             valueText.fontSettings = themed { typography.h3 }
 
@@ -135,7 +135,7 @@ class ScoreSubmissionCard(
                 +Text().apply {
                     text = change
                     fontSettings = themed { typography.smallCaption }
-                    color = if (isGain) Color4("#88DA20") else Color4("#ED1121")
+                    color = if (isGain) Color3("#88DA20") else Color3("#ED1121")
                 }
             }
         }

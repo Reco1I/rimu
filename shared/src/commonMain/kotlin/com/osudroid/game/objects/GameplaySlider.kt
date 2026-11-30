@@ -258,7 +258,7 @@ class GameplaySlider : GameObject() {
         headCirclePiece.setComboNumber(comboNum)
         headCirclePiece.isVisible = applyIncreasedVisibilityToCirclePiece
 
-        approachCircle.color = comboColor
+        approachCircle.color = comboColor.rgb
         approachCircle.scale = scale * 3 * (beatmapSlider.timePreempt / context.originalTimePreempt).toFloat()
         approachCircle.alpha = 0f
         approachCircle.setPosition(this.position.x, this.position.y)
@@ -633,7 +633,7 @@ class GameplaySlider : GameObject() {
                 } else if (context.isSynesthesia) {
                     val newColor = getSynesthesiaComboColor(beatmapSlider.nestedHitObjects[currentNestedObjectIndex])
 
-                    tailCirclePiece.color = newColor
+                    tailCirclePiece.color = newColor.rgb
                 }
             } else if (remainingSpans <= 2 && startHit) {
                 startArrow.choreographNow { sequence -> sequence.fadeOut() }

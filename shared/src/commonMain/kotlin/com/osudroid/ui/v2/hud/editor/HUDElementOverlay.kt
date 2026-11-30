@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.hud.editor
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
@@ -45,7 +46,7 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
 
         // Toolbar buttons:
 
-        +Button("delete", Color4(0xFF260000)) {
+        +Button("delete", Color3(0x260000)) {
             updateThread {
                 element.remove()
             }
@@ -60,7 +61,7 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
     private val nameText = Text().apply {
         origin = Anchor.TopCenter
         fontSize = 21f.px
-        color = Color4(0xFFF27272)
+        color = Color3(0xF27272)
         text = element.name
     }
 
@@ -159,7 +160,7 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
             +Box().apply {
                 anchor = Anchor.Center
                 origin = Anchor.Center
-                color = Color4(0xFFF27272)
+                color = Color3(0xF27272)
                 radius = CornerRadius(TIP_SIZE.px)
                 width = 0.5f.pct
                 height = 0.5f.pct
@@ -231,7 +232,7 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
     /**
      * Represents a button in the overlay toolbar.
      */
-    private inner class Button(texture: String, back: Color4 = Color4(0xFF002626), val action: () -> Unit) : Container() {
+    private inner class Button(texture: String, back: Color3 = Color3(0x002626), val action: () -> Unit) : Container() {
 
         private var isPressed = false
 

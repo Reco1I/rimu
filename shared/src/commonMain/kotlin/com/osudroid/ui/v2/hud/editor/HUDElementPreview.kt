@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.hud.editor
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.hud.GameplayHUD
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -31,7 +32,7 @@ class HUDElementPreview(private val element: HUDElement, val hud: GameplayHUD): 
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
         text = element.name
-        color = Color4.White
+        color = Colors.White
     }
 
     init {

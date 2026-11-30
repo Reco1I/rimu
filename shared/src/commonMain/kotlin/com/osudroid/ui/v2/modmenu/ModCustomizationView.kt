@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.modmenu
 
+import com.reco1l.verktex.data.Colors
 import com.osudroid.mods.*
 import com.osudroid.mods.settings.*
 import com.osudroid.multiplayer.Multiplayer
@@ -219,7 +220,7 @@ class ModCustomizationView(
 
         // Highlighted neutral rather than in the accent, as its selection.
         override val highlightColor
-            get() = Color4.White
+            get() = Colors.White
 
         init {
             width = fill()

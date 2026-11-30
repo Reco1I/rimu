@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
@@ -34,7 +35,8 @@ class DefaultHealthBarPiece : HealthBarPiece() {
         x = fillX.px
         y = fillY.px
         radius = CornerRadius((fillHeight / 2).px)
-        color = Color4.Black.alpha(0.4f)
+        color = Colors.Black
+        alpha = 0.4f
     }
 
     private val fill = GradientBox().apply {
@@ -53,13 +55,13 @@ class DefaultHealthBarPiece : HealthBarPiece() {
 
     private val marker = disc(markerSize).apply {
         anchor = Anchor.TopLeft
-        color = Color4.White
+        color = Colors.White
         shadow = Shadow(Color4.White.alpha(0.6f), blur = (markerSize * 0.4f).px, cutout = true)
     }
 
     private val explode = disc(markerSize).apply {
         anchor = Anchor.TopLeft
-        color = Color4.White
+        color = Colors.White
         alpha = 0f
     }
 
@@ -86,7 +88,7 @@ class DefaultHealthBarPiece : HealthBarPiece() {
         val color = colorOf(hp)
         fill.colorStart = color.alpha(0.7f)
         fill.colorEnd = color
-        marker.color = color
+        marker.color = color.rgb
 
         marker.x = (fillX + fillHeight / 2 + (fillWidth - fillHeight) * shownHP).px
         marker.y = (fillY + fillHeight / 2).px
@@ -103,7 +105,7 @@ class DefaultHealthBarPiece : HealthBarPiece() {
         bulge()
 
         explode.clearTransforms()
-        explode.color = colorOf(hp)
+        explode.color = colorOf(hp).rgb
         explode.alpha = 0.8f
         explode.scale = 1f
         explode.scaleTo(2f, 0.2f, Easing.OutQuint)

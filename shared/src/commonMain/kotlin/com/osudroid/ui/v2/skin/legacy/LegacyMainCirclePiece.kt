@@ -51,7 +51,7 @@ class LegacyMainCirclePiece(
 
 
     override fun setCircleColor(color: Color4) {
-        circle.color = color
+        circle.color = color.rgb
     }
 
     override fun setComboNumber(value: Int) {

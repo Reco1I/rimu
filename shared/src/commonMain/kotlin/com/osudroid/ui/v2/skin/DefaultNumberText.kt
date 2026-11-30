@@ -1,8 +1,8 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.fonts.Font
 import com.reco1l.verktex.graphics.BlendMode
@@ -109,7 +109,7 @@ class DefaultNumberText(override val digitHeight: Float) : NumberText() {
                 fontWeight = font.descriptor.weight
                 fontSize = font.descriptor.size
                 scale = 1f / resolution
-                color = Color4.White
+                color = Colors.White
                 blendMode = blendMode()
                 this@DefaultNumberText += this
             }

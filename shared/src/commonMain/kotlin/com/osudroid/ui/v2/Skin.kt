@@ -28,6 +28,6 @@ object Skin {
         OsuSkin.current = configuration
 
         // Applies the accent color of the skin to the theme of the UI.
-        Verktex.theme = Theme(palette = Theme.ColorPalette(configuration.theme.accentColor))
+        Verktex.theme = Theme(palette = Theme.ColorPalette(configuration.theme.accentColor.rgb))
     }
 }

@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.skinTexture
 import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.hud.GameplayState
@@ -8,7 +9,6 @@ import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.ui.v2.songselect.SongSelect
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.time.FrameClock
@@ -305,7 +305,8 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
         }
 
         fun setColor(red: Float, green: Float, blue: Float, alpha: Float) {
-            backgroundSprite.color = Color4(red, green, blue, alpha)
+            backgroundSprite.color = Color3(red, green, blue)
+            backgroundSprite.alpha = alpha
         }
 
         fun updateInfo() {
@@ -325,9 +326,9 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
             if (data.isAlive || !Multiplayer.isMultiplayer) {
                 val isOwnScore = !Multiplayer.isMultiplayer && isGlobalLeaderboard && data.userName == stats.playerName
 
-                info.color = Color4(0.9f, 0.9f, 0.9f)
-                rank.color = Color4(0.6f, 0.6f, 0.6f, 0.9f)
-
+                info.color = Color3(0.9f, 0.9f, 0.9f)
+                rank.color = Color3(0.6f, 0.6f, 0.6f)
+                rank.alpha = 0.9f
                 if (playerSprite == this) b = 1f else {
                     if (isOwnScore)
                         r = 1f
@@ -337,8 +338,10 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
                 return
             }
 
-            rank.color = Color4(1f, 0.6f, 0.6f, 0.9f)
-            info.color = Color4(1f, 0.8f, 0.8f)
+            rank.color = Color3(1f, 0.6f, 0.6f)
+
+            rank.alpha = 0.9f
+            info.color = Color3(1f, 0.8f, 0.8f)
             a = 0.25f
 
             if (playerSprite == this) {
