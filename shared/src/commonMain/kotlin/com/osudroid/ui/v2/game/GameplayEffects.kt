@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.game
 
+import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.data.Colors
 import com.osudroid.scoring.Statistic
 import kotlin.random.Random
@@ -37,7 +38,9 @@ private const val FLASHLIGHT_SLIDER_DIM_ALPHA = 0.8f
  * The area around the cursor that remains visible with the Flashlight mod. It's placed in the playfield, in
  * osu!pixels, and sized for osu!droid's 1280x720 screen, scaled by [Playfield.SCREEN_PIXEL] around its position.
  */
-class FlashLightEntity(flashlight: ModFlashlight) : Container() {
+class FlashLightEntity(flashlight: ModFlashlight) : Container(), GameplayOverlay {
+
+    override val component get() = this
 
     init {
         scale = Playfield.SCREEN_PIXEL
@@ -85,7 +88,7 @@ class FlashLightEntity(flashlight: ModFlashlight) : Container() {
         mainSprite.scaleTo(toScale * sizeMultiplier, FLASHLIGHT_AREA_CHANGE_DURATION)
     }
 
-    fun onBreak(isBreak: Boolean) {
+    override fun onBreak(isBreak: Boolean) {
         if (this.isBreak == isBreak) {
             return
         }
@@ -101,16 +104,16 @@ class FlashLightEntity(flashlight: ModFlashlight) : Container() {
     /**
      * Moves the area to the cursor, at [x] and [y] in the playfield.
      */
-    fun onMouseMove(x: Float, y: Float) {
+    override fun onCursorMoved(x: Float, y: Float) {
         nextX = x
         nextY = y
     }
 
-    fun onTrackingSliders(isTrackingSliders: Boolean) {
-        this.isTrackingSliders = isTrackingSliders
+    override fun onTrackingSliders(isTracking: Boolean) {
+        this.isTrackingSliders = isTracking
     }
 
-    fun updateCombo(combo: Int) {
+    override fun onCombo(combo: Int) {
         updateDim()
 
         // Area stops shrinking at 200 combo

@@ -1,17 +1,23 @@
 package com.osudroid.mods
 
+import com.osudroid.game.replay.AutoplayGenerator
+import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.utils.isInstanceOfAny
 
 /**
  * Represents the Autoplay mod.
  */
-class ModAutoplay : Mod() {
+class ModAutoplay : Mod(), IModPreventsFail, IModCreatesReplay {
     override val name = "Autoplay"
     override val acronym = "AT"
     override val description = "Watch a perfect automated play through the song."
     override val type = ModType.Automation
     override val isValidForMultiplayer = false
     override val isValidForMultiplayerAsFreeMod = false
+
+    // A perfect play.
+    override fun createReplay(objects: List<HitObject>, reflectsInput: Boolean) =
+        AutoplayGenerator(objects, reflectsInput).generate()
 
     override fun isCompatibleWith(other: Mod) =
         !other.isInstanceOfAny(

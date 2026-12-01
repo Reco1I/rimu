@@ -12,7 +12,7 @@ import com.osudroid.utils.isInstanceOfAny
 /**
  * Represents the Hard Rock mod.
  */
-class ModHardRock : Mod(), IModApplicableToDifficulty, IModApplicableToHitObject {
+class ModHardRock : Mod(), IModApplicableToDifficulty, IModApplicableToHitObject, IModReflectsInput {
     override val name = "Hard Rock"
     override val acronym = "HR"
     override val description = "Everything just got a bit harder..."

@@ -8,12 +8,14 @@ import com.osudroid.utils.isInstanceOfAny
 /**
  * Represents the Easy mod.
  */
-class ModEasy : Mod(), IModApplicableToDifficulty {
+class ModEasy : Mod(), IModApplicableToDifficulty, IModApplicableToHealth {
     override val name = "Easy"
     override val acronym = "EZ"
     override val description = "Larger circles, more forgiving HP drain, less accuracy required, and three lives!"
     override val type = ModType.DifficultyReduction
     override val isRanked = true
+
+    override val lives = 3
 
     override fun isCompatibleWith(other: Mod): Boolean {
         if (other is ModDifficultyAdjust) {

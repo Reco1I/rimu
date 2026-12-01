@@ -9,7 +9,6 @@ import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.ScaleType
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Spinner
-import kotlin.jvm.JvmOverloads
 import com.osudroid.utils.IPoolable
 import com.osudroid.utils.SynchronizedPool
 import com.osudroid.utils.updateThread
@@ -28,8 +27,7 @@ import kotlin.jvm.JvmStatic
 
 object FollowPointConnection {
 
-
-    private const val SPACING = 32
+    internal const val SPACING = 32
 
     private const val PREEMPT = 800
 
@@ -38,10 +36,46 @@ object FollowPointConnection {
      */
     const val FADE_DURATION = 0.4f
 
+    /**
+     * Whether follow points go from [start] to [end], the object after it.
+     */
+    @JvmStatic
+    fun connects(start: HitObject, end: HitObject) = start !is Spinner && end !is Spinner && !start.isLastInCombo
+
+    /**
+     * How many follow points go from [start] to [end], see [FollowPointPool.addConnection].
+     */
+    @JvmStatic
+    fun pointCount(start: HitObject, end: HitObject): Int {
+        val distance = end.gameplayStackedPosition.getDistance(start.gameplayStackedEndPosition).toInt()
+        val first = (SPACING * 1.5f).toInt()
+        val last = distance - SPACING
+
+        return if (first < last) (last - first + SPACING - 1) / SPACING else 0
+    }
+
+    /**
+     * The time, in seconds, the follow points from [start] start to fade in at: none of them does before. They're
+     * added by then, which can be before [start] itself spawns: added later, they'd show halfway through their fade.
+     */
+    @JvmStatic
+    fun fadeInStartTime(start: HitObject) = (start.endTime / 1000f).toFloat() - preempt(start)
+
+    // Preempt time can go below 800ms. Normally, this is achieved via the DT mod which uniformly speeds up all animations game wide regardless of AR.
+    // This uniform speedup is hard to match 1:1, however we can at least make AR>10 (via mods) feel good by extending the upper linear preempt function.
+    // Note that this doesn't exactly match the AR>10 visuals as they're classically known, but it feels good.
+    internal fun preempt(start: HitObject) = PREEMPT * min(1.0, start.timePreempt / HitObject.PREEMPT_MIN).toFloat() / 1000f
+}
+
+/**
+ * The follow points of a play, reused from one connection to the next, see [com.osudroid.game.objects.GameplayPools].
+ */
+class FollowPointPool {
+
     private val pool = SynchronizedPool<IPoolable>(20)
 
     /**
-     * The follow points created since the pool was renewed, as it had none left.
+     * The follow points created since the pool was filled, as it had none left.
      */
     var misses = 0
         private set
@@ -67,8 +101,9 @@ object FollowPointConnection {
         }
     }
 
-
-    @JvmStatic
+    /**
+     * Takes the follow points out of [scene], back to the pool.
+     */
     fun clearAll(scene: Container) {
         for (i in scene.childCount - 1 downTo 0) {
             val child = scene[i]
@@ -82,15 +117,9 @@ object FollowPointConnection {
     }
 
     /**
-     * Fills the pool with [size] follow points, with the pieces of the skin in use. Unless [keep], the ones it had are
-     * dropped first, as the skin changed.
+     * Fills the pool up to [size] follow points.
      */
-    @JvmStatic
-    @JvmOverloads
-    fun renew(size: Int, keep: Boolean = false) {
-        if (!keep) {
-            pool.clear()
-        }
+    fun fill(size: Int) {
         pool.ensureCapacity(size)
         misses = 0
 
@@ -100,36 +129,8 @@ object FollowPointConnection {
     }
 
     /**
-     * Whether follow points go from [start] to [end], the object after it.
+     * Adds to [scene] the follow points from [start] to [end], the object after it.
      */
-    @JvmStatic
-    fun connects(start: HitObject, end: HitObject) = start !is Spinner && end !is Spinner && !start.isLastInCombo
-
-    /**
-     * How many follow points go from [start] to [end], see [addConnection].
-     */
-    @JvmStatic
-    fun pointCount(start: HitObject, end: HitObject): Int {
-        val distance = end.gameplayStackedPosition.getDistance(start.gameplayStackedEndPosition).toInt()
-        val first = (SPACING * 1.5f).toInt()
-        val last = distance - SPACING
-
-        return if (first < last) (last - first + SPACING - 1) / SPACING else 0
-    }
-
-    /**
-     * The time, in seconds, the follow points from [start] start to fade in at: none of them does before. They're
-     * added by then, which can be before [start] itself spawns: added later, they'd show halfway through their fade.
-     */
-    @JvmStatic
-    fun fadeInStartTime(start: HitObject) = (start.endTime / 1000f).toFloat() - preempt(start)
-
-    // Preempt time can go below 800ms. Normally, this is achieved via the DT mod which uniformly speeds up all animations game wide regardless of AR.
-    // This uniform speedup is hard to match 1:1, however we can at least make AR>10 (via mods) feel good by extending the upper linear preempt function.
-    // Note that this doesn't exactly match the AR>10 visuals as they're classically known, but it feels good.
-    private fun preempt(start: HitObject) = PREEMPT * min(1.0, start.timePreempt / HitObject.PREEMPT_MIN).toFloat() / 1000f
-
-    @JvmStatic
     fun addConnection(scene: Container, start: HitObject, end: HitObject) {
 
         // Reference: https://github.com/ppy/osu/blob/7bc8908ca9c026fed1d831eb6e58df7624a8d614/osu.Game.Rulesets.Osu/Objects/Drawables/Connections/FollowPointConnection.cs
@@ -147,17 +148,17 @@ object FollowPointConnection {
 
         // osu!stable's HitObjectManager.TimeFadeIn, a constant: HitObject.timeFadeIn isn't used, as mods such as
         // Hidden change it.
-        val endFadeInTime = FADE_DURATION
+        val endFadeInTime = FollowPointConnection.FADE_DURATION
         val duration = (end.startTime - start.endTime).toFloat() / 1000f
 
-        val preempt = preempt(start)
+        val preempt = FollowPointConnection.preempt(start)
 
         // The gameplay stacked positions: the difficulty stacked ones may be stacked differently and give another
         // amount of points.
         val distance = endPosition.getDistance(startPosition).toInt()
 
-        var d = (SPACING * 1.5f).toInt()
-        while (d < distance - SPACING) {
+        var d = (FollowPointConnection.SPACING * 1.5f).toInt()
+        while (d < distance - FollowPointConnection.SPACING) {
 
             val fraction = d.toFloat() / distance
 
@@ -194,7 +195,7 @@ object FollowPointConnection {
                 after(expire)
             }
 
-            d += SPACING
+            d += FollowPointConnection.SPACING
         }
     }
 

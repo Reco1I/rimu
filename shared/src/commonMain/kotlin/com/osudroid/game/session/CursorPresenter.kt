@@ -4,65 +4,72 @@ import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
 import com.osudroid.game.Playfield
-import com.osudroid.ui.v2.game.AutoCursor
+import com.reco1l.verktex.Platform
+import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import com.osudroid.ui.v2.game.CursorEntity
-import com.osudroid.ui.v2.game.FlashLightEntity
+import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.ui.container.Container
 import ru.nsu.ccfit.zuev.osu.Utils
 
 /**
- * What a play shows of its [cursors]: their sprites, the cursor of autoplay and autopilot, and Flashlight's light,
- * which follows the main cursor.
+ * What a play shows of its [cursors]: their sprites, the cursor of a mod aiming for the player, and what the mods show
+ * over the playfield ([overlays], Flashlight's area), which follows the main cursor.
  *
- * @param layer The layer the cursors and the light are added to, in the playfield.
+ * @param layer The layer the cursors and the overlays are added to, in the playfield.
  * @param showsCursors Whether the cursors of the player, or of the replay, are shown.
+ * @param aimPath The movements of the cursor of a mod aiming for the player, shown instead of the player's cursors,
+ * null for none (see [com.osudroid.mods.IModAutomatesAim]).
  */
 class CursorPresenter(
     private val cursors: Array<Cursor?>,
-    private val context: GameplayContext,
+    context: GameplayContext,
     layer: Container,
-    showsCursors: Boolean
+    showsCursors: Boolean,
+    aimPath: Replay? = null
 ) {
 
     // The sprites of the cursors, null when they aren't shown.
     private val cursorSprites: Array<CursorEntity>? = if (showsCursors) Array(cursors.size) { CursorEntity() } else null
 
-    /**
-     * The cursor of autoplay and autopilot, null for the player's.
-     */
-    val autoCursor: AutoCursor?
+    // The cursor moved along the aim path, its sprite, and what plays the path into it.
+    private val aimCursor = if (aimPath != null) Cursor() else null
+    private val aimSprite = if (aimPath != null) CursorEntity() else null
+    private val aimInput = aimPath?.let { ReplayInputSource(it, arrayOf(aimCursor), context.reflectsInput) {} }
 
     /**
-     * Flashlight's light, null without it.
+     * What the mods show over the playfield, which follows the cursor, see [GameplayOverlay].
      */
-    val flashlight: FlashLightEntity?
+    val overlays: List<GameplayOverlay>
 
-    // The cursor the light follows, -1 for none.
+    // The cursor the overlays follow, -1 for none.
     private var mainCursorId = -1
 
 
     init {
         cursorSprites?.forEach { it.attachToScene(layer) }
 
-        autoCursor = if (context.isAutoplay || context.isAutopilot) {
+        aimSprite?.let {
             // From the center of the playfield.
-            AutoCursor(Playfield.WIDTH / 2, Playfield.HEIGHT / 2).also { it.attachToScene(layer) }
-        } else null
+            it.setPosition(Playfield.WIDTH / 2, Playfield.HEIGHT / 2)
+            it.setShowing(true)
+            it.attachToScene(layer)
+        }
 
         // Below everything else of the layer.
-        flashlight = context.flashlight?.let { FlashLightEntity(it).also { light -> layer.add(0, light) } }
+        overlays = context.createOverlays()
+        overlays.forEach { layer.add(0, it.component) }
     }
 
 
     /**
-     * Updates the cursors and the light for a frame [deltaTime] seconds long.
+     * Updates the cursors and the overlays for a frame [deltaTime] seconds long, at [time] in seconds.
      *
-     * @param replaying Whether a replay is watched: its cursors are where it moves them.
+     * @param replaying Whether a replay is played: its cursors are where it moves them.
      * @param combo The combo of the play, which sizes the light.
      */
-    fun update(deltaTime: Float, replaying: Boolean, combo: Int) {
-        if (autoCursor != null) {
-            autoCursor.update(deltaTime)
+    fun update(time: Float, deltaTime: Float, replaying: Boolean, combo: Int) {
+        if (aimInput != null) {
+            updateAimCursor(time, deltaTime)
         } else if (cursorSprites != null) {
             for (i in cursorSprites.indices) {
                 val sprite = cursorSprites[i]
@@ -80,8 +87,8 @@ class CursorPresenter(
             }
         }
 
-        if (flashlight != null) {
-            if (autoCursor == null) {
+        if (overlays.isNotEmpty()) {
+            if (aimInput == null) {
                 // Check if the main cursor is still valid.
                 if (mainCursorId >= 0 && !cursors[mainCursorId]!!.mouseDown) {
                     mainCursorId = -1
@@ -112,8 +119,38 @@ class CursorPresenter(
                 }
             }
 
-            flashlight.updateCombo(combo)
+            for (i in overlays.indices) {
+                overlays[i].onCombo(combo)
+            }
         }
+    }
+
+    // Moves the aim cursor along its path, and the overlays with it.
+    private fun updateAimCursor(time: Float, deltaTime: Float) {
+        val cursor = aimCursor!!
+        val sprite = aimSprite!!
+
+        aimInput!!.update(time, deltaTime)
+
+        val latestEvent = cursor.latestEvent
+        if (latestEvent != null) {
+            val position = latestEvent.playfieldPosition
+            sprite.setPosition(position.x, position.y)
+            moveOverlays(position.x, position.y)
+        }
+
+        sprite.setPressed(cursor.getLatestNonUpEvent() != null)
+        sprite.update(deltaTime)
+
+        // Its events are read: only the latest is kept, as the play's cursors are each frame.
+        cursor.reset(Platform.uptimeMillis, time * 1000)
+    }
+
+    /**
+     * Moves the aim cursor to [time], in seconds, as a seek does.
+     */
+    fun seekTo(time: Float) {
+        aimInput?.seekTo(time)
     }
 
     /**
@@ -145,7 +182,7 @@ class CursorPresenter(
     }
 
     /**
-     * Makes the light follow the cursor [id], which hit an object.
+     * Makes the overlays follow the cursor [id], which hit an object.
      */
     fun followCursor(id: Int) {
         mainCursorId = id
@@ -156,7 +193,31 @@ class CursorPresenter(
         val latestNonUpEvent = cursors[mainCursorId]!!.getLatestNonUpEvent()
 
         if (latestNonUpEvent != null) {
-            flashlight!!.onMouseMove(latestNonUpEvent.playfieldPosition.x, latestNonUpEvent.playfieldPosition.y)
+            moveOverlays(latestNonUpEvent.playfieldPosition.x, latestNonUpEvent.playfieldPosition.y)
+        }
+    }
+
+    private fun moveOverlays(x: Float, y: Float) {
+        for (i in overlays.indices) {
+            overlays[i].onCursorMoved(x, y)
+        }
+    }
+
+    /**
+     * Tells the overlays a break starts or ends.
+     */
+    fun onBreak(isBreak: Boolean) {
+        for (i in overlays.indices) {
+            overlays[i].onBreak(isBreak)
+        }
+    }
+
+    /**
+     * Tells the overlays a slider starts or stops being followed.
+     */
+    fun onTrackingSliders(isTracking: Boolean) {
+        for (i in overlays.indices) {
+            overlays[i].onTrackingSliders(isTracking)
         }
     }
 }

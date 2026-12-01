@@ -31,7 +31,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
-import com.osudroid.game.objects.PiecePool
+import com.osudroid.game.objects.GameplayPools
+import com.osudroid.ui.v2.SkinTextures
 import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
 import ru.nsu.ccfit.zuev.osu.online.OnlineFileOperator
 import com.osudroid.ui.v2.results.Results
@@ -71,6 +72,9 @@ class Gameplay {
 
     // The beatmap loaded for the last attempt, which the next reuses.
     private var loaded: LoadedPlay? = null
+
+    // The pools of the attempts, which the next reuses while the skin is the same.
+    private var pools: GameplayPools? = null
 
     private val loadingRequestId = AtomicInt(0)
     private var loadingPipeline: Job? = null
@@ -119,7 +123,7 @@ class Gameplay {
 
         SkinSounds.get("failsound").stop()
 
-        // A play loading while another starts is stopped first, the loads share the object pool.
+        // A play loading while another starts is stopped first.
         val previousGame = lastStartedGame?.takeIf { it !== this }
         lastStartedGame = this
 
@@ -259,6 +263,15 @@ class Gameplay {
      */
     internal fun onFinished() {
         loaded = null
+        pools = null
+    }
+
+    /**
+     * The pools of the attempt being prepared: the last attempt's, unless the skin textures changed since.
+     */
+    internal fun obtainPools(): GameplayPools {
+        val revision = SkinTextures.revision
+        return pools?.takeIf { it.skinRevision == revision } ?: GameplayPools(revision).also { pools = it }
     }
 
     /**
@@ -275,7 +288,7 @@ class Gameplay {
         val session = session
 
         BeatmapSkinManager.setSkinEnabled(false)
-        PiecePool.instance.purge()
+        pools = null
         session?.exit()
         BeatmapSkinManager.getInstance().clearSkin()
 

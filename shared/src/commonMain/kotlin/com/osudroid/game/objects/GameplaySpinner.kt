@@ -1,19 +1,15 @@
 package com.osudroid.game.objects
 
-import com.osudroid.scoring.Statistic
-import com.osudroid.ui.v2.game.GameplayPlayfield
 
+import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.Component
 
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.Playfield
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.ScaleType
-import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.settings.Settings
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.game.GameplaySequenceHitSampleInfo
 import com.osudroid.math.Vector2
 import com.osudroid.ui.v2.skin.SkinComponent
@@ -30,16 +26,14 @@ import com.reco1l.verktex.ui.scaleTo
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
-import kotlin.math.sin
 import com.osudroid.audio.MusicService
 import ru.nsu.ccfit.zuev.osu.Constants
 import ru.nsu.ccfit.zuev.osu.Utils
+import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.v2.game.SpinnerRpmCounter
 import com.reco1l.verktex.data.fill
 import kotlin.random.Random
 
@@ -48,37 +42,41 @@ import kotlin.random.Random
  * borrows its pieces from the [PiecePool].
  */
 class GameplaySpinner(
+    context: GameplayContext,
+    override val hitObject: Spinner,
+    id: Int,
+    replayObjectData: Replay.ReplayObjectData?,
 
     /**
      * How the spinner looks, the skin's piece from the pool when null.
      */
-    private val style: SpinnerPiece? = null
+    style: SpinnerPiece? = null
 
-) : GameObject() {
+) : GameObject(context, hitObject, id, replayObjectData) {
 
-    private lateinit var piece: SpinnerPiece
-    private lateinit var rpmCounter: SpinnerRpmCounter
+    private val piece = style ?: obtain(SkinComponent.Spinner)
+    private val rpmCounter = context.pools.pieces.obtainRpmCounter()
 
-    private var beatmapSpinner: Spinner? = null
+    // The layer of the playfield the spinner is in.
+    private val scene = context.playfield.spinners
+
+    private val duration = max(hitObject.duration.toFloat() / 1000f, 0f)
+    private val needRotations = if (duration < 0.05f) 0.1f else context.spinnerRotationsPerSecond * duration
+
     private var oldMouse: Vector2? = null
-    private var listener: GameObjectListener? = null
-    private var scene: Container? = null
-
-    // The playfield the judgement is shown in, until the spinner expires.
-    private var effectsPlayfield: GameplayPlayfield? = null
     private var fullRotations = 0
     private var rotations = 0f
-    private var needRotations = 0f
-    private var clear = false
+    private var clear = duration <= 0f
     private var bonusScoreCounter = 1
-    private var stat: Statistic? = null
-    private var passedTime = 0f
-    private var duration = 0f
+    private var passedTime = -hitObject.timePreempt.toFloat() / 1000f
 
-    private val isSpinnerFrequencyModulate: Boolean
-    private val hitSamples = ArrayList<GameplayHitSampleInfo>(5)
-    private val spinnerSpinSample: GameplaySequenceHitSampleInfo
-    private val spinnerBonusSample: GameplaySequenceHitSampleInfo
+    // Whether the spinner was judged, and taken out of its layer's judgement.
+    private var isRemoved = false
+
+    private val isSpinnerFrequencyModulate = OsuSkin.current.utils.spinnerFrequencyModulate
+    private val hitSamples = createHitSamples(hitObject.samples)
+    private val spinnerSpinSample = GameplaySequenceHitSampleInfo()
+    private val spinnerBonusSample = GameplaySequenceHitSampleInfo()
 
     private val currMouse = Vector2(0f)
 
@@ -86,24 +84,40 @@ class GameplaySpinner(
     // resized, see layout.
     private var laidOutArea: Vec4? = null
 
+    // Spinners always end combo.
+    override val endsCombo get() = true
+
+    // Whether the spinner spins by itself, as it does when the aim is automated.
+    private val spinsByItself = context.aimAutomation != null
+
     init {
         // The center of the playfield, where the cursor goes in autoplay.
         position.set(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
 
-        isSpinnerFrequencyModulate = OsuSkin.current.utils.spinnerFrequencyModulate
-        spinnerSpinSample = GameplaySequenceHitSampleInfo()
-        spinnerBonusSample = GameplaySequenceHitSampleInfo()
+        this += piece
+        loadSequenceSamples()
 
-        // Spinners always end combo.
-        endsCombo = true
+        val timePreempt = hitObject.timePreempt.toFloat() / 1000f
+        piece.start(
+            hitTime, duration, timePreempt,
+            isBackgroundVisible = appearance.isCircleVisible,
+            isApproachCircleVisible = appearance.isApproachCircleVisible
+        )
+        rpmCounter.attach(scene, hitTime, hitTime + duration)
+        layout()
+    }
+
+    // Below what the layer already has, or above, as the pieces of the skin were.
+    override fun addToPlayfield() {
+        if (piece.isBelowLayer) scene.add(0, this) else scene += this
     }
 
     /**
      * Places the spinner at its position, the center of the playfield, as big as the part of the playfield that's
      * shown rather than the playfield, in the pixels the [piece] is laid out in.
      */
-    private fun layout(playfield: GameplayPlayfield) {
-        val area = playfield.visibleArea
+    private fun layout() {
+        val area = context.playfield.visibleArea
         laidOutArea = area
 
         val pixel = Playfield.SCREEN_PIXEL
@@ -112,59 +126,12 @@ class GameplaySpinner(
     }
 
     /**
-     * Shows the spinner in [scene], a layer of [playfield], in osu!pixels.
-     */
-    fun init(listener: GameObjectListener, scene: Container, playfield: GameplayPlayfield,
-                  beatmapSpinner: Spinner, rps: Float, stat: Statistic) {
-        effectsPlayfield = playfield
-        piece = style ?: obtain(SkinComponent.Spinner)
-        this += piece
-        rpmCounter = PiecePool.instance.obtainRpmCounter()
-        fullRotations = 0
-        rotations = 0f
-        this.scene = scene
-
-        // Below what the layer already has, or above, as the pieces of the skin were.
-        if (piece.isBelowLayer) scene.add(0, this) else scene += this
-        this.duration = max(beatmapSpinner.duration.toFloat() / 1000f, 0f)
-        this.beatmapSpinner = beatmapSpinner
-
-        needRotations = rps * duration
-        if (duration < 0.05f) {
-            needRotations = 0.1f
-        }
-
-        this.listener = listener
-        context = listener.context
-        this.stat = stat
-        clear = duration <= 0f
-        bonusScoreCounter = 1
-        startHit = false
-
-        reloadHitSounds()
-
-        hitTime = beatmapSpinner.startTime.toFloat() / 1000f
-        val timePreempt = beatmapSpinner.timePreempt.toFloat() / 1000f
-        passedTime = -timePreempt
-
-        val isBackgroundVisible = !context.isTraceable ||
-            (Settings[OsuSettings.ShowFirstApproachCircle] && context.traceable!!.firstObject === beatmapSpinner)
-
-        piece.start(hitTime, duration, timePreempt, isBackgroundVisible, isApproachCircleVisible = !context.isHidden)
-        rpmCounter.attach(scene, hitTime, hitTime + duration)
-        layout(playfield)
-
-        oldMouse = null
-    }
-
-    /**
      * Shows the judgement the game gave the spinner, with the texture [judgement], at the center of the playfield.
      */
     private fun showResult(judgement: String?) {
         judgement ?: return
-        val playfield = effectsPlayfield ?: return
 
-        showJudgement(playfield, judgement, position.x, position.y, beatmapSpinner!!.gameplayScale, null, spinnerMiss = true)
+        showJudgement(judgement, position.x, position.y, hitObject.gameplayScale, null, spinnerMiss = true)
     }
 
     /**
@@ -177,18 +144,17 @@ class GameplaySpinner(
         }
 
         piece += shown
-        drawIn(scene!!, shown)
+        drawIn(scene, shown)
     }
 
     fun removeFromScene() {
-        if (scene == null) {
+        if (isRemoved) {
             return
         }
 
-        scene = null
+        isRemoved = true
         endLifetime(hitTime + duration)
 
-        val listener = listener!!
         val replayObjectData = replayObjectData
 
         var score = 0
@@ -196,13 +162,13 @@ class GameplaySpinner(
             //int bonusRot = (int) (replayData.accuracy / 4 - needRotations + 1);
             //while (bonusRot < 0) {
             //    bonusRot++;
-            //    listener.onSpinnerBonus();
+            //    judgements.onSpinnerBonus();
             //}
 
             //if (rotations count < the rotations in replay), let rotations count = the rotations in replay
             while (fullRotations + this.bonusScoreCounter < replayObjectData.accuracy / 4 + 1) {
                 fullRotations++
-                listener.onSpinnerBonus()
+                judgements.onSpinnerBonus(0f)
             }
             if (fullRotations >= needRotations)
                 clear = true
@@ -232,25 +198,22 @@ class GameplaySpinner(
         }
         stopLoopingSamples()
         applyState(if (score > 0) ArmedState.Hit else ArmedState.Miss)
-        showResult(listener.onSpinnerJudged(id, JudgementResult.fromScore(score), endsCombo, this.bonusScoreCounter + fullRotations - 1))
+        showResult(judgements.onSpinnerJudged(id, JudgementResult.fromScore(score), endsCombo, this.bonusScoreCounter + fullRotations - 1))
         playAndFreeHitSamples(score)
     }
 
     override fun updateJudgement(dt: Float) {
         // Judged, until its judgement ends.
-        if (scene == null) {
+        if (isRemoved) {
             return
         }
 
-        val listener = listener!!
-        val stat = stat!!
 
-        val playfield = effectsPlayfield!!
-        if (playfield.visibleArea != laidOutArea) {
-            layout(playfield)
+        if (context.playfield.visibleArea != laidOutArea) {
+            layout()
         }
 
-        passedTime = listener.elapsedTime - hitTime
+        passedTime = timing.time - hitTime
 
         // Allow the spinner to fully fade in first before receiving spins.
         if (passedTime < 0) {
@@ -258,11 +221,11 @@ class GameplaySpinner(
         }
 
         if (!startHit) {
-            listener.onSpinnerStart(id)
+            judgements.onSpinnerStart(id)
             startHit = true
 
             // Fast-forward rotation state when spawned mid-spinner after a seek in Autoplay.
-            if (autoPlay && passedTime > 0) {
+            if (spinsByItself && passedTime > 0) {
                 applySeekRotations()
 
                 if (clear) {
@@ -279,13 +242,13 @@ class GameplaySpinner(
         var mouse: Vector2? = null
 
         var i = 0
-        val count = listener.getCursorsCount()
+        val count = context.cursors.size
         while (i < count) {
-            val cursor = listener.getCursor(i)
+            val cursor = context.cursor(i)
             val latestEvent = cursor.latestEvent
 
             if (mouse == null) {
-                if (autoPlay) {
+                if (spinsByItself) {
                     mouse = position
                 } else {
                     if (latestEvent != null && !latestEvent.isActionUp) {
@@ -298,7 +261,7 @@ class GameplaySpinner(
                 currMouse.set(mouse.x - position.x, mouse.y - position.y)
             }
 
-            if (oldMouse == null || (!autoPlay && latestEvent != null && latestEvent.isActionDown)) {
+            if (oldMouse == null || (!spinsByItself && latestEvent != null && latestEvent.isActionDown)) {
                 if (oldMouse == null) {
                     oldMouse = Vector2(0f)
                 }
@@ -320,16 +283,9 @@ class GameplaySpinner(
             if (abs(len1) < 0.0001f || abs(len2) < 0.0001f)
                 dfill = 0f
 
-            if (autoPlay) {
+            if (spinsByItself) {
                 dfill = 5 * 4 * dt
                 rotation = (rotations + dfill / 4f) * 360
-                //auto时，FL光圈绕中心旋转
-                if (context.isAutoplay || context.isAutopilot) {
-                    val angle = (rotations + dfill / 4f) * 360
-                    val pX = position.x + AUTO_RADIUS * sin(angle.toDouble()).toFloat()
-                    val pY = position.y + AUTO_RADIUS * cos(angle.toDouble()).toFloat()
-                    listener.updateAutoBasedPos(pX, pY)
-                }
             }
 
             rotations += dfill / 4f
@@ -359,26 +315,16 @@ class GameplaySpinner(
                 if (abs(rotations) > 1) {
                     rotations -= 1 * sign(rotations)
                     showOnTop(piece.playBonus(bonusScoreCounter * 1000, animate = true))
-                    listener.onSpinnerBonus()
+                    judgements.onSpinnerBonus(spinHealth(bonus = true))
                     bonusScoreCounter++
                     spinnerBonusSample.play()
-                    var rate = 0.375f
-                    if (context.healthDrain > 0) {
-                        rate = 1 + (context.healthDrain / 4f)
-                    }
-                    stat.changeHp(rate * 0.01f * duration / needRotations)
                 }
             } else if (abs(rotations) > 1) {
                 rotations -= 1 * sign(rotations)
                 val replayObjectData = replayObjectData
                 if (replayObjectData == null || replayObjectData.accuracy / 4 > fullRotations) {
                     fullRotations++
-                    stat.registerSpinnerHit()
-                    var rate = 0.375f
-                    if (context.healthDrain > 0) {
-                        rate = 1 + (context.healthDrain / 2f)
-                    }
-                    stat.changeHp(rate * 0.01f * duration / needRotations)
+                    judgements.onSpinnerSpin(spinHealth(bonus = false))
                 }
             }
 
@@ -398,36 +344,37 @@ class GameplaySpinner(
 
     override fun onExpire() {
         // Not judged, when a seek expires it.
-        if (scene != null) {
+        if (!isRemoved) {
             piece.end()
-            scene = null
+            isRemoved = true
         }
 
-        PiecePool.instance.releaseRpmCounter(rpmCounter)
+        context.pools.pieces.releaseRpmCounter(rpmCounter)
         releasePieces()
-        effectsPlayfield = null
         removeSelf()
         stopLoopingSamples()
-
-        for (i in hitSamples.size - 1 downTo 0) {
-            hitSamples[i].release()
-        }
-
-        hitSamples.clear()
+        releaseHitSamples(hitSamples)
     }
 
     // Detached once it's judged.
-    override fun hasFinalJudgement() = scene == null
+    override fun hasFinalJudgement() = isRemoved
 
     override fun isJudged(): Boolean {
         // In remove spinner lock mode, the spinner is assumed to be judged to allow other objects to be judged while
         // the spinner is still active.
-        return listener?.isRemoveSliderLock() == true || passedTime >= duration
+        return judgements.isRemoveSliderLock() || passedTime >= duration
+    }
+
+    // The health a spin gives, a bonus one or one before the spinner is cleared.
+    private fun spinHealth(bonus: Boolean): Float {
+        var rate = 0.375f
+        if (context.healthDrain > 0) {
+            rate = 1 + context.healthDrain / (if (bonus) 4f else 2f)
+        }
+        return rate * 0.01f * duration / needRotations
     }
 
     private fun applySeekRotations() {
-        val listener = listener!!
-        val stat = stat!!
         val totalRotations = 5f * passedTime
         val wholeRotations = totalRotations.toInt()
 
@@ -435,14 +382,8 @@ class GameplaySpinner(
             // Already cleared (e.g. zero-duration spinner); all whole rotations are bonus.
             for (i in 0 until wholeRotations) {
                 bonusScoreCounter++
-                listener.onSpinnerBonus()
-                var rate = 0.375f
+                judgements.onSpinnerBonus(spinHealth(bonus = true))
 
-                if (context.healthDrain > 0) {
-                    rate = 1 + (context.healthDrain / 4f)
-                }
-
-                stat.changeHp(rate * 0.01f * duration / needRotations)
             }
 
             rotations = totalRotations - wholeRotations
@@ -452,14 +393,7 @@ class GameplaySpinner(
 
             for (i in 0 until preClear) {
                 fullRotations++
-                stat.registerSpinnerHit()
-                var rate = 0.375f
-
-                if (context.healthDrain > 0) {
-                    rate = 1 + (context.healthDrain / 2f)
-                }
-
-                stat.changeHp(rate * 0.01f * duration / needRotations)
+                judgements.onSpinnerSpin(spinHealth(bonus = false))
             }
 
             if (totalRotations > needRotations) {
@@ -468,14 +402,8 @@ class GameplaySpinner(
 
                 for (i in 0 until bonus) {
                     bonusScoreCounter++
-                    listener.onSpinnerBonus()
-                    var rate = 0.375f
+                    judgements.onSpinnerBonus(spinHealth(bonus = true))
 
-                    if (context.healthDrain > 0) {
-                        rate = 1 + (context.healthDrain / 4f)
-                    }
-
-                    stat.changeHp(rate * 0.01f * duration / needRotations)
                 }
             }
 
@@ -483,24 +411,8 @@ class GameplaySpinner(
         }
     }
 
-    private fun reloadHitSounds() {
-        val beatmapSpinner = beatmapSpinner!!
-        val parsedSamples = beatmapSpinner.samples
-        hitSamples.ensureCapacity(parsedSamples.size)
-
-        for (i in 0 until parsedSamples.size) {
-            val gameplaySample = GameplayHitSampleInfo.obtain()
-            gameplaySample.init(parsedSamples[i])
-
-            if (context.samplesMatchPlaybackRate) {
-                gameplaySample.frequency = context.timing.speedMultiplier
-            }
-
-            hitSamples.add(gameplaySample)
-        }
-
-        spinnerSpinSample.reset()
-        spinnerBonusSample.reset()
+    private fun loadSequenceSamples() {
+        val beatmapSpinner = hitObject
 
         val startTime = beatmapSpinner.startTime.toFloat()
 
@@ -525,26 +437,18 @@ class GameplaySpinner(
 
         spinnerSpinSample.isLooping = true
 
-        val muted = context.muted
+        val volume = context.hitSoundVolume
 
-        if (muted != null && muted.affectsHitSounds) {
-            val volume = muted.volumeAt(stat!!.combo)
-
-            spinnerSpinSample.volume = volume
-            spinnerBonusSample.volume = volume
-        }
+        spinnerSpinSample.volume = volume
+        spinnerBonusSample.volume = volume
     }
 
     private fun playAndFreeHitSamples(obtainedScore: Int) {
         if (obtainedScore > 0) {
-            listener!!.playHitSamples(hitSamples)
+            context.playHitSamples(hitSamples)
         }
 
-        for (i in hitSamples.size - 1 downTo 0) {
-            hitSamples[i].release()
-        }
-
-        hitSamples.clear()
+        releaseHitSamples(hitSamples)
     }
 
     override fun stopLoopingSamples() {
@@ -585,9 +489,6 @@ class GameplaySpinner(
                 rpmCounter.detach()
             }
         }
-
-        // How far from the centre autoplay spins, 50 pixels of osu!droid's 1280x720 screen.
-        const val AUTO_RADIUS = 50 * Playfield.SCREEN_PIXEL
 
         /**
          * Converts [radians] to degrees as `Math.toDegrees` does.

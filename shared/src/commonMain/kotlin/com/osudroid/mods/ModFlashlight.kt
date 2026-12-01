@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.ui.v2.game.FlashLightEntity
 import com.reco1l.framework.math.roundBy
 import com.osudroid.mods.settings.*
 import kotlin.math.round
@@ -8,7 +9,7 @@ import kotlin.jvm.JvmName
 /**
  * Represents the Flashlight mod.
  */
-class ModFlashlight : Mod() {
+class ModFlashlight : Mod(), IModCreatesGameplayOverlay {
     override val name = "Flashlight"
     override val acronym = "FL"
     override val description = "Restricted view area."
@@ -16,6 +17,9 @@ class ModFlashlight : Mod() {
 
     override val isRanked
         get() = usesDefaultSettings
+
+    // The area around the cursor that remains visible.
+    override fun createOverlay() = FlashLightEntity(this)
 
     /**
      * The amount of seconds until the flashlight reaches the cursor.

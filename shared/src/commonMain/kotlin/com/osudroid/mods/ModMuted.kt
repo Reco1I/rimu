@@ -8,7 +8,7 @@ import kotlin.jvm.JvmName
 /**
  * Represents the Muted mod.
  */
-class ModMuted : Mod() {
+class ModMuted : Mod(), IModApplicableToVolume, IModEnablesMetronome {
     override val name = "Muted"
     override val acronym = "MU"
     override val description = "Can you still feel the rhythm without music?"
@@ -77,6 +77,12 @@ class ModMuted : Mod() {
      * @param combo The combo.
      * @return The volume at [combo], where 0 is muted and 1 is full volume.
      */
+    override fun musicVolumeAt(combo: Int) = volumeAt(combo)
+
+    override fun hitSoundVolumeAt(combo: Int) = if (affectsHitSounds) volumeAt(combo) else null
+
+    override fun enablesMetronome(metronomeSwitch: Int) = enableMetronome
+
     fun volumeAt(combo: Int): Float {
         val volume = (combo / max(1f, muteComboCount.toFloat())).coerceIn(0f, 1f)
 

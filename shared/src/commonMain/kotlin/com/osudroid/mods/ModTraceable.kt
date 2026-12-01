@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.game.objects.ObjectAppearance
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.utils.isInstanceOfAny
@@ -17,4 +18,14 @@ class ModTraceable : ModWithVisibilityAdjustment() {
         !other.isInstanceOfAny(ModHidden::class) && super.isCompatibleWith(other)
 
     override fun isFirstAdjustableObject(hitObject: HitObject) = hitObject !is Spinner
+
+    // Only the approach circles show, the first object's circles too when it's kept visible.
+    override fun applyToAppearance(hitObject: HitObject, appearance: ObjectAppearance, increaseFirstObjectVisibility: Boolean) {
+        appearance.approachCircleStyle = ObjectAppearance.ApproachCircleStyle.Traceable
+        appearance.showsBursts = false
+
+        if (!isIncreasedVisibility(hitObject, increaseFirstObjectVisibility)) {
+            appearance.isCircleVisible = false
+        }
+    }
 }

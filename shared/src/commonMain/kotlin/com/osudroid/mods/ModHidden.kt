@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.game.objects.ObjectAppearance
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
@@ -42,6 +43,18 @@ class ModHidden : ModWithVisibilityAdjustment() {
     )
 
     override fun isFirstAdjustableObject(hitObject: HitObject) = hitObject !is Spinner
+
+    // No approach circles but the first object's when it's kept visible, and the objects fade out before they're hit.
+    override fun applyToAppearance(hitObject: HitObject, appearance: ObjectAppearance, increaseFirstObjectVisibility: Boolean) {
+        if (!onlyFadeApproachCircles) {
+            appearance.fadeOutDurationMultiplier = FADE_OUT_DURATION_MULTIPLIER.toFloat()
+            appearance.showsBursts = false
+        }
+
+        if (!isIncreasedVisibility(hitObject, increaseFirstObjectVisibility)) {
+            appearance.isApproachCircleVisible = false
+        }
+    }
 
     override fun applyToBeatmap(beatmap: Beatmap, scope: CoroutineScope?) {
         super.applyToBeatmap(beatmap, scope)

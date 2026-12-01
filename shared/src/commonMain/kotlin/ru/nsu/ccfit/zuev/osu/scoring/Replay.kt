@@ -20,6 +20,7 @@ import com.osudroid.utils.deserializeMods
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
+import kotlin.math.max
 import kotlin.math.min
 import okio.use
 import okio.IOException
@@ -46,6 +47,12 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
     var replayVersion = 0
     @JvmField
     var stat: Statistic? = null
+    /**
+     * Whether the replay was generated for the play, as Autoplay's is, rather than recorded: it's played as a replay
+     * but finishes as a play, and nothing is saved of it.
+     */
+    var isGenerated = false
+
     var md5 = ""
         private set
     var beatmapName = ""
@@ -459,6 +466,21 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
             movement.x = x
             movement.y = y
             movement.touchType = touchType
+        }
+
+        /**
+         * Adds a movement as it is, without merging it with the previous ones as [pushBack] does.
+         */
+        fun add(time: Int, x: Float, y: Float, touchType: TouchType) {
+            if (size >= allocated) {
+                reallocate(max(allocated * 3 / 2, allocated + 1))
+            }
+            val movement = ReplayMovement()
+            movement.time = time
+            movement.x = x
+            movement.y = y
+            movement.touchType = touchType
+            movements[size++] = movement
         }
 
         fun pushBack(time: Int, touchType: TouchType) {

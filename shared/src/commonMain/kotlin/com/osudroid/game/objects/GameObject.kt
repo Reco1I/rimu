@@ -1,16 +1,15 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.beatmaps.HitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
+import com.osudroid.beatmaps.hitobjects.HitSampleInfo
+import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.game.CursorEvent
-import com.osudroid.game.GameplayContext
-import com.osudroid.math.MathUtils
 import com.osudroid.math.Vector2
 import com.osudroid.game.HitResult
-import com.osudroid.mods.ModRelax
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.game.GameplayPlayfield
 import com.osudroid.ui.v2.skin.MainCirclePiece
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.HitLightingPiece
@@ -26,7 +25,6 @@ import com.reco1l.verktex.ui.container.Container
 import kotlin.math.max
 import ru.nsu.ccfit.zuev.osu.Utils
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import kotlin.jvm.JvmField
 
 /**
  * A hit object of gameplay, as osu!lazer's `DrawableHitObject`: a container filling the layer it's added to, at its
@@ -37,41 +35,65 @@ import kotlin.jvm.JvmField
  * The game drives its judgement with [updateJudgement], in its own order. Its pieces are updated, animated and
  * drawn as the children of any container.
  */
-abstract class GameObject : Container() {
-    @JvmField
-    protected var endsCombo = false
-    @JvmField
-    protected var autoPlay = false
-    @JvmField
-    protected var hitTime = 0f
-    @JvmField
-    protected var id = -1
-    @JvmField
-    protected var replayObjectData: Replay.ReplayObjectData? = null
-    @JvmField
-    protected var startHit = false
+abstract class GameObject(
+
+    /**
+     * What the objects of the attempt depend on and share: the mods, the playfield, the pools, the cursors and the
+     * judgement.
+     */
+    protected val context: GameplayContext,
+
+    // The hit object of the beatmap this object plays, read as the object is made, see the property below.
+    hitObject: HitObject,
+
+    /**
+     * The index of [hitObject] in the beatmap, which the judgements are given.
+     */
+    val id: Int,
+
+    /**
+     * The result a replay recorded for this object, null unless one is watched.
+     */
+    protected val replayObjectData: Replay.ReplayObjectData?
+
+) : Container() {
+
+    /**
+     * The hit object of the beatmap this object plays, of the type of its subclass.
+     */
+    abstract val hitObject: HitObject
+
+    /**
+     * The time the object is hit at, in seconds since the start of the beatmap.
+     */
+    val hitTime = hitObject.startTime.toFloat() / 1000
+
     /**
      * The position of this object in the playfield, in osu!pixels.
      */
-    @JvmField
-    protected var position = Vector2(0f)
+    val position = Vector2(hitObject.gameplayStackedPosition.x, hitObject.gameplayStackedPosition.y)
 
     /**
-     * What the gameplay of the play this object is in depends on, from its listener as it's initialized.
+     * How this object looks under the mods of the play.
      */
-    protected var context = GameplayContext()
+    protected val appearance = context.appearanceOf(hitObject)
 
-    fun getReplayData(): Replay.ReplayObjectData? {
-        return replayObjectData
-    }
+    /**
+     * Judges this object.
+     */
+    protected val judgements = context.judgements
 
-    fun setReplayData(replayObjectData: Replay.ReplayObjectData?) {
-        this.replayObjectData = replayObjectData
-    }
+    /**
+     * Whether the object ends its combo.
+     */
+    protected open val endsCombo: Boolean
+        get() = hitObject.isLastInCombo
 
-    fun setAutoPlay() {
-        autoPlay = true
-    }
+    /**
+     * Whether the start of this object was judged.
+     */
+    var startHit = false
+        protected set
 
     init {
         width = Dimension.FillAvailable
@@ -79,50 +101,67 @@ abstract class GameObject : Container() {
     }
 
     /**
+     * Adds this object to the playfield, in the layer it's drawn in, as its lifetime starts. Newer objects are below
+     * older ones.
+     */
+    open fun addToPlayfield() {
+        context.playfield.objects.add(0, this)
+    }
+
+    /**
      * Judges the object and updates what follows its judgement, [dt] seconds after the previous update.
      */
     abstract fun updateJudgement(dt: Float)
-
-    fun getHitTime(): Float {
-        return hitTime
-    }
-
-    fun getId(): Int {
-        return id
-    }
-
-    fun setId(id: Int) {
-        this.id = id
-    }
-
-    fun getPosition(): Vector2 {
-        return position
-    }
-
-    fun isStartHit(): Boolean {
-        return startHit
-    }
 
     open fun playLoopingSamples() {}
 
     open fun stopLoopingSamples() {}
 
     /**
+     * The samples of gameplay that play [samples], at the rate of the music when the beatmap asks it. They're given
+     * back with [releaseHitSamples].
+     */
+    protected fun createHitSamples(samples: List<HitSampleInfo>): ArrayList<GameplayHitSampleInfo> {
+        val created = ArrayList<GameplayHitSampleInfo>(samples.size)
+
+        for (i in samples.indices) {
+            val sample = GameplayHitSampleInfo.obtain()
+            sample.init(samples[i])
+
+            if (context.samplesMatchPlaybackRate) {
+                sample.frequency = context.timing.speedMultiplier
+            }
+
+            created.add(sample)
+        }
+
+        return created
+    }
+
+    /**
+     * Gives back the samples [createHitSamples] made, emptying [samples].
+     */
+    protected fun releaseHitSamples(samples: MutableList<GameplayHitSampleInfo>) {
+        for (i in samples.size - 1 downTo 0) {
+            samples[i].release()
+        }
+        samples.clear()
+    }
+
+    /**
      * Obtains the [CursorEvent] that hits this [GameObject], if any.
      *
-     * @param listener The [GameObjectListener] to get cursors from.
-     * @param hitObject The [HitObject] associated with this [GameObject].
+     * @param hitObject The [HitObject] hit: this object's, or a part of it (the head of a slider).
      * @param objectElapsedTime The elapsed time since the start of this [GameObject], in seconds.
      * @return The [CursorEvent] that hits this [GameObject], or `null` if none.
      */
-    protected fun getHittingCursor(listener: GameObjectListener, hitObject: HitObject,
-                                   objectElapsedTime: Double): CursorEvent? {
-        val cursorCount = listener.getCursorsCount()
+    protected fun getHittingCursor(hitObject: HitObject, objectElapsedTime: Double): CursorEvent? {
+        val cursorCount = context.cursors.size
 
-        // For Autopilot, we only need to check if a cursor is pressed.
-        if (context.isAutopilot) {
+        // When the aim is automated, we only need to check if a cursor is pressed.
+        if (context.aimAutomation != null) {
             for (i in 0 until cursorCount) {
-                val cursor = listener.getCursor(i)
+                val cursor = context.cursor(i)
                 val events = cursor.downEvents
                 val size = events.size
 
@@ -138,12 +177,15 @@ abstract class GameObject : Container() {
             return null
         }
 
-        // For Relax, we need to check two cases:
+        // When the presses are automated, we need to check two cases:
         // 1. If a cursor flows over the object when it is hittable.
         // 2. If a cursor is pressed while it is over the object when it is hittable.
-        if (context.isRelax) {
+        val pressAutomation = context.pressAutomation
+        if (pressAutomation != null) {
+            val leniency = pressAutomation.pressLeniency / 1000
+
             for (i in 0 until cursorCount) {
-                val cursor = listener.getCursor(i)
+                val cursor = context.cursor(i)
                 val events = cursor.events
                 val size = events.size
 
@@ -163,7 +205,7 @@ abstract class GameObject : Container() {
                         }
 
                         // Case 2
-                        if (objectElapsedTime >= -ModRelax.RELAX_LENIENCY / 1000 && isHit) {
+                        if (objectElapsedTime >= -leniency && isHit) {
                             return event
                         }
                     }
@@ -173,7 +215,7 @@ abstract class GameObject : Container() {
 
                     // Only consider case 2 in this scenario, as the event should logically be marked as a move event
                     // even if it's a down event (no new events mean the user keeps pressing on the same spot).
-                    if (event != null && !event.isActionUp && objectElapsedTime >= -ModRelax.RELAX_LENIENCY / 1000 && isHit(hitObject, event)) {
+                    if (event != null && !event.isActionUp && objectElapsedTime >= -leniency && isHit(hitObject, event)) {
                         return event
                     }
                 }
@@ -185,7 +227,7 @@ abstract class GameObject : Container() {
         // In regular gameplay, we need to iteratively check whether one or more cursors is on the object while a cursor
         // is being pressed.
         for (i in 0 until cursorCount) {
-            val cursor = listener.getCursor(i)
+            val cursor = context.cursor(i)
             val downEvents = cursor.downEvents
             val downEventsSize = downEvents.size
 
@@ -207,7 +249,7 @@ abstract class GameObject : Container() {
                     } else {
                         // For the other case, we need to check the event closest to the down event and check if it is
                         // on the object.
-                        val otherCursor = listener.getCursor(j)
+                        val otherCursor = context.cursor(j)
                         val closestEvent = otherCursor.getClosestEventBefore(downEvent.systemTime)
 
                         if (closestEvent == null || closestEvent.isActionUp) {
@@ -237,10 +279,7 @@ abstract class GameObject : Container() {
             return false
         }
 
-        val hittableRange = if (context.isAutopilot)
-            MathUtils.clamp(hitWindow.mehWindow + 100, 200.0, HitWindow.MISS_WINDOW).toFloat() / 1000
-        else
-            HitWindow.MISS_WINDOW.toFloat() / 1000
+        val hittableRange = (context.aimAutomation?.hittableRange(hitWindow) ?: HitWindow.MISS_WINDOW).toFloat() / 1000
 
         return cursorEvent.hitTime / 1000 >= (hitTime - hittableRange).toDouble()
     }
@@ -302,13 +341,28 @@ abstract class GameObject : Container() {
      * A piece of [component] for this object, borrowed from the [PiecePool] until it expires: it's given back with
      * the others, taken out of its parent, by [releasePieces].
      */
-    protected fun <T : Any> obtain(component: SkinComponent<T>): T = own(component, PiecePool.instance.obtain(component))
+    protected fun <T : Any> obtain(component: SkinComponent<T>): T = own(component, context.pools.pieces.obtain(component))
+
+    /**
+     * The approach circle of this object, in the style of its [appearance], borrowed as [obtain] borrows it.
+     */
+    protected fun obtainApproachCircle(): Component = obtain(
+        if (appearance.approachCircleStyle == ObjectAppearance.ApproachCircleStyle.Traceable) SkinComponent.TraceableApproachCircle
+        else SkinComponent.ApproachCircle
+    )
+
+    /**
+     * The size the approach circle starts at, relative to the object: the [appearance]'s, otherwise 3, adjusted by how
+     * much the mods changed the time the object is shown before its start.
+     */
+    protected val approachCircleStartScale: Float
+        get() = appearance.approachCircleScale ?: (3 * (hitObject.timePreempt / context.originalTimePreempt).toFloat())
 
     /**
      * Same as [obtain], null if no skin draws [component].
      */
     protected fun <T : Any> obtainOrNull(component: SkinComponent<T>): T? =
-        PiecePool.instance.obtainOrNull(component)?.let { own(component, it) }
+        context.pools.pieces.obtainOrNull(component)?.let { own(component, it) }
 
     private fun <T : Any> own(component: SkinComponent<T>, piece: T): T {
         ownedComponents += component
@@ -323,7 +377,7 @@ abstract class GameObject : Container() {
     protected fun releasePieces() {
         removeProxies()
 
-        val pool = PiecePool.instance
+        val pool = context.pools.pieces
         for (i in ownedPieces.indices) {
             pool.release(ownedComponents[i], ownedPieces[i])
         }
@@ -346,7 +400,6 @@ abstract class GameObject : Container() {
      * given [particleScale]. A [spinnerMiss] only fades. This object lives until they end.
      */
     protected fun showJudgement(
-        playfield: GameplayPlayfield,
         textureName: String,
         x: Float,
         y: Float,
@@ -357,6 +410,7 @@ abstract class GameObject : Container() {
         particleScale: Float = scale,
         spinnerMiss: Boolean = false
     ) {
+        val playfield = context.playfield
         val time = timing.time
         val result = HitResult.fromTexture(textureName)
 
@@ -381,7 +435,7 @@ abstract class GameObject : Container() {
             }
         }
 
-        val piece = obtain(PiecePool.instance.judgement(textureName))
+        val piece = obtain(context.pools.pieces.judgement(textureName))
         this += piece
         drawIn(playfield.judgements, piece)
 
@@ -389,13 +443,11 @@ abstract class GameObject : Container() {
     }
 
     /**
-     * Whether hit circles, slider ends and reverse arrows burst when they're hit: the setting, unless Hidden or
-     * Traceable hide them.
+     * Whether hit circles, slider ends and reverse arrows burst when they're hit: the setting, unless the mods
+     * hide them (see [ObjectAppearance.showsBursts]).
      */
     protected fun areBurstsShown(): Boolean {
-        return Settings[OsuSettings.BurstEffects] &&
-            !context.fadesOutObjects &&
-            !context.isTraceable
+        return Settings[OsuSettings.BurstEffects] && appearance.showsBursts
     }
 
     /**
@@ -403,11 +455,11 @@ abstract class GameObject : Container() {
      * judgements are: a circle as its skin plays it ([MainCirclePiece.playHit]), any other piece (a reverse arrow)
      * bursting as osu!stable's do. This object lives until it ends.
      */
-    protected fun burst(playfield: GameplayPlayfield, piece: Component, scale: Float) {
+    protected fun burst(piece: Component, scale: Float) {
         if (piece.parent == null) {
             this += piece
         }
-        drawIn(playfield.judgements, piece)
+        drawIn(context.playfield.judgements, piece)
 
         piece.clearTransforms()
         piece.scale = scale

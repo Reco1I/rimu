@@ -1,5 +1,7 @@
 package com.osudroid.mods
 
+import com.osudroid.beatmaps.hitobjects.HitObject
+import com.osudroid.game.objects.ObjectAppearance
 import com.reco1l.verktex.math.Easing
 import com.reco1l.framework.math.roundBy
 import com.osudroid.mods.settings.*
@@ -8,7 +10,7 @@ import com.osudroid.utils.isInstanceOfAny
 /**
  * Represents the Approach Different mod.
  */
-class ModApproachDifferent : Mod() {
+class ModApproachDifferent : Mod(), IModApplicableToObjectAppearance {
     override val name = "Approach Different"
     override val acronym = "AD"
     override val description = "Never trust the approach circles..."
@@ -63,6 +65,11 @@ class ModApproachDifferent : Mod() {
             AnimationStyle.BounceOut -> Easing.OutBounce
             AnimationStyle.BounceInOut -> Easing.InOutBounce
         }
+
+    override fun applyToAppearance(hitObject: HitObject, appearance: ObjectAppearance, increaseFirstObjectVisibility: Boolean) {
+        appearance.approachCircleScale = scale
+        appearance.approachEasing = easing
+    }
 
     enum class AnimationStyle {
         Linear,

@@ -5,7 +5,7 @@ import com.osudroid.utils.isInstanceOfAny
 /**
  * Represents the Relax mod.
  */
-class ModRelax : Mod() {
+class ModRelax : Mod(), IModPreventsFail, IModAutomatesPresses {
     override val name = "Relax"
     override val acronym = "RX"
     override val description = "You don't need to tap. Give your tapping fingers a break from the heat of things."
@@ -17,6 +17,8 @@ class ModRelax : Mod() {
             ModNoFail::class,
             ModAutopilot::class
         ) && super.isCompatibleWith(other)
+
+    override val pressLeniency = RELAX_LENIENCY
 
     companion object {
         /**

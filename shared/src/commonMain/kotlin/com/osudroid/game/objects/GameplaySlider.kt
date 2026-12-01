@@ -1,23 +1,21 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
-import com.osudroid.scoring.Statistic
-import com.osudroid.ui.v2.game.GameplayPlayfield
 
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.beatmaps.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
-import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
-import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.game.GameplaySequenceHitSampleInfo
 import com.osudroid.game.Playfield
 import com.osudroid.game.SliderPath
+import com.osudroid.game.rules.HitJudging
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.reco1l.verktex.math.Path
@@ -25,8 +23,6 @@ import com.reco1l.verktex.ui.shape.PathShape
 import com.osudroid.math.MathUtils
 import com.osudroid.math.Precision
 import com.osudroid.math.Vector2
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModSynesthesia
 import com.osudroid.ui.v2.skin.FollowCirclePiece
 import com.osudroid.ui.v2.skin.MainCirclePiece
 import com.osudroid.ui.v2.skin.SkinComponent
@@ -48,42 +44,46 @@ import kotlin.math.max
 import kotlin.math.min
 import ru.nsu.ccfit.zuev.osu.Utils
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
+import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import com.osudroid.ui.skinning.OsuSkin
 
 /**
  * A slider. Each slider of a beatmap gets its own, which borrows its pieces from the [PiecePool].
  */
-class GameplaySlider : GameObject() {
+class GameplaySlider(
+    context: GameplayContext,
+    override val hitObject: Slider,
+    id: Int,
+    replayObjectData: Replay.ReplayObjectData?,
 
-    private lateinit var approachCircle: Component
-    private lateinit var startArrow: Component
-    private lateinit var endArrow: Component
-    private var beatmapSlider: Slider? = null
-    private var controlPoints: BeatmapControlPoints? = null
-    private var playfield: GameplayPlayfield? = null
+    /**
+     * The path of the slider, which the ball follows.
+     */
+    private val path: SliderPath,
 
-    // The playfield the effects of the judgements are shown in, until the slider expires.
-    private var effectsPlayfield: GameplayPlayfield? = null
+    /**
+     * The path the body of the slider is drawn along.
+     */
+    renderPath: Path
 
-    // The bursts of the head and the end, which stay shown for the repeats.
-    private lateinit var headBurst: MainCirclePiece
-    private lateinit var tailBurst: MainCirclePiece
-    private var stat: Statistic? = null
-    private var listener: GameObjectListener? = null
-    private var path: SliderPath? = null
-    private var hitWindow: HitWindow? = null
-    private var elapsedSpanTime = 0.0
-    private var timePreempt = 0f
-    private var duration = 0.0
-    private var spanDuration = 0.0
+) : GameObject(context, hitObject, id, replayObjectData) {
+
+    private val objectScale = hitObject.gameplayScale
+    private val hitWindow: HitWindow? = hitObject.head.hitWindow
+    private val timePreempt = hitObject.timePreempt.toFloat() / 1000
+    private val duration = hitObject.duration / 1000
+    private val spanDuration = hitObject.spanDuration / 1000
+    private val isSliderBallFlip = OsuSkin.current.slider.ballFlip
+    private val comboColor = context.comboColorOf(hitObject)
+
+    private var elapsedSpanTime = -timePreempt.toDouble()
     private var completedSpanCount = 0
     private var reverse = false
-    private val isSliderBallFlip: Boolean
     private var shouldSnakeOut = false
 
-    private val nestedHitSamples = ArrayList<ArrayList<GameplayHitSampleInfo>>(10)
-    private val sliderSlideSample: GameplaySequenceHitSampleInfo
-    private val sliderWhistleSample: GameplaySequenceHitSampleInfo
+    private val nestedHitSamples = ArrayList<ArrayList<GameplayHitSampleInfo>>(hitObject.nestedHitObjects.size)
+    private val sliderSlideSample = GameplaySequenceHitSampleInfo()
+    private val sliderWhistleSample = GameplaySequenceHitSampleInfo()
 
     private var headWasHit = false
     private var currentNestedObjectIndex = 0
@@ -94,57 +94,33 @@ class GameplaySlider : GameObject() {
     private var isTracking = false
     private var spanStarted = false
 
-    private lateinit var followCircle: FollowCirclePiece
-
     // Temporarily used Vector2 to avoid allocations
     private val tmpPoint = Vector2(0f)
     private val tmpTargetPoint = Vector2(0f)
     private var ballAngle = 0f
 
-    private var kiai = false
-    private var bodyColor = Color4()
-    private var circleColor = Color4()
+    private var kiai = context.timing.isKiai && !OsuSkin.current.utils.disableKiai
+    private val circleColor = comboColor
+    private val bodyColor =
+        if (OsuSkin.current.slider.followComboColor) comboColor else OsuSkin.current.slider.bodyColor ?: comboColor
 
     //for replay
     private var firstHitAccuracy = 0
     private val tickSet = BitSet()
     private var replayTickIndex = 0
 
-    private var superPath: Path? = null
+    private val superPath: Path = renderPath
     private var superPathMaxLength = 0f
     private var preStageFinish = false
-    private var lastSnakeInLength = 0f
-    private var lastSnakeOutStartLength = 0f
-    private var lastSnakeOutEndLength = 0f
-
-    private lateinit var sliderBody: PathShape
-    private lateinit var sliderBodyStyle: SliderBodyStyle
+    private var lastSnakeInLength = Float.NaN
+    private var lastSnakeOutStartLength = Float.NaN
+    private var lastSnakeOutEndLength = Float.NaN
 
     /**
      * The absolute slider's path end position.
      * This already takes into account the absolute object's position.
      */
     private val pathEndPosition = Vector2(0f)
-
-    /**
-     * The slider ball.
-     */
-    private lateinit var ball: SliderBallPiece
-
-    /**
-     * The start circle piece of the slider.
-     */
-    private lateinit var headCirclePiece: MainCirclePiece
-
-    /**
-     * The end circle piece of the slider.
-     */
-    private lateinit var tailCirclePiece: MainCirclePiece
-
-    /**
-     * The slider tick container.
-     */
-    private val tickContainer: SliderTickContainer
 
     /**
      * Whether the slider has ended (and all its spans).
@@ -156,140 +132,90 @@ class GameplaySlider : GameObject() {
      */
     private var isInRadius = false
 
+    // Whether the slider was taken out of the playfield as it was judged.
+    private var isRemoved = false
+
+    /**
+     * The start circle piece of the slider.
+     */
+    private val headCirclePiece = obtain(SkinComponent.SliderHeadCircle)
+
+    /**
+     * The end circle piece of the slider.
+     */
+    private val tailCirclePiece = obtain(SkinComponent.SliderTailCircle)
+
+    private val approachCircle = obtainApproachCircle()
+    private val startArrow = obtain(SkinComponent.ReverseArrow)
+    private val endArrow = obtain(SkinComponent.ReverseArrow)
+
+    /**
+     * The slider ball.
+     */
+    private val ball = obtain(SkinComponent.SliderBall)
+    private val followCircle = obtain(SkinComponent.FollowCircle)
+    private val sliderBodyStyle = obtain(SkinComponent.SliderBody)
+    private val sliderBody = context.pools.pieces.obtainSliderBody()
+
+    // The bursts of the head and the end, which stay shown for the repeats. A head bursts without its number. The
+    // pieces are the heads', which can have been shown as ends.
+    private val headBurst = obtain(SkinComponent.SliderHeadCircle).apply {
+        showAsSliderEnd(false)
+        hideNumber()
+    }
+    private val tailBurst = obtain(SkinComponent.SliderTailCircle)
+
+    /**
+     * The slider tick container.
+     */
+    private val tickContainer = SliderTickContainer(context.pools.sliderTicks)
 
     init {
-        tickContainer = SliderTickContainer()
-        isSliderBallFlip = OsuSkin.current.slider.ballFlip
+        loadHitSamples()
 
-        sliderSlideSample = GameplaySequenceHitSampleInfo()
-        sliderWhistleSample = GameplaySequenceHitSampleInfo()
+        setUpHead(appearance.isCircleVisible)
+        setUpTail(appearance.isCircleVisible)
+        setUpApproachCircle()
+        setUpBody()
     }
 
-    fun init(listener: GameObjectListener, playfield: GameplayPlayfield, stat: Statistic,
-             beatmapSlider: Slider, controlPoints: BeatmapControlPoints, comboColor: Color4,
-             borderColor: Color4, sliderPath: SliderPath, renderPath: Path) {
-        this.listener = listener
-        context = listener.context
-        this.playfield = playfield
-        effectsPlayfield = playfield
-
-        headCirclePiece = obtain(SkinComponent.SliderHeadCircle)
-        tailCirclePiece = obtain(SkinComponent.SliderTailCircle)
-        approachCircle = obtain(if (context.isTraceable) SkinComponent.TraceableApproachCircle else SkinComponent.ApproachCircle)
-        startArrow = obtain(SkinComponent.ReverseArrow)
-        endArrow = obtain(SkinComponent.ReverseArrow)
-        ball = obtain(SkinComponent.SliderBall)
-        followCircle = obtain(SkinComponent.FollowCircle)
-        sliderBodyStyle = obtain(SkinComponent.SliderBody)
-        sliderBody = PiecePool.instance.obtainSliderBody()
-
-        // A head bursts without its number. The pieces are the heads', which can have been shown as ends.
-        headBurst = obtain(SkinComponent.SliderHeadCircle)
-        headBurst.showAsSliderEnd(false)
-        headBurst.hideNumber()
-        tailBurst = obtain(SkinComponent.SliderTailCircle)
-
-        // Newer objects are below older ones.
-        playfield.objects.add(0, this)
-        this.stat = stat
-        this.beatmapSlider = beatmapSlider
-        this.controlPoints = controlPoints
-
-        val stackedPosition = beatmapSlider.gameplayStackedPosition
-        position.set(stackedPosition.x, stackedPosition.y)
-
-        hitTime = beatmapSlider.startTime.toFloat() / 1000
-        timePreempt = beatmapSlider.timePreempt.toFloat() / 1000
-        endsCombo = beatmapSlider.isLastInCombo
-        elapsedSpanTime = -timePreempt.toDouble()
-        duration = beatmapSlider.duration / 1000
-        spanDuration = beatmapSlider.spanDuration / 1000
-        path = sliderPath
-        hitWindow = beatmapSlider.head.hitWindow
-        trackingCursorId = -1
-        isTracking = false
-        headWasHit = false
-
-        reloadHitSounds()
-
-        val initialModifierTime = hitTime - timePreempt
-        val scale = beatmapSlider.gameplayScale
-
-        isOver = false
-        isInRadius = false
-        spanStarted = false
-
-        reverse = false
-        startHit = false
-        shouldSnakeOut = false
-        ticksGot = 0
-        completedSpanCount = 0
-        currentTickSpriteIndex = 0
-        replayTickIndex = 0
-        firstHitAccuracy = 0
-        tickSet.clear()
-        kiai = (context.timing.isKiai && !OsuSkin.current.utils.disableKiai)
-        preStageFinish = false
-        superPathMaxLength = 0f
-        lastSnakeInLength = Float.NaN
-        lastSnakeOutStartLength = Float.NaN
-        lastSnakeOutEndLength = Float.NaN
-        bodyColor = comboColor
-        if (!OsuSkin.current.slider.followComboColor) {
-            val skinBodyColor = OsuSkin.current.slider.bodyColor
-            bodyColor = skinBodyColor ?: comboColor
-        }
-        circleColor = comboColor
-        currentNestedObjectIndex = 0
-
-        val applyIncreasedVisibilityToCirclePiece = !context.isTraceable ||
-            (Settings[OsuSettings.ShowFirstApproachCircle] && context.traceable!!.firstObject === beatmapSlider)
-
-        // Start circle piece
+    private fun setUpHead(isVisible: Boolean) {
         headCirclePiece.showAsSliderEnd(false)
         headCirclePiece.showNumber()
-        headCirclePiece.scale = scale
+        headCirclePiece.scale = objectScale
         headCirclePiece.setCircleColor(comboColor)
         headCirclePiece.alpha = 0f
-        headCirclePiece.setPosition(this.position.x, this.position.y)
-        var comboNum = beatmapSlider.indexInCurrentCombo + 1
+        headCirclePiece.setPosition(position.x, position.y)
+        var comboNum = hitObject.indexInCurrentCombo + 1
         if (OsuSkin.current.utils.limitComboTextLength) {
             comboNum %= 10
         }
         headCirclePiece.setComboNumber(comboNum)
-        headCirclePiece.isVisible = applyIncreasedVisibilityToCirclePiece
-
-        approachCircle.color = comboColor.rgb
-        approachCircle.scale = scale * 3 * (beatmapSlider.timePreempt / context.originalTimePreempt).toFloat()
-        approachCircle.alpha = 0f
-        approachCircle.setPosition(this.position.x, this.position.y)
-        approachCircle.isVisible = !context.isHidden ||
-            (Settings[OsuSettings.ShowFirstApproachCircle] && context.hidden!!.firstObject === beatmapSlider)
+        headCirclePiece.isVisible = isVisible
 
         add(0, headCirclePiece)
-        this += approachCircle
-        drawIn(playfield.approachCircles, approachCircle)
+    }
 
-        // End circle
+    // The end circle and the repeat arrows.
+    private fun setUpTail(isVisible: Boolean) {
+        val initialModifierTime = hitTime - timePreempt
+
         getPositionAt(1f, false, false)
         pathEndPosition.set(tmpPoint.x, tmpPoint.y)
 
-        val initialTailColor = if (context.isSynesthesia)
-            getSynesthesiaComboColor(beatmapSlider.startTime + beatmapSlider.spanDuration)
-        else
-            comboColor
+        val initialTailColor = context.comboColorOverrideAt(hitObject.startTime + hitObject.spanDuration) ?: comboColor
 
-        tailCirclePiece.scale = scale
+        tailCirclePiece.scale = objectScale
         tailCirclePiece.setCircleColor(initialTailColor)
         tailCirclePiece.alpha = 0f
-        tailCirclePiece.isVisible = applyIncreasedVisibilityToCirclePiece
+        tailCirclePiece.isVisible = isVisible
 
         // Repeat arrow at start
-        val spanCount = beatmapSlider.spanCount
+        val spanCount = hitObject.spanCount
         if (spanCount > 2) {
             startArrow.alpha = 0f
-            startArrow.scale = scale
-            startArrow.setPosition(this.position.x, this.position.y)
+            startArrow.scale = objectScale
+            startArrow.setPosition(position.x, position.y)
 
             getPositionAt(0f, true, false)
             startArrow.rotationZ = ballAngle
@@ -299,12 +225,12 @@ class GameplaySlider : GameObject() {
 
         // When snaking in is enabled, the first repeat or tail needs to be delayed until the snaking completes.
         val fadeInDelay = if (Settings[OsuSettings.SnakingInSliders]) timePreempt / 3 else 0f
-        val headFadeIn = beatmapSlider.head.timeFadeIn.toFloat() / 1000
+        val headFadeIn = hitObject.head.timeFadeIn.toFloat() / 1000
 
         // Repeat arrow at end
         if (spanCount > 1) {
             endArrow.alpha = 0f
-            endArrow.scale = scale
+            endArrow.scale = objectScale
 
             if (Settings[OsuSettings.SnakingInSliders]) {
                 getPositionAt(0f, false, true)
@@ -330,8 +256,10 @@ class GameplaySlider : GameObject() {
 
         choreographHead(fadesOutWhenMissed = true)
 
-        if (context.fadesOutObjects) {
-            val fadeOutDuration = timePreempt * ModHidden.FADE_OUT_DURATION_MULTIPLIER.toFloat()
+        val fadeOutMultiplier = appearance.fadeOutDurationMultiplier
+
+        if (fadeOutMultiplier != null) {
+            val fadeOutDuration = timePreempt * fadeOutMultiplier
             val finalTailAlpha = (headFadeIn - fadeInDelay) / headFadeIn
 
             tailCirclePiece.transformsAt(initialModifierTime) {
@@ -344,38 +272,45 @@ class GameplaySlider : GameObject() {
                 delay(fadeInDelay)
                     .fadeIn(headFadeIn) }
         }
+    }
 
-        if (approachCircle.isVisible) {
-            val easing: Easing
-            val approachDifferentMod = context.approachDifferent
+    private fun setUpApproachCircle() {
+        approachCircle.color = comboColor.rgb
+        approachCircle.scale = objectScale * approachCircleStartScale
+        approachCircle.alpha = 0f
+        approachCircle.setPosition(position.x, position.y)
+        approachCircle.isVisible = appearance.isApproachCircleVisible
 
-            if (approachDifferentMod != null) {
-                approachCircle.scale = scale * approachDifferentMod.scale
-                easing = approachDifferentMod.easing
-            } else {
-                easing = Easing.None
-            }
+        this += approachCircle
+        drawIn(context.playfield.approachCircles, approachCircle)
 
-            approachCircle.transformsAt(initialModifierTime) {
-                fadeTo(0.9f, min(headFadeIn * 2, timePreempt))
-                    .scaleTo(scale, timePreempt, easing)
-                    .after { e -> e.alpha = 0f } }
+        if (!approachCircle.isVisible) {
+            return
         }
 
-        // Slider track
+        val easing = appearance.approachEasing
+        val headFadeIn = hitObject.head.timeFadeIn.toFloat() / 1000
+
+        approachCircle.transformsAt(hitTime - timePreempt) {
+            fadeTo(0.9f, min(headFadeIn * 2, timePreempt))
+                .scaleTo(objectScale, timePreempt, easing)
+                .after { e -> e.alpha = 0f } }
+    }
+
+    // The track and its ticks.
+    private fun setUpBody() {
         // The widths of the skin are in osu!pixels, scaled as the objects are.
-        sliderBody.path = renderPath
-        sliderBody.setPosition(stackedPosition.x, stackedPosition.y)
-        sliderBodyStyle.apply(sliderBody, bodyColor, borderColor, scale)
+        sliderBody.path = superPath
+        sliderBody.setPosition(position.x, position.y)
+        sliderBodyStyle.apply(sliderBody, bodyColor, context.sliderBorderColor, objectScale)
         sliderBody.startLength = 0f
         sliderBody.endLength = if (Settings[OsuSettings.SnakingInSliders]) 0f else Float.MAX_VALUE
         sliderBody.alpha = 0f
 
-        superPath = renderPath
         superPathMaxLength = sliderBody.length
 
-        // Head circle not being visible means Traceable is applied to this slider: only the border is drawn.
-        if (context.isTraceable && !headCirclePiece.isVisible) {
+        // Without its circles, only the border of the body is drawn.
+        if (!appearance.isCircleVisible) {
             sliderBody.bodyColor = Color4(0f, 0f, 0f, 0f)
             sliderBody.bodyCenterColor = null
         }
@@ -384,7 +319,7 @@ class GameplaySlider : GameObject() {
         add(0, sliderBody)
 
         // Ticks are scaled as the objects are, as osu!lazer's and osu!stable's.
-        tickContainer.init(beatmapSlider, scale, context.fadesOutObjects)
+        tickContainer.init(hitObject, objectScale, appearance.fadesOut)
 
         if (Settings[OsuSettings.DimHitObjects]) {
             applyDim(tailCirclePiece)
@@ -392,11 +327,11 @@ class GameplaySlider : GameObject() {
             applyDim(sliderBody)
         }
 
-        sliderBody.transformsAt(initialModifierTime) {
-            val fadeInDuration = beatmapSlider.timeFadeIn.toFloat() / 1000
+        sliderBody.transformsAt(hitTime - timePreempt) {
+            val fadeInDuration = hitObject.timeFadeIn.toFloat() / 1000
             fadeInFrom(0f, fadeInDuration)
 
-            if (context.fadesOutObjects) {
+            if (appearance.fadesOut) {
                 // New duration from completed fade in to end (before fading out)
                 val fadeOutDuration = duration.toFloat() + timePreempt - fadeInDuration
 
@@ -406,7 +341,6 @@ class GameplaySlider : GameObject() {
     }
 
     private fun getPositionAt(percentage: Float, updateBallAngle: Boolean, updateEndArrowRotation: Boolean): Vector2 {
-        val path = path!!
         val index = path.positionAt(tmpPoint, percentage)
         tmpPoint.set(tmpPoint.x + position.x, tmpPoint.y + position.y)
 
@@ -456,7 +390,6 @@ class GameplaySlider : GameObject() {
      * This ensures a stable direction vector even when the path contains duplicate points.
      */
     private fun findRotationTarget(startIndex: Int, direction: Int, currentPos: Vector2, outTarget: Vector2): Boolean {
-        val path = path!!
         var i = startIndex
         while (i >= 0 && i < path.anchorCount) {
             val xi = path.getX(i) + position.x
@@ -488,7 +421,7 @@ class GameplaySlider : GameObject() {
      * Gives the judgement of the head, a repeat or a tick of the slider to the game, and shows it.
      */
     private fun judgePart(part: SliderPart, isHit: Boolean, at: Vector2) {
-        val judgement = listener!!.onSliderPartJudged(id, part, isHit, at)
+        val judgement = judgements.onSliderPartJudged(id, part, isHit, at)
 
         showSliderJudgement(judgement, at, if (isHit && part == SliderPart.Head) headBurst else null)
     }
@@ -498,7 +431,7 @@ class GameplaySlider : GameObject() {
      */
     private fun judgeSlider(score: Int, at: Vector2, isTracked: Boolean) {
         val result = JudgementResult.fromScore(score)
-        val judgement = listener!!.onSliderJudged(id, result, at, endsCombo, isTracked)
+        val judgement = judgements.onSliderJudged(id, result, at, endsCombo, isTracked)
 
         showSliderJudgement(judgement, at, if (isTracked && result != JudgementResult.Miss) tailBurst else null)
     }
@@ -507,34 +440,32 @@ class GameplaySlider : GameObject() {
     // the end are in the combo colour, as they're shown, whatever colour the skin gives the body (a skin's
     // SliderTrackOverride, e.g. black).
     private fun showSliderJudgement(judgement: String?, at: Vector2, burstPiece: MainCirclePiece?) {
-        val playfield = effectsPlayfield ?: return
-        val scale = beatmapSlider!!.gameplayScale
 
         if (burstPiece != null && areBurstsShown()) {
             burstPiece.setPosition(at.x, at.y)
             burstPiece.setCircleColor(circleColor)
-            burst(playfield, burstPiece, scale)
+            burst(burstPiece, objectScale)
         }
 
         if (judgement != null) {
-            showJudgement(playfield, judgement, at.x, at.y, scale, circleColor)
+            showJudgement(judgement, at.x, at.y, objectScale, circleColor)
         }
     }
 
     private fun burstReverseArrow(at: Vector2, rotation: Float) {
-        val playfield = effectsPlayfield ?: return
-
         val arrow = obtain(SkinComponent.ReverseArrow)
 
         arrow.setPosition(at.x, at.y)
         arrow.rotationZ = rotation
-        burst(playfield, arrow, beatmapSlider!!.gameplayScale)
+        burst(arrow, objectScale)
     }
 
     private fun removeFromScene(state: ArmedState) {
-        if (playfield == null) {
+        if (isRemoved) {
             return
         }
+
+        isRemoved = true
 
         val modifierStartTime = hitTime +
             max(duration, (if (headWasHit) firstHitAccuracy.toDouble() else hitWindow!!.mehWindow) / 1000.0).toFloat()
@@ -545,24 +476,14 @@ class GameplaySlider : GameObject() {
         stopSlidingSamples()
 
         for (i in 0 until nestedHitSamples.size) {
-            val hitSamples = nestedHitSamples[i]
-
-            for (j in hitSamples.size - 1 downTo 0) {
-                hitSamples[j].release()
-            }
-
-            hitSamples.clear()
+            releaseHitSamples(nestedHitSamples[i])
         }
-
-        path = null
-        playfield = null
     }
 
     override fun onExpire() {
         releasePieces()
-        PiecePool.instance.releaseSliderBody(sliderBody)
+        context.pools.pieces.releaseSliderBody(sliderBody)
         tickContainer.removeSelf()
-        effectsPlayfield = null
         removeSelf()
 
         // removeFromScene() stops looping sounds and releases hit samples, but during a seek, onExpire() fires without
@@ -570,20 +491,13 @@ class GameplaySlider : GameObject() {
         stopLoopingSamples()
 
         for (i in 0 until nestedHitSamples.size) {
-            val hitSamples = nestedHitSamples[i]
-
-            for (j in hitSamples.size - 1 downTo 0) {
-                hitSamples[j].release()
-            }
-
-            hitSamples.clear()
+            releaseHitSamples(nestedHitSamples[i])
         }
     }
 
     private fun onSpanFinish() {
         val hitWindow = hitWindow ?: return
-        val beatmapSlider = beatmapSlider!!
-        val listener = listener!!
+        val beatmapSlider = hitObject
 
         ++completedSpanCount
 
@@ -631,19 +545,16 @@ class GameplaySlider : GameObject() {
                 if (remainingSpans <= 2) {
                     endArrow.transformsNow { fadeOut() }
                     tailCirclePiece.transformsNow { fadeOut() }
-                } else if (context.isSynesthesia) {
-                    val newColor = getSynesthesiaComboColor(beatmapSlider.nestedHitObjects[currentNestedObjectIndex])
-
-                    tailCirclePiece.color = newColor.rgb
+                } else {
+                    context.comboColorOverrideAt(beatmapSlider.nestedHitObjects[currentNestedObjectIndex].startTime)
+                        ?.let { tailCirclePiece.color = it.rgb }
                 }
             } else if (remainingSpans <= 2 && startHit) {
                 startArrow.transformsNow { fadeOut() }
                 headCirclePiece.transformsNow { fadeOut() }
-            } else if (context.isSynesthesia) {
-                val newColor =
-                    getSynesthesiaComboColor(beatmapSlider.nestedHitObjects[currentNestedObjectIndex])
-
-                headCirclePiece.setCircleColor(newColor)
+            } else {
+                context.comboColorOverrideAt(beatmapSlider.nestedHitObjects[currentNestedObjectIndex].startTime)
+                    ?.let { headCirclePiece.setCircleColor(it) }
             }
 
             if (areBurstsShown()) {
@@ -674,32 +585,17 @@ class GameplaySlider : GameObject() {
         val replayObjectData = replayObjectData
 
         if (replayObjectData == null) {
-            var firstHitScore = 0
-
-            if (context.isScoreV2) {
-                // If ScoreV2 is active, the accuracy of hitting the slider head is additionally accounted for when judging the entire slider:
-                // Getting a 300 for a slider requires getting a 300 judgement for the slider head.
-                // Getting a 100 for a slider requires getting a 100 judgement or better for the slider head.
-                if (abs(firstHitAccuracy) <= hitWindow.greatWindow) {
-                    firstHitScore = 300
-                } else if (abs(firstHitAccuracy) <= hitWindow.okWindow) {
-                    firstHitScore = 100
-                }
+            // The head, as the mods can count it: in milliseconds, as it's recorded.
+            val headAccuracy = abs(firstHitAccuracy).toDouble()
+            val headResult = when {
+                headAccuracy <= hitWindow.greatWindow -> JudgementResult.Great
+                headAccuracy <= hitWindow.okWindow -> JudgementResult.Ok
+                headAccuracy <= hitWindow.mehWindow -> JudgementResult.Meh
+                else -> JudgementResult.Miss
             }
 
-            val totalTicks = beatmapSlider.nestedHitObjects.size
-
-            if (ticksGot > 0) {
-                score = 50
-            }
-
-            if (ticksGot >= totalTicks / 2 && (!context.isScoreV2 || firstHitScore >= 100)) {
-                score = 100
-            }
-
-            if (ticksGot >= totalTicks && (!context.isScoreV2 || firstHitScore == 300)) {
-                score = 300
-            }
+            val result = HitJudging.judgeSlider(ticksGot, beatmapSlider.nestedHitObjects.size)
+            score = context.applyToSliderResult(result, headResult).score
         } else if (replayObjectData.result == ResultType.HIT300.id) {
             score = 300
         } else if (replayObjectData.result == ResultType.HIT100.id) {
@@ -713,13 +609,12 @@ class GameplaySlider : GameObject() {
 
         judgeSlider(score, spanEndJudgementPosition, awardCombo)
 
-        listener.onSliderEnd(id, firstHitAccuracy, tickSet)
+        judgements.onSliderEnd(id, firstHitAccuracy, tickSet)
 
         removeFromScene(if (score > 0) ArmedState.Hit else ArmedState.Miss)
     }
 
     private fun updateTracking(position: Vector2) {
-        val listener = listener!!
 
         if (!startHit) {
             // Do not allow tracking to happen when the slider head is not yet judged.
@@ -728,13 +623,13 @@ class GameplaySlider : GameObject() {
             return
         }
 
-        if (autoPlay || replayObjectData != null) {
+        if (replayObjectData != null) {
             trackingCursorId = 0
             isTracking = true
         } else {
             if (trackingCursorId != -1) {
                 // If the slider is being tracked, we only want to check if the tracking cursor is still tracking it.
-                val trackingCursor = listener.getCursor(trackingCursorId)
+                val trackingCursor = context.cursor(trackingCursorId)
                 val latestEvent = trackingCursor.latestEvent
 
                 if (latestEvent != null && !latestEvent.isActionUp) {
@@ -747,8 +642,8 @@ class GameplaySlider : GameObject() {
 
             if (trackingCursorId == -1) {
                 // Check if any cursor is tracking the slider.
-                for (i in 0 until listener.getCursorsCount()) {
-                    val cursor = listener.getCursor(i)
+                for (i in 0 until context.cursors.size) {
+                    val cursor = context.cursor(i)
                     val latestEvent = cursor.latestEvent
 
                     if (latestEvent != null && isCursorTracking(position, latestEvent)) {
@@ -768,7 +663,8 @@ class GameplaySlider : GameObject() {
             return false
         }
 
-        if (context.isAutopilot) {
+        // The aim is automated: wherever the cursor is, it follows.
+        if (context.aimAutomation != null) {
             return true
         }
 
@@ -783,7 +679,7 @@ class GameplaySlider : GameObject() {
     }
 
     private fun updateFollowCircleTrackingState() {
-        val scale = beatmapSlider!!.gameplayScale
+        val scale = hitObject.gameplayScale
         val isTracking = isTracking()
 
         if (isTracking && !isInRadius) {
@@ -808,35 +704,33 @@ class GameplaySlider : GameObject() {
     }
 
     override fun updateJudgement(dt: Float) {
-        val playfield = playfield ?: return
-        val listener = listener!!
-        val beatmapSlider = beatmapSlider!!
+        if (isRemoved) {
+            return
+        }
 
-        elapsedSpanTime = listener.elapsedTime - hitTime - completedSpanCount * spanDuration
+        val beatmapSlider = hitObject
+
+        elapsedSpanTime = timing.time - hitTime - completedSpanCount * spanDuration
 
         val elapsedTime = completedSpanCount * spanDuration + elapsedSpanTime
 
-        pulseReverseArrows(listener.elapsedTime, beatmapSlider.gameplayScale)
+        pulseReverseArrows(timing.time, beatmapSlider.gameplayScale)
 
         // If the slider head is not judged yet
         if (!startHit) {
             val replayObjectData = replayObjectData
             if (replayObjectData == null) {
-                if (!autoPlay) {
-                    if (elapsedTime <= getLateHitThreshold()) {
-                        if (listener.isObjectHittable(this)) {
-                            val hittingCursor = getHittingCursor(listener, beatmapSlider.head, elapsedTime)
+                if (elapsedTime <= getLateHitThreshold()) {
+                    if (judgements.isObjectHittable(this)) {
+                        val hittingCursor = getHittingCursor(beatmapSlider.head, elapsedTime)
 
-                            if (hittingCursor != null) {
-                                onSliderHeadHit((hittingCursor.hitTime - beatmapSlider.startTime) / 1000)
-                            }
+                        if (hittingCursor != null) {
+                            onSliderHeadHit((hittingCursor.hitTime - beatmapSlider.startTime) / 1000)
                         }
-                    } else {
-                        // If it's too late, mark this hit missing.
-                        onSliderHeadHit(getLateHitOffset())
                     }
-                } else if (elapsedSpanTime >= 0) {
-                    onSliderHeadHit(0.0)
+                } else {
+                    // If it's too late, mark this hit missing.
+                    onSliderHeadHit(getLateHitOffset())
                 }
             } else {
                 val accuracy = replayObjectData.accuracy / 1000.0
@@ -931,7 +825,7 @@ class GameplaySlider : GameObject() {
             // Above the bodies of every object, as the approach circles.
             for (piece in arrayOf(ball, followCircle)) {
                 this += piece
-                drawIn(playfield.approachCircles, piece)
+                drawIn(context.playfield.approachCircles, piece)
             }
 
         }
@@ -957,7 +851,7 @@ class GameplaySlider : GameObject() {
         // Ball position
         val ballPos = getPositionAt(bodyProgress, true, false)
         updateTracking(ballPos)
-        listener.onTrackingSliders(isTracking())
+        judgements.onTrackingSliders(isTracking())
 
         judgeSliderTicks()
         updateSlidingSamplesVolume()
@@ -967,9 +861,6 @@ class GameplaySlider : GameObject() {
         ball.setPosition(ballPos.x, ballPos.y)
         ball.setBallRotation(ballAngle)
 
-        if (context.isAutoplay || context.isAutopilot) {
-            listener.updateAutoBasedPos(ballPos.x, ballPos.y)
-        }
 
         // If we got 100% time, finishing slider
         if (percentage >= 1) {
@@ -982,13 +873,13 @@ class GameplaySlider : GameObject() {
     }
 
     override fun isJudged(): Boolean {
-        return if (listener?.isRemoveSliderLock() == true) startHit else isOver
+        return if (judgements.isRemoveSliderLock()) startHit else isOver
     }
 
     override fun hasFinalJudgement() = isOver
 
     private fun getTrackingDistanceThresholdSquared(isTracking: Boolean): Float {
-        val radius = beatmapSlider!!.gameplayRadius.toFloat()
+        val radius = hitObject.gameplayRadius.toFloat()
         var distanceThresholdSquared = radius * radius
 
         if (isTracking) {
@@ -1007,8 +898,7 @@ class GameplaySlider : GameObject() {
             return
         }
 
-        val listener = listener!!
-        val beatmapSlider = beatmapSlider!!
+        val beatmapSlider = hitObject
         val replayObjectData = replayObjectData
 
         startHit = true
@@ -1018,11 +908,11 @@ class GameplaySlider : GameObject() {
         val mehWindow = hitWindow.mehWindow / 1000
 
         if (replayObjectData == null || context.replayVersion >= 6 || mehWindow <= duration) {
-            listener.registerAccuracy(HitObjectType.Slider, hitOffset)
+            judgements.registerAccuracy(HitObjectType.Slider, hitOffset)
             headWasHit = -mehWindow <= hitOffset && hitOffset <= getLateHitThreshold()
 
             if (headWasHit) {
-                if (!listener.isAfterSeek()) {
+                if (!judgements.isAfterSeek()) {
                     playCurrentNestedObjectHitSound()
                 }
                 ticksGot++
@@ -1035,9 +925,9 @@ class GameplaySlider : GameObject() {
             // In replays older than version 6, when the 50 hit window is longer than the duration of the slider,
             // the slider head is considered to *not* exist if it was not hit until the slider is over.
             // It is a very weird behavior, but that's what it actually was...
-            listener.registerAccuracy(HitObjectType.Slider, hitOffset)
+            judgements.registerAccuracy(HitObjectType.Slider, hitOffset)
             headWasHit = true
-            if (!listener.isAfterSeek()) {
+            if (!judgements.isAfterSeek()) {
                 playCurrentNestedObjectHitSound()
             }
             ticksGot++
@@ -1070,31 +960,24 @@ class GameplaySlider : GameObject() {
         if (isTracking() && replayObjectData == null) {
             allTicksInRange = true
 
-            // In Autoplay, the cursor is always at the ball's exact position, so the distance check below
-            // is always satisfied and can be skipped. This also avoids false misses after seeking: when
-            // seeking into the middle of a slider, elapsedSpanTime > 0 immediately, so past ticks are
-            // evaluated with the ball already ahead of them — their positions would fail the distance
-            // check even though Autoplay would always have tracked them.
-            if (!autoPlay) {
-                // Do not judge the slider end as it will be judged in onSpanFinish.
-                for (i in 1 until nestedObjects.size - 1) {
-                    val nestedObject = nestedObjects[i]
+            // Do not judge the slider end as it will be judged in onSpanFinish.
+            for (i in 1 until nestedObjects.size - 1) {
+                val nestedObject = nestedObjects[i]
 
-                    // Stop the process when a nested object that can't be hit before the current time is reached.
-                    if (nestedObject.startTime > currentTime) {
-                        break
-                    }
+                // Stop the process when a nested object that can't be hit before the current time is reached.
+                if (nestedObject.startTime > currentTime) {
+                    break
+                }
 
-                    // When the first nested object that is further outside the follow area is reached,
-                    // forcefully miss all other nested objects that would otherwise be valid to be hit.
-                    // This covers a case of a slider overlapping itself that requires tracking to a tick on an outer edge.
-                    val nestedPosition = nestedObject.gameplayStackedPosition
-                    val distanceSquared = Utils.squaredDistance(nestedPosition.x, nestedPosition.y, ballPos.x, ballPos.y)
+                // When the first nested object that is further outside the follow area is reached,
+                // forcefully miss all other nested objects that would otherwise be valid to be hit.
+                // This covers a case of a slider overlapping itself that requires tracking to a tick on an outer edge.
+                val nestedPosition = nestedObject.gameplayStackedPosition
+                val distanceSquared = Utils.squaredDistance(nestedPosition.x, nestedPosition.y, ballPos.x, ballPos.y)
 
-                    if (distanceSquared > distanceTrackingThresholdSquared) {
-                        allTicksInRange = false
-                        break
-                    }
+                if (distanceSquared > distanceTrackingThresholdSquared) {
+                    allTicksInRange = false
+                    break
                 }
             }
         }
@@ -1119,7 +1002,7 @@ class GameplaySlider : GameObject() {
             val part = if (isSliderTick) SliderPart.Tick else SliderPart.Repeat
 
             if (isHit) {
-                if (!listener.isAfterSeek()) {
+                if (!judgements.isAfterSeek()) {
                     playCurrentNestedObjectHitSound()
                 }
                 ticksGot++
@@ -1141,7 +1024,7 @@ class GameplaySlider : GameObject() {
         // Recalculate elapsedSpanTime using the now-correct completedSpanCount so that
         // getGameplayPassedTimeMilliseconds() and percentage reflect the actual playback position
         // rather than an inflated value that would trigger premature span finishes or tick judgements.
-        elapsedSpanTime = listener.elapsedTime - hitTime - completedSpanCount * spanDuration
+        elapsedSpanTime = timing.time - hitTime - completedSpanCount * spanDuration
 
         if (beatmapSlider.spanCount - completedSpanCount > 1) {
             // The head stays visible as the end of the next span, so it must not fade out for being missed.
@@ -1183,7 +1066,7 @@ class GameplaySlider : GameObject() {
     }
 
     private fun getGameplayPassedTimeMilliseconds(): Double {
-        return beatmapSlider!!.startTime + (completedSpanCount * spanDuration + elapsedSpanTime) * 1000
+        return hitObject.startTime + (completedSpanCount * spanDuration + elapsedSpanTime) * 1000
     }
 
     private fun judgeSliderTicks() {
@@ -1192,8 +1075,7 @@ class GameplaySlider : GameObject() {
             return
         }
 
-        val beatmapSlider = beatmapSlider!!
-        val listener = listener!!
+        val beatmapSlider = hitObject
         val scale = beatmapSlider.gameplayScale
 
         val nestedObjects = beatmapSlider.nestedHitObjects
@@ -1234,38 +1116,14 @@ class GameplaySlider : GameObject() {
         }
     }
 
-    private fun reloadHitSounds() {
-        val beatmapSlider = beatmapSlider!!
+    private fun loadHitSamples() {
+        val beatmapSlider = hitObject
         val nestedObjects = beatmapSlider.nestedHitObjects
-        nestedHitSamples.ensureCapacity(nestedObjects.size)
 
         for (i in 0 until nestedObjects.size) {
-            val nestedObjectSamples = nestedObjects[i].samples
-            val nestedObjectSampleCount = nestedObjectSamples.size
-
-            var nestedHitSample = if (i < nestedHitSamples.size) nestedHitSamples[i] else null
-
-            if (nestedHitSample != null) {
-                nestedHitSample.ensureCapacity(nestedObjectSampleCount)
-            } else {
-                nestedHitSample = ArrayList(max(5, nestedObjectSampleCount))
-                nestedHitSamples.add(nestedHitSample)
-            }
-
-            for (j in 0 until nestedObjectSampleCount) {
-                val gameplaySample = GameplayHitSampleInfo.obtain()
-                gameplaySample.init(nestedObjectSamples[j])
-
-                if (context.samplesMatchPlaybackRate) {
-                    gameplaySample.frequency = context.timing.speedMultiplier
-                }
-
-                nestedHitSample.add(gameplaySample)
-            }
+            nestedHitSamples.add(createHitSamples(nestedObjects[i].samples))
         }
 
-        sliderSlideSample.reset()
-        sliderWhistleSample.reset()
 
         val startTime = beatmapSlider.startTime.toFloat()
 
@@ -1300,7 +1158,7 @@ class GameplaySlider : GameObject() {
     }
 
     private fun playCurrentNestedObjectHitSound() {
-        listener!!.playHitSamples(nestedHitSamples[currentNestedObjectIndex])
+        context.playHitSamples(nestedHitSamples[currentNestedObjectIndex])
     }
 
     /**
@@ -1309,7 +1167,7 @@ class GameplaySlider : GameObject() {
      * Reference: https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Skinning/Legacy/LegacyReverseArrow.cs
      */
     private fun pulseReverseArrows(time: Float, scale: Float) {
-        val timingPoint = controlPoints?.timing?.controlPointAt(time * 1000.0) ?: return
+        val timingPoint = context.controlPoints.timing.controlPointAt(time * 1000.0)
         val beatLength = timingPoint.msPerBeat
 
         if (beatLength <= 0) {
@@ -1329,10 +1187,12 @@ class GameplaySlider : GameObject() {
      */
     private fun choreographHead(fadesOutWhenMissed: Boolean) {
         val initialModifierTime = hitTime - timePreempt
-        val headFadeIn = beatmapSlider!!.head.timeFadeIn.toFloat() / 1000
+        val headFadeIn = hitObject.head.timeFadeIn.toFloat() / 1000
 
-        if (context.fadesOutObjects) {
-            val fadeOutDuration = timePreempt * ModHidden.FADE_OUT_DURATION_MULTIPLIER.toFloat()
+        val fadeOutMultiplier = appearance.fadeOutDurationMultiplier
+
+        if (fadeOutMultiplier != null) {
+            val fadeOutDuration = timePreempt * fadeOutMultiplier
 
             headCirclePiece.transformsAt(initialModifierTime) {
                 fadeInFrom(0f, headFadeIn)
@@ -1388,22 +1248,10 @@ class GameplaySlider : GameObject() {
     }
 
     private fun updateSlidingSamplesVolume() {
-        val muted = context.muted
+        val volume = context.hitSoundVolume
 
-        if (muted != null && muted.affectsHitSounds) {
-            val volume = muted.volumeAt(stat!!.combo)
-
-            sliderSlideSample.volume = volume
-            sliderWhistleSample.volume = volume
-        }
-    }
-
-    private fun getSynesthesiaComboColor(hitObject: HitObject): Color4 {
-        return getSynesthesiaComboColor(hitObject.startTime)
-    }
-
-    private fun getSynesthesiaComboColor(time: Double): Color4 {
-        return ModSynesthesia.getColorFor(controlPoints!!.getClosestBeatDivisor(time))
+        sliderSlideSample.volume = volume
+        sliderWhistleSample.volume = volume
     }
 
     private fun applySnakeBodyLength(updateStartLength: Boolean, targetLength: Float, force: Boolean) {
@@ -1438,13 +1286,13 @@ class GameplaySlider : GameObject() {
             otherwise { time ->
                 if (Settings[OsuSettings.AnimateFollowCircle]) {
                     if (isInRadius) {
-                        followCircle.playSliderEnd(beatmapSlider!!.gameplayScale, time)
+                        followCircle.playSliderEnd(hitObject.gameplayScale, time)
                     }
                 } else {
                     followCircle.removeSelf()
                 }
 
-                if (context.fadesOutObjects) {
+                if (appearance.fadesOut) {
                     sliderBody.removeSelf()
                 } else {
                     // Short fade for snaking out sliders to allow for any body color to smoothly disappear.

@@ -5,7 +5,10 @@ import com.osudroid.utils.isInstanceOfAny
 /**
  * Represents the Night Core mod.
  */
-open class ModNightCore : ModRateAdjust() {
+open class ModNightCore : ModRateAdjust(), IModShiftsPitch, IModEnablesMetronome {
+
+    // The metronome plays with NightCore when the player's setting asks it.
+    override fun enablesMetronome(metronomeSwitch: Int) = metronomeSwitch == 1
 
     override var trackRateMultiplier = 1.5f
 

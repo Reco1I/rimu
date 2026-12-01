@@ -1,16 +1,20 @@
 package com.osudroid.mods
 
+import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.reco1l.verktex.data.Color4
 import kotlin.jvm.JvmStatic
 
 /**
  * Represents the Synesthesia mod.
  */
-class ModSynesthesia : Mod() {
+class ModSynesthesia : Mod(), IModApplicableToComboColor {
     override val name = "Synesthesia"
     override val acronym = "SY"
     override val description = "Colors hit objects based on the rhythm."
     override val type = ModType.Fun
+
+    override fun comboColorAt(time: Double, controlPoints: BeatmapControlPoints) =
+        getColorFor(controlPoints.getClosestBeatDivisor(time))
 
     companion object {
         /**

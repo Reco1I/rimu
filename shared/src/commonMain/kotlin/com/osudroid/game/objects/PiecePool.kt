@@ -1,7 +1,6 @@
 package com.osudroid.game.objects
 
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.ui.v2.game.SpinnerRpmCounter
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
@@ -9,18 +8,17 @@ import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.resetAnimatedState
 import com.reco1l.verktex.ui.shape.PathShape
-import kotlin.jvm.JvmStatic
 import kotlin.math.max
 
 /**
- * The pieces of the hit objects of gameplay, reused from one object to the next: building one while a beatmap plays
- * stalls the frame, so the pool is filled before it starts, see [preload]. The objects themselves are cheap, each hit
+ * The pieces of the hit objects of a play, reused from one object to the next: building one while a beatmap plays
+ * stalls the frame, so the pool is filled before it starts, see [preload]. It's one of the [GameplayPools]. The objects themselves are cheap, each hit
  * object gets a new one, which borrows its pieces here and gives them back as it expires (see [GameObject.obtain]).
  *
  * The pieces of the skin are kept by their [SkinComponent], and a piece given back is reset ([resetAnimatedState]),
  * so nothing of its last use is drawn: the object using it next sets what it shows.
  */
-class PiecePool private constructor() {
+class PiecePool {
 
     private val pieces = HashMap<SkinComponent<*>, ArrayDeque<Any>>()
 
@@ -32,9 +30,6 @@ class PiecePool private constructor() {
 
     private val sliderBodies = ArrayDeque<PathShape>()
     private val rpmCounters = ArrayDeque<SpinnerRpmCounter>()
-
-    // The revision of the skin textures the pieces were built with, see preload.
-    private var skinRevision = -1
 
     // What was created since the pool was last filled, as it had none left: preload should have made it.
     private val misses = LinkedHashMap<String, Int>()
@@ -106,46 +101,28 @@ class PiecePool private constructor() {
         rpmCounters.add(counter)
     }
 
-
-    fun purge() {
-        pieces.clear()
-        unavailable.clear()
-        sliderBodies.clear()
-        rpmCounters.clear()
-
-        skinRevision = -1
-        misses.clear()
-    }
-
     private fun miss(name: String) {
         misses[name] = (misses[name] ?: 0) + 1
     }
 
     /**
      * Fills the pool with the pieces of the objects a play has alive at once, given by [sizes], and their judgements.
-     * What it has is kept if the skin is the same as when it was last filled (a retry), otherwise it's built again.
+     * What it already has, from an attempt before, is kept.
      *
-     * @param isTraceable Whether the play has Traceable, whose objects have their own approach circles.
-     * @return Whether what the pool had was kept: the other pools of gameplay can keep theirs too then.
+     * @param approachCircleStyle The style of the approach circles of the play's objects.
      */
-    fun preload(sizes: PoolSizes, isTraceable: Boolean): Boolean {
-        val revision = SkinTextures.revision
-        val keep = revision == skinRevision
-
-        if (!keep) {
-            purge()
-        }
-        skinRevision = revision
+    fun preload(sizes: PoolSizes, approachCircleStyle: ObjectAppearance.ApproachCircleStyle) {
         misses.clear()
 
         val circles = sizes.circles + MARGIN
         val sliders = sizes.sliders + MARGIN
 
         fill(SkinComponent.HitCircle, circles)
-        fill(SkinComponent.ApproachCircle, circles + sliders)
-        if (isTraceable) {
-            fill(SkinComponent.TraceableApproachCircle, circles + sliders)
-        }
+        fill(
+            if (approachCircleStyle == ObjectAppearance.ApproachCircleStyle.Traceable) SkinComponent.TraceableApproachCircle
+            else SkinComponent.ApproachCircle,
+            circles + sliders
+        )
 
         // The head and the tail of a slider, and their bursts.
         fill(SkinComponent.SliderHeadCircle, sliders * 2)
@@ -173,8 +150,6 @@ class PiecePool private constructor() {
         for (name in FEW_JUDGEMENTS) {
             fill(judgement(name), fewJudgements)
         }
-
-        return keep
     }
 
     private fun fill(component: SkinComponent<*>, count: Int) {
@@ -203,8 +178,5 @@ class PiecePool private constructor() {
         private const val MARGIN = 2
 
         private val FEW_JUDGEMENTS = arrayOf("hit300k", "hit300g", "hit100", "hit100k", "hit50", "hit0")
-
-        @JvmStatic
-        val instance = PiecePool()
     }
 }

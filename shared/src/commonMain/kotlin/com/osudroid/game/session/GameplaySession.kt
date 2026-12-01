@@ -60,11 +60,9 @@ import com.osudroid.ui.v2.skinFrames
 import com.osudroid.ui.v2.game.BreakAnimator
 import com.osudroid.ui.v2.game.ComboBurst
 import com.osudroid.ui.v2.game.Countdown
-import com.osudroid.ui.v2.game.FollowPointConnection
 import com.osudroid.ui.v2.game.GameplayPlayfield
 import com.osudroid.ui.v2.skin.JudgementPiece
 import com.osudroid.ui.v2.game.PauseMenu
-import com.osudroid.ui.v2.game.GameplaySliderTick
 import com.osudroid.ui.v2.hud.GameplayHUD
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.ui.v2.hud.HUDElements
@@ -114,8 +112,8 @@ import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
 import com.reco1l.verktex.ui.toast.Toasts
 import ru.nsu.ccfit.zuev.osu.Utils
 import com.osudroid.game.objects.GameObject
-import com.osudroid.game.objects.GameObjectListener
-import com.osudroid.game.objects.PiecePool
+import com.osudroid.game.objects.JudgementListener
+import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.objects.PoolSizes
 import kotlin.time.measureTime
 import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
@@ -139,11 +137,14 @@ class GameplaySession(
     val gameplay: Gameplay,
     private val loaded: LoadedPlay,
     request: PlayRequest
-) : GameObjectListener, GameplayState {
+) : JudgementListener, GameplayState {
     private val maximumActiveCursorCount = 3
     private var cursors = arrayOfNulls<Cursor>(CursorCount)
     private val gameplayClock = FrameStableClock(SongClock(true, true, null))
     private val gameUIScene: GameUIScene
+
+    // The pools of the play, filled as the attempt is prepared.
+    private lateinit var pools: GameplayPools
     private lateinit var root: Container
     private lateinit var backgroundLayer: Container
     private lateinit var gameplaySpace: ScalingContainer
@@ -186,7 +187,8 @@ class GameplaySession(
     private var multiplayer = MultiplayerSync()
     private var leadOut = 0f
     private var postSeekFrameCount = 0
-    private var comboColors: ArrayList<Color4>? = null
+    // What failed the attempt, when a mod's fail condition did, see failOn.
+    private var failBehavior: IModHasFailCondition.FailBehavior? = null
     private val activeObjects = ArrayList<GameObject>()
     private val expiredObjects = ArrayList<GameObject>()
     // By identity: GameObject doesn't override equals or hashCode.
@@ -208,17 +210,24 @@ class GameplaySession(
     private var totalLength = Int.MAX_VALUE
     private var paused = false
     private var skipBtn: Sprite? = null
+
+    // Whether the skip button was pressed directly, while a replay is played.
+    private var isSkipPressed = false
     private var skipTime = 0f
     private lateinit var cursorPresenter: CursorPresenter
     private lateinit var spawner: ObjectSpawner
 
     // The replay played back into the cursors, null unless one is watched.
     private var replayInput: ReplayInputSource? = null
+
+    // Whether a recorded replay is watched, rather than one generated for the play (see IModCreatesReplay): its
+    // results are the recording's.
+    private val isWatchingRecording: Boolean
+        get() = replaying && replay?.isGenerated != true
     private var replay: Replay? = null
     var replaying = false
         private set
     private var comboBurst: ComboBurst? = null
-    private var sliderBorderColor: Color4? = null
     private var unrankedSprite: Sprite? = null
     private val modIcons = ArrayList<ModIcon>()
     private val rateAdjustingMods = ArrayList<IModApplicableToTrackRate>()
@@ -538,7 +547,7 @@ class GameplaySession(
 
         OsuGame.music.preLoad(loaded.audioPath, initialSpeedMultiplier,
             initialSpeedMultiplier != 1f &&
-                (Settings[OsuSettings.ShiftPitchInRateChange] || ModNightCore::class in mods || ModOldNightCore::class in mods))
+                (Settings[OsuSettings.ShiftPitchInRateChange] || mods.values.any { it is IModShiftsPitch }))
 
         gameplayClock.rate = initialSpeedMultiplier
 
@@ -581,7 +590,7 @@ class GameplaySession(
         // same time regardless of the setting.
         gameplayClock.seek(min(gameplayClock.time, video.offset))
 
-        sliderBorderColor = null
+        var sliderBorderColor: Color4? = null
         if (playableBeatmap.colors.sliderBorderColor != null) {
             sliderBorderColor = playableBeatmap.colors.sliderBorderColor
         }
@@ -595,7 +604,6 @@ class GameplaySession(
         }
 
         val comboColors = ArrayList<Color4>()
-        this.comboColors = comboColors
         for (comboColor in playableBeatmap.colors.comboColors) {
             scope?.ensureActive()
 
@@ -645,12 +653,37 @@ class GameplaySession(
                 }
             }
 
-        } else if (ModAutoplay::class in mods) {
-            replay = null
-            this.replay = null
+        } else {
+            // A mod playing the beatmap: the play is its replay, played as one.
+            val replayCreator = mods.values.firstNotNullOfOrNull { it as? IModCreatesReplay }
+
+            if (replayCreator != null) {
+                val generated = replayCreator.createReplay(objects.asList(), mods.values.any { it is IModReflectsInput })
+                generated.setBeatmap(loaded.beatmapInfo.fullBeatmapsetName, loaded.beatmapInfo.fullBeatmapName, playableBeatmap.md5)
+                generated.setStat(Statistic().also { it.mod = mods; it.playerName = GENERATED_REPLAY_PLAYER })
+                generated.replayVersion = Replay.ReplayFormatVersion
+
+                replay = generated
+                this.replay = generated
+                replaying = true
+            }
         }
 
         scope?.ensureActive()
+
+        SkinTextures.preloadGameplay()
+        SkinSounds.preloadGameplay()
+
+        // The pools keep what they have on a retry, the skin being the same.
+        val pools = gameplay.obtainPools()
+        this.pools = pools
+
+        // The cursors of the player, or those of the replay. Kept by the attempt played again in the HUD editor.
+        val cursorCount = if (replaying && replay != null) replay!!.cursorMoves.size else CursorCount
+
+        if (cursors.size != cursorCount || cursors.any { it == null }) {
+            cursors = Array(cursorCount) { Cursor() }
+        }
 
         val context = GameplayContext(
             mods = mods,
@@ -659,7 +692,16 @@ class GameplaySession(
                 playableBeatmap.difficulty.ar.toDouble(), HitObject.PREEMPT_MAX, HitObject.PREEMPT_MID, HitObject.PREEMPT_MIN
             ).toFloat(),
             samplesMatchPlaybackRate = playableBeatmap.general.samplesMatchPlaybackRate,
-            replayVersion = if (replaying) replay!!.replayVersion else 0
+            replayVersion = if (replaying) replay!!.replayVersion else 0,
+            controlPoints = playableBeatmap.controlPoints,
+            comboColor = GameplayContext.comboColorsByIndex(comboColors),
+            sliderBorderColor = sliderBorderColor!!,
+            spinnerRotationsPerSecond = GameplayContext.spinnerRotationsPerSecond(playableBeatmap.difficulty.od),
+            increaseFirstObjectVisibility = Settings[OsuSettings.ShowFirstApproachCircle],
+            playfieldOrNull = objectPlayfield,
+            pools = pools,
+            judgements = this,
+            cursors = cursors
         )
 
         context.timing.speedMultiplier = initialSpeedMultiplier
@@ -671,17 +713,8 @@ class GameplaySession(
             context.timing
         )
 
-        SkinTextures.preloadGameplay()
-        SkinSounds.preloadGameplay()
-
-        // The pools keep what they have on a retry, the skin being the same.
-        val keepPools: Boolean
-        val preloadTime = measureTime {
-            keepPools = PiecePool.instance.preload(poolSizes, context.isTraceable)
-            FollowPointConnection.renew(poolSizes.followPoints + 4, keep = keepPools)
-            GameplaySliderTick.renew(poolSizes.sliderTicks + 4, keep = keepPools)
-        }
-        Logger.i(TAG, "Pools filled in $preloadTime (kept: $keepPools): $poolSizes")
+        val preloadTime = measureTime { pools.preload(poolSizes, context.appearanceOf(firstObject).approachCircleStyle) }
+        Logger.i(TAG, "Pools filled in $preloadTime: $poolSizes")
 
         // Resetting variables before starting the game.
         Multiplayer.finalData = null
@@ -689,6 +722,7 @@ class GameplaySession(
         multiplayer = MultiplayerSync()
         leadOut = 0f
         isGameOver = false
+        failBehavior = null
 
         paused = false
         gameStarted = false
@@ -719,10 +753,7 @@ class GameplaySession(
         stat.mod = lastMods
         stat.migrateLegacyMods(parsedBeatmap.difficulty)
         stat.calculateModScoreMultiplier(parsedBeatmap.difficulty)
-        stat.canFail = ModNoFail::class !in stat.mod
-            && ModRelax::class !in stat.mod
-            && ModAutopilot::class !in stat.mod
-            && ModAutoplay::class !in stat.mod
+        stat.canFail = context.canFail
 
         var difficultyScoreMultiplier = 1 + min(parsedBeatmap.difficulty.od, 10f) / 10f +
             min(parsedBeatmap.difficulty.hp, 10f) / 10f
@@ -735,16 +766,8 @@ class GameplaySession(
         stat.beatmapNoteCount = objects.size
         stat.beatmapMaxCombo = parsedBeatmap.maxCombo
 
-        val cursorCount = if (replaying && replay != null) replay!!.cursorMoves.size else CursorCount
-
-        cursors = arrayOfNulls(cursorCount)
-
-        for (i in 0 until cursorCount) {
-            cursors[i] = Cursor()
-        }
-
         scoreProcessor = ScoreProcessor(stat)
-        healthProcessor = HealthProcessor(stat, playableBeatmap.difficulty.hp, if (context.isEasy) EasyLives else 0)
+        healthProcessor = HealthProcessor(stat, playableBeatmap.difficulty.hp, context.lives)
         scoreReconstruction = ScoreReconstruction(
             objects, timingControlPoints, breakPeriods, hitWindow, playableBeatmap.difficulty.od, context.replayVersion,
             stat, scoreProcessor, healthProcessor
@@ -752,15 +775,14 @@ class GameplaySession(
         previousFrameTime = 0
 
         metronome = null
-        if ((OsuSettings.metronomeSwitch == 1 && context.isNightCore)
-            || (context.isMuted && context.muted!!.enableMetronome)
-            || OsuSettings.metronomeSwitch == 2) {
+        if (context.enablesMetronome(OsuSettings.metronomeSwitch)) {
             metronome = Metronome()
         }
 
         cursorPresenter = CursorPresenter(
             cursors, context, objectPlayfield.cursors,
-            showsCursors = (replaying || Settings[OsuSettings.ShowCursor]) && !context.isAutoplay && !context.isAutopilot
+            showsCursors = (replaying || Settings[OsuSettings.ShowCursor]) && context.aimAutomation == null,
+            aimPath = context.aimAutomation?.createAimPath(objects.asList(), context.reflectsInput)
         )
 
         val countdown = playableBeatmap.general.countdown
@@ -816,18 +838,15 @@ class GameplaySession(
         this.hud = hud
 
         spawner = ObjectSpawner(
-            listener = this,
+            context = context,
             loaded = loaded,
-            playfield = objectPlayfield,
-            stat = stat,
             events = hud,
             replayObjectData = if (replaying) replay!!.objectData else null,
-            comboColor = ::getComboColor,
-            sliderBorderColor = { sliderBorderColor!! }
+            onAdded = activeObjects::add
         )
 
         if (replaying) {
-            replayInput = ReplayInputSource(replay!!, cursors, context.isHardRock, hud::onGameplayTouchDown)
+            replayInput = ReplayInputSource(replay!!, cursors, context.reflectsInput, hud::onGameplayTouchDown)
         }
 
         hud.setEditMode(isHUDEditorMode)
@@ -849,9 +868,9 @@ class GameplaySession(
 
         var playname = OsuSettings.onlineUsername
 
-        if (context.isAutoplay || replaying) {
+        if (replaying) {
             val metadata = playableBeatmap.metadata
-            playname = if (replaying) gameplay.results.replayStat!!.playerName else "osu!"
+            playname = if (isWatchingRecording) gameplay.results.replayStat!!.playerName else replay!!.getStat()!!.playerName
 
             if (!Settings[OsuSettings.HideReplayMarquee]) {
                 val replayText = Text()
@@ -879,9 +898,7 @@ class GameplaySession(
             onBreakStart = {
                 gameStarted = false
 
-                if (context.isFlashlight) {
-                    cursorPresenter.flashlight!!.onBreak(true)
-                }
+                cursorPresenter.onBreak(true)
 
                 multiplayer.showChat()
                 hud.onBreakStateChange(true)
@@ -893,13 +910,11 @@ class GameplaySession(
                 gameStarted = true
                 hud.onBreakStateChange(false)
 
-                if (context.isFlashlight) {
-                    cursorPresenter.flashlight!!.onBreak(false)
-                }
+                cursorPresenter.onBreak(false)
             }
         )
 
-        if (!startedFromHUDEditor && (context.isAutoplay || replaying)) {
+        if (!startedFromHUDEditor && replaying) {
             val replayControls = ReplayControls()
             this.replayControls = replayControls
             // Designed in dp, so it's not in the scaled HUD, it's added with it in start().
@@ -992,7 +1007,7 @@ class GameplaySession(
             }
         }
 
-        if (!isHUDEditorMode && !replaying && !context.isAutoplay && !context.isAutopilot) {
+        if (!isHUDEditorMode && !replaying && context.aimAutomation == null) {
             Input.dispatchHistoricalMoves = true
         }
 
@@ -1004,14 +1019,6 @@ class GameplaySession(
         if (isHUDEditorMode) {
             Toasts.show(Res.string.hudEditor_back_for_menu)
         }
-    }
-
-    fun getComboColor(hitObject: HitObject): Color4 {
-        if (context.isSynesthesia) {
-            return ModSynesthesia.getColorFor(playableBeatmap.controlPoints.getClosestBeatDivisor(hitObject.startTime))
-        }
-
-        return comboColors!![hitObject.comboIndexWithOffsets % comboColors!!.size]
     }
 
     private fun update(dt: Float) {
@@ -1033,7 +1040,7 @@ class GameplaySession(
         replayControls?.updateSeekPosition(time, firstObjectStartTime, lastObjectEndTime)
 
         replayInput?.update(time, dt)
-        cursorPresenter.update(dt, replaying, stat.combo)
+        cursorPresenter.update(time, dt, replaying, stat.combo)
         controlPoints.update(time)
         profile.mark("input and cursors")
 
@@ -1041,8 +1048,8 @@ class GameplaySession(
             breaks.update(time)
         }
 
-        if (spawner.isDone && areObjectsJudged(activeObjects) && context.isFlashlight) {
-            cursorPresenter.flashlight!!.onBreak(true)
+        if (spawner.isDone && areObjectsJudged(activeObjects)) {
+            cursorPresenter.onBreak(true)
         }
 
         if (gameStarted && healthProcessor.drain(dt, spawner.distanceToNextObject) && onHealthDepleted()) {
@@ -1059,10 +1066,6 @@ class GameplaySession(
         updateActiveObjects(dt)
         profile.mark("judgement")
 
-        if (judgeableObject != null && (context.isAutoplay || context.isAutopilot)) {
-            cursorPresenter.autoCursor!!.moveToObject(judgeableObject, time, this)
-        }
-
         video.update(time, context.timing.speedMultiplier)
         profile.mark("autoplay and video")
 
@@ -1072,7 +1075,8 @@ class GameplaySession(
         val isPastMusic = spawner.spawn(time, controlPoints.timingPoint, totalLength, ::onObjectLifetimeStart)
         profile.mark("spawn")
 
-        if (context.isPerfect && stat.hit100 + stat.hit50 + stat.misses > 0) {
+        // A mod's condition asked the play to start again, see failOn.
+        if (failBehavior == IModHasFailCondition.FailBehavior.Restart && !isGameOver) {
             gameover()
 
             if (!Multiplayer.isMultiplayer) {
@@ -1177,19 +1181,19 @@ class GameplaySession(
 
     // The metronome, and the volume of the music under Muted.
     private fun updateMetronomeAndMuted() {
-        val mutedMod = context.muted
+        val musicVolume = context.musicVolumeAt(stat.combo)
 
         if (metronome != null) {
             metronome!!.update(gameplayClock.time, controlPoints.timingPoint)
 
-            if (mutedMod != null) {
-                metronome!!.setVolume(1 - mutedMod.volumeAt(stat.combo))
+            // The metronome is heard as the music isn't.
+            if (musicVolume != null) {
+                metronome!!.setVolume(1 - musicVolume)
             }
         }
 
-        if (gameplayClock.time >= 0 && mutedMod != null) {
-            OsuGame.music.volume =
-                OsuSettings.musicVolume * mutedMod.volumeAt(stat.combo)
+        if (gameplayClock.time >= 0 && musicVolume != null) {
+            OsuGame.music.volume = OsuSettings.musicVolume * musicVolume
         }
     }
 
@@ -1226,9 +1230,18 @@ class GameplaySession(
             skipBtn!!.removeSelf()
             skipBtn = null
         } else if (skipBtn != null) {
-            // Pressed within 250 pixels of the space from its bottom right corner, in osu!pixels.
+            // Pressed within 250 pixels of the space from its bottom right corner, in osu!pixels, or directly while
+            // a replay is played.
             val area = objectPlayfield.visibleArea
             val radius = 250 * area.width / Playfield.SPACE_WIDTH
+
+            if (isSkipPressed) {
+                isSkipPressed = false
+                skipBtn!!.removeSelf()
+                skipBtn = null
+                skip()
+                return true
+            }
 
             for (i in cursors.indices) {
                 val latestDownEvent = cursors[i]!!.getLatestNonUpEvent()
@@ -1261,7 +1274,6 @@ class GameplaySession(
         logPoolMisses()
 
         BeatmapSkinManager.setSkinEnabled(false)
-        PiecePool.instance.purge()
         activeObjects.clear()
         expiredObjects.clear()
 
@@ -1280,13 +1292,12 @@ class GameplaySession(
 
         val results = gameplay.results
         if (!startedFromHUDEditor) {
-            if (replaying)
+            if (isWatchingRecording)
                 // The replay watched, so it can be watched again.
                 results.load(results.replayStat!!, null, OsuGame.music, this.replayPath, null, loaded.beatmapInfo)
             else {
-                if (ModAutoplay::class in stat.mod) {
-                    stat.playerName = "osu!"
-                }
+                // A generated replay's play is shown as its player's.
+                replay?.takeIf { it.isGenerated }?.let { stat.playerName = it.getStat()!!.playerName }
 
                 if (Multiplayer.isConnected) {
                     Multiplayer.log("Match ended, moving to results scene.")
@@ -1323,7 +1334,7 @@ class GameplaySession(
 
             // Advance to the next judgeable object if the current judgeable object is judged.
             // In remove slider lock mode, do this as soon as the current judgeable object is hit instead.
-            if (isObjectHittable(obj) && (obj.isJudged() || (Multiplayer.isRemoveSliderLock() && obj.isStartHit()))) {
+            if (isObjectHittable(obj) && (obj.isJudged() || (Multiplayer.isRemoveSliderLock() && obj.startHit))) {
                 judgeableObject = searchJudgeableObject(i + 1)
             }
 
@@ -1468,9 +1479,23 @@ class GameplaySession(
     // What the pools had to create while playing, each a stall: the pools should be filled with it beforehand.
     private fun logPoolMisses() {
         SkinTextures.stopPlayTracking()
-        Logger.i(TAG, "Created while playing: " + PiecePool.instance.missSummary() +
-            ", follow points: " + FollowPointConnection.misses + ", slider ticks: " + GameplaySliderTick.misses +
-            ", textures: " + SkinTextures.loadsWhilePlaying)
+        Logger.i(TAG, "Created while playing: " + pools.missSummary() + ", textures: " + SkinTextures.loadsWhilePlaying)
+    }
+
+    // Fails the play when a mod's fail condition is met by a judgement, see IModHasFailCondition. A restart happens
+    // in the next update, as the objects of this one are judged.
+    private fun failOn(result: JudgementResult, sliderPart: SliderPart?) {
+        val behavior = context.failBehaviorOn(result, sliderPart) ?: return
+
+        when (behavior) {
+            IModHasFailCondition.FailBehavior.Fail -> {
+                failBehavior = behavior
+                stat.changeHp(-1.0f)
+                gameover()
+            }
+
+            IModHasFailCondition.FailBehavior.Restart -> failBehavior = behavior
+        }
     }
 
     private fun registerHit(objectId: Int, result: JudgementResult, endCombo: Boolean, incrementCombo: Boolean = true,
@@ -1493,10 +1518,7 @@ class GameplaySession(
             replay!!.addObjectScore(objectId, result.resultType)
         }
 
-        if (result == JudgementResult.Miss && context.isSuddenDeath) {
-            stat.changeHp(-1.0f)
-            gameover()
-        }
+        failOn(result, sliderPart = null)
 
         if (objectId != -1) {
             updatePPValue(objectId)
@@ -1513,21 +1535,16 @@ class GameplaySession(
 
 
     override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String? {
-        if (context.isAutoplay) {
-            cursorPresenter.autoCursor!!.click()
-            hud.onGameplayTouchDown(parsedBeatmap.hitObjects.objects[id].startTime.toFloat() / 1000)
-        }
-
         if (replay != null && !replaying) {
             replay!!.addObjectResult(id, (hitOffset * 1000).toInt().toShort(), null)
         }
 
-        // Autoplay/Autopilot synthesize their own cursor movement rather than using real touch input, so
-        // real touch events (e.g. a resting finger) must not be picked up as the "cursor position" here.
-        val isCursorTrackingActive = !context.isAutoplay && !context.isAutopilot
+        // A mod aiming for the player moves its own cursor rather than using real touch input, so real touch
+        // events (e.g. a resting finger) must not be picked up as the "cursor position" here.
+        val isCursorTrackingActive = context.aimAutomation == null
         val nearestCursorId = if (isCursorTrackingActive) cursorPresenter.nearestCursor(position.x, position.y) else -1
 
-        if (context.isFlashlight && isCursorTrackingActive && nearestCursorId >= 0) {
+        if (cursorPresenter.overlays.isNotEmpty() && isCursorTrackingActive && nearestCursorId >= 0) {
             cursorPresenter.followCursor(nearestCursorId)
         }
         GameplayVibrations.circle()
@@ -1554,10 +1571,7 @@ class GameplaySession(
         if (!isHit) {
             playComboBreak()
 
-            if (context.isSuddenDeath) {
-                stat.changeHp(-1.0f)
-                gameover()
-            }
+            failOn(JudgementResult.Miss, part)
             scoreProcessor.applySliderPartMiss()
             return null
         }
@@ -1566,10 +1580,6 @@ class GameplaySession(
 
         if (part == SliderPart.Head) {
             registerAimJudgement(id, position, nearestCursorId)
-
-            if (context.isAutoplay) {
-                hud.onGameplayTouchDown(parsedBeatmap.hitObjects.objects[id].startTime.toFloat() / 1000)
-            }
         }
 
         hud.onNoteHit(stat)
@@ -1593,21 +1603,21 @@ class GameplaySession(
         return scoreName
     }
 
-    // Makes Flashlight follow the cursor nearest to a part of a slider judged, returning it when it's needed for the
+    // Makes the overlays (Flashlight's area) follow the cursor nearest to a part of a slider judged, returning it when it's needed for the
     // aim of a slider head hit, -1 otherwise or for none.
     private fun followSliderCursor(position: Vector2, isHeadHit: Boolean): Int {
-        // Autoplay/Autopilot synthesize their own cursor movement rather than using real touch input, so
-        // real touch events (e.g. a resting finger) must not be picked up as the "cursor position" here.
-        val isCursorTrackingActive = !context.isAutoplay && !context.isAutopilot
-        val isFlashlightActive = context.isFlashlight && isCursorTrackingActive
+        // A mod aiming for the player moves its own cursor rather than using real touch input, so real touch
+        // events (e.g. a resting finger) must not be picked up as the "cursor position" here.
+        val isCursorTrackingActive = context.aimAutomation == null
+        val isFollowingCursor = cursorPresenter.overlays.isNotEmpty() && isCursorTrackingActive
 
-        if (!isFlashlightActive && !(isHeadHit && isCursorTrackingActive)) {
+        if (!isFollowingCursor && !(isHeadHit && isCursorTrackingActive)) {
             return -1
         }
 
         val nearestCursorId = cursorPresenter.nearestCursor(position.x, position.y)
 
-        if (isFlashlightActive && nearestCursorId >= 0) {
+        if (isFollowingCursor && nearestCursorId >= 0) {
             cursorPresenter.followCursor(nearestCursorId)
         }
 
@@ -1626,16 +1636,20 @@ class GameplaySession(
         hud.onAimJudgement(position, aimErrorCursorEvent.playfieldPosition, objectRadius)
     }
 
-    override fun onSpinnerStart(id: Int) {
-        if (context.isAutoplay) {
-            cursorPresenter.autoCursor!!.click()
-            hud.onGameplayTouchDown(parsedBeatmap.hitObjects.objects[id].startTime.toFloat() / 1000)
-        }
+    override fun onSpinnerStart(id: Int) = Unit
+
+    override fun onSpinnerSpin(health: Float) {
+        scoreProcessor.applySpinnerRotation()
+        stat.changeHp(health)
     }
 
-    override fun onSpinnerBonus() {
+    override fun onSpinnerBonus(health: Float) {
         scoreProcessor.applySpinnerBonus()
+        stat.changeHp(health)
     }
+
+    override val combo: Int
+        get() = stat.combo
 
     override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
         if (replay != null && !replaying) {
@@ -1669,21 +1683,6 @@ class GameplaySession(
         return scoreName
     }
 
-    override fun playHitSamples(samples: MutableList<GameplayHitSampleInfo>?) {
-        var volume = 1f
-        val muted = context.muted
-
-        if (muted != null && muted.affectsHitSounds) {
-            volume = muted.volumeAt(stat.combo)
-        }
-
-        for (i in 0 until samples!!.size) {
-            val sample = samples[i]
-            sample.volume = volume
-            sample.play()
-        }
-    }
-
     private fun playLoopingSamples() {
         for (i in 0 until activeObjects.size) {
             activeObjects[i].playLoopingSamples()
@@ -1696,16 +1695,8 @@ class GameplaySession(
         }
     }
 
-    override fun addObject(`object`: GameObject?) {
-        activeObjects.add(`object`!!)
-    }
-
     override fun isObjectHittable(`object`: GameObject?): Boolean {
         return `object` === judgeableObject
-    }
-
-    override fun getCursor(index: Int): Cursor {
-        return cursors[index]!!
     }
 
     private fun onPointerEvent(event: PointerEvent): Boolean {
@@ -1716,11 +1707,17 @@ class GameplaySession(
         val eventTime = (gameplayClock.time * 1000 + offset).toInt()
 
         if (replaying || isGameOver) {
+            // A replay's cursors don't take touches: the skip button is pressed directly.
+            if (replaying && !isGameOver && event.action == PointerEvent.Action.Down &&
+                skipBtn?.containsScenePoint(event.x, event.y) == true) {
+                isSkipPressed = true
+                return true
+            }
             return false
         }
 
         val id = event.pointerId
-        if (id < 0 || id >= getCursorsCount()) {
+        if (id < 0 || id >= cursors.size) {
             return false
         }
 
@@ -1748,7 +1745,7 @@ class GameplaySession(
         val sprite = cursorPresenter.sprite(id)
 
         val position = objectPlayfield.toPlayfield(event.x, event.y)
-        val cursorEvent = CursorEvent.obtain(event, position.x, position.y, objectPlayfield.visibleArea, context.isHardRock)
+        val cursorEvent = CursorEvent.obtain(event, position.x, position.y, objectPlayfield.visibleArea, context.reflectsInput)
 
         cursorEvent.trackTime = gameplayClock.time * 1000
         cursorEvent.offset = offset.toDouble()
@@ -1759,9 +1756,7 @@ class GameplaySession(
 
             sprite?.setShowing(true)
 
-            if (!context.isAutoplay) {
-                hud.onGameplayTouchDown(eventTime / 1000f)
-            }
+            hud.onGameplayTouchDown(eventTime / 1000f)
 
             cursor.addEvent(cursorEvent)
 
@@ -1849,7 +1844,7 @@ class GameplaySession(
 
         stopLoopingSamples()
 
-        if (!context.isAutoplay && !context.isAutopilot && !replaying) {
+        if (context.aimAutomation == null && !replaying) {
             removeAllCursors()
         }
 
@@ -1890,7 +1885,7 @@ class GameplaySession(
         stopLoopingSamples()
         val music = OsuGame.music
 
-        if (context.isPerfect) {
+        if (failBehavior == IModHasFailCondition.FailBehavior.Restart) {
             video.pause()
 
             gameplayClock.pause()
@@ -2034,11 +2029,6 @@ class GameplaySession(
     val isPaused: Boolean
         get() = paused
 
-    override fun getCursorsCount(): Int {
-        return cursors.size
-    }
-
-
     override fun registerAccuracy(type: HitObjectType?, acc: Double) {
         val mehWindow = hitWindow.mehWindow / 1000
 
@@ -2047,7 +2037,7 @@ class GameplaySession(
                 stat.addHitOffset(acc)
             }
 
-            if (replaying) {
+            if (isWatchingRecording) {
                 gameplay.results.replayStat!!.addHitOffset(acc)
             }
         }
@@ -2058,9 +2048,6 @@ class GameplaySession(
 
     override fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?) {
         onTrackingSliders(false)
-        if (context.isAutoplay) {
-            cursorPresenter.autoCursor!!.onSliderEnd()
-        }
         if (replay != null && !replaying) {
             val acc = accuracy.toShort()
             replay!!.addObjectResult(id, acc, tickSet!!.copy())
@@ -2068,24 +2055,7 @@ class GameplaySession(
     }
 
     override fun onTrackingSliders(isTrackingSliders: Boolean) {
-        if (context.isAutoplay && isTrackingSliders) {
-            cursorPresenter.autoCursor!!.onSliderTracking()
-        }
-        if (context.isFlashlight) {
-            cursorPresenter.flashlight!!.onTrackingSliders(isTrackingSliders)
-        }
-    }
-
-    override fun onUpdatedAutoCursor(pX: Float, pY: Float) {
-        if (context.isFlashlight) {
-            cursorPresenter.flashlight!!.onMouseMove(pX, pY)
-        }
-    }
-
-    override fun updateAutoBasedPos(pX: Float, pY: Float) {
-        if (context.isAutoplay || context.isAutopilot) {
-            cursorPresenter.autoCursor!!.setPosition(pX, pY, this)
-        }
+        cursorPresenter.onTrackingSliders(isTrackingSliders)
     }
 
     private fun getSliderPath(index: Int): SliderPath = loaded.sliderPaths[index]
@@ -2125,7 +2095,7 @@ class GameplaySession(
                 }
 
                 stat.registerHit(0, false, false)
-                replay.addObjectScore(obj.getId(), ResultType.MISS)
+                replay.addObjectScore(obj.id, ResultType.MISS)
             }
             spawner.skipRemaining { id ->
                 stat.registerHit(0, false, false)
@@ -2138,7 +2108,7 @@ class GameplaySession(
             replay.setStat(stat)
             replay.save(GameFolders.scorePath + replayFilename)
 
-            if (stat.totalScoreWithMultiplier > 0 && ModAutoplay::class !in stat.mod) {
+            if (stat.totalScoreWithMultiplier > 0) {
                 stat.replayFilename = replayFilename
                 stat.beatmapMD5 = loaded.beatmapInfo.md5
 
@@ -2292,17 +2262,16 @@ class GameplaySession(
         objectPlayfield.particles.clear()
 
         // Remove follow points spawned for objects before the seek point.
-        FollowPointConnection.clearAll(objectPlayfield.underlay)
+        pools.followPoints.clearAll(objectPlayfield.underlay)
 
         gameStarted = false
         leadOut = 0f
         scoreProcessor.resetCombo()
         healthProcessor.reset()
         isGameOver = false
+        failBehavior = null
         hasFailed = false
 
-        // Reset auto cursor modifiers.
-        cursorPresenter.autoCursor?.stopMoving()
 
         // Clear pending cursor events.
         for (i in cursors.indices) {
@@ -2343,19 +2312,8 @@ class GameplaySession(
         // Replay all touch-down events up to the seek target so HUD elements
         // that depend on touch history can reconstruct their state correctly. A replay's cursor movements are
         // played back from the start again.
-        if (context.isAutoplay) {
-            for (i in objects.indices) {
-                val tapTime = objects[i].startTime.toFloat() / 1000f
-
-                if (tapTime > clampedTime) {
-                    break
-                }
-
-                hud.onGameplayTouchDown(tapTime)
-            }
-        } else {
-            replayInput?.seekTo(clampedTime)
-        }
+        replayInput?.seekTo(clampedTime)
+        cursorPresenter.seekTo(clampedTime)
 
         updatePPValue(spawner.objectIndex - 1)
 
@@ -2527,8 +2485,8 @@ class GameplaySession(
 
         private const val TAG = "GameplaySession"
 
-        // The lives Easy gives once health runs out.
-        private const val EasyLives = 3
+        // The player of a generated replay, as osu! names Autoplay.
+        private const val GENERATED_REPLAY_PLAYER = "osu!"
 
         /**
          * The attempt shown in the current scene, null when gameplay isn't the current scene.

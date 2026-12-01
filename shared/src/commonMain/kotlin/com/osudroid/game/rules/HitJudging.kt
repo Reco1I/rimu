@@ -29,4 +29,15 @@ object HitJudging {
             else -> JudgementResult.Meh
         }
     }
+
+    /**
+     * Judges a slider as a whole, from its parts: [hitParts] of its [totalParts] (head, ticks, repeats and end) hit.
+     * The mods can change it further, see [com.osudroid.game.GameplayContext.applyToSliderResult].
+     */
+    fun judgeSlider(hitParts: Int, totalParts: Int): JudgementResult = when {
+        hitParts >= totalParts -> JudgementResult.Great
+        hitParts >= totalParts / 2 -> JudgementResult.Ok
+        hitParts > 0 -> JudgementResult.Meh
+        else -> JudgementResult.Miss
+    }
 }

@@ -5,7 +5,7 @@ import com.osudroid.utils.isInstanceOfAny
 /**
  * Represents the No Fail mod.
  */
-class ModNoFail : Mod() {
+class ModNoFail : Mod(), IModPreventsFail {
     override val name = "No Fail"
     override val acronym = "NF"
     override val description = "You can't fail, no matter what."

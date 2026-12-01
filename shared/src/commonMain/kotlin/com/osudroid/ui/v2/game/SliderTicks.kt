@@ -1,7 +1,6 @@
 package com.osudroid.ui.v2.game
 
 import com.reco1l.verktex.ui.clearTransforms
-import kotlin.jvm.JvmOverloads
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
 import com.reco1l.verktex.math.Easing
@@ -19,9 +18,11 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.ui.container.Container
 import kotlin.math.min
 import ru.nsu.ccfit.zuev.osu.*
-import kotlin.jvm.JvmStatic
 
-class SliderTickContainer : Container() {
+/**
+ * The ticks of a slider, which it borrows from [pool].
+ */
+class SliderTickContainer(private val pool: SliderTickPool) : Container() {
     private var slider: Slider? = null
 
     // The scale of the ticks, as the objects'.
@@ -52,7 +53,7 @@ class SliderTickContainer : Container() {
             val tick = beatmapSlider.nestedHitObjects[i] as? SliderTick ?: break
             val tickPosition = tick.gameplayStackedPosition
 
-            val sprite = GameplaySliderTick.obtain()
+            val sprite = pool.obtain()
 
             // We're subtracting the position of the slider because the tick container is
             // already at the position of the slider since it's a child of the slider's body.
@@ -103,6 +104,10 @@ class SliderTickContainer : Container() {
  */
 class GameplaySliderTick : Container(), IPoolable {
     override var isRecycled = false
+
+    // The pool the tick goes back to as it's detached, the one it was obtained from.
+    internal var pool: SliderTickPool? = null
+
     private var tick: SliderTick? = null
     private var baseScale = 1f
 
@@ -171,43 +176,44 @@ class GameplaySliderTick : Container(), IPoolable {
     override fun onDetached() {
         super.onDetached()
         clearTransforms()
-        pool.release(this)
+        pool?.release(this)
     }
 
     companion object {
         private const val ANIM_DURATION = 0.15f
-        private val pool = SynchronizedPool<GameplaySliderTick>(20)
+    }
+}
 
-        /**
-         * Renews the [GameplaySliderTick] pool with fresh instances, with the pieces of the skin in use.
-         *
-         * @param size The number of [GameplaySliderTick] instances to pre-populate the pool with.
-         * @param keep Whether the ticks it has are kept, the skin being the same.
-         */
-        @JvmStatic
-        @JvmOverloads
-        fun renew(size: Int, keep: Boolean = false) {
-            if (!keep) {
-                pool.clear()
-            }
-            pool.ensureCapacity(size)
-            misses = 0
-            repeat(size - pool.count) { pool.release(GameplaySliderTick()) }
-        }
 
-        /**
-         * The ticks created since the pool was renewed, as it had none left.
-         */
-        var misses = 0
-            private set
+/**
+ * The slider ticks of a play, reused from one slider to the next, see [com.osudroid.game.objects.GameplayPools].
+ */
+class SliderTickPool {
+    private val pool = SynchronizedPool<GameplaySliderTick>(20)
 
-        /**
-         * Obtains a [GameplaySliderTick] from the pool, or creates a new one if the pool is empty.
-         */
-        @JvmStatic
-        fun obtain(): GameplaySliderTick {
-            return pool.acquire() ?: GameplaySliderTick().also { misses++ }
-        }
+    /**
+     * The ticks created since the pool was filled, as it had none left.
+     */
+    var misses = 0
+        private set
+
+    /**
+     * Fills the pool up to [size] ticks.
+     */
+    fun fill(size: Int) {
+        pool.ensureCapacity(size)
+        misses = 0
+        repeat(size - pool.count) { pool.release(create()) }
     }
 
+    /**
+     * A tick from the pool, created if it has none left.
+     */
+    fun obtain(): GameplaySliderTick = pool.acquire() ?: create().also { misses++ }
+
+    internal fun release(tick: GameplaySliderTick) {
+        pool.release(tick)
+    }
+
+    private fun create() = GameplaySliderTick().also { it.pool = this }
 }

@@ -45,8 +45,6 @@ import com.osudroid.ui.v2.skin.SpinnerPiece
 import com.osudroid.ui.v2.skin.legacy.LegacyClassicSpinnerPiece
 import com.osudroid.ui.v2.skin.legacy.LegacyModernSpinnerPiece
 import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
-import com.osudroid.ui.skinning.OsuSkin
 
 /**
  * Tests for the gameplay objects and the HUD, played by autoplay and a made up play instead of a
@@ -62,11 +60,9 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
             harness.loop { startTime ->
                 val position = CIRCLE_POSITIONS[index % CIRCLE_POSITIONS.size]
-                val circle = harness.prepare(HitCircle(startTime, position, true, 0))
-                val gameplayCircle = GameplayHitCircle()
+                val circle = harness.prepare(HitCircle(startTime, position, true, 0), colorIndex = index++)
 
-                gameplayCircle.init(harness, harness.playfield, circle, harness.comboColor(index++))
-                circle to gameplayCircle
+                GameplayObjectHarness.Spawn(circle) { context, id, replayData -> GameplayHitCircle(context, circle, id, replayData) }
             }
         }
 
@@ -79,9 +75,9 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
             harness.onRestart = {
                 pending.clear()
-                FollowPointConnection.clearAll(harness.playfield.underlay)
+                harness.pools.followPoints.clearAll(harness.playfield.underlay)
             }
-            onDispose { FollowPointConnection.clearAll(harness.playfield.underlay) }
+            onDispose { harness.pools.followPoints.clearAll(harness.playfield.underlay) }
 
             harness.loopAll { startTime ->
                 var previous: HitObject? = null
@@ -96,9 +92,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
                 pending += circles.zipWithNext()
                 circles.map { circle ->
-                    val gameplayCircle = GameplayHitCircle()
-                    gameplayCircle.init(harness, harness.playfield, circle, harness.comboColor(0))
-                    circle to gameplayCircle
+                    GameplayObjectHarness.Spawn(circle) { context, id, replayData -> GameplayHitCircle(context, circle, id, replayData) }
                 }
             }
 
@@ -110,7 +104,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                     if (harness.elapsedTime < FollowPointConnection.fadeInStartTime(start)) continue
 
                     log("Follow points from ${start.indexInCurrentCombo + 1} to ${end.indexInCurrentCombo + 1}")
-                    FollowPointConnection.addConnection(harness.playfield.underlay, start, end)
+                    harness.pools.followPoints.addConnection(harness.playfield.underlay, start, end)
                     iterator.remove()
                 }
             }
@@ -133,21 +127,11 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                     true,
                     0,
                     MutableList(shape.repeats + 2) { mutableListOf() }
-                ))
+                ), colorIndex = index++)
 
-                val gameplaySlider = GameplaySlider()
-                gameplaySlider.init(
-                    harness,
-                    harness.playfield,
-                    harness.stat,
-                    slider,
-                    harness.controlPoints,
-                    harness.comboColor(index++),
-                    sliderBorderColor(),
-                    convertSliderPath(slider, null),
-                    createSliderRenderPath(slider, null)
-                )
-                slider to gameplaySlider
+                GameplayObjectHarness.Spawn(slider) { context, id, replayData ->
+                    GameplaySlider(context, slider, id, replayData, convertSliderPath(slider, null), createSliderRenderPath(slider, null))
+                }
             }
         }
 
@@ -158,11 +142,8 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
             fun play() = harness.loop { startTime ->
                 val spinner = harness.prepare(Spinner(startTime, startTime + 3000, true))
-                val gameplaySpinner = GameplaySpinner(spinnerStyles[style].second())
-                val rps = 2 + 2 * harness.difficulty.od / 10f
-
-                gameplaySpinner.init(harness, harness.playfield.spinners, harness.playfield, spinner, rps, harness.stat)
-                spinner to gameplaySpinner
+                val piece = spinnerStyles[style].second()
+                GameplayObjectHarness.Spawn(spinner) { context, id, replayData -> GameplaySpinner(context, spinner, id, replayData, piece) }
             }
 
             harness.playButton(Play.Autoplay, Play.Spin, Play.Miss)
@@ -263,10 +244,6 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
 
     // As the game scene picks it for a beatmap without colors of its own.
-    private fun sliderBorderColor() =
-        if ((OsuSkin.current.slider.borderColor != null)) OsuSkin.current.slider.borderColor!!
-        else BeatmapSkinManager.getInstance().sliderColor
-
     // The spinners the Spinners test shows, by name.
     private val spinnerStyles = listOf<Pair<String, () -> SpinnerPiece>>(
         "Skin's style" to { SkinPieces.current.create(SkinComponent.Spinner) },

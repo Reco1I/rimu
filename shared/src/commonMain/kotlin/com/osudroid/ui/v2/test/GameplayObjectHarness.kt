@@ -15,7 +15,6 @@ import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
-import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.game.Playfield
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.ui.v2.game.GameplayPlayfield
@@ -41,7 +40,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import com.osudroid.game.objects.GameObject
-import com.osudroid.game.objects.GameObjectListener
+import com.osudroid.game.objects.GameplayPools
+import com.osudroid.game.session.ReplayInputSource
+import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.game.objects.JudgementListener
+import com.osudroid.ui.v2.SkinTextures
+import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.ui.skinning.OsuSkin
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 
 /**
@@ -49,11 +54,11 @@ import ru.nsu.ccfit.zuev.osu.scoring.ResultType
  * game scene does, so they can be tried in the UI test browser. Objects are spawned again once they
  * expire, in a loop, and played as [play] says.
  *
- * It's the [GameObjectListener] of the objects: their time is the time of the harness, which also
- * paces their animations, their judgements show the effects the game shows and are written to the
- * log of the test.
+ * It judges the objects ([JudgementListener]) and makes their [GameplayContext]: their time is
+ * the time of the harness, which also paces their animations, their judgements show the effects the
+ * game shows and are written to the log of the test.
  */
-class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener {
+class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener {
 
     /**
      * How the objects are played.
@@ -85,10 +90,19 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
     val stat = Statistic()
 
     /**
-     * What the objects depend on: the difficulty of the harness, and autoplay while they're played by it.
+     * What the objects depend on and share: the difficulty of the harness, autoplay while they're played by it, the
+     * playfield, the pools and the cursor. Made again as each loop starts.
      */
-    override var context = createContext()
-        private set
+    private lateinit var context: GameplayContext
+
+    // The color of the combo of each object, by the index given to prepare.
+    private val comboColors = HashMap<HitObject, Color4>()
+
+    /**
+     * The pools the objects borrow their pieces from.
+     */
+    val pools = GameplayPools(SkinTextures.revision)
+
 
     // The size of the space gameplay is laid out in, as the game's: 1280 wide, in the proportions of the window.
     private val spaceWidth = Playfield.SPACE_WIDTH
@@ -129,13 +143,34 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
 
     private val clock = ManualClock()
 
+    /**
+     * The time on the clock of the harness, in seconds.
+     */
+    val elapsedTime
+        get() = clock.time
+
     private var cursor = Cursor()
+
+    // The cursors the objects are hit with: the one above.
+    private val cursors = arrayOf<Cursor?>(cursor)
+
+    // Plays the replay of the loop into the cursor, when a mod plays the objects (Autoplay).
+    private var replayInput: ReplayInputSource? = null
 
     private var spinAngle = 0.0
 
     private var current = emptyList<Spawned>()
 
-    private var spawn: ((Double) -> List<Pair<HitObject, GameObject>>)? = null
+    private var spawn: ((Double) -> List<Spawn>)? = null
+
+    /**
+     * An object of the loop: its [hitObject], and how its gameplay object is made, with what the objects share, its
+     * id and the result the replay of the loop gives it, if any.
+     */
+    class Spawn(
+        val hitObject: HitObject,
+        val create: (context: GameplayContext, id: Int, replayData: Replay.ReplayObjectData?) -> GameObject
+    )
 
 
     init {
@@ -163,17 +198,17 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
 
     /**
      * Plays the object [factory] creates in a loop. The factory is given the time the object should
-     * start at, in milliseconds on the clock of the harness, and returns the gameplay object, already
-     * initialized.
+     * start at, in milliseconds on the clock of the harness, and returns the object, which the harness
+     * makes and adds to the playfield.
      */
-    fun loop(factory: (startTime: Double) -> Pair<HitObject, GameObject>) = loopAll { listOf(factory(it)) }
+    fun loop(factory: (startTime: Double) -> Spawn) = loopAll { listOf(factory(it)) }
 
     /**
      * Plays the objects [factory] creates together in a loop, as [loop] plays one: each is updated
      * until its own lifetime ends, and the loop starts again once all of them have expired. The
      * factory is given the time the first object should start at.
      */
-    fun loopAll(factory: (startTime: Double) -> List<Pair<HitObject, GameObject>>) {
+    fun loopAll(factory: (startTime: Double) -> List<Spawn>) {
         spawn = factory
         restart()
     }
@@ -222,18 +257,15 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
     }
 
     /**
-     * Applies the difficulty and control points of the harness to [hitObject].
+     * Applies the difficulty and control points of the harness to [hitObject], shown in the combo color of the
+     * [colorIndex]-th object of the loop.
      */
-    fun <T : HitObject> prepare(hitObject: T): T {
+    fun <T : HitObject> prepare(hitObject: T, colorIndex: Int = 0): T {
         hitObject.applyDefaults(controlPoints, difficulty, GameMode.Droid)
         hitObject.applySamples(controlPoints)
+        comboColors[hitObject] = COMBO_COLORS[colorIndex % COMBO_COLORS.size]
         return hitObject
     }
-
-    /**
-     * The combo color of the n-th object of the loop.
-     */
-    fun comboColor(index: Int) = COMBO_COLORS[index % COMBO_COLORS.size]
 
 
     private fun restart() {
@@ -243,16 +275,22 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
 
         val spawn = spawn ?: return
 
-        // Objects check the mod as well as their own flag.
+        // Autoplay plays the objects through its mod.
         context = createContext(isAutoplay = play == Play.Autoplay)
         cursor = Cursor()
+        cursors[0] = cursor
 
         // The clock only goes forward, effects of the previous objects are timed on it.
-        current = spawn(clock.time * 1000.0 + SPAWN_DELAY).map { (hitObject, gameObject) ->
-            if (play == Play.Autoplay) {
-                gameObject.setAutoPlay()
-            }
-            Spawned(hitObject, gameObject)
+        val spawns = spawn(clock.time * 1000.0 + SPAWN_DELAY)
+
+        // A mod playing the objects plays them through its replay, as the game does.
+        val replay = context.replayCreator?.createReplay(spawns.map { it.hitObject }, context.reflectsInput)
+        replayInput = replay?.let { ReplayInputSource(it, cursors, context.reflectsInput) {} }
+
+        current = spawns.mapIndexed { id, spawned ->
+            val gameObject = spawned.create(context, id, replay?.objectData?.get(id))
+            gameObject.addToPlayfield()
+            Spawned(spawned.hitObject, gameObject)
         }
     }
 
@@ -261,7 +299,16 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
         healthDrain = difficulty.hp,
         originalTimePreempt = BeatmapDifficulty.difficultyRange(
             difficulty.ar.toDouble(), HitObject.PREEMPT_MAX, HitObject.PREEMPT_MID, HitObject.PREEMPT_MIN
-        ).toFloat()
+        ).toFloat(),
+        controlPoints = controlPoints,
+        comboColor = { comboColors[it] ?: COMBO_COLORS[0] },
+        sliderBorderColor = OsuSkin.current.slider.borderColor ?: BeatmapSkinManager.getInstance().sliderColor,
+        spinnerRotationsPerSecond = GameplayContext.spinnerRotationsPerSecond(difficulty.od),
+        playfieldOrNull = playfield,
+        pools = pools,
+        judgements = this,
+        cursors = cursors,
+        playsHitSamples = false
     ).also {
         it.timing.beatLength = 0.5
     }
@@ -273,6 +320,8 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
         if (play == Play.Spin) {
             moveSpinningCursor(deltaTime)
         }
+
+        replayInput?.update(clock.time, deltaTime)
 
         var lifetimeEnd = 0f
 
@@ -334,7 +383,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
     }
 
 
-    //region GameObjectListener
+    //region JudgementListener
 
     override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String? {
         // The objects of a loop share their difficulty, and so their hit window.
@@ -367,35 +416,23 @@ class GameplayObjectHarness(private val stage: UITestStage) : GameObjectListener
 
     override fun onSpinnerStart(id: Int) = stage.log("Spinner started")
 
-    override fun onSpinnerBonus() = Unit
+    override fun onSpinnerBonus(health: Float) = Unit
+
+    override fun onSpinnerSpin(health: Float) = Unit
+
+    override val combo
+        get() = stat.combo
 
     override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
         stage.log(if (result == JudgementResult.Miss) "Spinner missed" else "Spinner judged ${result.score}")
         return scoreName(result.score)
     }
 
-    override fun addObject(`object`: GameObject?) = Unit
-
     override fun isObjectHittable(`object`: GameObject?) = true
-
-    override fun getCursor(index: Int) = cursor
-
-    // Always one, as the game always has its cursors: objects played by autoplay go through them too.
-    // It's only pressed while spinning.
-    override fun getCursorsCount() = 1
 
     override fun registerAccuracy(type: HitObjectType?, acc: Double) = Unit
 
-    override fun updateAutoBasedPos(pX: Float, pY: Float) = Unit
-
     override fun onTrackingSliders(isTrackingSliders: Boolean) = Unit
-
-    override fun onUpdatedAutoCursor(pX: Float, pY: Float) = Unit
-
-    override fun playHitSamples(samples: MutableList<GameplayHitSampleInfo>?) = Unit
-
-    override val elapsedTime
-        get() = clock.time
 
     override fun isAfterSeek() = false
 

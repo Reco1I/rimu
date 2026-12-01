@@ -10,7 +10,7 @@ import kotlinx.coroutines.ensureActive
  * A [Mod] which applies visibility adjustments to [HitObject]s with an optional increased visibility adjustment
  * depending on the user's "increase first object visibility" setting.
  */
-sealed class ModWithVisibilityAdjustment : Mod(), IModApplicableToBeatmap {
+sealed class ModWithVisibilityAdjustment : Mod(), IModApplicableToBeatmap, IModApplicableToObjectAppearance {
     /**
      * The first adjustable [HitObject].
      */
@@ -25,6 +25,12 @@ sealed class ModWithVisibilityAdjustment : Mod(), IModApplicableToBeatmap {
      * @return `true` if the [HitObject] is the first adjustable object, `false` otherwise.
      */
     protected open fun isFirstAdjustableObject(hitObject: HitObject) = true
+
+    /**
+     * Whether [hitObject] is kept visible: the first adjustable object, when [increaseFirstObjectVisibility].
+     */
+    protected fun isIncreasedVisibility(hitObject: HitObject, increaseFirstObjectVisibility: Boolean) =
+        increaseFirstObjectVisibility && hitObject === firstObject
 
     override fun applyToBeatmap(beatmap: Beatmap, scope: CoroutineScope?) {
         firstObject = getFirstAdjustableObject(beatmap.hitObjects, scope)

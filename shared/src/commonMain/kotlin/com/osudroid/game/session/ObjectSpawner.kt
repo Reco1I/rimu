@@ -6,15 +6,12 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.timings.TimingControlPoint
 import com.osudroid.game.loading.LoadedPlay
-import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.game.FollowPointConnection
-import com.osudroid.ui.v2.game.GameplayPlayfield
 import com.osudroid.ui.v2.hud.IGameplayEvents
 import com.osudroid.utils.BitSet
-import com.reco1l.verktex.data.Color4
 import kotlin.math.max
 import com.osudroid.game.objects.GameObject
-import com.osudroid.game.objects.GameObjectListener
+import com.osudroid.game.GameplayContext
 import com.osudroid.game.objects.GameplayHitCircle
 import com.osudroid.game.objects.GameplaySlider
 import com.osudroid.game.objects.GameplaySpinner
@@ -23,22 +20,19 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
 /**
  * Adds the objects of a play, and the follow points between them, as their lifetime starts.
  *
- * @param listener The listener of the objects, which judges them and has the context of the play.
+ * @param context What the objects depend on and share, which they're made with.
  * @param events Told of each object whose lifetime starts.
  * @param replayObjectData The results a replay recorded for each object, null unless one is watched.
- * @param comboColor The color of the combo of an object.
- * @param sliderBorderColor The color of the border of the sliders.
+ * @param onAdded Called with each object added, before it's judged for the first time.
  */
 class ObjectSpawner(
-    private val listener: GameObjectListener,
+    private val context: GameplayContext,
     private val loaded: LoadedPlay,
-    private val playfield: GameplayPlayfield,
-    private val stat: Statistic,
     private val events: IGameplayEvents,
     private val replayObjectData: Array<Replay.ReplayObjectData?>?,
-    private val comboColor: (HitObject) -> Color4,
-    private val sliderBorderColor: () -> Color4
+    private val onAdded: (GameObject) -> Unit
 ) {
+    private val playfield = context.playfield
     private val objects = loaded.objects
 
     // The object whose follow points are added next, as they start to fade in, see FollowPointConnection.fadeInStartTime.
@@ -92,7 +86,7 @@ class ObjectSpawner(
             }
 
             if (FollowPointConnection.connects(start, end)) {
-                FollowPointConnection.addConnection(playfield.underlay, start, end)
+                context.pools.followPoints.addConnection(playfield.underlay, start, end)
             }
         }
     }
@@ -106,8 +100,6 @@ class ObjectSpawner(
      * @return Whether an object starts after the end of the music, which ends the play.
      */
     fun spawn(time: Float, timingPoint: TimingControlPoint, musicLength: Int, onLifetimeStart: () -> Unit): Boolean {
-        val context = listener.context
-
         while (objectIndex < objects.size) {
             val obj = objects[objectIndex]
 
@@ -137,66 +129,26 @@ class ObjectSpawner(
 
             events.onHitObjectLifetimeStart(obj)
 
-            var gameObject: GameObject? = null
+            val id = ++lastObjectId
+            val replayData = replayObjectData?.get(id)
 
-            if (obj is HitCircle) {
-                val gameplayCircle = GameplayHitCircle()
+            val gameObject = when (obj) {
+                is HitCircle -> GameplayHitCircle(context, obj, id, replayData)
+                is Spinner -> GameplaySpinner(context, obj, id, replayData)
+                is Slider -> {
+                    if (replayData != null && replayData.tickSet == null) {
+                        replayData.tickSet = BitSet()
+                    }
 
-                gameplayCircle.init(listener, playfield, obj, comboColor(obj))
-                listener.addObject(gameplayCircle)
-
-                if (context.isAutoplay) {
-                    gameplayCircle.setAutoPlay()
+                    val index = sliderIndex++
+                    GameplaySlider(context, obj, id, replayData, loaded.sliderPaths[index], loaded.sliderRenderPaths[index])
                 }
-
-                gameplayCircle.setId(++lastObjectId)
-
-                if (replayObjectData != null) {
-                    gameplayCircle.setReplayData(replayObjectData[gameplayCircle.getId()])
-                }
-
-                gameObject = gameplayCircle
-            } else if (obj is Spinner) {
-                val rps = 2 + 2 * loaded.playableBeatmap.difficulty.od / 10f
-                val gameplaySpinner = GameplaySpinner()
-
-                gameplaySpinner.init(listener, playfield.spinners, playfield, obj, rps, stat)
-                listener.addObject(gameplaySpinner)
-
-                if (context.isAutoplay || context.isAutopilot) {
-                    gameplaySpinner.setAutoPlay()
-                }
-
-                gameplaySpinner.setId(++lastObjectId)
-                if (replayObjectData != null) {
-                    gameplaySpinner.setReplayData(replayObjectData[gameplaySpinner.getId()])
-                }
-
-                gameObject = gameplaySpinner
-            } else if (obj is Slider) {
-                val gameplaySlider = GameplaySlider()
-
-                gameplaySlider.init(listener, playfield, stat, obj, loaded.playableBeatmap.controlPoints,
-                    comboColor(obj), sliderBorderColor(), loaded.sliderPaths[sliderIndex], loaded.sliderRenderPaths[sliderIndex])
-
-                ++sliderIndex
-                listener.addObject(gameplaySlider)
-
-                if (context.isAutoplay) {
-                    gameplaySlider.setAutoPlay()
-                }
-
-                gameplaySlider.setId(++lastObjectId)
-                if (replayObjectData != null) {
-                    gameplaySlider.setReplayData(replayObjectData[gameplaySlider.getId()])
-                    if (gameplaySlider.getReplayData()!!.tickSet == null)
-                        gameplaySlider.getReplayData()!!.tickSet = BitSet()
-                }
-
-                gameObject = gameplaySlider
+                else -> continue
             }
 
-            gameObject?.updateJudgement(lifetimeDt)
+            gameObject.addToPlayfield()
+            onAdded(gameObject)
+            gameObject.updateJudgement(lifetimeDt)
         }
 
         return false

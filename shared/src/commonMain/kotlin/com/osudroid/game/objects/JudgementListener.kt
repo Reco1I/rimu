@@ -1,9 +1,6 @@
 package com.osudroid.game.objects
 
 import com.osudroid.beatmaps.constants.HitObjectType
-import com.osudroid.game.Cursor
-import com.osudroid.game.GameplayContext
-import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.osudroid.math.Vector2
@@ -11,7 +8,8 @@ import com.osudroid.utils.BitSet
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 
 /**
- * Judges the gameplay objects of a play.
+ * Judges the gameplay objects of a play: what they tell the play, see [com.osudroid.game.GameplayContext.judgements]. The play's session implements
+ * it, and so does the harness of the UI tests.
  *
  * Positions are in the playfield, in osu!pixels, as hit objects are placed (see
  * [com.osudroid.ui.v2.game.GameplayPlayfield]). The judgements return the texture of the judgement the object shows
@@ -47,14 +45,19 @@ interface JudgementListener {
     fun onSpinnerStart(id: Int)
 
     /**
+     * Gives a spin of a spinner not cleared yet, which gives [health].
+     */
+    fun onSpinnerSpin(health: Float)
+
+    /**
      * Judges a spinner, spun [spins] times.
      */
     fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String?
 
     /**
-     * Gives a bonus spin of a cleared spinner.
+     * Gives a bonus spin of a cleared spinner, which gives [health].
      */
-    fun onSpinnerBonus()
+    fun onSpinnerBonus(health: Float)
 
     /**
      * Registers the offset of a hit, in seconds, for the hit error.
@@ -79,53 +82,32 @@ interface JudgementListener {
     fun isRemoveSliderLock(): Boolean
 
     fun onTrackingSliders(isTrackingSliders: Boolean)
-}
-
-/**
- * The cursors of a play, which hit its objects, and the cursor of autoplay.
- */
-interface GameplayCursors {
-
-    fun getCursor(index: Int): Cursor
-
-    fun getCursorsCount(): Int
 
     /**
-     * Moves the cursor of autoplay to a position in the playfield.
+     * The combo of the play, which the mods can set the volume of the hit sounds by.
      */
-    fun updateAutoBasedPos(pX: Float, pY: Float)
+    val combo: Int
 
-    /**
-     * Called when the cursor of autoplay moved, to a position in the playfield.
-     */
-    fun onUpdatedAutoCursor(pX: Float, pY: Float)
-}
+    companion object {
 
-/**
- * Plays the hit samples of the objects of a play.
- */
-interface GameplaySamples {
-
-    fun playHitSamples(samples: MutableList<GameplayHitSampleInfo>?)
-}
-
-/**
- * What the gameplay objects of a play are given: their judgement, the cursors, the samples and the play itself.
- */
-interface GameObjectListener : JudgementListener, GameplayCursors, GameplaySamples {
-
-    /**
-     * Adds an object to the play, as its lifetime starts.
-     */
-    fun addObject(`object`: GameObject?)
-
-    /**
-     * What the gameplay of the play depends on: its mods, its beatmap and its timing.
-     */
-    val context: GameplayContext
-
-    /**
-     * The current elapsed time relative to the start of the beatmap, in seconds.
-     */
-    val elapsedTime: Float
+        /**
+         * Judges nothing, for contexts without objects (the HUD's tests).
+         */
+        val None: JudgementListener = object : JudgementListener {
+            override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?) = null
+            override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2) = null
+            override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean) = null
+            override fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?) = Unit
+            override fun onSpinnerStart(id: Int) = Unit
+            override fun onSpinnerSpin(health: Float) = Unit
+            override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int) = null
+            override fun onSpinnerBonus(health: Float) = Unit
+            override fun registerAccuracy(type: HitObjectType?, acc: Double) = Unit
+            override fun isObjectHittable(`object`: GameObject?) = false
+            override fun isAfterSeek() = false
+            override fun isRemoveSliderLock() = false
+            override fun onTrackingSliders(isTrackingSliders: Boolean) = Unit
+            override val combo = 0
+        }
+    }
 }
