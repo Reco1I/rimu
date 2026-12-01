@@ -7,9 +7,10 @@ import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
+import com.reco1l.verktex.ui.transformsAt
 import com.osudroid.ui.skinning.SkinFont
 
 /**
@@ -78,13 +79,8 @@ object LegacySkin : GameplaySkin {
     fun burst(piece: Component, scale: Float, time: Float): Float {
         // Reference: https://github.com/ppy/osu/blob/c5893f245ce7a89d1900dbb620390823702481fe/osu.Game.Rulesets.Osu/Skinning/Legacy/LegacyMainCirclePiece.cs#L152-L174
         val fadeDuration = 0.24f
-        var endTime = time
-
-        piece.choreographAt(time) { sequence ->
-            sequence.scaleTo(scale * 1.4f, fadeDuration, Easing.OutQuad).fadeOut(fadeDuration)
-            endTime = sequence.endTime
-        }
-        return endTime
+        piece.transformsAt(time) { scaleTo(scale * 1.4f, fadeDuration, Easing.OutQuad).fadeOut(fadeDuration) }
+        return maxOf(time, piece.transformsEndTime())
     }
 
     // The textures of either style of spinner.

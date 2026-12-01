@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin.legacy
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.ui.v2.game.ScoreNumber
 import com.osudroid.ui.v2.skin.SpinnerPiece
 import com.osudroid.ui.v2.skinTexture
@@ -11,8 +12,8 @@ import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
-import com.reco1l.verktex.ui.choreographNow
+import com.reco1l.verktex.ui.transformsAt
+import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.container.ClipContainer
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.scaleTo
@@ -123,11 +124,11 @@ class LegacyClassicSpinnerPiece : SpinnerPiece() {
             add(0, approachCircle)
             approachCircle.alpha = 0f
 
-            approachCircle.choreographAt(hitTime) { sequence -> sequence
-                .fadeTo(0.75f)
-                .fadeTo(1f, duration)
-                .scaleTo(2f)
-                .scaleTo(0f, duration) }
+            approachCircle.transformsAt(hitTime) {
+                fadeTo(0.75f)
+                    .fadeTo(1f, duration)
+                    .scaleTo(2f)
+                    .scaleTo(0f, duration) }
         }
 
         add(0, circle)
@@ -139,20 +140,20 @@ class LegacyClassicSpinnerPiece : SpinnerPiece() {
 
         if (spinnerBackground.isVisible) {
             spinnerBackground.alpha = 0f
-            spinnerBackground.choreographAt(fadeInStartTime) { sequence -> sequence.fadeIn(fadeDuration) }
+            spinnerBackground.transformsAt(fadeInStartTime) { fadeIn(fadeDuration) }
         }
 
         circle.alpha = 0f
-        circle.choreographAt(fadeInStartTime) { sequence -> sequence.fadeIn(fadeDuration) }
+        circle.transformsAt(fadeInStartTime) { fadeIn(fadeDuration) }
 
         metre.alpha = 0f
-        metre.choreographAt(fadeInStartTime) { sequence -> sequence.fadeIn(fadeDuration) }
+        metre.transformsAt(fadeInStartTime) { fadeIn(fadeDuration) }
 
         spinText.alpha = 0f
-        spinText.choreographAt(fadeInStartTime) { sequence -> sequence
-            .fadeIn(fadeDuration)
-            .then(timePreempt / 2)
-            .fadeOut(fadeDuration) }
+        spinText.transformsAt(fadeInStartTime) {
+            fadeIn(fadeDuration)
+                .then(timePreempt / 2)
+                .fadeOut(fadeDuration) }
     }
 
     override fun update(rotation: Float, progress: Float) {
@@ -177,7 +178,7 @@ class LegacyClassicSpinnerPiece : SpinnerPiece() {
 
     override fun end() {
         for (piece in arrayOf<Component>(clearText, spinText, spinnerBackground, approachCircle, circle, metre, bonusScore)) {
-            piece.clearAnimations()
+            piece.clearTransforms()
             piece.removeSelf()
         }
     }
@@ -269,7 +270,7 @@ class LegacyModernSpinnerPiece : SpinnerPiece() {
             fadeIn += middle2
         }
         for (sprite in fadeIn) {
-            sprite.choreographAt(hitTime - timePreempt) { sequence -> sequence.fadeIn(timePreempt) }
+            sprite.transformsAt(hitTime - timePreempt) { fadeIn(timePreempt) }
         }
     }
 
@@ -297,17 +298,17 @@ class LegacyModernSpinnerPiece : SpinnerPiece() {
 
         if (animate) {
             // Blinks white and goes back to its tint.
-            glow.choreographNow { sequence -> sequence
-                .colorTo(1f, 1f, 1f, 0.1f)
-                .then()
-                .colorTo(0f, 0.8f, 1f, 0.1f) }
+            glow.transformsNow {
+                colorTo(1f, 1f, 1f, 0.1f)
+                    .then()
+                    .colorTo(0f, 0.8f, 1f, 0.1f) }
         }
         return bonusScore
     }
 
     override fun end() {
         for (piece in arrayOf<Component>(middle, middle2, bottom, top, glow, bonusScore)) {
-            piece.clearAnimations()
+            piece.clearTransforms()
             piece.removeSelf()
         }
     }

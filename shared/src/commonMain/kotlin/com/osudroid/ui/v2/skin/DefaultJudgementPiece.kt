@@ -1,11 +1,12 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Color3
 import com.osudroid.game.HitResult
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
-import com.reco1l.verktex.ui.choreographyTransitions
+import com.reco1l.verktex.ui.timedTransitions
 import kotlin.random.Random
 
 /**
@@ -34,9 +35,9 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
     private var baseScale = 1f
     private var missRotation = 0f
 
-    private val judgementTransitions = choreographyTransitions<HitResult> {
+    private val judgementTransitions = timedTransitions<HitResult> {
         this[HitResult.Miss] = {
-            fadeInFromZero(FADE_IN).then(MISS_DURATION - FADE_IN - FADE_OUT).fadeOut(FADE_OUT)
+            fadeInFrom(0f, FADE_IN).then(MISS_DURATION - FADE_IN - FADE_OUT).fadeOut(FADE_OUT)
 
             at(startTime)
                 .scaleTo(baseScale, 0.1f, Easing.InQuad)
@@ -52,7 +53,7 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         this[HitResult.Tick] = {}
 
         otherwise {
-            fadeInFromZero(HIT_FADE_IN, Easing.OutQuint).then(HIT_HOLD).fadeOut(FADE_OUT)
+            fadeInFrom(0f, HIT_FADE_IN, Easing.OutQuint).then(HIT_HOLD).fadeOut(FADE_OUT)
             at(startTime).scaleTo(baseScale * 1.15f, HIT_DURATION, Easing.OutQuint)
         }
     }
@@ -72,7 +73,7 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
 
 
     override fun play(x: Float, y: Float, result: HitResult, scale: Float, time: Float, spinnerMiss: Boolean): Float {
-        clearAnimations()
+        clearTransforms()
 
         startTime = time
         baseScale = scale

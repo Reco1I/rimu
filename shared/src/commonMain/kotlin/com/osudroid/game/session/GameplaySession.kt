@@ -95,9 +95,9 @@ import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Scene
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
+import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.clearTransforms
-import com.reco1l.verktex.ui.choreographNow
+import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.ScalingContainer
 import com.reco1l.verktex.ui.text.Text
@@ -1166,9 +1166,9 @@ class GameplaySession(
         gameStarted = true
 
         if (unrankedSprite != null) {
-            unrankedSprite!!.choreographAt(1.5f) { sequence -> sequence
-                .scaleTo(1.5f, 0.5f)
-                .fadeOut(0.5f) }
+            unrankedSprite!!.transformsAt(1.5f) {
+                scaleTo(1.5f, 0.5f)
+                    .fadeOut(0.5f) }
 
             // Make it null to avoid multiple entity modifier registration
             unrankedSprite = null
@@ -2471,11 +2471,11 @@ class GameplaySession(
                 for (i in 0 until modIcons.size) {
                     val finalTimeOffset = i * 0.25f
 
-                    modIcons[i].choreographNow { sequence -> sequence
-                        .scaleTo(1f, 0.25f)
-                        .delay(2 - finalTimeOffset)
-                        .fadeOut(0.5f)
-                        .scaleTo(1.5f, 0.5f) }
+                    modIcons[i].transformsNow {
+                        scaleTo(1f, 0.25f)
+                            .delay(2 - finalTimeOffset)
+                            .fadeOut(0.5f)
+                            .scaleTo(1.5f, 0.5f) }
                 }
 
                 modIcons.clear()

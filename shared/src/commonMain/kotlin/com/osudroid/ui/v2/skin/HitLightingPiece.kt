@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.Anchor
@@ -8,8 +9,9 @@ import com.reco1l.verktex.graphics.BlendFactor
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
+import com.reco1l.verktex.ui.transformsAt
 
 /**
  * The light behind a judgement, in the combo color, as osu!lazer's `DrawableOsuJudgement` shows it. Owned by the
@@ -35,15 +37,15 @@ class HitLightingPiece(glow: Texture.Region? = null) : Sprite() {
      */
     fun play(x: Float, y: Float, color: Color4?, scale: Float, time: Float): Float {
         // Reference https://github.com/ppy/osu/blob/a7e110f6693beca6f6e6a20efb69a6913d58550e/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableOsuJudgement.cs#L71-L88
-        clearAnimations()
+        clearTransforms()
         setPosition(x, y)
         this.color = color?.rgb ?: Colors.White
         this.scale = scale * 0.8f
         alpha = 1f
 
-        choreographAt(time) { sequence -> sequence.scaleTo(scale * 1.2f, 0.6f, Easing.OutQuad) }
-        choreographAt(time) { sequence -> sequence.fadeInFromZero(0.2f).then().fadeOut(1f) }
+        transformsAt(time) { scaleTo(scale * 1.2f, 0.6f, Easing.OutQuad) }
+        transformsAt(time) { fadeInFrom(0f, 0.2f).then().fadeOut(1f) }
 
-        return choreography!!.endTime
+        return transformsEndTime()
     }
 }

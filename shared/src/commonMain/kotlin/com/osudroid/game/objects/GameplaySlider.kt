@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.game.GameplayPlayfield
 
@@ -37,9 +38,9 @@ import com.osudroid.utils.BitSet
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Component
-import com.reco1l.verktex.ui.choreographAt
-import com.reco1l.verktex.ui.choreographNow
-import com.reco1l.verktex.ui.choreographyStates
+import com.reco1l.verktex.ui.transformsAt
+import com.reco1l.verktex.ui.transformsNow
+import com.reco1l.verktex.ui.timedStates
 import com.reco1l.verktex.ui.container.Container
 import kotlin.math.PI
 import kotlin.math.abs
@@ -320,9 +321,9 @@ class GameplaySlider : GameObject() {
             add(0, endArrow)
 
             // We can use headFadeIn here since the tail's fade in time is the same as the head.
-            endArrow.choreographAt(initialModifierTime) { sequence -> sequence
-                .delay(fadeInDelay)
-                .fadeIn(headFadeIn) }
+            endArrow.transformsAt(initialModifierTime) {
+                delay(fadeInDelay)
+                    .fadeIn(headFadeIn) }
         }
 
         add(0, tailCirclePiece)
@@ -333,15 +334,15 @@ class GameplaySlider : GameObject() {
             val fadeOutDuration = timePreempt * ModHidden.FADE_OUT_DURATION_MULTIPLIER.toFloat()
             val finalTailAlpha = (headFadeIn - fadeInDelay) / headFadeIn
 
-            tailCirclePiece.choreographAt(initialModifierTime) { sequence -> sequence
-                .delay(fadeInDelay)
-                .fadeTo(finalTailAlpha, headFadeIn - fadeInDelay)
-                .then()
-                .fadeOut(fadeOutDuration) }
+            tailCirclePiece.transformsAt(initialModifierTime) {
+                delay(fadeInDelay)
+                    .fadeTo(finalTailAlpha, headFadeIn - fadeInDelay)
+                    .then()
+                    .fadeOut(fadeOutDuration) }
         } else {
-            tailCirclePiece.choreographAt(initialModifierTime) { sequence -> sequence
-                .delay(fadeInDelay)
-                .fadeIn(headFadeIn) }
+            tailCirclePiece.transformsAt(initialModifierTime) {
+                delay(fadeInDelay)
+                    .fadeIn(headFadeIn) }
         }
 
         if (approachCircle.isVisible) {
@@ -355,10 +356,10 @@ class GameplaySlider : GameObject() {
                 easing = Easing.None
             }
 
-            approachCircle.choreographAt(initialModifierTime) { sequence -> sequence
-                .fadeTo(0.9f, min(headFadeIn * 2, timePreempt))
-                .scaleTo(scale, timePreempt, easing)
-                .after { e -> e.alpha = 0f } }
+            approachCircle.transformsAt(initialModifierTime) {
+                fadeTo(0.9f, min(headFadeIn * 2, timePreempt))
+                    .scaleTo(scale, timePreempt, easing)
+                    .after { e -> e.alpha = 0f } }
         }
 
         // Slider track
@@ -391,15 +392,15 @@ class GameplaySlider : GameObject() {
             applyDim(sliderBody)
         }
 
-        sliderBody.choreographAt(initialModifierTime) { sequence ->
+        sliderBody.transformsAt(initialModifierTime) {
             val fadeInDuration = beatmapSlider.timeFadeIn.toFloat() / 1000
-            sequence.fadeInFromZero(fadeInDuration)
+            fadeInFrom(0f, fadeInDuration)
 
             if (context.fadesOutObjects) {
                 // New duration from completed fade in to end (before fading out)
                 val fadeOutDuration = duration.toFloat() + timePreempt - fadeInDuration
 
-                sequence.then().fadeOut(fadeOutDuration, Easing.OutQuad)
+                then().fadeOut(fadeOutDuration, Easing.OutQuad)
             }
         }
     }
@@ -628,16 +629,16 @@ class GameplaySlider : GameObject() {
             // Setting visibility of repeat arrows
             if (reverse) {
                 if (remainingSpans <= 2) {
-                    endArrow.choreographNow { sequence -> sequence.fadeOut() }
-                    tailCirclePiece.choreographNow { sequence -> sequence.fadeOut() }
+                    endArrow.transformsNow { fadeOut() }
+                    tailCirclePiece.transformsNow { fadeOut() }
                 } else if (context.isSynesthesia) {
                     val newColor = getSynesthesiaComboColor(beatmapSlider.nestedHitObjects[currentNestedObjectIndex])
 
                     tailCirclePiece.color = newColor.rgb
                 }
             } else if (remainingSpans <= 2 && startHit) {
-                startArrow.choreographNow { sequence -> sequence.fadeOut() }
-                headCirclePiece.choreographNow { sequence -> sequence.fadeOut() }
+                startArrow.transformsNow { fadeOut() }
+                headCirclePiece.transformsNow { fadeOut() }
             } else if (context.isSynesthesia) {
                 val newColor =
                     getSynesthesiaComboColor(beatmapSlider.nestedHitObjects[currentNestedObjectIndex])
@@ -860,7 +861,7 @@ class GameplaySlider : GameObject() {
         {
             if (startHit) {
                 // Hide the approach circle if the slider is already hit.
-                approachCircle.clearAnimations()
+                approachCircle.clearTransforms()
                 approachCircle.alpha = 0f
             }
 
@@ -935,7 +936,7 @@ class GameplaySlider : GameObject() {
 
         }
 
-        approachCircle.clearAnimations()
+        approachCircle.clearTransforms()
 
         if (startHit) {
             approachCircle.alpha = 0f
@@ -1144,7 +1145,7 @@ class GameplaySlider : GameObject() {
 
         if (beatmapSlider.spanCount - completedSpanCount > 1) {
             // The head stays visible as the end of the next span, so it must not fade out for being missed.
-            headCirclePiece.clearAnimations()
+            headCirclePiece.clearTransforms()
             choreographHead(fadesOutWhenMissed = false)
 
             // Change the head circle to the end circle piece.
@@ -1153,13 +1154,13 @@ class GameplaySlider : GameObject() {
 
             startArrow.alpha = 1f
         } else if (headCirclePiece.isVisible) {
-            headCirclePiece.clearAnimations()
+            headCirclePiece.clearTransforms()
 
             if (hitOffset >= -mehWindow || headCirclePiece.alpha == 0f) {
                 headCirclePiece.removeSelf()
             } else {
                 // Slider head is hit too early - slowly fade it.
-                headCirclePiece.choreographNow { sequence -> sequence.fadeOut(0.1f) }
+                headCirclePiece.transformsNow { fadeOut(0.1f) }
             }
         }
     }
@@ -1333,18 +1334,18 @@ class GameplaySlider : GameObject() {
         if (context.fadesOutObjects) {
             val fadeOutDuration = timePreempt * ModHidden.FADE_OUT_DURATION_MULTIPLIER.toFloat()
 
-            headCirclePiece.choreographAt(initialModifierTime) { sequence -> sequence
-                .fadeInFromZero(headFadeIn)
-                .then()
-                .fadeOut(fadeOutDuration) }
+            headCirclePiece.transformsAt(initialModifierTime) {
+                fadeInFrom(0f, headFadeIn)
+                    .then()
+                    .fadeOut(fadeOutDuration) }
         } else {
-            headCirclePiece.choreographAt(initialModifierTime) { sequence -> sequence.fadeInFromZero(headFadeIn) }
+            headCirclePiece.transformsAt(initialModifierTime) { fadeInFrom(0f, headFadeIn) }
 
             if (fadesOutWhenMissed) {
                 val mehWindow = hitWindow!!.mehWindow.toFloat() / 1000
                 val okWindow = hitWindow!!.okWindow.toFloat() / 1000
 
-                headCirclePiece.choreographAt(hitTime + okWindow) { sequence -> sequence.fadeOut(mehWindow - okWindow) }
+                headCirclePiece.transformsAt(hitTime + okWindow) { fadeOut(mehWindow - okWindow) }
             }
         }
 
@@ -1362,7 +1363,7 @@ class GameplaySlider : GameObject() {
         val colorDim = 195f / 255f
 
         piece.setColor(colorDim, colorDim, colorDim)
-        piece.choreographAt(hitTime - HitWindow.MISS_WINDOW.toFloat() / 1000) { sequence -> sequence.colorTo(1f, 1f, 1f, 0.1f) }
+        piece.transformsAt(hitTime - HitWindow.MISS_WINDOW.toFloat() / 1000) { colorTo(1f, 1f, 1f, 0.1f) }
     }
 
     override fun playLoopingSamples() {
@@ -1433,7 +1434,7 @@ class GameplaySlider : GameObject() {
 
         // What the slider shows as its end is judged, from the time its body starts fading. Hit or missed, it fades
         // the same.
-        val STATES = choreographyStates<ArmedState, GameplaySlider> {
+        val STATES = timedStates<ArmedState, GameplaySlider> {
             otherwise { time ->
                 if (Settings[OsuSettings.AnimateFollowCircle]) {
                     if (isInRadius) {
@@ -1447,7 +1448,7 @@ class GameplaySlider : GameObject() {
                     sliderBody.removeSelf()
                 } else {
                     // Short fade for snaking out sliders to allow for any body color to smoothly disappear.
-                    sliderBody.choreographAt(time) { sequence -> sequence.fadeOut(if (headWasHit && shouldSnakeOut) 0.04f else 0.24f) }
+                    sliderBody.transformsAt(time) { fadeOut(if (headWasHit && shouldSnakeOut) 0.04f else 0.24f) }
                 }
 
                 // A head still fading, hit too early, stays until it's faded.
@@ -1456,7 +1457,7 @@ class GameplaySlider : GameObject() {
                 }
 
                 // The ball stays where the slider ends and fades out, as osu!lazer's DrawableSliderBall.
-                ball.choreographAt(time) { sequence -> sequence.fadeOut(BALL_FADE_OUT, Easing.OutQuad) }
+                ball.transformsAt(time) { fadeOut(BALL_FADE_OUT, Easing.OutQuad) }
 
                 tailCirclePiece.removeSelf()
                 approachCircle.removeSelf()

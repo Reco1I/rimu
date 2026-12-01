@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin.legacy
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.ui.v2.skin.FollowCirclePiece
@@ -11,9 +12,10 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
+import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.ui.scaleTo
@@ -98,7 +100,7 @@ class LegacyFollowCirclePiece : FollowCirclePiece() {
     override fun playTrackingStart(scale: Float, remainingTime: Float) {
         val initialScale = if (alpha == 0f) scale * 0.5f else scaleX
 
-        clearAnimations()
+        clearTransforms()
         this.scale = initialScale
 
         scaleTo(scale, min(remainingTime, 0.18f), Easing.OutQuad)
@@ -106,7 +108,7 @@ class LegacyFollowCirclePiece : FollowCirclePiece() {
     }
 
     override fun playTrackingEnd(scale: Float) {
-        clearAnimations()
+        clearTransforms()
 
         scaleTo(scale * 2, 0.1f)
         fadeOut(0.1f)
@@ -114,7 +116,7 @@ class LegacyFollowCirclePiece : FollowCirclePiece() {
 
     override fun playTick(scale: Float) {
         if (scaleX > 1f) {
-            clearAnimations()
+            clearTransforms()
 
             this.scale = scale * 1.1f
             scaleTo(scale, 0.2f)
@@ -122,14 +124,10 @@ class LegacyFollowCirclePiece : FollowCirclePiece() {
     }
 
     override fun playSliderEnd(scale: Float, time: Float): Float {
-        clearAnimations()
+        clearTransforms()
 
-        var endTime = time
-        choreographAt(time) { sequence ->
-            sequence.scaleTo(scale * 0.8f, 0.2f, Easing.OutQuad).fadeOut(0.2f, Easing.InQuad)
-            endTime = max(endTime, sequence.endTime)
-        }
-        return endTime
+        transformsAt(time) { scaleTo(scale * 0.8f, 0.2f, Easing.OutQuad).fadeOut(0.2f, Easing.InQuad) }
+        return maxOf(time, transformsEndTime())
     }
 }
 

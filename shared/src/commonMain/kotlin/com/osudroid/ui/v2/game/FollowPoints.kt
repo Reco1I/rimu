@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.game
 
+import com.reco1l.verktex.ui.clearTransforms
 import kotlin.math.PI
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
@@ -18,8 +19,7 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.OnTransformFinished
-import com.reco1l.verktex.ui.choreograph
-import com.reco1l.verktex.ui.choreography
+import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
 import ru.nsu.ccfit.zuev.osu.*
@@ -74,7 +74,7 @@ object FollowPointConnection {
             val child = scene[i]
 
             if (child is PoolableFollowPoint) {
-                child.choreography?.clear()
+                child.clearTransforms()
                 child.removeSelf()
                 pool.release(child as IPoolable)
             }
@@ -172,7 +172,7 @@ object FollowPointConnection {
 
             val fp = obtainFollowPoint(fadeInTime)
 
-            fp.choreography?.clear()
+            fp.clearTransforms()
             fp.translationX = pointStartX.px
             fp.translationY = pointStartY.px
             fp.scaleOrigin = Anchor.Center
@@ -183,8 +183,7 @@ object FollowPointConnection {
 
             scene.add(0, fp)
 
-            fp.choreograph {
-                at(fadeInTime)
+            fp.transformsAt(fadeInTime) {
                 fadeIn(endFadeInTime)
                 scaleTo(scale, endFadeInTime, Easing.OutQuad)
                 moveTo(pointEndX, pointEndY, endFadeInTime, Easing.OutQuad)

@@ -22,8 +22,7 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
-import com.reco1l.verktex.ui.choreographyStates
+import com.reco1l.verktex.ui.timedStates
 import com.reco1l.verktex.ui.container.ClipContainer
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeIn
@@ -580,7 +579,7 @@ class GameplaySpinner(
     private companion object {
 
         // What the spinner shows as it's judged: hit or missed, its piece ends the same.
-        val STATES = choreographyStates<ArmedState, GameplaySpinner> {
+        val STATES = timedStates<ArmedState, GameplaySpinner> {
             otherwise {
                 piece.end()
                 rpmCounter.detach()

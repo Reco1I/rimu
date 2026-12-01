@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.test
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.container.LinearContainer
@@ -254,7 +255,7 @@ object OsuUITests : UITestSuite("osu!") {
                 for (row in rows) {
                     if (time < 1f) {
                         if (wasHit) {
-                            row.circle.clearAnimations()
+                            row.circle.clearTransforms()
                             row.circle.setComboNumber(1)
                             row.circle.showNumber()
                         }

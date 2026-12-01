@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.fonts.Font
@@ -13,10 +14,10 @@ import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.GradientBox
-import com.reco1l.verktex.ui.choreographAt
-import com.reco1l.verktex.ui.choreography
+import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.text.Text
@@ -213,7 +214,7 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
         for (part in parts) part.isVisible = true
 
         for (part in animatedParts) {
-            part.clearAnimations()
+            part.clearTransforms()
             part.scale = 1f
             part.alpha = 1f
         }
@@ -233,20 +234,18 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
         hitRing.isVisible = true
 
         // Reference: https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Skinning/Argon/ArgonMainCirclePiece.cs
-        flash.choreographAt(time) { it.fadeTo(FLASH_ALPHA, FLASH_IN).then().fadeOut(HIT_DURATION, Easing.OutQuint) }
-        number.choreographAt(time) { it.fadeOut(FLASH_IN * 2) }
-        hitRing.choreographAt(time) { it.scaleTo(1.1f, HIT_DURATION, Easing.OutQuint).fadeOut(HIT_DURATION, Easing.OutQuint) }
-        outerGradient.choreographAt(time) { it.scaleTo(1.08f, HIT_DURATION, Easing.OutQuint) }
-        innerFill.choreographAt(time) { it.scaleTo(0.8f, HIT_DURATION, Easing.OutQuint) }
+        flash.transformsAt(time) { fadeTo(FLASH_ALPHA, FLASH_IN).then().fadeOut(HIT_DURATION, Easing.OutQuint) }
+        number.transformsAt(time) { fadeOut(FLASH_IN * 2) }
+        hitRing.transformsAt(time) { scaleTo(1.1f, HIT_DURATION, Easing.OutQuint).fadeOut(HIT_DURATION, Easing.OutQuint) }
+        outerGradient.transformsAt(time) { scaleTo(1.08f, HIT_DURATION, Easing.OutQuint) }
+        innerFill.transformsAt(time) { scaleTo(0.8f, HIT_DURATION, Easing.OutQuint) }
 
-        var endTime = time
-        choreographAt(time) { sequence ->
-            sequence.scaleTo(scale * 1.15f, HIT_DURATION, Easing.OutQuint)
+        transformsAt(time) {
+            scaleTo(scale * 1.15f, HIT_DURATION, Easing.OutQuint)
                 .delay(FLASH_IN)
                 .fadeOut(HIT_DURATION, Easing.OutQuint)
-            endTime = sequence.endTime
         }
-        return max(endTime, flash.choreography().endTime)
+        return max(time, max(transformsEndTime(), flash.transformsEndTime()))
     }
 
     private companion object {

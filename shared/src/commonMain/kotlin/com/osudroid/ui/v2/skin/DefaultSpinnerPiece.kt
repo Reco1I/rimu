@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
@@ -8,8 +9,8 @@ import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Component
-import com.reco1l.verktex.ui.choreographAt
-import com.reco1l.verktex.ui.choreographNow
+import com.reco1l.verktex.ui.transformsAt
+import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.shape.Arc
 import com.reco1l.verktex.ui.shape.Box
@@ -123,13 +124,13 @@ class DefaultSpinnerPiece : SpinnerPiece() {
 
         spinnerDisc.alpha = 0f
         spinnerDisc.scale = MIN_SCALE
-        spinnerDisc.choreographAt(hitTime - timePreempt) { sequence -> sequence.fadeIn(timePreempt, Easing.OutQuint) }
+        spinnerDisc.transformsAt(hitTime - timePreempt) { fadeIn(timePreempt, Easing.OutQuint) }
 
         spinText.alpha = 0f
-        spinText.choreographAt(hitTime - timePreempt) { sequence -> sequence
-            .fadeIn(timePreempt / 2)
-            .then(timePreempt / 2 + duration * 0.25f)
-            .fadeOut(0.3f) }
+        spinText.transformsAt(hitTime - timePreempt) {
+            fadeIn(timePreempt / 2)
+                .then(timePreempt / 2 + duration * 0.25f)
+                .fadeOut(0.3f) }
     }
 
     override fun update(rotation: Float, progress: Float) {
@@ -142,10 +143,10 @@ class DefaultSpinnerPiece : SpinnerPiece() {
 
     override fun playCleared(animate: Boolean): Component {
         if (animate) {
-            clearText.clearAnimations()
+            clearText.clearTransforms()
             // It fades in only: scaling it would move it, as it's placed from its top left corner.
             clearText.alpha = 0f
-            clearText.choreographNow { sequence -> sequence.fadeIn(0.25f, Easing.OutQuint) }
+            clearText.transformsNow { fadeIn(0.25f, Easing.OutQuint) }
         }
         return clearText
     }
@@ -156,8 +157,8 @@ class DefaultSpinnerPiece : SpinnerPiece() {
 
         if (animate) {
             // The centre flashes with each bonus spin.
-            centre.clearAnimations()
-            centre.choreographNow { sequence -> sequence.colorTo(GLOW.rgb).colorTo(Colors.White, 0.2f) }
+            centre.clearTransforms()
+            centre.transformsNow { colorTo(GLOW.rgb).colorTo(Colors.White, 0.2f) }
 
         }
         return bonusScore
@@ -165,7 +166,7 @@ class DefaultSpinnerPiece : SpinnerPiece() {
 
     override fun end() {
         for (piece in arrayOf<Component>(spinnerDisc, spinText, clearText, bonusScore, centre)) {
-            piece.clearAnimations()
+            piece.clearTransforms()
         }
         for (piece in arrayOf<Component>(spinnerDisc, spinText, clearText, bonusScore)) {
             piece.removeSelf()

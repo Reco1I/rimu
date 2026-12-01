@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.beatmaps.HitWindow
@@ -14,8 +15,8 @@ import com.osudroid.ui.v2.skin.SkinComponent
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Component
-import com.reco1l.verktex.ui.choreographAt
-import com.reco1l.verktex.ui.choreographyStates
+import com.reco1l.verktex.ui.transformsAt
+import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -110,19 +111,19 @@ class GameplayHitCircle : GameObject() {
 
         val fadeOutCircle = context.fadesOutObjects
 
-        circlePiece.choreographAt(initialModifierTime) { sequence ->
-            sequence.fadeIn(fadeInDuration)
+        circlePiece.transformsAt(initialModifierTime) {
+            fadeIn(fadeInDuration)
 
             if (fadeOutCircle) {
                 val fadeOutDuration = timePreempt * ModHidden.FADE_OUT_DURATION_MULTIPLIER.toFloat()
-                sequence.then().fadeOut(fadeOutDuration)
+                then().fadeOut(fadeOutDuration)
             }
         }
 
         if (!fadeOutCircle && circlePiece.isVisible) {
             val okWindow = beatmapCircle.hitWindow!!.okWindow.toFloat() / 1000
 
-            circlePiece.choreographAt(hitTime + okWindow) { sequence -> sequence.fadeOut(mehWindow - okWindow) }
+            circlePiece.transformsAt(hitTime + okWindow) { fadeOut(mehWindow - okWindow) }
         }
 
         if (approachCircle.isVisible) {
@@ -136,10 +137,10 @@ class GameplayHitCircle : GameObject() {
                 easing = Easing.None
             }
 
-            approachCircle.choreographAt(initialModifierTime) { sequence -> sequence
-                .fadeTo(0.9f, min(fadeInDuration * 2, timePreempt))
-                .scaleTo(scale, timePreempt, easing)
-                .after { e -> e.alpha = 0f } }
+            approachCircle.transformsAt(initialModifierTime) {
+                fadeTo(0.9f, min(fadeInDuration * 2, timePreempt))
+                    .scaleTo(scale, timePreempt, easing)
+                    .after { e -> e.alpha = 0f } }
         }
 
         if (Settings[OsuSettings.DimHitObjects] && circlePiece.isVisible) {
@@ -147,7 +148,7 @@ class GameplayHitCircle : GameObject() {
             val colorDim = 195f / 255f
 
             circlePiece.setColor(colorDim, colorDim, colorDim)
-            circlePiece.choreographAt(hitTime - HitWindow.MISS_WINDOW.toFloat() / 1000) { sequence -> sequence.colorTo(1f, 1f, 1f, 0.1f) }
+            circlePiece.transformsAt(hitTime - HitWindow.MISS_WINDOW.toFloat() / 1000) { colorTo(1f, 1f, 1f, 0.1f) }
         }
 
         // Initialize samples
@@ -177,8 +178,8 @@ class GameplayHitCircle : GameObject() {
         }
 
         hitSamples.clear()
-        circlePiece.clearAnimations()
-        approachCircle.clearAnimations()
+        circlePiece.clearTransforms()
+        approachCircle.clearTransforms()
         approachCircle.removeSelf()
 
         applyState(if (judgement != null && judgement != "hit0") ArmedState.Hit else ArmedState.Miss)
@@ -276,7 +277,7 @@ class GameplayHitCircle : GameObject() {
             }
             removeFromScene()
         } else {
-            approachCircle.clearAnimations()
+            approachCircle.clearTransforms()
             approachCircle.alpha = 1 - MathUtils.clamp(passedTime / 0.05f, 0f, 1f)
 
             // If passed too much time, counting it as miss
@@ -309,7 +310,7 @@ class GameplayHitCircle : GameObject() {
     private companion object {
 
         // What the circle shows as it's judged, from the time it is.
-        val STATES = choreographyStates<ArmedState, GameplayHitCircle> {
+        val STATES = timedStates<ArmedState, GameplayHitCircle> {
             this[ArmedState.Hit] = {
                 if (areBurstsShown()) {
                     // The circle bursts itself.
@@ -325,7 +326,7 @@ class GameplayHitCircle : GameObject() {
                 if (!circlePiece.isVisible || circlePiece.alpha == 0f) {
                     circlePiece.removeSelf()
                 } else {
-                    circlePiece.choreographAt(time) { sequence -> sequence.fadeOut(0.1f) }
+                    circlePiece.transformsAt(time) { fadeOut(0.1f) }
                 }
             }
         }

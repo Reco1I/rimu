@@ -1,7 +1,9 @@
 package com.osudroid.ui.v2.skin
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.data.Vec2
@@ -10,7 +12,7 @@ import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
-import com.reco1l.verktex.ui.choreographAt
+import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.shape.PathShape
 import kotlin.math.min
@@ -76,7 +78,7 @@ class DefaultSliderBallPiece : SliderBallPiece() {
 
 /**
  * The follow circle of the default skin, as osu!lazer's `ArgonFollowCircle`: a white ring around a faint disc of the
- * combo colour, at the size of the default `sliderfollowcircle`. Its reactions are choreography, so they keep up with
+ * combo colour, at the size of the default `sliderfollowcircle`. Its reactions are kept transforms, so they keep up with
  * the gameplay clock.
  */
 class DefaultFollowCirclePiece : FollowCirclePiece() {
@@ -105,39 +107,35 @@ class DefaultFollowCirclePiece : FollowCirclePiece() {
     override fun playTrackingStart(scale: Float, remainingTime: Float) {
         val startScale = if (alpha == 0f) scale * 0.5f else scaleX
 
-        clearAnimations()
-        choreographAt(timing.time) { sequence ->
-            sequence.scaleTo(startScale)
+        clearTransforms()
+        transformsAt(timing.time) {
+            scaleTo(startScale)
                 .scaleTo(scale, min(remainingTime, 0.3f), Easing.OutQuint)
                 .fadeIn(min(remainingTime, 0.1f))
         }
     }
 
     override fun playTrackingEnd(scale: Float) {
-        clearAnimations()
-        choreographAt(timing.time) { sequence ->
-            sequence.scaleTo(scale * 1.3f, 0.2f, Easing.OutQuint).fadeOut(0.2f, Easing.OutQuint)
+        clearTransforms()
+        transformsAt(timing.time) {
+            scaleTo(scale * 1.3f, 0.2f, Easing.OutQuint).fadeOut(0.2f, Easing.OutQuint)
         }
     }
 
     override fun playTick(scale: Float) {
         if (alpha == 0f) return
 
-        clearAnimations()
-        choreographAt(timing.time) { sequence ->
-            sequence.scaleTo(scale * 1.08f).scaleTo(scale, 0.2f, Easing.OutQuint)
+        clearTransforms()
+        transformsAt(timing.time) {
+            scaleTo(scale * 1.08f).scaleTo(scale, 0.2f, Easing.OutQuint)
         }
     }
 
     override fun playSliderEnd(scale: Float, time: Float): Float {
-        clearAnimations()
+        clearTransforms()
 
-        var endTime = time
-        choreographAt(time) { sequence ->
-            sequence.scaleTo(scale * 0.8f, 0.2f, Easing.OutQuad).fadeOut(0.2f, Easing.InQuad)
-            endTime = sequence.endTime
-        }
-        return endTime
+        transformsAt(time) { scaleTo(scale * 0.8f, 0.2f, Easing.OutQuad).fadeOut(0.2f, Easing.InQuad) }
+        return maxOf(time, transformsEndTime())
     }
 
     private companion object {

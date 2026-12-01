@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.beatmaps.HitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.game.CursorEvent
@@ -17,8 +18,8 @@ import com.osudroid.ui.v2.skin.legacy.LegacySkin
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Dimension
-import com.reco1l.verktex.ui.ChoreographyStates
-import com.reco1l.verktex.ui.latestChoreographyEndTime
+import com.reco1l.verktex.ui.TimedStates
+import com.reco1l.verktex.ui.latestTransformEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Proxy
 import com.reco1l.verktex.ui.container.Container
@@ -408,7 +409,7 @@ abstract class GameObject : Container() {
         }
         drawIn(playfield.judgements, piece)
 
-        piece.clearAnimations()
+        piece.clearTransforms()
         piece.scale = scale
         piece.alpha = 1f
 
@@ -447,7 +448,7 @@ abstract class GameObject : Container() {
         private set
 
     /**
-     * Plays what this object shows in [state] from [time], see [ChoreographyStates]. Called by [applyState].
+     * Plays what this object shows in [state] from [time], see [TimedStates]. Called by [applyState].
      */
     protected open fun playState(state: ArmedState, time: Float) {}
 
@@ -501,7 +502,7 @@ abstract class GameObject : Container() {
      * `LatestTransformEndTime`.
      */
     val lifetimeEnd: Float
-        get() = if (judgedLifetimeEnd.isNaN()) Float.MAX_VALUE else max(judgedLifetimeEnd, latestChoreographyEndTime())
+        get() = if (judgedLifetimeEnd.isNaN()) Float.MAX_VALUE else max(judgedLifetimeEnd, latestTransformEndTime())
 
     //endregion
 }

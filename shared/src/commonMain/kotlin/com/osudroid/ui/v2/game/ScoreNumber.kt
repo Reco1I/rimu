@@ -1,9 +1,10 @@
 package com.osudroid.ui.v2.game
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.ui.choreograph
+import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.container.Container
 import kotlin.jvm.JvmOverloads
 
@@ -52,10 +53,9 @@ class ScoreNumber @JvmOverloads constructor(
         number.text = text
 
         if (isCentered) {
-            number.choreography?.clear()
+            number.clearTransforms()
             number.scale = letterScale
-            number.choreograph {
-                at(number.timing.time)
+            number.transformsNow {
                 scaleTo(letterScale * 1.5f, 0.2f)
                 then()
                 scaleTo(letterScale, 0.4f)

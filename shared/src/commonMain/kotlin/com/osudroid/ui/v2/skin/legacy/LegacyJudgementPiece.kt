@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.skin.legacy
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.game.HitResult
 import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.ui.v2.skinFrames
@@ -9,14 +10,14 @@ import com.reco1l.verktex.texture.FramesReference
 import com.reco1l.verktex.texture.Textures
 import com.osudroid.ui.v2.skin.JudgementPiece
 import com.reco1l.verktex.ui.AnimatedSprite
-import com.reco1l.verktex.ui.Choreography
-import com.reco1l.verktex.ui.choreographyTransitions
+import com.reco1l.verktex.ui.TransformSequence
+import com.reco1l.verktex.ui.timedTransitions
 import com.osudroid.ui.skinning.OsuSkin
 import kotlin.random.Random
 
 /**
  * The judgement of a hit object (300, 100, miss, a slider point…), shown with the skin's texture [textureName], as
- * osu!stable shows it (osu!lazer's `LegacyJudgementPieceOld`). Its animation is a choreography played at the time of
+ * osu!stable shows it (osu!lazer's `LegacyJudgementPieceOld`). Its animation is kept transforms played at the time of
  * the judgement, so seeking shows it as it was.
  *
  * Owned by the hit object it judges, until the object expires, and pooled by texture.
@@ -43,7 +44,7 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
     private val isAnimated
         get() = sprite.frames.size > 1
 
-    private val judgementTransitions = choreographyTransitions<HitResult> {
+    private val judgementTransitions = timedTransitions<HitResult> {
         this[HitResult.Miss] = {
             when {
                 isSpinnerMiss -> fadeIn(0.15f).then(0.35f).fadeOut(0.25f)
@@ -87,13 +88,13 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         origin = Anchor.Center
     }
 
-    private fun Choreography.fades() =
-        fadeInFromZero(FADE_IN_LENGTH).then(FADE_OUT_DELAY).fadeOut(FADE_OUT_LENGTH)
+    private fun TransformSequence.fades() =
+        fadeInFrom(0f, FADE_IN_LENGTH).then(FADE_OUT_DELAY).fadeOut(FADE_OUT_LENGTH)
 
 
     // A spinner's miss only fades.
     override fun play(x: Float, y: Float, result: HitResult, scale: Float, time: Float, spinnerMiss: Boolean): Float {
-        clearAnimations()
+        clearTransforms()
         sprite.stop()
         sprite.play()
 

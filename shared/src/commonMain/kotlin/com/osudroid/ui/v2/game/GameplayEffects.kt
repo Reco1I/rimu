@@ -17,7 +17,7 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.math.FloatInterpolation
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreograph
+import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeTo
@@ -329,8 +329,7 @@ class BreakAnimator(
         if (length > 3 && time > (length - 1) / 2 && time - dt < (length - 1) / 2) {
             passFail?.let {
                 it.isVisible = true
-                it.choreograph {
-                    at(it.timing.time)
+                it.transformsNow {
                     delay(0.25f).fadeOut(0.025f)
                     then().delay(0.025f).fadeIn(0.025f)
                     then().delay(0.6725f).fadeOut(0.3f)
@@ -452,7 +451,7 @@ class ComboBurst(private val rightX: Float) {
             toX = 0f
         }
 
-        sprite.choreography?.clear()
+        sprite.clearTransforms()
         // At the bottom of the layer.
         sprite.anchor = Anchor.BottomLeft
         sprite.origin = Anchor.BottomLeft
@@ -462,8 +461,7 @@ class ComboBurst(private val rightX: Float) {
 
         val startX = fromX
 
-        sprite.choreograph {
-            at(sprite.timing.time)
+        sprite.transformsNow {
             fadeIn(0.5f)
             moveToX(toX, 0.5f, Easing.OutSine)
             then().delay(1f)
@@ -529,8 +527,7 @@ class Countdown(
         ready.rotationZ = -90f
         ready.alpha = 0f
         ready.isVisible = true
-        ready.choreograph {
-            at(ready.timing.time)
+        ready.transformsNow {
             fadeIn(duration(1 / 9f))
             rotateTo(0f, duration(1 / 9f))
             then().delay(duration(1 / 9f))
@@ -542,8 +539,7 @@ class Countdown(
     private fun showCount(sprite: Sprite, holdFraction: Float) {
         sprite.alpha = 0f
         sprite.isVisible = true
-        sprite.choreograph {
-            at(sprite.timing.time)
+        sprite.transformsNow {
             fadeIn(duration(1 / 18f))
             then().delay(duration(holdFraction))
             fadeOut(duration(1 / 18f))
@@ -554,8 +550,7 @@ class Countdown(
         go.rotationZ = -180f
         go.alpha = 0f
         go.isVisible = true
-        go.choreograph {
-            at(go.timing.time)
+        go.transformsNow {
             fadeIn(duration(1 / 18f))
             rotateTo(0f, duration(1 / 18f))
             then().delay(duration(1 / 18f))

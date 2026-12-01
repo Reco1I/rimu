@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.game
 
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Vec4
 import com.osudroid.ui.v2.SkinTextures
@@ -8,7 +9,7 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreographAt
+import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.container.Container
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -93,17 +94,17 @@ class SpinnerRpmCounter {
         lastShownTime = Float.NEGATIVE_INFINITY
         show(0)
 
-        container.clearAnimations()
+        container.clearTransforms()
         container.alpha = 0f
         container.translationY = HIDE_OFFSET.px
 
-        container.choreographAt(startTime) { sequence -> sequence
-            .fadeIn(SLIDE_DURATION)
-            .moveToY(0f, SLIDE_DURATION, Easing.OutQuint) }
+        container.transformsAt(startTime) {
+            fadeIn(SLIDE_DURATION)
+                .moveToY(0f, SLIDE_DURATION, Easing.OutQuint) }
 
-        container.choreographAt(endTime) { sequence -> sequence
-            .fadeOut(SLIDE_DURATION)
-            .moveToY(HIDE_OFFSET, SLIDE_DURATION, Easing.OutQuint) }
+        container.transformsAt(endTime) {
+            fadeOut(SLIDE_DURATION)
+                .moveToY(HIDE_OFFSET, SLIDE_DURATION, Easing.OutQuint) }
 
         scene += screen
     }
@@ -143,7 +144,7 @@ class SpinnerRpmCounter {
     }
 
     fun detach() {
-        container.clearAnimations()
+        container.clearTransforms()
         screen.removeSelf()
     }
 

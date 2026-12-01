@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.game
 
+import com.reco1l.verktex.ui.clearTransforms
 import kotlin.jvm.JvmOverloads
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
@@ -8,8 +9,7 @@ import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.ui.scaleTo
-import com.reco1l.verktex.ui.choreograph
-import com.reco1l.verktex.ui.choreography
+import com.reco1l.verktex.ui.transformsAt
 
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
@@ -129,13 +129,12 @@ class GameplaySliderTick : Container(), IPoolable {
         val timePreempt = (tick.timePreempt / 1000).toFloat()
         val fadeInStartTime = startTime - timePreempt
 
-        choreography?.clear()
+        clearTransforms()
 
         alpha = 0f
         scale = 0.5f * baseScale
 
-        choreograph {
-            at(fadeInStartTime)
+        transformsAt(fadeInStartTime) {
             scaleTo(baseScale, ANIM_DURATION * 4, Easing.OutElasticHalf)
             fadeIn(ANIM_DURATION)
 
@@ -156,10 +155,9 @@ class GameplaySliderTick : Container(), IPoolable {
     fun onHit(isSuccessful: Boolean) {
         val tick = tick ?: return
 
-        choreography?.clear()
+        clearTransforms()
 
-        choreograph {
-            at(tick.startTime.toFloat() / 1000)
+        transformsAt(tick.startTime.toFloat() / 1000) {
             fadeOut(ANIM_DURATION, Easing.OutQuint)
 
             if (isSuccessful) {
@@ -172,7 +170,7 @@ class GameplaySliderTick : Container(), IPoolable {
 
     override fun onDetached() {
         super.onDetached()
-        choreography?.clear()
+        clearTransforms()
         pool.release(this)
     }
 

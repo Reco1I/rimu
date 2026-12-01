@@ -13,10 +13,11 @@ import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.ParticleSystem
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.choreograph
+import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.rotateTo
 import com.reco1l.verktex.ui.scaleTo
+import com.reco1l.verktex.ui.transitionSlot
 import com.osudroid.game.objects.GameObject
 import com.osudroid.game.objects.GameplayCursors
 import com.osudroid.game.objects.GameplaySpinner
@@ -33,6 +34,9 @@ class CursorSprite : Container() {
 
     // Whether the skin lets it grow while pressed.
     private val expands = OsuSkin.current.cursor.expandCursor
+
+    // Pressing and releasing replace each other, leaving the rotation loop alone.
+    private val expansion = transitionSlot()
 
     private var isPressed = false
 
@@ -68,9 +72,10 @@ class CursorSprite : Container() {
         }
         isPressed = true
 
-        choreography?.clear()
-        scale = baseSize
-        choreograph { at(timing.time).scaleTo(baseSize * PRESSED_SCALE, EXPAND_DURATION, Easing.OutElasticHalf) }
+        expansion.run {
+            scale = baseSize
+            transformsNow { scaleTo(baseSize * PRESSED_SCALE, EXPAND_DURATION, Easing.OutElasticHalf) }
+        }
     }
 
     /**
@@ -82,8 +87,7 @@ class CursorSprite : Container() {
         }
         isPressed = false
 
-        choreography?.clear()
-        choreograph { at(timing.time).scaleTo(baseSize, EXPAND_DURATION, Easing.OutQuad) }
+        expansion.run { transformsNow { scaleTo(baseSize, EXPAND_DURATION, Easing.OutQuad) } }
     }
 
     private fun startRotationLoop() {
