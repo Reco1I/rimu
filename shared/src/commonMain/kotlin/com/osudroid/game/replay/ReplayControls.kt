@@ -46,7 +46,9 @@ import kotlin.math.roundToInt
  *
  * The controls fade to 25% while the screen isn't touched.
  *
- * It fills the scene and takes every pointer event, gameplay doesn't read touches while replaying.
+ * The bar and the popups are this container, which takes the presses on them and goes above the HUD. The gestures
+ * are [gestureLayer], which goes below the HUD and takes every other press: gameplay doesn't read touches while
+ * replaying.
  */
 class ReplayControls : Container() {
 
@@ -103,8 +105,9 @@ class ReplayControls : Container() {
 
     //region Gestures state
 
-    // The fingers whose press it took.
+    // The fingers whose press the bar or a popup took, and those whose press the gesture layer took.
     private val ownedPointers = mutableSetOf<Int>()
+    private val gesturePointers = mutableSetOf<Int>()
 
     // The finger pressing the screen outside of the controls, others are ignored.
     private var gesturePointerId = -1
@@ -354,30 +357,27 @@ class ReplayControls : Container() {
     //region Input
 
     /**
-     * Whether a press at a point of the scene must reach the controls before what's below them (e.g. the HUD): it's
-     * on the bar, or a popup is open, which any press outside of it closes. Other presses go to the controls only
-     * if nothing below took them.
+     * The gestures on the rest of the screen, a layer filling the scene that the session adds below the HUD, so the
+     * HUD's presses come first. It takes every press that reaches it.
      */
-    fun takesPressFirst(sceneX: Float, sceneY: Float) = openPopup != null || bar.containsScenePoint(sceneX, sceneY)
+    val gestureLayer: Container = GestureLayer()
+
+    // Whether a press at a point of the scene is the controls': it's on the bar, or a popup is open, which any press
+    // outside of it closes.
+    private fun takesPress(sceneX: Float, sceneY: Float) = openPopup != null || bar.containsScenePoint(sceneX, sceneY)
 
     override fun onInputEvent(event: InputEvent): Boolean {
         if (event !is PointerEvent) {
             return super.onInputEvent(event)
         }
 
-        wake()
-
-        if (event.action != PointerEvent.Action.Down) {
-            // Only the fingers it took the press of, the others' moves and releases belong elsewhere.
-            if (event.pointerId !in ownedPointers) {
+        if (event.action == PointerEvent.Action.Down) {
+            // Others are the HUD's or the gestures'.
+            if (!takesPress(event.x, event.y)) {
                 return false
             }
-            if (event.action != PointerEvent.Action.Move) {
-                ownedPointers -= event.pointerId
-            }
-        }
 
-        if (event.action == PointerEvent.Action.Down) {
+            wake()
             ownedPointers += event.pointerId
             val popup = openPopup
 
@@ -387,34 +387,71 @@ class ReplayControls : Container() {
                 return true
             }
 
-            if (super.onInputEvent(event)) {
+            super.onInputEvent(event)
+            return true
+        }
+
+        // Only the fingers it took the press of, the others' moves and releases belong elsewhere.
+        if (event.pointerId !in ownedPointers) {
+            return false
+        }
+        if (event.action != PointerEvent.Action.Move) {
+            ownedPointers -= event.pointerId
+        }
+
+        wake()
+        super.onInputEvent(event)
+        return true
+    }
+
+    private inner class GestureLayer : Container() {
+
+        init {
+            width = fill()
+            height = fill()
+        }
+
+        override fun onInputEvent(event: InputEvent): Boolean {
+            if (event !is PointerEvent) {
+                return false
+            }
+
+            if (event.action == PointerEvent.Action.Down) {
+                wake()
+                gesturePointers += event.pointerId
+
+                // One finger makes the gesture, the others are taken and ignored.
+                if (gesturePointerId == -1) {
+                    gesturePointerId = event.pointerId
+                    gesturePressTime = 0f
+                }
                 return true
             }
 
-            if (gesturePointerId == -1) {
-                gesturePointerId = event.pointerId
-                gesturePressTime = 0f
+            if (event.pointerId !in gesturePointers) {
+                return false
+            }
+            if (event.action != PointerEvent.Action.Move) {
+                gesturePointers -= event.pointerId
+            }
+
+            wake()
+
+            if (event.pointerId == gesturePointerId) {
+                when (event.action) {
+                    PointerEvent.Action.Up -> {
+                        gesturePointerId = -1
+                        if (isHolding) stopHold() else onTap(event.x, event.y)
+                    }
+                    PointerEvent.Action.Cancel, PointerEvent.Action.Unknown -> {
+                        gesturePointerId = -1
+                        stopHold()
+                    }
+                    else -> Unit
+                }
             }
             return true
         }
-
-        if (event.pointerId == gesturePointerId) {
-            when (event.action) {
-                PointerEvent.Action.Up -> {
-                    gesturePointerId = -1
-                    if (isHolding) stopHold() else onTap(event.x, event.y)
-                }
-                PointerEvent.Action.Cancel, PointerEvent.Action.Unknown -> {
-                    gesturePointerId = -1
-                    stopHold()
-                }
-                else -> Unit
-            }
-            return true
-        }
-
-        super.onInputEvent(event)
-        return true
     }
 
     private fun onTap(sceneX: Float, sceneY: Float) {

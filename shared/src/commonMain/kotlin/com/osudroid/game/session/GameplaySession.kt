@@ -76,10 +76,10 @@ import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.Input
@@ -336,12 +336,18 @@ class GameplaySession(
         root.width = Dimension.FillAvailable
         root.height = Dimension.FillAvailable
 
-        backgroundLayer = Container()
+        // Neither the background nor the gameplay space take input, so it isn't dispatched through every hit object:
+        // the cursors take what reaches the scene (see GameUIScene.onInputEvent).
+        backgroundLayer = object : Container() {
+            override fun onInputEvent(event: InputEvent) = false
+        }
         backgroundLayer.width = Dimension.FillAvailable
         backgroundLayer.height = Dimension.FillAvailable
 
         // Gameplay is laid out in a space 1280 wide, as osu!droid's, scaled to the width of the window.
-        gameplaySpace = ScalingContainer()
+        gameplaySpace = object : ScalingContainer() {
+            override fun onInputEvent(event: InputEvent) = false
+        }
         gameplaySpace.referenceSize = Vec2(Playfield.SPACE_WIDTH, 720f)
 
         // Scaled and moved in it by the playfield size settings.
@@ -374,9 +380,11 @@ class GameplaySession(
         // The timelines of the hit objects and the HUD are on the gameplay clock, not the scene's.
         root.timing.source = gameplayClock
 
-        // The root is the scene's background, laid out over the whole scene instead of in its safe area.
+        // The root covers the whole scene instead of keeping its safe area. Its children take input through Verktex's
+        // routing, what none of them takes is the cursors' (see GameUIScene.onInputEvent).
         val scene = GameUIScene()
-        scene.background = Background.Component(root)
+        scene.padding = Padding.Zero
+        scene += root
         return scene
     }
 
@@ -856,7 +864,7 @@ class GameplaySession(
         if (skipTime > 1) {
             val paddingBottom = if (Multiplayer.isConnected) Multiplayer.roomScene!!.chat.buttonHeight else 0f
 
-            val skipBtn = AnimatedSprite(skinFrames("play-skip", orStatic = true), 60f)
+            val skipBtn = SkipButton()
             this.skipBtn = skipBtn
             skipBtn.anchor = Anchor.BottomRight
             skipBtn.origin = Anchor.BottomRight
@@ -1011,7 +1019,9 @@ class GameplaySession(
             Input.dispatchHistoricalMoves = true
         }
 
+        // Topmost first: the replay's bar and popups, the HUD, then the replay's gestures, which take every other press.
         hudLayer += hud
+        replayControls?.let { root += it.gestureLayer }
         root += hudLayer
         replayControls?.let { root += it }
         Gameplay.replaceCurrentScene(gameUIScene)
@@ -1433,6 +1443,7 @@ class GameplaySession(
             hud.removeSelf()
         }
         hudLayer.removeSelf()
+        replayControls?.gestureLayer?.removeSelf()
         replayControls?.removeSelf()
 
         cancelVideoLoading()
@@ -1706,13 +1717,8 @@ class GameplaySession(
             0f
         val eventTime = (gameplayClock.time * 1000 + offset).toInt()
 
+        // A replay's cursors don't take touches, its skip button is pressed directly.
         if (replaying || isGameOver) {
-            // A replay's cursors don't take touches: the skip button is pressed directly.
-            if (replaying && !isGameOver && event.action == PointerEvent.Action.Down &&
-                skipBtn?.containsScenePoint(event.x, event.y) == true) {
-                isSkipPressed = true
-                return true
-            }
             return false
         }
 
@@ -2345,6 +2351,20 @@ class GameplaySession(
         postSeekFrameCount = 2
     }
 
+    /**
+     * The skip button. While a replay is played its press is its own, as the replay's cursors don't take touches;
+     * otherwise a press goes through to the cursors, which skip when pressed near it (see updateSkipButton).
+     */
+    private inner class SkipButton : AnimatedSprite(skinFrames("play-skip", orStatic = true), 60f) {
+        override fun onInputEvent(event: InputEvent): Boolean {
+            if (replaying && !isGameOver && event is PointerEvent && event.action == PointerEvent.Action.Down) {
+                isSkipPressed = true
+                return true
+            }
+            return super.onInputEvent(event)
+        }
+    }
+
     private inner class GameUIScene : Scene() {
         val game
             get() = this@GameplaySession
@@ -2370,36 +2390,15 @@ class GameplaySession(
         }
 
         override fun onInputEvent(event: InputEvent): Boolean {
-            val controls = replayControls?.takeIf { it.parent != null }
-
-            if (controls != null && event is PointerEvent) {
-                // Its gestures are timed on the update thread.
-                fun controlsTake() = Verktex.withTreeLock { controls.onInputEvent(event) }
-
-                if (event.action != PointerEvent.Action.Down) {
-                    // Only the fingers whose press it took.
-                    if (controlsTake()) return true
-                } else {
-                    // Its bar and popups come first, then the HUD (e.g. the back button), and every other press is
-                    // a gesture of the controls (gameplay ignores touches while replaying), but on autoplay's skip
-                    // button, which is pressed through the cursors.
-                    if (controls.takesPressFirst(event.x, event.y) && controlsTake()) return true
-                    if (hud.onInputEvent(event)) return true
-                    if (skipBtn?.containsScenePoint(event.x, event.y) != true && controlsTake()) return true
-                }
-            }
-
-            if (hud.onInputEvent(event)) {
-                return true
-            }
-
-            if (event is PointerEvent) {
-                // Pointer events come from the main thread while the gameplay state belongs to the update thread.
-                return Verktex.withTreeLock { onPointerEvent(event) }
-            }
-
+            // The replay controls, the HUD and the rest of the tree come first, through Verktex's routing.
             if (super.onInputEvent(event)) {
                 return true
+            }
+
+            // What none of them took is the cursors'. Input is dispatched with the tree locked, the gameplay state
+            // is safe to touch.
+            if (event is PointerEvent) {
+                return onPointerEvent(event)
             }
 
             // Back and the menu key pause the play, or resume it, from the update thread, which owns the
