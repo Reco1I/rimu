@@ -3,7 +3,6 @@ package com.osudroid.ui.v2.songselect
 import com.reco1l.verktex.texture.reference
 import com.osudroid.ui.v2.skinTexture
 import com.osudroid.BeatmapSelection
-import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.ui.text.spans
@@ -16,7 +15,6 @@ import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
@@ -48,9 +46,13 @@ import com.osudroid.OsuGame
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.resources.Res
 import com.osudroid.scoring.Statistic
+import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.data.Colors
+import com.reco1l.verktex.data.fill
+import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.ui.toast.Toasts
 import okio.Path.Companion.toPath
 
@@ -103,26 +105,26 @@ class SongSelectLeaderboard : LinearContainer() {
 
 
     init {
-        height = Dimension.FillAvailable
-        width = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         orientation = Orientation.Vertical
-        // The right side leaves space for the shear of the wedge.
-        padding = Padding(left = 16f.dip, right = 40f.dip)
+        padding = Padding(left = 16f.dip, right = 38f.dip)
+        spacing = 8f.px
 
         +TabSelector().apply {
-            width = Dimension.FillAvailable
+            width = fill()
             addButton("Local") { leaderboardType = Local }
             addButton("Global") { leaderboardType = Global }
             selectedTab = 0
         }
 
         container {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
 
             +overlayContainer.apply {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 orientation = Orientation.Vertical
                 spacing = 8f.px
                 padding = Padding(24f.px)
@@ -130,16 +132,14 @@ class SongSelectLeaderboard : LinearContainer() {
             }
 
             +scoresContainer.apply {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 scrollAxes = Axis.Y
                 clipping = ClipMode.Bounds
                 alpha = 0f
                 isVisible = false
                 scaleOrigin = Anchor.Center
-                spacing = 4f.px
-
-                componentWrapper.padding = Padding(bottom = 90f.px)
+                spacing = 6f.px
 
                 // Without avatars because local is chosen by default
                 onCreateComponent = { LeaderboardItem(false, ::openScore) }
@@ -368,104 +368,78 @@ class SongSelectLeaderboard : LinearContainer() {
 
 
         init {
-            width = Dimension.FillAvailable
+            width = fill()
 
             button = Button().apply {
-                width = Dimension.FillAvailable
-                height = Dimension.WrapContent
-                padding = Padding.Zero
+                width = fill()
+                height = wrap()
+                padding = Padding(16f.px, 8f.px)
                 onActionUp = { boundData?.let(onSelected) }
 
                 linearContainer {
-                    width = Dimension.FillAvailable
+                    width = fill()
+                    spacing = 12f.px
 
-                    orientation = LinearContainer.Orientation.Horizontal
-                    padding = Padding(8f.px)
-                    spacing = 8f.px
-                    radius = CornerRadius(12f.px)
-                    border = Border(2f.px, themed { palette.border })
-
-                    background = Background.Color(themed { palette.surface.alpha(0.75f) })
-
-                    container {
-                        width = Dimension.FillAvailable
-
-                        linearContainer {
-                            anchor = Anchor.CenterLeft
-                            origin = Anchor.CenterLeft
-                            orientation = LinearContainer.Orientation.Horizontal
-                            spacing = 8f.px
-
-                            +rankText.apply {
-                                width = 18f.px
-                                anchor = Anchor.CenterLeft
-                                origin = Anchor.CenterLeft
-                                alignment = Anchor.Center
-                                color = themed { palette.accent }
-                                text = ""
-                            }
-
-                            if (avatarSprite != null) {
-                                +avatarSprite.apply {
-                                    width = 32f.px
-                                    height = 32f.px
-                                    anchor = Anchor.CenterLeft
-                                    origin = Anchor.CenterLeft
-                                    radius = CornerRadius(8f.px)
-                                    texture = skinTexture("offline-avatar")
-                                }
-                            }
-
-                            linearContainer {
-                                orientation = LinearContainer.Orientation.Vertical
-                                spacing = 2f.px
-
-                                +nameText.apply {
-                                    text = "Unknown Player"
-                                    color = themed { palette.accent }
-                                }
-
-                                +modsIndicator.apply {
-                                    iconSize = 16f.px
-                                    spacing = (-5f).px
-                                }
-                            }
-
-                        }
-
-                        linearContainer {
-                            orientation = LinearContainer.Orientation.Horizontal
-                            spacing = 8f.px
-                            anchor = Anchor.CenterRight
-                            origin = Anchor.CenterRight
-
-                            fun MetricText(name: String, placeholder: String): Text {
-
-                                val metricText = Text().apply {
-                                    text = placeholder
-                                    color = themed { palette.accent }
-                                }
-
-                                linearContainer {
-                                    orientation = LinearContainer.Orientation.Vertical
-                                    spacing = (-2f).px
-
-                                    text {
-                                        text = name.uppercase()
-                                        color = themed { palette.contentSecondary }
-                                    }
-                                    +metricText
-                                }
-
-                                return metricText
-                            }
-
-                            scoreText = MetricText("Score", "0,000,000,000")
-                            maxComboText = MetricText("Max combo", "00000x")
-                            accuracyText = MetricText("Accuracy", "000.00%")
-                        }
-
+                    +rankText.apply {
+                        anchor = Anchor.CenterLeft
+                        origin = Anchor.CenterLeft
+                        alignment = Anchor.Center
+                        color = themed { palette.contentSecondary }
+                        text = "?"
+                        fontFamily = BuiltIn.Fonts.Fredoka
                     }
+
+                    if (avatarSprite != null) +avatarSprite.apply {
+                        width = 32f.px
+                        height = 32f.px
+                        anchor = Anchor.CenterLeft
+                        origin = Anchor.CenterLeft
+                        radius = CornerRadius(8f.px)
+                        texture = skinTexture("offline-avatar")
+                        background = Background.Color(Colors.Gray100.alpha(0.1f))
+                    }
+
+                    linearContainer {
+                        width = fill()
+                        orientation = Orientation.Vertical
+                        spacing = 2f.px
+
+                        +nameText.apply {
+                            text = "Unknown Player"
+                            fontFamily = BuiltIn.Fonts.Fredoka
+                            color = themed { palette.accent }
+                        }
+
+                        +modsIndicator.apply {
+                            iconSize = 16f.px
+                            spacing = (-5f).px
+                        }
+                    }
+
+                    fun metricText(name: String, placeholder: String): Text {
+                        val metricText = Text().apply {
+                            text = placeholder
+                            color = themed { palette.accent }
+                            fontFamily = BuiltIn.Fonts.Anta
+                        }
+
+                        linearContainer {
+                            orientation = Orientation.Vertical
+
+                            text {
+                                text = name.uppercase()
+                                color = themed { palette.contentSecondary }
+                                fontSize = 12f.px
+                            }
+                            +metricText
+                        }
+
+                        return metricText
+                    }
+
+                    scoreText = metricText("Score", "0,000,000,000")
+                    maxComboText = metricText("Max combo", "00000x")
+                    accuracyText = metricText("Accuracy", "000.00%")
                 }
             }
             +button
@@ -486,7 +460,7 @@ class SongSelectLeaderboard : LinearContainer() {
             maxComboText.text = "${data.maxCombo}x"
             accuracyText.text = formatString("%.2f%%", data.accuracy)
 
-            rankText.text = if (data.rank > 0) data.rank.toString() else ""
+            rankText.text = if (data.rank > 0) data.rank.toString() else "?"
         }
 
 

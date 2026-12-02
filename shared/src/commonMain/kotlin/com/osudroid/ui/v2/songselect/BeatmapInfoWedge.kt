@@ -9,7 +9,6 @@ import com.osudroid.beatmaps.DroidHitWindow.Companion.hitWindow300ToOverallDiffi
 import com.osudroid.data.*
 import com.osudroid.mods.*
 import com.osudroid.ui.v2.StarRatingBadge
-import com.osudroid.ui.v2.modmenu.*
 import com.osudroid.utils.applyMods
 import com.osudroid.utils.calculateRate
 import com.reco1l.framework.math.roundBy
@@ -27,7 +26,6 @@ import com.reco1l.verktex.ui.LabeledBadge
 import com.reco1l.verktex.ui.badge
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.data.extendIntoSafeArea
-import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.labeledBadge
 import com.reco1l.verktex.ui.shape.Box
@@ -37,6 +35,7 @@ import com.reco1l.verktex.ui.text.text
 import kotlin.math.roundToInt
 import com.reco1l.verktex.ui.themed
 import com.osudroid.utils.formatDuration
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
 
 class BeatmapInfoWedge(
@@ -67,7 +66,7 @@ class BeatmapInfoWedge(
 
 
     init {
-        width = Dimension.FillAvailable
+        width = fill()
         padding = extendIntoSafeArea()
 
         // Reaches the edges of the window, the outline of those sides is left outside of it.
@@ -76,21 +75,21 @@ class BeatmapInfoWedge(
         background = Background.Component(Box().apply {
             translationX = (-2f).px
             translationY = (-2f).px
-            alpha = 0.75f
+            alpha = 0.7f
             skewOrigin = Anchor.TopLeft
             skewX = -12f
 
-            color = themed { palette.surface }
+            color = themed { palette.inset }
 
             alpha = 0.75f
-            radius = CornerRadius(Dimension.Zero, Dimension.Zero, 12f.dip, Dimension.Zero)
+            radius = CornerRadius(bottomRight = 12f.dip)
             border = themed { Border(2f.px, palette.border) }
         })
 
         linearContainer {
             width = Dimension.FillAvailable
             orientation = Orientation.Vertical
-            padding = Padding(16f.dip, 8f.dip, 32f.dip, 8f.dip)
+            padding = Padding(16f.dip, 12f.dip, 32f.dip, 12f.dip)
             spacing = 6f.dip
 
             linearContainer {
@@ -131,15 +130,15 @@ class BeatmapInfoWedge(
                 orientation = Orientation.Horizontal
                 spacing = 8f.dip
 
-                fun StatisticBadge(iconCode: Int) = badge {
+                fun statisticBadge(iconCode: Int) = badge {
                     leadingIcon = faSolidIcon(iconCode)
                     density = Badge.Density.Small
                     background = Background.Color(Color4.Transparent)
                     color = themed { palette.accent }
                 }
 
-                lengthText = StatisticBadge(FAIcon.Clock).apply { text = "00:00" }
-                bpmText = StatisticBadge(FAIcon.HeartPulse).apply { text = "0" }
+                lengthText = statisticBadge(FAIcon.Clock).apply { text = "00:00" }
+                bpmText = statisticBadge(FAIcon.HeartPulse).apply { text = "0" }
             }
 
             linearContainer {

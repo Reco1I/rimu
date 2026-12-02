@@ -50,6 +50,7 @@ import ru.nsu.ccfit.zuev.osu.*
 import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
 import kotlin.coroutines.cancellation.CancellationException
 import com.osudroid.data.BeatmapSetInfo
+import com.osudroid.resources.Res
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.verticalPadding
@@ -153,94 +154,71 @@ class SongSelect : Scene() {
         }
 
         linearContainer {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
 
             // Left side
             leftSide = linearContainer {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 orientation = Orientation.Vertical
-                spacing = 8f.dip
+                spacing = 4f.dip
 
                 +beatmapInfoWedge
                 +leaderboard
+
+                bottomBar = linearContainer {
+                    width = fill()
+                    orientation = Orientation.Horizontal
+                    padding = Padding(16f.dip, 16f.px)
+                    spacing = 8f.dip
+
+                    textButton {
+                        text = "Back"
+                        anchor = Anchor.CenterLeft
+                        origin = Anchor.CenterLeft
+                        leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
+
+                        onActionUp = { back() }
+                    }
+
+                    textButton {
+                        leadingIcon = faSolidIcon(FAIcon.Sliders)
+                        text = "Mods"
+                        onActionUp = { showModMenu() }
+                    }
+
+                    textButton {
+                        leadingIcon = faSolidIcon(FAIcon.Shuffle)
+                        text = "Random"
+                        onActionUp = {
+                            if (beatmapCarrousel.data.isNotEmpty()) {
+                                beatmapCarrousel.applyComponent(beatmapCarrousel.data.random()) { selectRandom() }
+                            }
+                        }
+                    }
+
+                    modsIndicator = ModsIndicator().apply {
+                        anchor = Anchor.CenterLeft
+                        origin = Anchor.CenterLeft
+                        iconSize = 28f.px
+                        spacing = (-5f).px
+                    }
+                    +modsIndicator
+                }
             }
 
             // Right side
             rightSide = container {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
 
                 +beatmapCarrousel
                 +filterBar
             }
         }
 
-        bottomBar = linearContainer {
-            orientation = Orientation.Horizontal
-            anchor = Anchor.BottomLeft
-            origin = Anchor.BottomLeft
-            padding = Padding(8f.dip, 0f.px)
-            spacing = 8f.dip
 
-            textButton {
-                text = "Back"
-                anchor = Anchor.CenterLeft
-                origin = Anchor.CenterLeft
-                leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
-
-                onActionUp = { back() }
-            }
-
-
-            fun bottomBarButton(icon: Int, label: String, onClick: () -> Unit) = button {
-                height = wrap()
-                minWidth = 92f.dip
-                padding = themed { Padding(gap.sm) }
-                radius = themed {
-                    buttonStyle[density].radius.let { r -> CornerRadius(r, r, 0f.px, 0f.px) }
-                }
-
-                linearContainer {
-                    orientation = Orientation.Vertical
-                    spacing = themed { gap.xs }
-                    anchor = Anchor.Center
-                    origin = Anchor.Center
-
-                    +Icon(icon).apply {
-                        iconSize = themed { typography.h2.size }
-                        anchor = Anchor.TopCenter
-                        origin = Anchor.TopCenter
-                    }
-
-                    text {
-                        text = label
-                        anchor = Anchor.TopCenter
-                        origin = Anchor.TopCenter
-                    }
-                }
-                onActionUp = onClick
-            }
-
-            bottomBarButton(FAIcon.Sliders, "Mods") {
-                showModMenu()
-            }
-
-            bottomBarButton(FAIcon.Shuffle, "Random") {
-                if (beatmapCarrousel.data.isNotEmpty()) {
-                    beatmapCarrousel.applyComponent(beatmapCarrousel.data.random()) { selectRandom() }
-                }
-            }
-
-            modsIndicator = ModsIndicator().apply {
-                anchor = Anchor.CenterLeft
-                origin = Anchor.CenterLeft
-                iconSize = 28f.px
-                spacing = (-5f).px
-            }
-            +modsIndicator
-        }
     }
 
 
