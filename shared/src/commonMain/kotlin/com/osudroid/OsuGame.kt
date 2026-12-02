@@ -4,6 +4,8 @@ import kotlinx.coroutines.CompletableDeferred
 import com.osudroid.game.FrameRateMonitor
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.audio.MusicService
+import com.osudroid.multiplayer.MultiplayerClient
+import kotlin.concurrent.Volatile
 import com.osudroid.data.DatabaseManager
 import com.osudroid.mods.ModNightCore
 import com.osudroid.resources.Res
@@ -53,6 +55,12 @@ object OsuGame {
      */
     @JvmStatic
     var isHeadless = true
+
+    /**
+     * The multiplayer client while the game is in multiplayer, from the lobby on, null otherwise.
+     */
+    @Volatile
+    var multiplayer: MultiplayerClient? = null
 
 
     /**

@@ -1,6 +1,7 @@
 package com.osudroid.beatmaps
 
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.OsuGame
+
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
@@ -237,9 +238,9 @@ object LibraryImport {
             }
 
             // The room's beatmap may be one that was just imported.
-            val room = Multiplayer.room
-            if (Multiplayer.isConnected && room != null) {
-                Multiplayer.roomScene?.onRoomBeatmapChange(room.beatmap)
+            val room = OsuGame.multiplayer?.room
+            if (OsuGame.multiplayer?.isConnected == true && room != null) {
+                OsuGame.multiplayer?.roomScene?.onRoomBeatmapChange(room.beatmap)
             }
         }
     }

@@ -1,5 +1,7 @@
 package com.osudroid.debug
 
+import com.osudroid.OsuGame
+
 import com.osudroid.settings.OsuSettings
 import com.osudroid.multiplayer.api.data.PlayerStatus
 import com.osudroid.multiplayer.api.data.Room
@@ -8,7 +10,6 @@ import com.osudroid.multiplayer.api.data.RoomMods
 import com.osudroid.multiplayer.api.data.RoomStatus
 import com.osudroid.multiplayer.api.data.TeamMode
 import com.osudroid.multiplayer.api.data.WinCondition
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomSocket
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -80,7 +81,7 @@ class MockSocket(private val uid: Long) : RoomSocket {
 
             // These events require special handling
             "roomGameplaySettingsChanged" -> "roomGameplaySettingsChanged" to arrayOf((args[0] as JsonObject).let { json ->
-                Multiplayer.room!!.gameplaySettings.let {
+                OsuGame.multiplayer!!.room!!.gameplaySettings.let {
                     buildJsonObject {
                         put("isFreeMod", it.isFreeMod)
                         put("isRemoveSliderLock", it.isRemoveSliderLock)

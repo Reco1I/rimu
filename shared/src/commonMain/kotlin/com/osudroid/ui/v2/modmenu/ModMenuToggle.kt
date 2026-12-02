@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.modmenu
 
+import com.osudroid.OsuGame
+
 import com.osudroid.utils.ModHashMap
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.mods.*
@@ -83,9 +85,12 @@ class ModMenuToggle(var mod: Mod, private val selectedMods: ModHashMap) : Button
 
     @JvmOverloads
     fun updateVisibility(searchTerm: String = "") {
-        var shouldBeVisible = if (Multiplayer.isMultiplayer && Multiplayer.room != null) {
-            mod.isValidForMultiplayer && (Multiplayer.isRoomHost ||
-                (Multiplayer.room!!.gameplaySettings.isFreeMod && mod.isValidForMultiplayerAsFreeMod))
+        val multiplayer = OsuGame.multiplayer
+        val room = multiplayer?.room
+
+        var shouldBeVisible = if (room != null) {
+            mod.isValidForMultiplayer && (multiplayer.isRoomHost ||
+                (room.gameplaySettings.isFreeMod && mod.isValidForMultiplayerAsFreeMod))
         } else {
             true
         }

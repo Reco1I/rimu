@@ -1,6 +1,7 @@
 package com.osudroid.multiplayer.api.data
 
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.multiplayer.logMultiplayer
+
 import kotlin.concurrent.Volatile
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -163,14 +164,14 @@ data class Room(
         val wasAlready = index in players.indices
 
         if (wasAlready) {
-            Multiplayer.log("WARNING: Tried to add player while it was already in the array.")
+            logMultiplayer("WARNING: Tried to add player while it was already in the array.")
         } else {
             index = players.indexOfFirst { it == null }
         }
 
         // Handling invalid index
         if (index !in players.indices) {
-            Multiplayer.log("WARNING: Tried to add player with invalid index: $index")
+            logMultiplayer("WARNING: Tried to add player with invalid index: $index")
             return false
         }
 
@@ -195,7 +196,7 @@ data class Room(
             players[index] = null
             _playersMap = null
         } else {
-            Multiplayer.log("WARNING: Tried to remove a player with invalid index: $index")
+            logMultiplayer("WARNING: Tried to remove a player with invalid index: $index")
         }
 
         removed

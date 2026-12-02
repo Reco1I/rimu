@@ -5,7 +5,6 @@ import com.osudroid.BeatmapSelection
 import com.osudroid.ui.v2.SkinFolders
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
-import com.osudroid.multiplayer.Multiplayer
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.testing.UITestStage
 import okio.Path.Companion.toPath
@@ -56,10 +55,8 @@ object TestGameContext {
      * Restores the state the scenes share once a test is closed. Registered by [useGameContext].
      */
     fun reset() {
-        Multiplayer.roomScene?.teardownSession()
-        Multiplayer.room = null
-        Multiplayer.player = null
-        Multiplayer.isMultiplayer = false
+        OsuGame.multiplayer?.roomScene?.teardownSession()
+        OsuGame.multiplayer?.leave()
 
         music.stop()
         BeatmapSelection.beatmap = null

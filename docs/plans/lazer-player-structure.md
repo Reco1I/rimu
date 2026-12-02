@@ -430,6 +430,30 @@ Status: done
   over a paused play, closed back to the pause menu, and over the preview, closed back to the menu
 - [ ] Dragging and saving by hand, on a device
 
+## Phase 11 — Multiplayer through context parameters (item 9)
+
+Status: done
+
+- [x] The `Multiplayer` singleton is a class, `MultiplayerClient` (`multiplayer/MultiplayerClient.kt`), as lazer's
+  `MultiplayerClient`: the room, the local player, the room scene, the reconnection and the final leaderboard. There's
+  one while the game is in multiplayer, from the lobby on: `OsuGame.multiplayer`, made by `MultiplayerClient.enter`
+  (the main menu's Multi, an invite link through `MultiplayerClient.connectFromLink`) and dropped by `leave` (back from
+  the lobby, kicked during a match); `isMultiplayer` is `OsuGame.multiplayer != null`
+- [x] What lives in a room keeps the client it's made with: `RoomScene` (made by `RoomAPI` with the client), its
+  `RoomChat` and `RoomPlayerCard`s, `MultiplayerPlayer` (made by `createPlayer` when there's a client),
+  `MultiplayerSync` and `MultiplayerResultsScene`
+- [x] Room-only functions take it as a context parameter, `context(multiplayer: MultiplayerClient)`: `setRoomMods`,
+  `clearPlayerMods` (with an overload for callers outside a room, the mod menu's), `toBoardItem` and
+  `isTeamStatistic`, called within the standard library's `context(client) { … }`, which, unlike `with`, adds no
+  receiver that could shadow the caller's members (`room`)
+- [x] Logging is `logMultiplayer`; the rest of the game (song select, the mod menu, the settings, downloads, the
+  library refresh) asks `OsuGame.multiplayer`
+- [x] Builds, tests, the Room, multiplayer mod menu and multiplayer results UI tests (the room through the mock socket),
+  Autoplay unchanged; no `Multiplayer.` left
+- [ ] A real room, by hand: it can't be joined from here
+- Constructors can't take context parameters, so classes keep the client as a property; and `RoomAPI` stays an object
+  holding the socket, which the client doesn't own as lazer's does
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -466,7 +490,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 8. **Submitting.**
    - Here, the results submit the score (`ScoreSubmissionCard`).
    - In lazer, `SubmittingPlayer` requests a token as the play starts and submits as it ends.
-9. **Multiplayer.**
+9. **Multiplayer** (done in phase 11).
    - Here, it's the global `Multiplayer` singleton: `createPlayer` and the room scene read it.
    - In lazer, `MultiplayerClient` is injected.
 10. **How the HUD is told.**

@@ -1,11 +1,14 @@
 package com.osudroid.ui.v2.multi
 
+import com.osudroid.multiplayer.MultiplayerClient
+
+import com.osudroid.multiplayer.logMultiplayer
+
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.game.play.Player
 import com.reco1l.verktex.data.Background
 import com.osudroid.OsuGame
-import com.osudroid.multiplayer.Multiplayer
 import com.reco1l.verktex.ui.text.spans
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.multiplayer.*
@@ -61,7 +64,7 @@ private val DEVELOPERS = longArrayOf(
 
 
 // A container rather than a linear one: the dismiss area and the panel overlap.
-class RoomChat : Container() {
+class RoomChat(private val client: MultiplayerClient) : Container() {
 
     /**
      * Height of the chat button, in pixels, see [BAR_HEIGHT].
@@ -284,7 +287,7 @@ class RoomChat : Container() {
 
     fun onSystemChatMessage(text: CharSequence, color: String) = updateThread {
         val message = text.toString()
-        Multiplayer.log("System message: $message")
+        logMultiplayer("System message: $message")
 
         appendMessage(
             SystemMessage(
@@ -317,7 +320,7 @@ class RoomChat : Container() {
         return Color3(
             when {
                 player.id in DEVELOPERS -> "#F280FF"
-                Multiplayer.room?.host == player.id -> "#00FFEA"
+                client.room?.host == player.id -> "#00FFEA"
                 else -> "#8282A8"
             }
         )

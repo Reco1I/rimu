@@ -1,6 +1,7 @@
 package ru.nsu.ccfit.zuev.osu.menu
 
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.OsuGame
+
 import com.osudroid.multiplayer.api.data.WinCondition
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -64,7 +65,7 @@ open class ScoreBoardItem() {
     fun get(): String {
         var text = userName + "\n" + formatNumber(playScore) + "\n"
 
-        if (Multiplayer.isConnected && Multiplayer.room!!.winCondition == WinCondition.Accuracy) {
+        if (OsuGame.multiplayer?.isConnected == true && OsuGame.multiplayer!!.room!!.winCondition == WinCondition.Accuracy) {
             text += formatString("%2.2f%%", accuracy * 100f)
         } else
             text += formatNumber(maxCombo) + "x"

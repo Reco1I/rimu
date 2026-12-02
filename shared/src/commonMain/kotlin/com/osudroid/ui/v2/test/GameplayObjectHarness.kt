@@ -4,7 +4,6 @@ import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.osudroid.scoring.Statistic
 import com.reco1l.verktex.Verktex
-import com.osudroid.multiplayer.Multiplayer
 import com.reco1l.verktex.Platform
 import com.osudroid.math.Vector2
 import com.osudroid.GameMode
@@ -436,7 +435,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
     override fun isAfterSeek() = false
 
-    override fun isRemoveSliderLock() = Multiplayer.isRemoveSliderLock()
+    override fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
 
     //endregion
 

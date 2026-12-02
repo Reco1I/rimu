@@ -12,7 +12,7 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring`, the end of a play | `PlayerLoader` (`com/osudroid/game/play/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring`, and the results once a player ends (`onPlayerFinished`) |
 | `GameScene.loadGame` (the beatmap) | `PlayLoader` → `LoadedPlay` (`game/loading/`), reused while the same beatmap and mods are retried |
 | `GameScene.loadGame` (the attempt), `start`, `update`, pause, fail, skip, seek, and the scene | `Player` (`game/play/`), the scene, one per attempt: `load`, `start`, `step` (from its `onUpdate`), then `leave`, or `release` when retried |
-| The checks of the mode (`Multiplayer.isMultiplayer`, replaying, the HUD editor) | A `Player` per mode, made by `PlayerLoader.createPlayer`: `SoloPlayer`, `ReplayPlayer`, `MultiplayerPlayer`, `EndlessPlayer` |
+| The checks of the mode (`Multiplayer.isMultiplayer`, now `OsuGame.multiplayer`, replaying, the HUD editor) | A `Player` per mode, made by `PlayerLoader.createPlayer`: `SoloPlayer`, `ReplayPlayer`, `MultiplayerPlayer`, `EndlessPlayer` |
 | `GameScene.prepareScene`, what's shown over the gameplay | `Player`'s overlays, each owning its behaviour: `HUDOverlay`, `PlayIntro`, `Countdown`, `BreakOverlay`, `SkipOverlay`, the pause and fail menus (`GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`) and the `FailAnimationContainer` |
 | The scene's layers, the playfield size | `PlayerTree` |
 | The background, its dimming, the video and the playfield border | `GameplayBackground` |

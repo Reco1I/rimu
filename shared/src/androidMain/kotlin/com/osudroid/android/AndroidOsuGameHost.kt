@@ -15,7 +15,7 @@ import com.osudroid.beatmaps.BeatmapCache
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.debug.QuickPlay
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.multiplayer.MultiplayerClient
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.mainmenu.MainScene
@@ -210,7 +210,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
             updateThread {
                 // Gameplay is left first, its state would linger in the lobby.
                 (Verktex.scene as? Player)?.loader?.quit()
-                Multiplayer.connectFromLink(inviteLink.pathSegments)
+                MultiplayerClient.connectFromLink(inviteLink.pathSegments)
             }
             return
         }

@@ -1,9 +1,10 @@
 package com.osudroid.ui.v2.modmenu
 
+import com.osudroid.OsuGame
+
 import com.reco1l.verktex.data.Colors
 import com.osudroid.mods.*
 import com.osudroid.mods.settings.*
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.ui.v2.SkinSounds
 import com.reco1l.framework.*
 import com.reco1l.verktex.data.Anchor
@@ -169,10 +170,10 @@ class ModCustomizationView(
     }
 
     private fun isEnabledFor(mod: Mod): Boolean {
-        val room = Multiplayer.room ?: return true
+        val room = OsuGame.multiplayer?.room ?: return true
 
         return mod.isValidForMultiplayer &&
-            (Multiplayer.isRoomHost || (room.gameplaySettings.isFreeMod && mod.isValidForMultiplayerAsFreeMod))
+            (OsuGame.multiplayer?.isRoomHost == true || (room.gameplaySettings.isFreeMod && mod.isValidForMultiplayerAsFreeMod))
     }
 
     @Suppress("UNCHECKED_CAST")

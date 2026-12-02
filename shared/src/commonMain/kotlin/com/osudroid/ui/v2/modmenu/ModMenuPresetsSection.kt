@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.modmenu
 
+import com.osudroid.OsuGame
+
 import com.osudroid.data.*
 import com.osudroid.ui.v2.*
 import com.osudroid.multiplayer.clearPlayerMods
@@ -114,7 +116,7 @@ class ModMenuPresetsSection(val menu: ModMenu) : ModMenuSection("Presets") {
 
             onActionUp = {
                 if (isSelected) {
-                    menu.mods.clearPlayerMods()
+                    menu.mods.clearPlayerMods(OsuGame.multiplayer)
                 } else {
                     menu.modToggles.forEach { toggle ->
                         val presetMod = preset.mods[toggle.mod::class]

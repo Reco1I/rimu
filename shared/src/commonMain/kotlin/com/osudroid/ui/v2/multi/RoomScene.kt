@@ -1,5 +1,9 @@
 package com.osudroid.ui.v2.multi
 
+import com.osudroid.multiplayer.MultiplayerClient
+
+import com.osudroid.multiplayer.logMultiplayer
+
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.beatmaplisting.BeatmapListing
 import com.osudroid.game.play.PlayerLoader
@@ -18,7 +22,6 @@ import kotlinx.serialization.json.JsonArray
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.BuildSettings
 import kotlin.concurrent.atomics.AtomicBoolean
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.IPlayerEventListener
 import com.osudroid.multiplayer.api.IRoomEventListener
 import com.osudroid.multiplayer.api.RoomAPI
@@ -91,6 +94,10 @@ import com.reco1l.verktex.input.KeyboardEvent
 
 class RoomScene(
     /**
+     * The multiplayer client of the room.
+     */
+    val client: MultiplayerClient,
+    /**
      * The [Room] this [RoomScene] is showing. Updated in-place when the socket reconnects so that this [RoomScene] can
      * be reused and update its current state accordingly.
      */
@@ -112,7 +119,7 @@ class RoomScene(
     /**
      * Indicates that the host can change beatmap. **This must be `false` when waiting for a beatmap change request**.
      *
-     * This is only used if [com.osudroid.multiplayer.Multiplayer.player] is the room host.
+     * This is only used if [com.osudroid.multiplayer.client.player] is the room host.
      */
     @JvmField
     val isWaitingForBeatmapChange = AtomicBoolean(false)
@@ -236,7 +243,7 @@ class RoomScene(
     init {
         RoomAPI.playerEventListener = this
         RoomAPI.roomEventListener = this
-        chat = RoomChat()
+        chat = RoomChat(client)
 
         // On the scene, so it also covers the safe area its padding keeps the content out of.
         background = Background.Color(themed { palette.inset.alpha(0.75f) })
@@ -461,7 +468,7 @@ class RoomScene(
     }
 
     private fun changeBeatmap() {
-        if (!Multiplayer.isRoomHost) {
+        if (!client.isRoomHost) {
             return
         }
 
@@ -481,7 +488,7 @@ class RoomScene(
     }
 
     private fun startMatch() {
-        if (isWaitingForStatusChange.load() || !Multiplayer.isRoomHost || Multiplayer.player?.status != PlayerStatus.Ready) {
+        if (isWaitingForStatusChange.load() || !client.isRoomHost || client.player?.status != PlayerStatus.Ready) {
             return
         }
 
@@ -523,7 +530,7 @@ class RoomScene(
 
         // Guard: if back() nulled player between the isWaitingForStatusChange check and here,
         // reset the flag and exit instead of crashing.
-        val player = Multiplayer.player ?: run {
+        val player = client.player ?: run {
             isWaitingForStatusChange.store(false)
             return
         }
@@ -600,7 +607,7 @@ class RoomScene(
                 clearChildren()
 
                 players.forEach {
-                    +RoomPlayerCard().apply {
+                    +RoomPlayerCard(client).apply {
                         updateState(room, it)
                     }
                 }
@@ -617,7 +624,7 @@ class RoomScene(
     private fun updateButtons() {
         // Guard: player is nulled by back() when the scene is tearing down; any
         // concurrent call (socket EventThread or update thread) must exit cleanly.
-        val player = Multiplayer.player ?: return
+        val player = client.player ?: return
 
         statusButton.apply {
             text = when (player.status) {
@@ -637,7 +644,7 @@ class RoomScene(
         val playersReady = room.activePlayers.filter { it.status == PlayerStatus.Ready }
 
         startButton.apply {
-            isVisible = Multiplayer.isRoomHost && player.status == PlayerStatus.Ready
+            isVisible = client.isRoomHost && player.status == PlayerStatus.Ready
 
             // isVisible does only hide the button, but we also need to disable it.
             isEnabled = isVisible
@@ -648,10 +655,10 @@ class RoomScene(
             }
         }
 
-        modsButton.isEnabled = Multiplayer.isRoomHost || room.gameplaySettings.isFreeMod
+        modsButton.isEnabled = client.isRoomHost || room.gameplaySettings.isFreeMod
 
-        beatmapCard.isEnabled = Multiplayer.isRoomHost
-        changeBeatmapLabel.isVisible = Multiplayer.isRoomHost
+        beatmapCard.isEnabled = client.isRoomHost
+        changeBeatmapLabel.isVisible = client.isRoomHost
     }
 
 
@@ -665,7 +672,7 @@ class RoomScene(
                 onActionUp = null
             }
 
-            beatmapInfoAlert.text = if (Multiplayer.isRoomHost) {
+            beatmapInfoAlert.text = if (client.isRoomHost) {
                     Res.string.multiplayer_room_no_beatmap_selected
                 } else {
                     Res.string.multiplayer_room_changing_beatmap
@@ -730,7 +737,7 @@ class RoomScene(
     // The player is no longer ready once the game's window loses the focus, in the room or in the song
     // select opened from it.
     override fun onGameWindowFocusChange(hasFocus: Boolean) {
-        if (!hasFocus && Multiplayer.isConnected && (Verktex.scene === this || Verktex.scene is SongSelect)) {
+        if (!hasFocus && client.isConnected && (Verktex.scene === this || Verktex.scene is SongSelect)) {
             async { runSafe { invalidateStatus() } }
         }
     }
@@ -742,12 +749,12 @@ class RoomScene(
 
         // Status shouldn't be changed during reconnection because it's done by server, this function can be called by
         // any of the updating functions.
-        if (Multiplayer.isReconnecting) {
+        if (client.isReconnecting) {
             return
         }
 
         // Guard: player is nulled by back(); if we race past the reconnecting check, exit cleanly.
-        val player = Multiplayer.player ?: return
+        val player = client.player ?: return
 
         isWaitingForStatusChange.store(true)
 
@@ -777,7 +784,7 @@ class RoomScene(
      * **Must be called on the update thread.**
      */
     fun teardownSession() {
-        Multiplayer.cancelReconnection()
+        client.cancelReconnection()
         beatmapInfoLayout.cancelCalculation()
         playersContainer.forEach { (it as RoomPlayerCard).cancelJobs() }
 
@@ -788,9 +795,9 @@ class RoomScene(
 
         runSafe { RoomAPI.disconnect() }
 
-        Multiplayer.room = null
-        Multiplayer.roomScene = null
-        Multiplayer.player = null
+        client.room = null
+        client.roomScene = null
+        client.player = null
         chat.hide()
     }
 
@@ -829,7 +836,7 @@ class RoomScene(
      * the player's mods otherwise when [updatePlayerMods] is true.
      */
     fun sendMods(updatePlayerMods: Boolean = true) {
-        if (!Multiplayer.isConnected) {
+        if (!client.isConnected) {
             return
         }
 
@@ -841,7 +848,7 @@ class RoomScene(
         isWaitingForModsChange.store(true)
 
         // The room mods are the same as the host mods
-        if (Multiplayer.isRoomHost) {
+        if (client.isRoomHost) {
             RoomAPI.setRoomMods(mods.serializeMods())
         } else if (updatePlayerMods) {
             RoomAPI.setPlayerMods(mods.serializeMods())
@@ -866,7 +873,7 @@ class RoomScene(
     }
 
     fun show() {
-        if (!Multiplayer.isConnected) {
+        if (!client.isConnected) {
             back()
             return
         }
@@ -935,7 +942,7 @@ class RoomScene(
             // The stub uses "#uid" as its name; once playerJoined fires, any subsequent
             // messages from that player will show their real username.
             val player = room.playersMap[uid] ?: run {
-                Multiplayer.log("WARNING: chatMessage from unknown UID $uid — displaying with stub name")
+                logMultiplayer("WARNING: chatMessage from unknown UID $uid — displaying with stub name")
                 RoomPlayer(id = uid, name = "#$uid", rank = 0, status = PlayerStatus.NotReady, team = null, mods = RoomMods())
             }
 
@@ -953,12 +960,14 @@ class RoomScene(
 
     override fun onRoomConnect(newRoom: Room) {
 
-        if (Multiplayer.room != newRoom) {
+        if (client.room != newRoom) {
             chat.onSystemChatMessage(Res.string.multiplayer_room_welcome, "#459FFF")
         }
 
-        mods.clearPlayerMods()
-        mods.setRoomMods(newRoom.mods, newRoom.gameplaySettings.isFreeMod)
+        context(client) {
+            mods.clearPlayerMods()
+            mods.setRoomMods(newRoom.mods, newRoom.gameplaySettings.isFreeMod)
+        }
 
         isWaitingForModsChange.store(true)
 
@@ -967,12 +976,12 @@ class RoomScene(
         updateInformation()
         updatePlayerList()
 
-        if (Multiplayer.isReconnecting) {
+        if (client.isReconnecting) {
             onRoomBeatmapChange(room.beatmap)
 
-            Multiplayer.onReconnectAttempt(true)
+            client.onReconnectAttempt(true)
 
-            val player = Multiplayer.player ?: return
+            val player = client.player ?: return
 
             // If the server reports Playing, the match started while the player was disconnected.
             if (player.status == PlayerStatus.Playing && BeatmapSelection.beatmap != null) {
@@ -1001,14 +1010,14 @@ class RoomScene(
             isWaitingForStatusChange.store(true)
             isWaitingForModsChange.store(true)
 
-            if (Multiplayer.isReconnecting) {
+            if (client.isReconnecting) {
                 // A reconnection-attempt socket dropped before receiving initialConnection.
                 // Fail the current attempt so the loop retries immediately rather than staying
                 // stuck in the isWaitingAttemptResponse polling branch until the 30s timeout.
-                Multiplayer.onReconnectAttempt(false)
+                client.onReconnectAttempt(false)
             } else {
                 chat.onSystemChatMessage(Res.string.multiplayer_room_reconnecting, "#FFBFBF")
-                Multiplayer.onReconnect()
+                client.onReconnect()
             }
 
             return
@@ -1018,10 +1027,10 @@ class RoomScene(
     }
 
     override fun onRoomConnectFail(error: String?) {
-        Multiplayer.log("ERROR: Failed to connect -> $error")
+        logMultiplayer("ERROR: Failed to connect -> $error")
 
-        if (Multiplayer.isReconnecting) {
-            Multiplayer.onReconnectAttempt(false)
+        if (client.isReconnecting) {
+            client.onReconnectAttempt(false)
             return
         }
 
@@ -1063,7 +1072,7 @@ class RoomScene(
         }
 
         // Notify to the host when other players can't download the beatmap.
-        if (Multiplayer.isRoomHost && beatmap != null && beatmap.parentSetID == null) {
+        if (client.isRoomHost && beatmap != null && beatmap.parentSetID == null) {
             Toasts.show(Res.string.multiplayer_room_beatmap_unavailable)
         }
 
@@ -1115,7 +1124,7 @@ class RoomScene(
         updateThread {
             // Select the new room mods first, so that the mods sent to the server aren't the
             // previous ones.
-            this.mods.setRoomMods(mods, room.gameplaySettings.isFreeMod)
+            context(client) { this.mods.setRoomMods(mods, room.gameplaySettings.isFreeMod) }
             modMenu?.updateModButtonVisibility()
             RoomAPI.setPlayerMods(this.mods.serializeMods())
             updateInformation()
@@ -1144,14 +1153,14 @@ class RoomScene(
     override fun onPlayerModsChange(uid: Long, mods: RoomMods) {
 
         val target = room.playersMap[uid] ?: run {
-            Multiplayer.log("WARNING: onPlayerModsChange — unknown uid $uid, player may have already left")
+            logMultiplayer("WARNING: onPlayerModsChange — unknown uid $uid, player may have already left")
             return
         }
         target.mods = mods
 
         updatePlayerList()
 
-        val player = Multiplayer.player ?: return
+        val player = client.player ?: return
         if (uid == player.id) {
             isWaitingForModsChange.store(false)
             updateThread { updateBeatmapInfo() }
@@ -1175,7 +1184,7 @@ class RoomScene(
 
         updateThread { updateInformation() }
 
-        if (Multiplayer.isRoomHost) {
+        if (client.isRoomHost) {
             isWaitingForModsChange.store(true)
 
             // If win condition is Score V2 we add the mod.
@@ -1199,7 +1208,7 @@ class RoomScene(
 
     override fun onRoomMatchPlay() {
 
-        val player = Multiplayer.player ?: return
+        val player = client.player ?: return
 
         if (player.status == PlayerStatus.MissingBeatmap) {
             // This client does not have the beatmap and will never start a play, so
@@ -1208,7 +1217,7 @@ class RoomScene(
             // allPlayersBeatmapLoadComplete, so one missing-beatmap client would block the
             // match for everyone (EH-5).  Send the ACK immediately so the server can proceed
             // once all other players have loaded.
-            Multiplayer.log("INFO: MissingBeatmap — sending immediate beatmapLoadComplete ACK (EH-5)")
+            logMultiplayer("INFO: MissingBeatmap — sending immediate beatmapLoadComplete ACK (EH-5)")
             RoomAPI.notifyBeatmapLoaded()
         }
 
@@ -1217,7 +1226,7 @@ class RoomScene(
             if (player.status != PlayerStatus.MissingBeatmap && Verktex.scene !is Player) {
 
                 if (BeatmapSelection.beatmap == null) {
-                    Multiplayer.log("WARNING: Attempt to start match with null track.")
+                    logMultiplayer("WARNING: Attempt to start match with null track.")
                     return@updateThread
                 }
 
@@ -1252,11 +1261,11 @@ class RoomScene(
     // Leaderboard
 
     override fun onRoomLiveLeaderboard(leaderboard: JsonArray) {
-        Multiplayer.onLiveLeaderboard(leaderboard)
+        client.onLiveLeaderboard(leaderboard)
     }
 
     override fun onRoomFinalLeaderboard(leaderboard: JsonArray) {
-        Multiplayer.onFinalLeaderboard(leaderboard)
+        client.onFinalLeaderboard(leaderboard)
     }
 
     // Player related events
@@ -1286,11 +1295,11 @@ class RoomScene(
 
     override fun onPlayerKick(uid: Long) {
 
-        val player = Multiplayer.player ?: return
+        val player = client.player ?: return
 
         if (uid == player.id) {
 
-            Multiplayer.log("Kicked from room.")
+            logMultiplayer("Kicked from room.")
 
             updateThread {
                 if (Verktex.scene is Player) {
@@ -1300,13 +1309,13 @@ class RoomScene(
                     //   1. Show the toast so the player knows why they were kicked.
                     //   2. Tear down all multiplayer state (disconnect socket, null globals,
                     //      cancel coroutines, hide chat) so live-score events stop firing.
-                    //   3. Clear isMultiplayer so the results and the gameplay treat the
+                    //   3. Leave multiplayer so the results and the gameplay treat the
                     //      remainder of the game as a solo session — submitFinalScore() will
-                    //      not be called, and Results.back() will return to SongMenu
+                    //      not be called, and the results' back will return to song select
                     //      rather than trying to re-enter the (now-disconnected) room.
                     Toasts.showLong(Res.string.multiplayer_room_kicked_gameplay)
                     teardownSession()
-                    Multiplayer.isMultiplayer = false
+                    client.leave()
 
                     return@updateThread
                 }
@@ -1339,12 +1348,12 @@ class RoomScene(
     override fun onPlayerStatusChange(uid: Long, status: PlayerStatus) {
 
         val target = room.playersMap[uid] ?: run {
-            Multiplayer.log("WARNING: onPlayerStatusChange — unknown uid $uid, player may have already left")
+            logMultiplayer("WARNING: onPlayerStatusChange — unknown uid $uid, player may have already left")
             return
         }
         target.status = status
 
-        val player = Multiplayer.player
+        val player = client.player
         if (player != null && uid == player.id) {
             isWaitingForStatusChange.store(false)
         }
@@ -1356,7 +1365,7 @@ class RoomScene(
     override fun onPlayerTeamChange(uid: Long, team: RoomTeam?) {
 
         val target = room.playersMap[uid] ?: run {
-            Multiplayer.log("WARNING: onPlayerTeamChange — unknown uid $uid, player may have already left")
+            logMultiplayer("WARNING: onPlayerTeamChange — unknown uid $uid, player may have already left")
             return
         }
         target.team = team

@@ -38,51 +38,46 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
 
-object Multiplayer {
+/**
+ * The multiplayer client, as osu!lazer's `MultiplayerClient`: the state of multiplayer from the lobby on, the room
+ * joined, the local player in it, the reconnection, and the leaderboards the server sends. There's one while the game
+ * is in multiplayer ([OsuGame.multiplayer], made by [enter] and dropped by [leave]).
+ *
+ * What only makes sense in a room takes it: the room's scenes and players keep it, and room-only functions declare it
+ * as a context parameter (`context(multiplayer: MultiplayerClient)`, e.g. [setRoomMods], [toBoardItem]).
+ */
+class MultiplayerClient {
 
     /**
      * The current room scene.
      */
-    @JvmField
     var roomScene: RoomScene? = null
 
     /**
      * The current room, it can become `null` if socket disconnects.
      */
-    @JvmField
     var room: Room? = null
 
     /**
      * The player that correspond us according to client UID, it can become `null` if socket disconnects.
      */
-    @JvmField
     var player: RoomPlayer? = null
-
-    /**
-     * Indicates if player is in multiplayer mode
-     */
-    @JvmField
-    @Volatile
-    var isMultiplayer = false
 
     /**
      * Indicates if the client is waiting for a reconnection.
      */
-    @JvmField
     @Volatile
     var isReconnecting = false
 
     /**
      * Array containing final leaderboard
      */
-    @JvmField
     var finalData: Array<Statistic>? = null
 
 
     /**
      * Indicates if player is room host
      */
-    @JvmStatic
     val isRoomHost
         get() = player?.let { it.id == room?.host } ?: false
 
@@ -92,7 +87,6 @@ object Multiplayer {
      *
      * Note: Any event emitted during reconnection is ignored.
      */
-    @JvmStatic
     val isConnected
         get() = room != null
 
@@ -100,7 +94,6 @@ object Multiplayer {
      * Whether the slider lock is removed, as the room's gameplay settings say while connected to a room
      * and as the player's settings say otherwise.
      */
-    @JvmStatic
     fun isRemoveSliderLock(): Boolean {
         //noinspection DataFlowIssue
         return if (isConnected) room!!.gameplaySettings.isRemoveSliderLock else Settings[OsuSettings.RemoveSliderLock]
@@ -134,51 +127,16 @@ object Multiplayer {
 
     private val abandonReconnectionLock = SynchronizedObject()
 
-    //region Connection
-
     /**
-     * Connects to the room of an invite link, from the [pathSegments] of the link: the ID of the room,
-     * then its password if it has one.
+     * Leaves multiplayer: the reconnection stops and the game is no longer in multiplayer.
      */
-    @JvmStatic
-    fun connectFromLink(pathSegments: List<String>) {
+    fun leave() {
+        cancelReconnection()
 
-        if (isConnected) {
-            return
-        }
-
-        OsuGame.music.isGaming = true
-        isMultiplayer = true
-
-        async {
-
-            try {
-                LoaderScene().show()
-
-                // The room's beatmap may be among the archives not imported yet.
-                LibraryImport.refresh()
-
-                val roomID = pathSegments[0].toLong()
-                val password = if (pathSegments.size > 1) pathSegments[1] else null
-
-                RoomAPI.connectToRoom(
-                    roomId = roomID,
-                    userId = OnlineManager.getInstance().userId,
-                    gameSessionId = OnlineManager.getInstance().sessionId,
-                    roomPassword = password
-                )
-
-            } catch (e: Exception) {
-                Toasts.showLong("Failed to connect to the room: ${e::class.simpleName} - ${e.message}")
-                Logger.e("LobbyScene", "Failed to connect to room.", e)
-
-                updateThread { Verktex.pushScene(LobbyScene()) }
-            }
-
+        if (OsuGame.multiplayer === this) {
+            OsuGame.multiplayer = null
         }
     }
-
-    //endregion
 
 
     // Leaderboard
@@ -212,7 +170,7 @@ object Multiplayer {
         }
 
         if (array.size == 0) {
-            log("WARNING: Server provided empty final leaderboard.")
+            logMultiplayer("WARNING: Server provided empty final leaderboard.")
             return
         }
 
@@ -239,7 +197,7 @@ object Multiplayer {
                     // score so it remains visible rather than being silently omitted.
                     list.add(ownScore)
                     list.sortByDescending { it.totalScoreWithMultiplier }
-                    log("WARNING: Player score wasn't found in final leaderboard.")
+                    logMultiplayer("WARNING: Player score wasn't found in final leaderboard.")
                 } else {
                     list[ownScoreIndex] = ownScore
                 }
@@ -325,7 +283,7 @@ object Multiplayer {
 
     fun onReconnect() {
         if (isReconnecting) {
-            log("WARNING: onReconnect() called while already trying to reconnect.")
+            logMultiplayer("WARNING: onReconnect() called while already trying to reconnect.")
             return
         }
         isReconnecting = true
@@ -393,7 +351,7 @@ object Multiplayer {
                     isWaitingAttemptResponse = true
                     attemptStartTimeMS = currentTimeMillis()
                 } catch (e: Exception) {
-                    log(e)
+                    logMultiplayer(e)
 
                     // In this case the client didn't even succeed while creating the socket.
                     onReconnectAttempt(false)
@@ -403,16 +361,72 @@ object Multiplayer {
         }
     }
 
+    companion object {
 
-    // Logging
+        /**
+         * Enters multiplayer, with the client of the game when it's already in multiplayer.
+         */
+        fun enter(): MultiplayerClient {
+            return OsuGame.multiplayer ?: MultiplayerClient().also { OsuGame.multiplayer = it }
+        }
 
-    @JvmStatic
-    fun log(text: String) {
-        Logger.i("Multiplayer", text)
+        //region Connection
+
+        /**
+         * Connects to the room of an invite link, from the [pathSegments] of the link: the ID of the room,
+         * then its password if it has one.
+         */
+        fun connectFromLink(pathSegments: List<String>) {
+
+            if (OsuGame.multiplayer?.isConnected == true) {
+                return
+            }
+
+            OsuGame.music.isGaming = true
+            enter()
+
+            async {
+
+                try {
+                    LoaderScene().show()
+
+                    // The room's beatmap may be among the archives not imported yet.
+                    LibraryImport.refresh()
+
+                    val roomID = pathSegments[0].toLong()
+                    val password = if (pathSegments.size > 1) pathSegments[1] else null
+
+                    RoomAPI.connectToRoom(
+                        roomId = roomID,
+                        userId = OnlineManager.getInstance().userId,
+                        gameSessionId = OnlineManager.getInstance().sessionId,
+                        roomPassword = password
+                    )
+
+                } catch (e: Exception) {
+                    Toasts.showLong("Failed to connect to the room: ${e::class.simpleName} - ${e.message}")
+                    Logger.e("LobbyScene", "Failed to connect to room.", e)
+
+                    updateThread { Verktex.pushScene(LobbyScene()) }
+                }
+
+            }
+        }
+
+        //endregion
     }
+}
 
-    @JvmStatic
-    fun log(e: Throwable) {
-        Logger.e("Multiplayer", "An exception has been thrown.", e)
-    }
+/**
+ * Logs a message of multiplayer.
+ */
+fun logMultiplayer(text: String) {
+    Logger.i("Multiplayer", text)
+}
+
+/**
+ * Logs an exception of multiplayer.
+ */
+fun logMultiplayer(e: Throwable) {
+    Logger.e("Multiplayer", "An exception has been thrown.", e)
 }

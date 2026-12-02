@@ -97,7 +97,7 @@ class SongSelect : Scene() {
      * The mods song select rates the beatmaps with and plays: the room's in multiplayer.
      */
     val mods: ModHashMap
-        get() = Multiplayer.roomScene?.mods ?: soloMods
+        get() = OsuGame.multiplayer?.roomScene?.mods ?: soloMods
 
     private var modMenu: ModMenu? = null
 
@@ -257,7 +257,7 @@ class SongSelect : Scene() {
             }
             onBack = {
                 hide()
-                Multiplayer.roomScene?.sendMods()
+                OsuGame.multiplayer?.roomScene?.sendMods()
             }
         }
 
@@ -274,12 +274,12 @@ class SongSelect : Scene() {
         // The menu plays the next song at the end of this one.
         OsuGame.music.previewTime = null
 
-        if (Multiplayer.isMultiplayer) {
+        if (OsuGame.multiplayer != null) {
             if (resetMultiplayerBeatmap) {
                 resetMultiplayerRoomBeatmap()
             }
 
-            Multiplayer.roomScene?.show()
+            OsuGame.multiplayer?.roomScene?.show()
             return
         }
 
@@ -302,7 +302,7 @@ class SongSelect : Scene() {
         SkinSounds["menuhit"].play()
         cancelJobs()
 
-        if (Multiplayer.isMultiplayer) {
+        if (OsuGame.multiplayer != null) {
             setMultiplayerRoomBeatmap(beatmapInfo)
             back(false)
             return
@@ -318,13 +318,13 @@ class SongSelect : Scene() {
 
     private fun resetMultiplayerRoomBeatmap() {
         // Locking host from change beatmap before the server responses to beatmapChange
-        Multiplayer.roomScene?.isWaitingForBeatmapChange?.store(true)
+        OsuGame.multiplayer?.roomScene?.isWaitingForBeatmapChange?.store(true)
 
-        if (!Multiplayer.isConnected) {
+        if (OsuGame.multiplayer?.isConnected != true) {
             return
         }
 
-        val beatmap = Multiplayer.room?.previousBeatmap
+        val beatmap = OsuGame.multiplayer?.room?.previousBeatmap
 
         if (beatmap != null) {
             RoomAPI.changeBeatmap(beatmap.md5, beatmap.title, beatmap.artist, beatmap.version, beatmap.creator)
@@ -335,9 +335,9 @@ class SongSelect : Scene() {
 
     private fun setMultiplayerRoomBeatmap(beatmapInfo: BeatmapInfo) {
         // Locking host from change beatmap before the server responses to beatmapChange
-        Multiplayer.roomScene?.isWaitingForBeatmapChange?.store(true)
+        OsuGame.multiplayer?.roomScene?.isWaitingForBeatmapChange?.store(true)
 
-        if (Multiplayer.isConnected) {
+        if (OsuGame.multiplayer?.isConnected == true) {
             RoomAPI.changeBeatmap(beatmapInfo.md5, beatmapInfo.title, beatmapInfo.artist, beatmapInfo.version, beatmapInfo.creator)
         }
     }

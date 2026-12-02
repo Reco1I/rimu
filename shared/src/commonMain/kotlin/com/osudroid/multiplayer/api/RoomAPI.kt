@@ -1,5 +1,8 @@
 package com.osudroid.multiplayer.api
 
+import com.osudroid.OsuGame
+import com.osudroid.multiplayer.logMultiplayer
+
 import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
 
@@ -58,7 +61,7 @@ object RoomAPI {
     // Back-to-back events
 
     private val beatmapChanged = Listener {
-        Multiplayer.log("RECEIVED: beatmapChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: beatmapChanged -> ${it.contentToString()}")
 
         val json = it[0] as? JsonObject
         val beatmap = parseBeatmap(json)
@@ -68,9 +71,9 @@ object RoomAPI {
 
     private val hostChanged = Listener {
 
-        Multiplayer.log("RECEIVED: hostChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: hostChanged -> ${it.contentToString()}")
         val uid = (it[0] as? String)?.toLongOrNull() ?: run {
-            Multiplayer.log("WARNING: hostChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: hostChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onRoomHostChange(uid)
@@ -78,23 +81,23 @@ object RoomAPI {
 
     private val playerKicked = Listener {
 
-        Multiplayer.log("RECEIVED: playerKicked -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: playerKicked -> ${it.contentToString()}")
         val uid = (it[0] as? String)?.toLongOrNull() ?: run {
-            Multiplayer.log("WARNING: playerKicked — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerKicked — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         playerEventListener?.onPlayerKick(uid)
     }
 
     private val playerModsChanged = Listener {
-        Multiplayer.log("RECEIVED: playerModsChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: playerModsChanged -> ${it.contentToString()}")
 
         val id = (it[0] as? String)?.toLongOrNull() ?: run {
-            Multiplayer.log("WARNING: playerModsChanged — unexpected id type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerModsChanged — unexpected id type: ${it.contentToString()}")
             return@Listener
         }
         val mods = it[1] as? JsonArray ?: run {
-            Multiplayer.log("WARNING: playerModsChanged — unexpected mods type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerModsChanged — unexpected mods type: ${it.contentToString()}")
             return@Listener
         }
 
@@ -102,38 +105,38 @@ object RoomAPI {
     }
 
     private val roomModsChanged = Listener {
-        Multiplayer.log("RECEIVED: roomModsChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: roomModsChanged -> ${it.contentToString()}")
 
         val mods = it[0] as? JsonArray ?: run {
-            Multiplayer.log("WARNING: roomModsChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: roomModsChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onRoomModsChange(RoomMods(mods.toString()))
     }
 
     private val roomGameplaySettingsChanged = Listener {
-        Multiplayer.log("RECEIVED: roomGameplaySettingsChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: roomGameplaySettingsChanged -> ${it.contentToString()}")
 
         val json = it[0] as? JsonObject ?: run {
-            Multiplayer.log("WARNING: roomGameplaySettingsChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: roomGameplaySettingsChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onRoomGameplaySettingsChange(parseGameplaySettings(json))
     }
 
     private val playerStatusChanged = Listener {
-        //Multiplayer.log("RECEIVED: playerStatusChanged -> ${it.contentToString()}")
+        //logMultiplayer("RECEIVED: playerStatusChanged -> ${it.contentToString()}")
 
         val id = (it[0] as? String)?.toLongOrNull() ?: run {
-            Multiplayer.log("WARNING: playerStatusChanged — unexpected id type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerStatusChanged — unexpected id type: ${it.contentToString()}")
             return@Listener
         }
         val statusString = it[1] as? String ?: run {
-            Multiplayer.log("WARNING: playerStatusChanged — unexpected status type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerStatusChanged — unexpected status type: ${it.contentToString()}")
             return@Listener
         }
         val status = PlayerStatus.fromWire(statusString) ?: run {
-            Multiplayer.log("WARNING: playerStatusChanged — unknown PlayerStatus value $statusString, ignoring event")
+            logMultiplayer("WARNING: playerStatusChanged — unknown PlayerStatus value $statusString, ignoring event")
             return@Listener
         }
 
@@ -141,38 +144,38 @@ object RoomAPI {
     }
 
     private val teamModeChanged = Listener {
-        Multiplayer.log("RECEIVED: teamModeChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: teamModeChanged -> ${it.contentToString()}")
 
         val value = it[0] as? String ?: run {
-            Multiplayer.log("WARNING: teamModeChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: teamModeChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         val mode = TeamMode.fromWire(value) ?: run {
-            Multiplayer.log("WARNING: teamModeChanged — unknown TeamMode value $value, ignoring event")
+            logMultiplayer("WARNING: teamModeChanged — unknown TeamMode value $value, ignoring event")
             return@Listener
         }
         roomEventListener?.onRoomTeamModeChange(mode)
     }
 
     private val winConditionChanged = Listener {
-        Multiplayer.log("RECEIVED: winConditionChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: winConditionChanged -> ${it.contentToString()}")
 
         val value = it[0] as? String ?: run {
-            Multiplayer.log("WARNING: winConditionChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: winConditionChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         val condition = WinCondition.fromWire(value) ?: run {
-            Multiplayer.log("WARNING: winConditionChanged — unknown WinCondition value $value, ignoring event")
+            logMultiplayer("WARNING: winConditionChanged — unknown WinCondition value $value, ignoring event")
             return@Listener
         }
         roomEventListener?.onRoomWinConditionChange(condition)
     }
 
     private val teamChanged = Listener {
-        Multiplayer.log("RECEIVED: teamChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: teamChanged -> ${it.contentToString()}")
 
         val id = (it[0] as? String)?.toLongOrNull() ?: run {
-            Multiplayer.log("WARNING: teamChanged — unexpected id type: ${it.contentToString()}")
+            logMultiplayer("WARNING: teamChanged — unexpected id type: ${it.contentToString()}")
             return@Listener
         }
         val team = when {
@@ -180,12 +183,12 @@ object RoomAPI {
             it[1] is String -> {
                 val s = it[1] as String
                 RoomTeam.fromWire(s) ?: run {
-                    Multiplayer.log("WARNING: teamChanged — unknown RoomTeam value $s, ignoring event")
+                    logMultiplayer("WARNING: teamChanged — unknown RoomTeam value $s, ignoring event")
                     return@Listener
                 }
             }
             else -> {
-                Multiplayer.log("WARNING: teamChanged — unexpected team type: ${it.contentToString()}")
+                logMultiplayer("WARNING: teamChanged — unexpected team type: ${it.contentToString()}")
                 return@Listener
             }
         }
@@ -195,9 +198,9 @@ object RoomAPI {
 
     private val roomNameChanged = Listener {
 
-        Multiplayer.log("RECEIVED: roomNameChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: roomNameChanged -> ${it.contentToString()}")
         val name = it[0] as? String ?: run {
-            Multiplayer.log("WARNING: roomNameChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: roomNameChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onRoomNameChange(name)
@@ -205,9 +208,9 @@ object RoomAPI {
 
     private val maxPlayersChanged = Listener {
 
-        Multiplayer.log("RECEIVED: maxPlayersChanged -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: maxPlayersChanged -> ${it.contentToString()}")
         val maxPlayers = (it[0] as? String)?.toIntOrNull() ?: run {
-            Multiplayer.log("WARNING: maxPlayersChanged — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: maxPlayersChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onRoomMaxPlayersChange(maxPlayers)
@@ -215,16 +218,16 @@ object RoomAPI {
 
     private val playBeatmap = Listener {
 
-        Multiplayer.log("RECEIVED: playBeatmap -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: playBeatmap -> ${it.contentToString()}")
         roomEventListener?.onRoomMatchPlay()
     }
 
     private val chatMessage = Listener {
 
-        //Multiplayer.log("RECEIVED: chatMessage -> ${it.contentToString()}")
+        //logMultiplayer("RECEIVED: chatMessage -> ${it.contentToString()}")
 
         val message = it[1] as? String ?: run {
-            Multiplayer.log("WARNING: chatMessage — unexpected message type: ${it.contentToString()}")
+            logMultiplayer("WARNING: chatMessage — unexpected message type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onRoomChatMessage((it[0] as? String)?.toLongOrNull(), message)
@@ -234,7 +237,7 @@ object RoomAPI {
 
         val json = it[0] as JsonArray
 
-        //Multiplayer.log("RECEIVED: liveScoreData -> ${it.contentToString()}")
+        //logMultiplayer("RECEIVED: liveScoreData -> ${it.contentToString()}")
         roomEventListener?.onRoomLiveLeaderboard(json)
     }
 
@@ -246,11 +249,11 @@ object RoomAPI {
         }
 
         val json = it[0] as? JsonObject ?: run {
-            Multiplayer.log("WARNING: initialConnection — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: initialConnection — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
 
-        Multiplayer.log("RECEIVED: initialConnection\n${json}")
+        logMultiplayer("RECEIVED: initialConnection\n${json}")
 
         try {
             val players = parsePlayers(json.getJsonArray("players"), json.getInt("maxPlayers"))
@@ -278,7 +281,7 @@ object RoomAPI {
             val localPlayer = room.playersMap[OnlineManager.getInstance().userId]
 
             if (localPlayer == null) {
-                Multiplayer.log("ERROR: initialConnection — local player UID not found in server player list. Disconnecting.")
+                logMultiplayer("ERROR: initialConnection — local player UID not found in server player list. Disconnecting.")
                 roomEventListener?.onRoomConnectFail("Server did not include local player in room state.")
 
                 socket = null
@@ -317,7 +320,13 @@ object RoomAPI {
             // - leave the on-screen scene as a dead UI shell that can never receive events.
             // Instead, update the existing scene's room reference in-place and re-register it as the active listener,
             // then forward the connect event to it.
-            val existingScene = if (Multiplayer.isReconnecting) Multiplayer.roomScene else null
+            // The room is joined from multiplayer, whose client is there unless it was left meanwhile.
+            val client = OsuGame.multiplayer ?: run {
+                logMultiplayer("WARNING: initialConnection received outside multiplayer, ignoring it.")
+                return@Listener
+            }
+
+            val existingScene = if (client.isReconnecting) client.roomScene else null
 
             val scene = if (existingScene != null) {
                 existingScene.room = room
@@ -328,18 +337,18 @@ object RoomAPI {
                 roomEventListener = existingScene
 
                 existingScene
-            } else RoomScene(room)
+            } else RoomScene(client, room)
 
-            Multiplayer.room = room
-            Multiplayer.player = localPlayer
-            Multiplayer.roomScene = scene
+            client.room = room
+            client.player = localPlayer
+            client.roomScene = scene
 
             // onRoomConnect triggers UI mutations (updateInformation, updatePlayerList, show, etc.), so we move its
             // operations to the update thread.
             updateThread { scene.onRoomConnect(room) }
         } catch (e: Exception) {
-            Multiplayer.log("ERROR: initialConnection handler threw an exception: ${e::class.simpleName} — ${e.message}")
-            Multiplayer.log(e)
+            logMultiplayer("ERROR: initialConnection handler threw an exception: ${e::class.simpleName} — ${e.message}")
+            logMultiplayer(e)
 
             roomEventListener?.onRoomConnectFail("Unexpected error processing server room state: ${e.message}")
 
@@ -351,10 +360,10 @@ object RoomAPI {
     }
 
     private val playerJoined = Listener {
-        Multiplayer.log("RECEIVED: playerJoined -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: playerJoined -> ${it.contentToString()}")
 
         val json = it[0] as? JsonObject ?: run {
-            Multiplayer.log("WARNING: playerJoined — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerJoined — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         val player = parsePlayer(json)
@@ -364,9 +373,9 @@ object RoomAPI {
 
     private val playerLeft = Listener {
 
-        Multiplayer.log("RECEIVED: playerLeft -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: playerLeft -> ${it.contentToString()}")
         val uid = (it[0] as? String)?.toLongOrNull() ?: run {
-            Multiplayer.log("WARNING: playerLeft — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: playerLeft — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         playerEventListener?.onPlayerLeft(uid)
@@ -374,34 +383,34 @@ object RoomAPI {
 
     private val allPlayersBeatmapLoadComplete = Listener {
 
-        Multiplayer.log("RECEIVED: allPlayersBeatmapLoadComplete")
+        logMultiplayer("RECEIVED: allPlayersBeatmapLoadComplete")
         roomEventListener?.onRoomMatchStart()
     }
 
     private val allPlayersSkipRequested = Listener {
 
-        Multiplayer.log("RECEIVED: allPlayersSkipRequested")
+        logMultiplayer("RECEIVED: allPlayersSkipRequested")
         roomEventListener?.onRoomMatchSkip()
     }
 
     private val allPlayersScoreSubmitted = Listener {
 
         val array = it[0] as? JsonArray ?: run {
-            Multiplayer.log("WARNING: allPlayersScoreSubmitted — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: allPlayersScoreSubmitted — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
 
-        Multiplayer.log("RECEIVED: allPlayersScoreSubmitted\n${array}")
+        logMultiplayer("RECEIVED: allPlayersScoreSubmitted\n${array}")
         roomEventListener?.onRoomFinalLeaderboard(array)
     }
 
     private fun createErrorListener(expectedSocket: RoomSocket) = Listener {
         if (socket !== expectedSocket) return@Listener
 
-        Multiplayer.log("RECEIVED: error -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: error -> ${it.contentToString()}")
 
         val error = it[0] as? String ?: run {
-            Multiplayer.log("WARNING: error — unexpected payload type: ${it.contentToString()}")
+            logMultiplayer("WARNING: error — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
         roomEventListener?.onServerError(error)
@@ -414,7 +423,7 @@ object RoomAPI {
             return@Listener
         }
 
-        Multiplayer.log("RECEIVED: connect_error -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: connect_error -> ${it.contentToString()}")
 
         roomEventListener?.onRoomConnectFail(it[0].toString())
 
@@ -427,7 +436,7 @@ object RoomAPI {
     private fun createDisconnectListener(expectedSocket: RoomSocket) = Listener {
         if (socket !== expectedSocket) return@Listener
 
-        Multiplayer.log("RECEIVED: disconnect -> ${it.contentToString()}")
+        logMultiplayer("RECEIVED: disconnect -> ${it.contentToString()}")
 
         val reason = it.getOrNull(0) as? String
 
@@ -480,7 +489,7 @@ object RoomAPI {
             auth["password"] = roomPassword
         }
 
-        Multiplayer.log("Starting connection -> $roomId, $userId")
+        logMultiplayer("Starting connection -> $roomId, $userId")
 
         val newSocket = if (BuildSettings.MOCK_MULTIPLAYER) MockSocket(userId) else RoomSocket.factory.create(url, auth)
 
@@ -502,7 +511,7 @@ object RoomAPI {
      */
     fun disconnect() {
         socket?.apply {
-            Multiplayer.log("Disconnected from socket.")
+            logMultiplayer("Disconnected from socket.")
             off()
             disconnect()
         }
@@ -530,10 +539,10 @@ object RoomAPI {
         }
 
         socket?.emit("beatmapChanged", json) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'beatmapChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'beatmapChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: beatmapChanged -> $md5, $title, $artist, $version, $creator")
+        logMultiplayer("EMITTED: beatmapChanged -> $md5, $title, $artist, $version, $creator")
     }
 
     /**
@@ -541,10 +550,10 @@ object RoomAPI {
      */
     fun kickPlayer(uid: Long) {
         socket?.emit("playerKicked", uid.toString()) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'playerKicked' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'playerKicked' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: playerKicked -> $uid")
+        logMultiplayer("EMITTED: playerKicked -> $uid")
     }
 
     /**
@@ -552,10 +561,10 @@ object RoomAPI {
      */
     fun notifyMatchPlay() {
         socket?.emit("playBeatmap") ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'playBeatmap' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'playBeatmap' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: playBeatmap")
+        logMultiplayer("EMITTED: playBeatmap")
     }
 
     /**
@@ -563,10 +572,10 @@ object RoomAPI {
      */
     fun setRoomHost(uid: Long) {
         socket?.emit("hostChanged", uid.toString()) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'hostChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'hostChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: hostChanged -> $uid")
+        logMultiplayer("EMITTED: hostChanged -> $uid")
     }
 
     /**
@@ -575,10 +584,10 @@ object RoomAPI {
     @JvmStatic
     fun setRoomMods(mods: String) {
         socket?.emit("roomModsChanged", (LenientJson.parseToJsonElement(mods) as JsonArray)) ?: run {
-			Multiplayer.log("WARNING: Tried to emit event 'roomModsChanged' while socket is null.")
+			logMultiplayer("WARNING: Tried to emit event 'roomModsChanged' while socket is null.")
 			return
 		}
-        Multiplayer.log("EMITTED: roomModsChanged -> $mods")
+        logMultiplayer("EMITTED: roomModsChanged -> $mods")
     }
 
     /**
@@ -590,10 +599,10 @@ object RoomAPI {
         }
 
         socket?.emit("roomGameplaySettingsChanged", json) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'roomGameplaySettingsChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'roomGameplaySettingsChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: roomGameplaySettingsChanged -> $json")
+        logMultiplayer("EMITTED: roomGameplaySettingsChanged -> $json")
     }
 
     /**
@@ -605,10 +614,10 @@ object RoomAPI {
         }
 
         socket?.emit("roomGameplaySettingsChanged", json) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'roomGameplaySettingsChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'roomGameplaySettingsChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: roomGameplaySettingsChanged -> $json")
+        logMultiplayer("EMITTED: roomGameplaySettingsChanged -> $json")
     }
 
     /**
@@ -616,10 +625,10 @@ object RoomAPI {
      */
     fun setRoomTeamMode(mode: TeamMode) {
         socket?.emit("teamModeChanged", mode.name) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'teamModeChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'teamModeChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: teamModeChanged -> $mode")
+        logMultiplayer("EMITTED: teamModeChanged -> $mode")
     }
 
     /**
@@ -627,10 +636,10 @@ object RoomAPI {
      */
     fun setRoomWinCondition(condition: WinCondition) {
         socket?.emit("winConditionChanged", condition.name) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'winConditionChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'winConditionChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: winConditionChanged -> $condition")
+        logMultiplayer("EMITTED: winConditionChanged -> $condition")
     }
 
     /**
@@ -638,10 +647,10 @@ object RoomAPI {
      */
     fun setRoomName(name: String) {
         socket?.emit("roomNameChanged", name) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'roomNameChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'roomNameChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: roomNameChanged -> $name")
+        logMultiplayer("EMITTED: roomNameChanged -> $name")
     }
 
     /**
@@ -649,10 +658,10 @@ object RoomAPI {
      */
     fun setRoomMaxPlayers(maxPlayers: Int) {
         socket?.emit("maxPlayersChanged", maxPlayers) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'maxPlayersChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'maxPlayersChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: maxPlayersChanged -> $maxPlayers")
+        logMultiplayer("EMITTED: maxPlayersChanged -> $maxPlayers")
     }
 
     /**
@@ -660,10 +669,10 @@ object RoomAPI {
      */
     fun setRoomPassword(password: String) {
         socket?.emit("roomPasswordChanged", password) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'roomPasswordChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'roomPasswordChanged' while socket is null.")
             return
         }
-        //Multiplayer.log("EMITTED: roomPasswordChanged -> $password")
+        //logMultiplayer("EMITTED: roomPasswordChanged -> $password")
     }
 
     // All players
@@ -674,10 +683,10 @@ object RoomAPI {
     @JvmStatic
     fun submitFinalScore(json: JsonObject?) {
         socket?.emit("scoreSubmission", json) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'scoreSubmission' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'scoreSubmission' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: scoreSubmission\n$json")
+        logMultiplayer("EMITTED: scoreSubmission\n$json")
     }
 
     /**
@@ -686,12 +695,12 @@ object RoomAPI {
     @JvmStatic
     fun submitLiveScore(json: JsonObject?) {
         socket?.emit("liveScoreData", json) ?: run {
-            //Multiplayer.log("WARNING: Tried to emit event 'liveScoreData' while socket is null.")
+            //logMultiplayer("WARNING: Tried to emit event 'liveScoreData' while socket is null.")
             return
         }
 
         // We don't indent here to avoid spam
-        Multiplayer.log("EMITTED: liveScoreData -> $json")
+        logMultiplayer("EMITTED: liveScoreData -> $json")
     }
 
     /**
@@ -699,10 +708,10 @@ object RoomAPI {
      */
     fun notifyBeatmapLoaded() {
         socket?.emit("beatmapLoadComplete") ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'beatmapLoadComplete' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'beatmapLoadComplete' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: beatmapLoadComplete")
+        logMultiplayer("EMITTED: beatmapLoadComplete")
     }
 
     /**
@@ -710,10 +719,10 @@ object RoomAPI {
      */
     fun requestSkip() {
         socket?.emit("skipRequested") ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'skipRequested' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'skipRequested' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: skipRequested")
+        logMultiplayer("EMITTED: skipRequested")
     }
 
     /**
@@ -721,10 +730,10 @@ object RoomAPI {
      */
     fun sendMessage(message: String) {
         socket?.emit("chatMessage", message) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'chatMessage' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'chatMessage' while socket is null.")
             return
         }
-        //Multiplayer.log("EMITTED: chatMessage -> $message")
+        //logMultiplayer("EMITTED: chatMessage -> $message")
     }
 
     /**
@@ -733,10 +742,10 @@ object RoomAPI {
     @JvmStatic
     fun setPlayerStatus(status: PlayerStatus) {
         socket?.emit("playerStatusChanged", status.name) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'playerStatusChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'playerStatusChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: playerStatusChanged -> $status")
+        logMultiplayer("EMITTED: playerStatusChanged -> $status")
     }
 
     /**
@@ -745,11 +754,11 @@ object RoomAPI {
     @JvmStatic
     fun setPlayerMods(mods: String) {
         socket?.emit("playerModsChanged", (LenientJson.parseToJsonElement(mods) as JsonArray)) ?: run {
-			Multiplayer.log("WARNING: Tried to emit event 'playerModsChanged' while socket is null.")
+			logMultiplayer("WARNING: Tried to emit event 'playerModsChanged' while socket is null.")
 			return
 		}
 
-        Multiplayer.log("EMITTED: playerModsChanged -> $mods")
+        logMultiplayer("EMITTED: playerModsChanged -> $mods")
     }
 
     /**
@@ -757,10 +766,10 @@ object RoomAPI {
      */
     fun setPlayerTeam(team: RoomTeam) {
         socket?.emit("teamChanged", team.name) ?: run {
-            Multiplayer.log("WARNING: Tried to emit event 'teamChanged' while socket is null.")
+            logMultiplayer("WARNING: Tried to emit event 'teamChanged' while socket is null.")
             return
         }
-        Multiplayer.log("EMITTED: teamChanged -> $team")
+        logMultiplayer("EMITTED: teamChanged -> $team")
     }
 
 }

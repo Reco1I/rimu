@@ -1,10 +1,11 @@
 package com.osudroid.ui.v2.test
 
+import com.osudroid.multiplayer.MultiplayerClient
+
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
 import com.osudroid.debug.MockRoom
 import com.osudroid.game.play.PlayerLoader
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
 import com.osudroid.mods.ModDoubleTime
@@ -162,9 +163,9 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
             // A free mod room this player doesn't host, so only the mods of the player can change.
             val player = TestData.roomPlayer(OnlineManager.getInstance().userId)
-            Multiplayer.isMultiplayer = true
-            Multiplayer.player = player
-            Multiplayer.room = MockRoom().apply {
+            MultiplayerClient.enter()
+            OsuGame.multiplayer?.player = player
+            OsuGame.multiplayer?.room = MockRoom().apply {
                 host = player.id + 1
                 addPlayer(player)
                 addPlayer(TestData.roomPlayer(player.id + 1))
@@ -212,8 +213,8 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
 
         test("Results (multiplayer)") {
-            Multiplayer.isMultiplayer = true
-            Multiplayer.room = MockRoom()
+            MultiplayerClient.enter()
+            OsuGame.multiplayer?.room = MockRoom()
 
             results(action = ResultsAction.None) { scene ->
                 val stats = Array(8) { i ->
@@ -229,13 +230,13 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         test("Lobby") {
             useGameContext()
-            Multiplayer.isMultiplayer = true
+            MultiplayerClient.enter()
             scene(LobbyScene())
         }
 
         test("Room") {
             useGameContext()
-            Multiplayer.isMultiplayer = true
+            MultiplayerClient.enter()
             // Starting the match plays the beatmap.
             allowsNavigation = true
 
@@ -251,7 +252,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             useGameContext()
 
             // Expanded to show the messages, the bar collapses and expands it again.
-            val chat = RoomChat()
+            val chat = RoomChat(MultiplayerClient.enter())
             chat.show()
             chat.expand()
             onDispose { chat.hide() }
@@ -430,7 +431,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             variant = Button.Variant.Surface
             density = Button.Density.Small
             onActionUp = {
-                val roomScene = Multiplayer.roomScene
+                val roomScene = OsuGame.multiplayer?.roomScene
 
                 if (roomScene == null) {
                     log("Not in a room")
@@ -442,31 +443,31 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
 
         event("Player joins") {
-            Multiplayer.roomScene?.onPlayerJoin(TestData.roomPlayer(nextPlayerId++))
+            OsuGame.multiplayer?.roomScene?.onPlayerJoin(TestData.roomPlayer(nextPlayerId++))
         }
 
         event("Player ready") {
-            val room = Multiplayer.room ?: return@event
-            val player = room.activePlayers.firstOrNull { it.id != Multiplayer.player?.id && it.status != PlayerStatus.Ready }
+            val room = OsuGame.multiplayer?.room ?: return@event
+            val player = room.activePlayers.firstOrNull { it.id != OsuGame.multiplayer?.player?.id && it.status != PlayerStatus.Ready }
                 ?: return@event
-            Multiplayer.roomScene?.onPlayerStatusChange(player.id, PlayerStatus.Ready)
+            OsuGame.multiplayer?.roomScene?.onPlayerStatusChange(player.id, PlayerStatus.Ready)
         }
 
         event("Other host") {
-            val room = Multiplayer.room ?: return@event
+            val room = OsuGame.multiplayer?.room ?: return@event
             val other = room.activePlayers.firstOrNull { it.id != room.host } ?: return@event
-            Multiplayer.roomScene?.onRoomHostChange(other.id)
+            OsuGame.multiplayer?.roomScene?.onRoomHostChange(other.id)
         }
 
         event("Change beatmap") {
             val beatmap = LibraryManager.getLibrary().randomOrNull()?.beatmaps?.randomOrNull() ?: return@event
-            Multiplayer.roomScene?.onRoomBeatmapChange(TestData.roomBeatmap(beatmap))
+            OsuGame.multiplayer?.roomScene?.onRoomBeatmapChange(TestData.roomBeatmap(beatmap))
         }
 
         event("Chat") {
-            val room = Multiplayer.room ?: return@event
+            val room = OsuGame.multiplayer?.room ?: return@event
             val player = room.activePlayers.randomOrNull() ?: return@event
-            Multiplayer.roomScene?.onRoomChatMessage(player.id, SAMPLE_MESSAGES.random())
+            OsuGame.multiplayer?.roomScene?.onRoomChatMessage(player.id, SAMPLE_MESSAGES.random())
         }
     }
 

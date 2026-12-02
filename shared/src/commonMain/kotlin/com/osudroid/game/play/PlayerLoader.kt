@@ -8,7 +8,6 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.mods.IModCreatesReplay
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.ui.v2.SkinSounds
@@ -275,12 +274,16 @@ class PlayerLoader : Scene() {
      * [ReplayPlayer] watching a replay, a [MultiplayerPlayer] in a room, a [ReplayPlayer] playing the replay a mod
      * generates (Autoplay, which can't be used in rooms), otherwise a [SoloPlayer].
      */
-    internal fun createPlayer(loaded: LoadedPlay, request: PlayRequest): Player = when {
-        request.isHUDEditor -> EndlessPlayer(this, loaded, request)
-        request.replay != null -> ReplayPlayer(this, loaded, request, request.replay)
-        Multiplayer.isMultiplayer -> MultiplayerPlayer(this, loaded, request)
-        loaded.mods.values.any { it is IModCreatesReplay } -> ReplayPlayer(this, loaded, request, replayPath = null)
-        else -> SoloPlayer(this, loaded, request)
+    internal fun createPlayer(loaded: LoadedPlay, request: PlayRequest): Player {
+        val multiplayer = OsuGame.multiplayer
+
+        return when {
+            request.isHUDEditor -> EndlessPlayer(this, loaded, request)
+            request.replay != null -> ReplayPlayer(this, loaded, request, request.replay)
+            multiplayer != null -> MultiplayerPlayer(this, loaded, request, multiplayer)
+            loaded.mods.values.any { it is IModCreatesReplay } -> ReplayPlayer(this, loaded, request, replayPath = null)
+            else -> SoloPlayer(this, loaded, request)
+        }
     }
 
     // The player is ready to start once it's loaded, or in multiplayer once every player loaded it.
@@ -404,12 +407,12 @@ class PlayerLoader : Scene() {
 
     // Leaves a play whose player was never made, its loading having failed: back to the room, or the scene before.
     private fun exitWithoutPlayer() {
-        if (Multiplayer.isMultiplayer) {
+        if (OsuGame.multiplayer != null) {
             OsuGame.music.stop()
 
-            val roomScene = Multiplayer.roomScene
+            val roomScene = OsuGame.multiplayer?.roomScene
 
-            if (Multiplayer.isConnected && roomScene != null) {
+            if (OsuGame.multiplayer?.isConnected == true && roomScene != null) {
                 returnToPreviousScene()
 
                 if (Verktex.scene !== roomScene) {
@@ -616,11 +619,11 @@ class PlayerLoader : Scene() {
     private fun cancel() {
         cancelLoading()
 
-        if (Multiplayer.isMultiplayer) {
+        if (OsuGame.multiplayer != null) {
             // Inform that the player has canceled loading.
             RoomAPI.setPlayerStatus(PlayerStatus.NotReady)
             Verktex.withTreeLock { Verktex.popScene() }
-            Multiplayer.roomScene?.show()
+            OsuGame.multiplayer?.roomScene?.show()
             return
         }
 
@@ -724,7 +727,7 @@ class PlayerLoader : Scene() {
 
         if (!isStarting) {
 
-            if (Multiplayer.isMultiplayer && !isReadyToStart) {
+            if (OsuGame.multiplayer != null && !isReadyToStart) {
                 multiplayerLoadElapsed += clock.elapsedFrameTime
 
                 if (multiplayerLoadElapsed >= MULTIPLAYER_LOAD_TIMEOUT_SEC) {
@@ -738,7 +741,7 @@ class PlayerLoader : Scene() {
             if (isReadyToStart && isBeatmapOptionsLoaded) {
 
                 // Multiplayer will skip the minimum timeout if it's ready to start.
-                if (currentTimeMillis() - lastTimeTouched > minimumTimeout || Multiplayer.isMultiplayer) {
+                if (currentTimeMillis() - lastTimeTouched > minimumTimeout || OsuGame.multiplayer != null) {
                     isStarting = true
 
                     val backgroundBrightness = Settings[OsuSettings.BackgroundBrightness]

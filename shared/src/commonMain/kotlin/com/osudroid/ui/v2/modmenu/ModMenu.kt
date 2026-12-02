@@ -14,7 +14,6 @@ import com.osudroid.difficulty.BeatmapDifficultyCalculator.calculateStandardDiff
 import com.osudroid.mods.IModApplicableToTrackRate
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModDifficultyAdjust
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.scoring.ScoreMultiplierCalculator
 import com.osudroid.ui.v2.ModsIndicator
 import com.osudroid.ui.v2.SkinSounds
@@ -199,7 +198,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
                         leadingIcon = faSolidIcon(FAIcon.DeleteLeft)
                         onActionUp = {
                             SkinSounds["click-short-confirm"].play()
-                            mods.clearPlayerMods()
+                            mods.clearPlayerMods(OsuGame.multiplayer)
                         }
                         onActionCancel = { SkinSounds["click-short"].play() }
                     }
@@ -419,7 +418,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
         showTab(Tab.Mods, animate = false)
 
         // Do not show mod presets in multiplayer.
-        sectionsView.presetsSection.isVisible = !Multiplayer.isMultiplayer
+        sectionsView.presetsSection.isVisible = OsuGame.multiplayer == null
 
         if (sectionsView.presetsSection.isVisible) {
             sectionsView.presetsSection.onSearchTermUpdate(searchInput.value)

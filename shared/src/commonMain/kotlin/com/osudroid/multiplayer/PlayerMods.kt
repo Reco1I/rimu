@@ -9,12 +9,20 @@ import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.settings.Settings
 
 /**
+ * Removes the mods the player may change, outside multiplayer all of them.
+ */
+fun ModHashMap.clearPlayerMods(multiplayer: MultiplayerClient?) {
+    if (multiplayer != null) context(multiplayer) { clearPlayerMods() } else clear()
+}
+
+/**
  * Removes the mods the player may change. In a room, the mods only the host can change stay, and so
  * does ScoreV2, which the ScoreV2 win condition uses.
  */
+context(multiplayer: MultiplayerClient)
 fun ModHashMap.clearPlayerMods() {
-    val room = Multiplayer.room ?: return clear()
-    val isHost = Multiplayer.isRoomHost
+    val room = multiplayer.room ?: return clear()
+    val isHost = multiplayer.isRoomHost
 
     for (mod in values) {
         val isKept = (!isHost && room.gameplaySettings.isFreeMod && !mod.isValidForMultiplayerAsFreeMod) ||
@@ -30,6 +38,7 @@ fun ModHashMap.clearPlayerMods() {
  * Sets these mods, the player's in a room, to the room's. With free mods, the player keeps the mods
  * they may choose.
  */
+context(multiplayer: MultiplayerClient)
 fun ModHashMap.setRoomMods(roomMods: RoomMods, isFreeMod: Boolean) {
     if (isFreeMod) {
         for (mod in values) {
@@ -47,7 +56,7 @@ fun ModHashMap.setRoomMods(roomMods: RoomMods, isFreeMod: Boolean) {
         }
     }
 
-    if (!Multiplayer.isRoomHost) {
+    if (!multiplayer.isRoomHost) {
         val useNightCore = Settings[OsuSettings.UseNightcoreOnMultiplayer]
 
         if (useNightCore && ModDoubleTime::class in this) {

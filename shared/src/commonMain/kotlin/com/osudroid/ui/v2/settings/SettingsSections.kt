@@ -32,7 +32,6 @@ import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.data.DatabaseManager
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.CalibrationScene
 import com.osudroid.ui.v2.Skin
@@ -70,8 +69,8 @@ val playerSection = listOf(
                 summary = Res.string.mp_room_category_teams_summary,
                 entries = Res.array.mp_team_names,
                 entryValues = Res.array.mp_team_values,
-                initialValue = { Multiplayer.player?.team?.ordinal?.toString() ?: "" },
-                onAttach = { (it as FormControl<*, *>).isEnabled = Multiplayer.room?.teamMode == TeamMode.TeamVS },
+                initialValue = { OsuGame.multiplayer?.player?.team?.ordinal?.toString() ?: "" },
+                onAttach = { (it as FormControl<*, *>).isEnabled = OsuGame.multiplayer?.room?.teamMode == TeamMode.TeamVS },
                 onChange = { value ->
                     @Suppress("UNCHECKED_CAST")
                     val team = (value as List<String>).firstOrNull()?.toIntOrNull()?.let { RoomTeam.entries.getOrNull(it) }
@@ -107,7 +106,7 @@ val playerSection = listOf(
                 title = Res.string.mp_room_nightcore_title,
                 summary = Res.string.mp_room_nightcore_summary,
                 onChange = {
-                    Multiplayer.room?.let { Multiplayer.roomScene?.onRoomModsChange(it.mods) }
+                    OsuGame.multiplayer?.room?.let { OsuGame.multiplayer?.roomScene?.onRoomModsChange(it.mods) }
                 }
             )
         )
@@ -124,7 +123,7 @@ val roomSection = listOf(
                 key = "room_name",
                 title = Res.string.mp_room_name_title,
                 summary = Res.string.mp_room_name_summary,
-                initialValue = { Multiplayer.room?.name ?: "" },
+                initialValue = { OsuGame.multiplayer?.room?.name ?: "" },
                 // Applied once confirmed with the keyboard, not on every typed character.
                 onAttach = {
                     val input = (it as FormInput).control
@@ -156,10 +155,10 @@ val roomSection = listOf(
                 summary = Res.string.mp_room_max_players_summary,
                 max = 16f,
                 step = 1f,
-                initialValue = { Multiplayer.room?.maxPlayers ?: 2 },
+                initialValue = { OsuGame.multiplayer?.room?.maxPlayers ?: 2 },
                 onAttach = {
                     // Not fewer than the players already in the room.
-                    (it as FormSeekBar).control.min = max(2, Multiplayer.room?.activePlayers?.size ?: 0).toFloat()
+                    (it as FormSeekBar).control.min = max(2, OsuGame.multiplayer?.room?.activePlayers?.size ?: 0).toFloat()
                 },
                 onChange = { value -> RoomAPI.setRoomMaxPlayers((value as Float).toInt()) }
             )
@@ -174,7 +173,7 @@ val roomSection = listOf(
                 key = "room_free_mods",
                 title = Res.string.mp_room_free_mods_title,
                 summary = Res.string.mp_room_free_mods_summary,
-                initialValue = { Multiplayer.room?.gameplaySettings?.isFreeMod ?: false },
+                initialValue = { OsuGame.multiplayer?.room?.gameplaySettings?.isFreeMod ?: false },
                 onChange = { value -> RoomAPI.setRoomFreeMods(value as Boolean) }
             ),
             SettingsOption(
@@ -184,7 +183,7 @@ val roomSection = listOf(
                 summary = Res.string.mp_room_versus_mode_summary,
                 entries = Res.array.mp_team_versus_names,
                 entryValues = Res.array.mp_team_versus_values,
-                initialValue = { Multiplayer.room?.teamMode?.ordinal?.toString() ?: "" },
+                initialValue = { OsuGame.multiplayer?.room?.teamMode?.ordinal?.toString() ?: "" },
                 onChange = { value ->
                     @Suppress("UNCHECKED_CAST")
                     val mode = (value as List<String>).firstOrNull()?.toIntOrNull()?.let { TeamMode.entries.getOrNull(it) }
@@ -200,7 +199,7 @@ val roomSection = listOf(
                 summary = Res.string.mp_room_win_condition_summary,
                 entries = Res.array.mp_win_condition_names,
                 entryValues = Res.array.mp_win_condition_values,
-                initialValue = { Multiplayer.room?.winCondition?.ordinal?.toString() ?: "" },
+                initialValue = { OsuGame.multiplayer?.room?.winCondition?.ordinal?.toString() ?: "" },
                 onChange = { value ->
                     @Suppress("UNCHECKED_CAST")
                     val condition = (value as List<String>).firstOrNull()?.toIntOrNull()?.let { WinCondition.entries.getOrNull(it) }
@@ -214,7 +213,7 @@ val roomSection = listOf(
                 key = "room_removeSliderLock",
                 title = Res.string.opt_remove_sliderlock_spinnerlock_title,
                 summary = Res.string.opt_remove_sliderlock_spinnerlock_summary,
-                initialValue = { Multiplayer.room?.gameplaySettings?.isRemoveSliderLock ?: false },
+                initialValue = { OsuGame.multiplayer?.room?.gameplaySettings?.isRemoveSliderLock ?: false },
                 onChange = { value -> RoomAPI.setRoomRemoveSliderLock(value as Boolean) }
             )
         )
@@ -229,7 +228,7 @@ val roomSection = listOf(
                 title = Res.string.mp_room_link_title,
                 summary = Res.string.mp_room_link_summary,
                 onClick = {
-                    val room = Multiplayer.room
+                    val room = OsuGame.multiplayer?.room
                     if (room != null) {
                         Platform.copyToClipboard("${LobbyAPI.INVITE_HOST}/${room.id}/", label = room.name)
                         Toasts.show("Link copied to clipboard. If the room has a password, you can write it at the end of the link.")
@@ -267,10 +266,10 @@ val generalSection = listOf(
                 entries = Res.array.difficulty_algorithm_names,
                 entryValues = Res.array.difficulty_algorithm_values,
                 onChange = { value ->
-                    if (Multiplayer.isMultiplayer) {
+                    if (OsuGame.multiplayer != null) {
                         @Suppress("UNCHECKED_CAST")
                         val newValue = (value as List<String>)[0]
-                        Multiplayer.roomScene?.updateBeatmapInfo()
+                        OsuGame.multiplayer?.roomScene?.updateBeatmapInfo()
                     }
                 }
             )
@@ -406,7 +405,7 @@ val gameplaySection = listOf(
                 title = Res.string.opt_hudEditor_title,
                 summary = Res.string.opt_hudEditor_summary,
                 // It plays the beatmap, which can't be done from a multiplayer room.
-                onAttach = { (it as Button).isEnabled = !Multiplayer.isMultiplayer },
+                onAttach = { (it as Button).isEnabled = OsuGame.multiplayer == null },
                 onClick = {
                     val selectedBeatmap = BeatmapSelection.beatmap
 

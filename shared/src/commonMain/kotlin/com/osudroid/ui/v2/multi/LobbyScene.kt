@@ -3,7 +3,6 @@ package com.osudroid.ui.v2.multi
 import com.reco1l.verktex.data.fill
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res.string
 import com.osudroid.ui.ScaffoldScene
@@ -286,7 +285,7 @@ class LobbyScene : ScaffoldScene() {
 
 
     fun back() {
-        Multiplayer.isMultiplayer = false
+        OsuGame.multiplayer?.leave()
         OsuGame.music.isGaming = false
         Verktex.withTreeLock { Verktex.popScene() }
     }

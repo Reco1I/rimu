@@ -1,5 +1,8 @@
 package com.osudroid.ui.v2.mainmenu
 
+import com.osudroid.OsuGame
+import com.osudroid.multiplayer.MultiplayerClient
+
 import com.osudroid.ui.v2.results.ReplayResultsScene
 
 import com.reco1l.verktex.data.Colors
@@ -295,7 +298,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                             return@action
                         }
 
-                        Multiplayer.isMultiplayer = true
+                        MultiplayerClient.enter()
 
                         LibraryImport.refresh()
 

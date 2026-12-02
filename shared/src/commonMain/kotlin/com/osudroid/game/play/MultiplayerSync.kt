@@ -1,6 +1,7 @@
 package com.osudroid.game.play
 
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.multiplayer.MultiplayerClient
+
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.toBoardItem
 import com.osudroid.scoring.Statistic
@@ -16,7 +17,7 @@ import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
  * What an attempt tells the multiplayer room, and asks of it: its live score, skipping, leaving and its final score.
  * Only a [MultiplayerPlayer] has one.
  */
-class MultiplayerSync {
+class MultiplayerSync(private val client: MultiplayerClient) {
 
     // The real time when the player last pressed back, in milliseconds since the start, -1 before.
     private var lastBackPressTime = -1f
@@ -48,8 +49,8 @@ class MultiplayerSync {
         if (statisticDataTimeElapsed > 3000) {
             statisticDataTimeElapsed %= 3000
 
-            if (Multiplayer.isConnected) {
-                val liveScore = stat.toBoardItem()
+            if (client.isConnected) {
+                val liveScore = context(client) { stat.toBoardItem() }
 
                 if (liveScore != lastScoreSent) {
                     lastScoreSent = liveScore
@@ -94,7 +95,7 @@ class MultiplayerSync {
      * Sends the final score of the attempt, when connected.
      */
     fun submitFinalScore(stat: Statistic) {
-        if (Multiplayer.isConnected) {
+        if (client.isConnected) {
             async { runSafe { RoomAPI.submitFinalScore(stat.toJson()) } }
         }
     }
@@ -103,8 +104,8 @@ class MultiplayerSync {
      * Shows the chat of the room, when connected.
      */
     fun showChat() {
-        if (Multiplayer.isConnected) {
-            Multiplayer.roomScene!!.chat.show()
+        if (client.isConnected) {
+            client.roomScene!!.chat.show()
         }
     }
 
@@ -112,8 +113,8 @@ class MultiplayerSync {
      * Hides the chat of the room, when connected.
      */
     fun hideChat() {
-        if (Multiplayer.isConnected) {
-            Multiplayer.roomScene!!.chat.hide()
+        if (client.isConnected) {
+            client.roomScene!!.chat.hide()
         }
     }
 }

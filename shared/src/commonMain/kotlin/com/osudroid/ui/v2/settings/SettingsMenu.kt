@@ -8,7 +8,6 @@ import com.reco1l.verktex.settings.SettingKey
 import com.osudroid.settings.OsuSettings
 import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex
@@ -109,10 +108,10 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                         spacing = themed { gap.xs }
 
                         // In a room its settings come first, and the ones only meant for the menu are hidden.
-                        if (Multiplayer.isMultiplayer) {
+                        if (OsuGame.multiplayer != null) {
                             sidebarCaption("Multiplayer")
                             +SectionButton(SettingsSection.Player, FAIcon.User)
-                            if (Multiplayer.isRoomHost) {
+                            if (OsuGame.multiplayer?.isRoomHost == true) {
                                 +SectionButton(SettingsSection.Room, FAIcon.UserGroup)
                             }
                             sidebarCaption("Game")
@@ -123,7 +122,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                         +SectionButton(SettingsSection.Gameplay, FAIcon.Gamepad)
                         +SectionButton(SettingsSection.Graphics, FAIcon.Display)
                         +SectionButton(SettingsSection.Audio, FAIcon.Headphones)
-                        if (!Multiplayer.isMultiplayer) {
+                        if (OsuGame.multiplayer == null) {
                             +SectionButton(SettingsSection.Library, FAIcon.Book)
                         }
                         +SectionButton(SettingsSection.Input, FAIcon.ComputerMouse)
@@ -157,8 +156,8 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
 
         selectedSection = when {
             initialSection != null -> initialSection
-            Multiplayer.isRoomHost -> SettingsSection.Room
-            Multiplayer.isMultiplayer -> SettingsSection.Player
+            OsuGame.multiplayer?.isRoomHost == true -> SettingsSection.Room
+            OsuGame.multiplayer != null -> SettingsSection.Player
             else -> SettingsSection.General
         }
         // The section is generated in onEnter.
@@ -208,10 +207,10 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
     fun back() {
         onPlayfieldChanged = null
 
-        if (Multiplayer.isMultiplayer) {
-            if (Multiplayer.isConnected) {
-                Multiplayer.roomScene?.chat?.show()
-                Multiplayer.roomScene?.updatePlayerList()
+        if (OsuGame.multiplayer != null) {
+            if (OsuGame.multiplayer?.isConnected == true) {
+                OsuGame.multiplayer?.roomScene?.chat?.show()
+                OsuGame.multiplayer?.roomScene?.updatePlayerList()
             }
         } else {
             OsuGame.music.isGaming = false

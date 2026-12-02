@@ -49,16 +49,17 @@ fun jsonToStatistic(json: JsonObject) = Statistic().apply {
 }
 
 /**
- * Converts the statistic to a [ScoreBoardItem], used specifically for Multiplayer.
+ * Converts the statistic to a [ScoreBoardItem], the live score sent to the room.
  */
+context(multiplayer: MultiplayerClient)
 fun Statistic.toBoardItem(): ScoreBoardItem {
-    //noinspection DataFlowIssue
-    val combo = if (!Multiplayer.isConnected || Multiplayer.room!!.winCondition != WinCondition.MaxCombo) combo else lastScoreMaxCombo
+    val combo = if (multiplayer.room?.winCondition != WinCondition.MaxCombo) combo else lastScoreMaxCombo
     return ScoreBoardItem(playerName, totalScoreWithMultiplier, combo, accuracy, isAlive)
 }
 
 /**
  * Whether the statistic corresponds to a team.
  */
+context(multiplayer: MultiplayerClient)
 fun Statistic.isTeamStatistic() =
-    Multiplayer.isConnected && (playerName == RoomTeam.Red.toString() || playerName == RoomTeam.Blue.toString())
+    multiplayer.isConnected && (playerName == RoomTeam.Red.toString() || playerName == RoomTeam.Blue.toString())

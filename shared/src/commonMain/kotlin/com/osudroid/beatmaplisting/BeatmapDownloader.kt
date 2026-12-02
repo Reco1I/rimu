@@ -1,7 +1,8 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.OsuGame
+
 import com.osudroid.beatmaps.LibraryImport
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.online.DownloadProgress
@@ -155,8 +156,8 @@ object BeatmapDownloader {
                 toast.fail(Res.string.notification_download_import_failed)
             }
 
-            if (Multiplayer.isConnected) {
-                Multiplayer.roomScene?.onRoomBeatmapChange(Multiplayer.room!!.beatmap)
+            if (OsuGame.multiplayer?.isConnected == true) {
+                OsuGame.multiplayer?.roomScene?.onRoomBeatmapChange(OsuGame.multiplayer!!.room!!.beatmap)
             }
 
             currentDownload.value = null

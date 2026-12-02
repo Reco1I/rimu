@@ -1,12 +1,15 @@
 package com.osudroid.game.play
 
+import com.osudroid.multiplayer.MultiplayerClient
+
+import com.osudroid.multiplayer.logMultiplayer
+
 import com.osudroid.ui.v2.results.MultiplayerResultsScene
 import com.osudroid.ui.v2.results.ResultsScene
 
 import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.multi.LobbyScene
@@ -21,10 +24,15 @@ import com.reco1l.verktex.ui.toast.Toasts
  * skip, leaves on a second back press, goes on once its health ran out and shows the live leaderboard. Leaving it
  * goes back to the room, or to the lobby once disconnected.
  */
-class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayRequest) : Player(loader, loaded, request) {
+class MultiplayerPlayer(
+    loader: PlayerLoader,
+    loaded: LoadedPlay,
+    request: PlayRequest,
+    private val client: MultiplayerClient
+) : Player(loader, loaded, request) {
 
     // What the attempt tells the room, made again as it starts.
-    private var sync = MultiplayerSync()
+    private var sync = MultiplayerSync(client)
 
     override val hasLiveLeaderboard: Boolean
         get() = true
@@ -37,14 +45,14 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
 
     // The chat's height is in window pixels.
     override val skipOverlayBottomPadding: Float
-        get() = if (Multiplayer.isConnected) Multiplayer.roomScene!!.chat.buttonHeight else 0f
+        get() = if (client.isConnected) client.roomScene!!.chat.buttonHeight else 0f
 
     // The room's setting.
-    override fun isRemoveSliderLock() = Multiplayer.isRemoveSliderLock()
+    override fun isRemoveSliderLock() = client.isRemoveSliderLock()
 
     override fun onReset() {
-        Multiplayer.finalData = null
-        sync = MultiplayerSync()
+        client.finalData = null
+        sync = MultiplayerSync(client)
     }
 
     // Ready once every player loaded it, as the room tells.
@@ -54,11 +62,11 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
 
     // The team's name in a team versus room.
     override fun playerName(): String =
-        if (Multiplayer.room?.isTeamVersus == true) Multiplayer.player!!.team.toString() else super.playerName()
+        if (client.room?.isTeamVersus == true) client.player!!.team.toString() else super.playerName()
 
     override fun onStarted() {
-        if (!canSkip && Multiplayer.isConnected) {
-            Multiplayer.roomScene!!.chat.hide()
+        if (!canSkip && client.isConnected) {
+            client.roomScene!!.chat.hide()
         }
     }
 
@@ -72,14 +80,14 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
     override fun onBreakEnd() = sync.hideChat()
 
     override fun onBreakEnding() {
-        Multiplayer.roomScene?.chat?.hide()
+        client.roomScene?.chat?.hide()
     }
 
     override fun onSkipEnded() = sync.hideChat()
 
     // The room skips once every player asked to.
     override fun performSkipRequest() {
-        if (!Multiplayer.isConnected) {
+        if (!client.isConnected) {
             super.performSkipRequest()
             return
         }
@@ -96,7 +104,7 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
             // Room being null can happen when the player disconnects from socket while playing
             sync.submitFinalScore(stat)
 
-            Multiplayer.log("Player left the match.")
+            logMultiplayer("Player left the match.")
             loader.quit()
         }
         return true
@@ -104,8 +112,8 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
 
     // A game over ends the match for the player, back to the room.
     internal override fun onGameOver(): Boolean {
-        if (Multiplayer.isConnected) {
-            Multiplayer.log("Player has lost, moving to room scene.")
+        if (client.isConnected) {
+            logMultiplayer("Player has lost, moving to room scene.")
         }
         sync.submitFinalScore(stat)
         loader.quit()
@@ -113,9 +121,9 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
     }
 
     internal override fun showResults(replayPath: String?) {
-        if (Multiplayer.isConnected) {
-            Multiplayer.log("Match ended, moving to results scene.")
-            Multiplayer.roomScene!!.chat.show()
+        if (client.isConnected) {
+            logMultiplayer("Match ended, moving to results scene.")
+            client.roomScene!!.chat.show()
 
             async { runSafe { RoomAPI.submitFinalScore(stat.toJson()) } }
 
@@ -126,7 +134,7 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
 
     // The match's results, beside its scores.
     override fun createResults(replayPath: String?): ResultsScene? = MultiplayerResultsScene(
-        loader, stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5, hasFailed
+        client, loader, stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5, hasFailed
     )
 
     // Back to the room, or to the lobby once disconnected.
@@ -135,9 +143,9 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
 
         OsuGame.music.stop()
 
-        val roomScene = Multiplayer.roomScene
+        val roomScene = client.roomScene
 
-        if (Multiplayer.isConnected && roomScene != null) {
+        if (client.isConnected && roomScene != null) {
             PlayerLoader.returnToPreviousScene()
 
             if (Verktex.scene !== roomScene) {

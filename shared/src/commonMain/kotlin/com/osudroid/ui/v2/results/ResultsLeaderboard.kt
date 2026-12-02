@@ -1,7 +1,8 @@
 package com.osudroid.ui.v2.results
 
+import com.osudroid.OsuGame
+
 import com.reco1l.verktex.data.Color3
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.scoring.Statistic
 import com.osudroid.utils.formatNumber
@@ -104,7 +105,7 @@ class ResultsLeaderboard(
                 }
 
                 text {
-                    text = when (Multiplayer.room?.winCondition) {
+                    text = when (OsuGame.multiplayer?.room?.winCondition) {
                         WinCondition.Accuracy -> formatString("%.2f%%", stat.accuracy * 100f)
                         else -> "${formatNumber(stat.scoreMaxCombo)}x"
                     }

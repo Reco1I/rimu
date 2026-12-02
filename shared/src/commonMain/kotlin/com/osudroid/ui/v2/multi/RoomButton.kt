@@ -1,6 +1,7 @@
 package com.osudroid.ui.v2.multi
 
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.multiplayer.logMultiplayer
+
 import com.reco1l.verktex.data.Background
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.Room
@@ -158,7 +159,7 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
 
     fun connectToRoom(password: String? = null) {
 
-        Multiplayer.log("Trying to connect socket...")
+        logMultiplayer("Trying to connect socket...")
         LoaderScene().show()
 
         async {
@@ -172,7 +173,7 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
                 )
             } catch (e: Exception) {
                 Toasts.showLong("Failed to connect to the room: ${e::class.simpleName} - ${e.message}")
-                Multiplayer.log(e)
+                logMultiplayer(e)
 
                 // Removes the loader scene, leaving the lobby.
                 Verktex.withTreeLock { Verktex.popScene() }

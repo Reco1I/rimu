@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.multi
 
+import com.osudroid.multiplayer.MultiplayerClient
+
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.texture.reference
 import com.reco1l.verktex.texture.TextureReference
@@ -9,7 +11,6 @@ import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Platform
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.*
 import com.osudroid.multiplayer.api.data.PlayerStatus.*
@@ -47,7 +48,7 @@ import kotlinx.coroutines.ensureActive
 import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 import com.reco1l.verktex.ui.themed
 
-class RoomPlayerCard : LinearContainer() {
+class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() {
     private val teamColorBar: Button
     private val playerButton: RoomPlayerButton
 
@@ -62,7 +63,7 @@ class RoomPlayerCard : LinearContainer() {
             radius = CornerRadius(32f.dip)
         }
 
-        playerButton = RoomPlayerButton()
+        playerButton = RoomPlayerButton(client)
         +playerButton
     }
 
@@ -116,7 +117,7 @@ class RoomPlayerCard : LinearContainer() {
         }.show()
     }
 
-    private class RoomPlayerButton : Button() {
+    private class RoomPlayerButton(private val client: MultiplayerClient) : Button() {
 
         private lateinit var nameText: Text
         private lateinit var iconContainer: LinearContainer
@@ -284,7 +285,7 @@ class RoomPlayerCard : LinearContainer() {
                         }
                     }
 
-                    if (player.id != Multiplayer.player!!.id) {
+                    if (player.id != client.player!!.id) {
                         addButton {
                             text = if (player.isMuted) Res.string.multiplayer_room_player_menu_unmute else Res.string.multiplayer_room_player_menu_mute
                             onActionUp = {
@@ -294,7 +295,7 @@ class RoomPlayerCard : LinearContainer() {
                             }
                         }
 
-                        if (Multiplayer.isRoomHost) {
+                        if (client.isRoomHost) {
                             addButton {
                                 text = Res.string.multiplayer_room_player_menu_transfer_host
                                 onActionUp = {
@@ -302,7 +303,7 @@ class RoomPlayerCard : LinearContainer() {
                                         title = Res.string.multiplayer_room_player_transfer_dialog_title.format(player.name)
                                         text = Res.string.multiplayer_room_player_transfer_dialog_message
                                         onConfirm = {
-                                            if (Multiplayer.isConnected) {
+                                            if (client.isConnected) {
                                                 RoomAPI.setRoomHost(player.id)
                                             }
                                         }
@@ -319,7 +320,7 @@ class RoomPlayerCard : LinearContainer() {
                                         title = Res.string.multiplayer_room_player_kick_dialog_title.format(player.name)
                                         text = Res.string.multiplayer_room_player_kick_dialog_message
                                         onConfirm = {
-                                            if (Multiplayer.isConnected) {
+                                            if (client.isConnected) {
                                                 RoomAPI.kickPlayer(player.id)
                                             }
                                         }

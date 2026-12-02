@@ -1,9 +1,10 @@
 package com.osudroid.ui.v2.results
 
+import com.osudroid.multiplayer.MultiplayerClient
+
 import com.osudroid.audio.MusicService
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.play.PlayerLoader
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.isTeamStatistic
 import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
@@ -25,6 +26,7 @@ import com.reco1l.verktex.settings.Settings
  * @param hasFailed Whether the player failed and kept playing: the score isn't saved.
  */
 class MultiplayerResultsScene(
+    private val client: MultiplayerClient,
     private val loader: PlayerLoader,
     stat: Statistic,
     beatmapInfo: BeatmapInfo,
@@ -36,7 +38,7 @@ class MultiplayerResultsScene(
     stat = stat,
     beatmapInfo = beatmapInfo,
     isFreshPlay = beatmapInfo.md5 == mapMD5,
-    showStatistics = Settings[OsuSettings.DisplayScoreStatistics] && !stat.isTeamStatistic(),
+    showStatistics = Settings[OsuSettings.DisplayScoreStatistics] && context(client) { !stat.isTeamStatistic() },
     replayPath = replayPath,
     mapMD5 = mapMD5,
     beatmapToReplay = null,
@@ -47,7 +49,7 @@ class MultiplayerResultsScene(
         get() = 260f.dip
 
     override val bottomInset: Float
-        get() = if (Multiplayer.isConnected) Multiplayer.roomScene?.chat?.buttonHeight ?: 0f else 0f
+        get() = if (client.isConnected) client.roomScene?.chat?.buttonHeight ?: 0f else 0f
 
 
     init {
@@ -57,32 +59,32 @@ class MultiplayerResultsScene(
         if (beatmapInfo.md5 == mapMD5) {
             SkinSounds["applause"].play()
 
-            if (Multiplayer.room?.isTeamVersus != true && !hasFailed) {
+            if (client.room?.isTeamVersus != true && !hasFailed) {
                 saveAndSubmit(
                     beatmapInfo,
                     canSubmit = Settings[OsuSettings.SubmitScoreOnMultiplayer],
-                    isRemoveSliderLock = Multiplayer.isRemoveSliderLock()
+                    isRemoveSliderLock = client.isRemoveSliderLock()
                 )
             }
         }
     }
 
     /**
-     * Shows the scores of the match once they arrive, see [Multiplayer.finalData].
+     * Shows the scores of the match once they arrive, see [MultiplayerClient.finalData].
      */
     fun updateLeaderboard() {
         updateThread { showMatchScores() }
     }
 
     private fun showMatchScores() {
-        val stats = Multiplayer.finalData ?: return
+        val stats = client.finalData ?: return
 
         showLeaderboard(ResultsLeaderboard(stats, stat) { selected -> showStatistic(selected) })
     }
 
     // Shows another score of the match in place of this one.
     private fun showStatistic(selected: Statistic) {
-        val scene = MultiplayerResultsScene(loader, selected, beatmapInfo, music, null, null, hasFailed)
+        val scene = MultiplayerResultsScene(client, loader, selected, beatmapInfo, music, null, null, hasFailed)
         loader.resultsScene = scene
 
         Verktex.withTreeLock {
@@ -94,17 +96,17 @@ class MultiplayerResultsScene(
     }
 
     override fun back() {
-        Multiplayer.finalData = null
+        client.finalData = null
 
         // Preventing NPEs when player gets disconnected while playing
-        if (!Multiplayer.isConnected) {
+        if (!client.isConnected) {
             leaveAndRun { Verktex.pushScene(LobbyScene()) }
             return
         }
 
         leaveAndRun {
-            if (Verktex.scene !== Multiplayer.roomScene) {
-                Multiplayer.roomScene!!.show()
+            if (Verktex.scene !== client.roomScene) {
+                client.roomScene!!.show()
             }
         }
     }
