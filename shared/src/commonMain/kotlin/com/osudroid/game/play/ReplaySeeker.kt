@@ -1,11 +1,11 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.game.Cursor
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.ui.v2.game.GameplayPlayfield
-import com.osudroid.ui.v2.hud.GameplayHUD
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.reco1l.verktex.Platform
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
@@ -22,8 +22,8 @@ class ReplaySeeker(
     private val cursors: Array<Cursor?>,
     private val controlPoints: ControlPointTracker,
     private val scoreReconstruction: ScoreReconstruction,
-    private val breaks: BreakController,
-    private val hud: GameplayHUD,
+    private val breaks: BreakTracker,
+    private val hud: HUDOverlay,
     private val replayInput: ReplayInputSource?,
     private val cursorPresenter: CursorPresenter,
     private val objectData: Array<Replay.ReplayObjectData?>?

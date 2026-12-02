@@ -1,10 +1,10 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Interpolation
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.v2.BeatmapBackground
-import com.osudroid.ui.v2.game.BreakAnimator
+import com.osudroid.ui.v2.game.BreakOverlay
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Color4
@@ -22,7 +22,7 @@ import kotlinx.coroutines.Job
  *
  * @param tree The scene of the attempt, whose background layer shows the video.
  */
-class GameplayBackground(private val loaded: LoadedPlay, private val tree: GameplaySceneTree) {
+class GameplayBackground(private val loaded: LoadedPlay, private val tree: PlayerTree) {
 
     /**
      * The video of the beatmap, shown over the game's background once it's loaded.
@@ -32,7 +32,7 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Gamep
     /**
      * The break animator, which dims what's shown here during breaks. Null before the scene is built.
      */
-    var breakAnimator: BreakAnimator? = null
+    var breakAnimator: BreakOverlay? = null
 
     // The border of the playfield, shown when it's made smaller.
     private var border: Container? = null

@@ -1,7 +1,7 @@
 package com.osudroid.ui.v2.songselect
 
 import com.reco1l.verktex.data.Color3
-import com.osudroid.game.GameplaySession
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
@@ -330,7 +330,7 @@ class SongSelect : Scene() {
             return
         }
 
-        GameplaySession().start(PlayRequest(
+        PlayerLoader().start(PlayRequest(
             beatmap = beatmapInfo,
             mods = mods,
             leaderboardItems = { leaderboard.scoreBoardItems },

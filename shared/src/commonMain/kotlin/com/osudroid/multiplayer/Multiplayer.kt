@@ -2,7 +2,7 @@ package com.osudroid.multiplayer
 
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.OsuGame
-import com.osudroid.game.session.GameplayScene
+import com.osudroid.game.play.GameplayScene
 import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
@@ -184,7 +184,7 @@ object Multiplayer {
     fun onLiveLeaderboard(array: JsonArray) {
 
         // Only for the attempt of the room shown, not one left.
-        val hud = roomScene?.game?.scene?.takeIf { Verktex.scene === it }?.hud ?: return
+        val hud = roomScene?.loader?.scene?.takeIf { Verktex.scene === it }?.hud ?: return
 
         if (hud.hasElement(HUDLeaderboard::class)) {
 
@@ -227,7 +227,7 @@ object Multiplayer {
 
         // Replace server statistics with local in Head-to-Head mode.
         if (room?.isTeamVersus == false) {
-            val ownScore = roomScene?.game?.attempt?.stat
+            val ownScore = roomScene?.loader?.attempt?.stat
             val ownScoreIndex = list.indexOfFirst { it.uid == OnlineManager.getInstance().userId }.takeUnless { it == -1 }
 
             if (ownScore != null) {
@@ -247,7 +247,7 @@ object Multiplayer {
         finalData = list.toTypedArray()
 
         // Reloading results screen
-        roomScene?.game?.results?.updateLeaderboard()
+        roomScene?.loader?.results?.updateLeaderboard()
     }
 
 

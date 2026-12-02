@@ -19,7 +19,7 @@ import com.reco1l.verktex.ui.themed
  * chevrons over a bar emptying as the time it can be pressed runs out. It takes its own press, skipping as it's
  * pressed down.
  */
-class SkipButton(onSkip: () -> Unit) : ClickableContainer() {
+class SkipOverlay(onSkip: () -> Unit) : ClickableContainer() {
 
     private val bar = Box().apply {
         anchor = Anchor.BottomLeft

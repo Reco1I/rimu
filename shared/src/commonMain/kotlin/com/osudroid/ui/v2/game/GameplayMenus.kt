@@ -1,7 +1,7 @@
 package com.osudroid.ui.v2.game
 
 import com.osudroid.OsuGame
-import com.osudroid.game.session.GameplayAttempt
+import com.osudroid.game.play.GameplayAttempt
 import com.reco1l.verktex.data.ScaleType
 import com.osudroid.game.Playfield
 import com.osudroid.resources.Res

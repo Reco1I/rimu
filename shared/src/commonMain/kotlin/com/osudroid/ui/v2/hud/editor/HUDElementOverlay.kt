@@ -4,7 +4,7 @@ import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
-import com.osudroid.ui.v2.hud.GameplayHUD
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
@@ -192,7 +192,7 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
                     }
 
                     // Pointers move in window pixels, the element is sized in the HUD's.
-                    val delta = (element.parent as? GameplayHUD)?.toLocalDelta(event.x - initialX, event.y - initialY)
+                    val delta = (element.parent as? HUDOverlay)?.toLocalDelta(event.x - initialX, event.y - initialY)
                         ?: Vec2(event.x - initialX, event.y - initialY)
 
                     var deltaX = delta.x

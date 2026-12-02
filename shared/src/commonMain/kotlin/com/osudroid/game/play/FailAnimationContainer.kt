@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.audio.MusicService
 import com.osudroid.game.objects.GameObject
@@ -19,7 +19,7 @@ import kotlin.random.Random
  * @param onSpeedChanged Called with the rate the play slowed down to, for the video to follow.
  * @param onFinished Called once the music stopped, which ends the animation.
  */
-class FailAnimation(
+class FailAnimationContainer(
     private val music: MusicService,
     private val playfield: GameplayPlayfield,
     private val background: Container,

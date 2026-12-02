@@ -1,9 +1,9 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.game.replay.ReplayControls
-import com.osudroid.ui.v2.game.BreakAnimator
+import com.osudroid.ui.v2.game.BreakOverlay
 import com.osudroid.ui.v2.game.GameplayPlayfield
-import com.osudroid.ui.v2.hud.GameplayHUD
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.reco1l.verktex.ui.Scene
 
 /**
@@ -30,12 +30,12 @@ interface GameplayView {
     /**
      * The HUD, which the judgements are reported to. Made by [build].
      */
-    val hud: GameplayHUD
+    val hud: HUDOverlay
 
     /**
      * The break screen, which the breaks are shown with. Made by [build].
      */
-    val breakAnimator: BreakAnimator
+    val breakAnimator: BreakOverlay
 
     /**
      * The controls of a replay watched, null otherwise. Made by [build].

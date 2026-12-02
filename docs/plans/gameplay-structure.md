@@ -9,23 +9,23 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 
 | Before | Now |
 |---|---|
-| `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring`, the end of a play | `GameplaySession` (`com/osudroid/game/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring`, and the results once an attempt ends (`onAttemptFinished`) |
+| `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring`, the end of a play | `PlayerLoader` (`com/osudroid/game/play/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring`, and the results once an attempt ends (`onAttemptFinished`) |
 | `GameScene.loadGame` (the beatmap) | `PlayLoader` → `LoadedPlay` (`game/loading/`), reused while the same beatmap and mods are retried |
-| `GameScene.loadGame` (the attempt), `start`, `update`, pause, fail, skip, seek | `GameplayAttempt` (`game/session/`), one per attempt: `load`, `start`, `step`, then `leave`, or `release` when retried |
-| `GameScene.prepareScene`, what's shown over the gameplay | `GameplayScene` (`game/session/`), the attempt's `GameplayView`: the HUD, the intro, the countdown, the break screen, the skip button, the pause menu and the fail animation |
-| The scene's layers, the playfield size | `GameplaySceneTree` |
+| `GameScene.loadGame` (the attempt), `start`, `update`, pause, fail, skip, seek | `GameplayAttempt` (`game/play/`), one per attempt: `load`, `start`, `step`, then `leave`, or `release` when retried |
+| `GameScene.prepareScene`, what's shown over the gameplay | `GameplayScene` (`game/play/`), the attempt's `GameplayView`: the HUD, the intro, the countdown, the break screen, the skip button, the pause menu and the fail animation |
+| The scene's layers, the playfield size | `PlayerTree` |
 | The background, its dimming, the video and the playfield border | `GameplayBackground` |
 | The judgement callbacks | `SessionJudgements`, the attempt's `JudgementListener` |
 | The player's touches | `PlayerInput` |
 | The pp counter | `LivePerformance` |
 | Pausing | `PauseController` |
 | Running out of health, mods' fail conditions, the game over | `FailController` |
-| The fail animation | `FailAnimation` |
+| The fail animation | `FailAnimationContainer` |
 | The spawning and follow points of `update`, the objects alive, their expiry and the one that can be hit | `HitObjectLifetimeController` |
 | The replay playback of `update` | `ReplayInputSource` |
 | Cursor sprites, autoplay's cursor, Flashlight | `CursorPresenter` |
 | Timing and effect points | `ControlPointTracker` |
-| Breaks | `BreakController` |
+| Breaks | `BreakTracker` |
 | Video | `VideoController` |
 | Live score, skip request, leaving a match | `MultiplayerSync` |
 | `reconstructStatAtTime`, `apply*Result` (seeking a replay) | `ScoreReconstruction` |
@@ -40,5 +40,5 @@ What's left:
 
 - `GameplayAttempt` is still the largest class (about 1,000 lines): it builds the attempt from its parts and
   drives them.
-- The package `game/session/` holds the attempt and its parts, while `GameplaySession` is in `game/`.
+- The package `game/play/` holds the loader, the attempt and its parts, as lazer's `Screens.Play`.
 - The gameplay objects (`GameplaySlider` is about 1,500 lines) were moved, not restructured.

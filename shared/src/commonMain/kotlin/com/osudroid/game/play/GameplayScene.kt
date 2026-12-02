@@ -1,21 +1,21 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.OsuGame
-import com.osudroid.game.GameplaySession
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.Playfield
 import com.osudroid.game.replay.ReplayControls
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.v2.game.BreakAnimator
+import com.osudroid.ui.v2.game.BreakOverlay
 import com.osudroid.ui.v2.game.ComboBurst
 import com.osudroid.ui.v2.game.Countdown
 import com.osudroid.ui.v2.game.GameplayPlayfield
 import com.osudroid.ui.v2.game.PauseMenu
 import com.osudroid.ui.v2.game.PlayIntro
-import com.osudroid.ui.v2.game.SkipButton
-import com.osudroid.ui.v2.hud.GameplayHUD
+import com.osudroid.ui.v2.game.SkipOverlay
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.osudroid.ui.v2.hud.elements.HUDLeaderboard
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Platform
@@ -35,7 +35,7 @@ import kotlinx.coroutines.Job
 /**
  * The scene a [GameplayAttempt] is shown in: what's shown of it and the input it takes.
  *
- * It holds the [GameplaySceneTree] with the playfield the attempt plays in, the [GameplayBackground] and the video
+ * It holds the [PlayerTree] with the playfield the attempt plays in, the [GameplayBackground] and the video
  * behind it, and what's shown over the gameplay: the HUD, the intro, the countdown, the combo bursts, the break screen,
  * the skip button, the pause menu, the fail animation and the replay's controls. The cursors' layer, [PlayerInput],
  * takes the presses none of them took. As it updates it steps the attempt on its frame-stable clock.
@@ -47,7 +47,7 @@ class GameplayScene(
     val attempt: GameplayAttempt
 ) : Scene(), GameplayView {
 
-    private val tree = GameplaySceneTree(attempt.clock)
+    private val tree = PlayerTree(attempt.clock)
     private val backdrop = GameplayBackground(attempt.loaded, tree)
 
     override val scene: Scene
@@ -62,7 +62,7 @@ class GameplayScene(
     /**
      * The gameplay HUD, made as the attempt is loaded.
      */
-    override lateinit var hud: GameplayHUD
+    override lateinit var hud: HUDOverlay
         private set
 
     /**
@@ -74,7 +74,7 @@ class GameplayScene(
         height = Dimension.FillAvailable
     }
 
-    override lateinit var breakAnimator: BreakAnimator
+    override lateinit var breakAnimator: BreakOverlay
         private set
 
     override var replayControls: ReplayControls? = null
@@ -84,9 +84,9 @@ class GameplayScene(
     private lateinit var intro: PlayIntro
     private var countdown: Countdown? = null
     private var comboBurst: ComboBurst? = null
-    private var skipButton: SkipButton? = null
+    private var skipButton: SkipOverlay? = null
     private var pauseMenu: PauseMenu? = null
-    private var failAnimation: FailAnimation? = null
+    private var failAnimation: FailAnimationContainer? = null
 
     private val stopwatch = Stopwatch()
     private var lastRootWidth = 0f
@@ -137,7 +137,7 @@ class GameplayScene(
         )
 
         // Made last: its elements read the attempt as they're made.
-        val hud = GameplayHUD(attempt)
+        val hud = HUDOverlay(attempt)
         this.hud = hud
 
         // Below the HUD and the replay's controls, added over it as the attempt starts: it takes what they don't.
@@ -158,7 +158,7 @@ class GameplayScene(
             createSkipButton()
         }
 
-        val breakAnimator = BreakAnimator(tree.overObjects, attempt.stat, hud)
+        val breakAnimator = BreakOverlay(tree.overObjects, attempt.stat, hud)
         breakAnimator.onEnding = {
             if (Multiplayer.isMultiplayer) {
                 Multiplayer.roomScene?.chat?.hide()
@@ -174,7 +174,7 @@ class GameplayScene(
         // The chat's height is in window pixels, the HUD's are scaled.
         val paddingBottom = if (Multiplayer.isConnected) Multiplayer.roomScene!!.chat.buttonHeight else 0f
 
-        val button = SkipButton { updateThread { attempt.requestSkip() } }
+        val button = SkipOverlay { updateThread { attempt.requestSkip() } }
         button.x = (-SKIP_BUTTON_MARGIN).px
         button.y = (-paddingBottom / hud.factor - SKIP_BUTTON_MARGIN).px
 
@@ -218,7 +218,7 @@ class GameplayScene(
         replayControls?.let { root += it.gestureLayer }
         root += hudLayer
         replayControls?.let { root += it }
-        GameplaySession.replaceCurrentScene(this)
+        PlayerLoader.replaceCurrentScene(this)
 
         if (attempt.isHUDEditorMode) {
             Toasts.show(Res.string.hudEditor_back_for_menu)
@@ -362,7 +362,7 @@ class GameplayScene(
     }
 
     override fun playFailAnimation(onFinished: () -> Unit) {
-        failAnimation = FailAnimation(
+        failAnimation = FailAnimationContainer(
             OsuGame.music, tree.objectPlayfield, tree.behindObjects, attempt.context.timing.speedMultiplier,
             onSpeedChanged = video::setPlaybackSpeed,
             onFinished = {

@@ -35,7 +35,7 @@ import okio.buffer
 import okio.sink
 import okio.source
 import com.osudroid.AndroidSecurityUtils
-import com.osudroid.game.session.GameplayScene
+import com.osudroid.game.play.GameplayScene
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**

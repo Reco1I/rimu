@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.OsuGame
 import com.osudroid.multiplayer.Multiplayer
@@ -57,7 +57,7 @@ class PauseController(
 
         if (isGameOver()) {
             // Finishes the fail animation now.
-            OsuGame.music.setFrequencyForcefully(FailAnimation.MIN_FREQUENCY)
+            OsuGame.music.setFrequencyForcefully(FailAnimationContainer.MIN_FREQUENCY)
             return
         }
 

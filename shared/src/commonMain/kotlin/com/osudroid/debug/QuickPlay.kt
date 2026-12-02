@@ -1,7 +1,7 @@
 package com.osudroid.debug
 
 import com.osudroid.BeatmapSelection
-import com.osudroid.game.GameplaySession
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.utils.ModHashMap
@@ -66,7 +66,7 @@ object QuickPlay {
         Logger.i(TAG, "Playing ${beatmap.artist} - ${beatmap.title} [${beatmap.version}] with ${mods.values}")
 
         BeatmapSelection.beatmap = beatmap
-        GameplaySession().start(PlayRequest(beatmap, mods))
+        PlayerLoader().start(PlayRequest(beatmap, mods))
         return true
     }
 }

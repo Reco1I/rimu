@@ -29,7 +29,7 @@ import com.osudroid.ui.v2.SpriteFont
 import com.osudroid.ui.v2.StarRatingBadge
 import com.reco1l.verktex.ui.Badge
 import com.osudroid.ui.v2.game.CursorEntity
-import com.osudroid.ui.v2.game.SkipButton
+import com.osudroid.ui.v2.game.SkipOverlay
 import com.osudroid.game.HitResult
 import com.osudroid.ui.v2.skin.DefaultSkin
 import com.osudroid.ui.v2.skin.FollowCirclePiece
@@ -394,7 +394,7 @@ object OsuUITests : UITestSuite("osu!") {
         }
 
         test("Skip button") {
-            val button = SkipButton { Toasts.show("Skipped") }
+            val button = SkipOverlay { Toasts.show("Skipped") }
 
             column {
                 section("Button") {

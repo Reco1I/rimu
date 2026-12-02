@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.multi
 
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.extendIntoSafeArea
-import com.osudroid.game.session.GameplayScene
+import com.osudroid.game.play.GameplayScene
 import com.reco1l.verktex.data.Background
 import com.osudroid.OsuGame
 import com.osudroid.multiplayer.Multiplayer

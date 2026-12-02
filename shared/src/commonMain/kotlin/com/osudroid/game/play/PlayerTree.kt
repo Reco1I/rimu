@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.game.Playfield
 import com.osudroid.math.Interpolation
@@ -30,7 +30,7 @@ import com.reco1l.verktex.ui.container.ScalingContainer
  *
  * @param clock The gameplay clock, which the timelines of the hit objects and the HUD are on.
  */
-class GameplaySceneTree(clock: Clock) {
+class PlayerTree(clock: Clock) {
 
     val root = fillingLayer()
 

@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.beatmaps.timings.EffectControlPoint
 import com.osudroid.beatmaps.timings.TimingControlPoint

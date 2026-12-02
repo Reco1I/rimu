@@ -71,16 +71,16 @@ Kept without a lazer equivalent: `Countdown`, `ComboBurst`, `PlayIntro`, `Gamepl
 
 ## Phase 1 — renames and package move (no behaviour change)
 
-Status: pending
+Status: done (see the commit "Phase 1 of the lazer structure")
 
-- [ ] Package `game/session/` → `game/play/`, `GameplaySession` → `PlayerLoader`
-- [ ] `GameLoaderScene` → `PlayerLoaderScene`
-- [ ] `GameplayHUD` → `HUDOverlay`
-- [ ] `SkipButton` → `SkipOverlay`
-- [ ] `BreakAnimator` → `BreakOverlay`, `BreakController` → `BreakTracker`
-- [ ] `FailAnimation` → `FailAnimationContainer`, `GameplaySceneTree` → `PlayerTree`
-- [ ] Local names (`loader`, `lastStarted`)
-- [ ] Builds, tests, QuickPlay reaches the results
+- [x] Package `game/session/` → `game/play/`, `GameplaySession` → `PlayerLoader`
+- [x] `GameLoaderScene` → `PlayerLoaderScene`
+- [x] `GameplayHUD` → `HUDOverlay`
+- [x] `SkipButton` → `SkipOverlay`
+- [x] `BreakAnimator` → `BreakOverlay`, `BreakController` → `BreakTracker`
+- [x] `FailAnimation` → `FailAnimationContainer`, `GameplaySceneTree` → `PlayerTree`
+- [x] Local names (`loader`, `lastStarted`)
+- [x] Builds, tests, QuickPlay reaches the results
 1. Move `game/session/*` → `game/play/` and `game/GameplaySession.kt` → `game/play/PlayerLoader.kt`.
 2. Rename the classes in the table that are only renames:
    - `GameplaySession` → `PlayerLoader`; `GameLoaderScene` → `PlayerLoaderScene`

@@ -167,7 +167,7 @@ class FlashLightEntity(flashlight: ModFlashlight) : Container(), GameplayOverlay
 /**
  * Shows the state of the player during breaks and fades the background in the meantime.
  */
-class BreakAnimator(
+class BreakOverlay(
     private val layer: Container,
     private val stat: Statistic,
     private val hud: Container

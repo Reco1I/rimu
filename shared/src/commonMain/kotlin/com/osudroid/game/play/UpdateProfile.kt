@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.PerformanceStats

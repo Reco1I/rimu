@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.HitWindow
@@ -16,7 +16,7 @@ import com.osudroid.mods.IModHasFailCondition
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.SkinSounds
-import com.osudroid.ui.v2.hud.GameplayHUD
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.osudroid.utils.BitSet
 import kotlin.math.abs
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
@@ -48,7 +48,7 @@ class SessionJudgements(
 
     private lateinit var stat: Statistic
     private lateinit var scoreProcessor: ScoreProcessor
-    private lateinit var hud: GameplayHUD
+    private lateinit var hud: HUDOverlay
     private lateinit var cursorPresenter: CursorPresenter
 
     // The replay recorded, null when one is watched.
@@ -66,7 +66,7 @@ class SessionJudgements(
     fun attach(
         stat: Statistic,
         scoreProcessor: ScoreProcessor,
-        hud: GameplayHUD,
+        hud: HUDOverlay,
         cursorPresenter: CursorPresenter,
         recording: Replay?,
         watchedStat: Statistic?

@@ -1,7 +1,7 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.beatmaps.timings.BreakPeriod
-import com.osudroid.ui.v2.game.BreakAnimator
+import com.osudroid.ui.v2.game.BreakOverlay
 
 /**
  * Starts and ends the breaks of a play as it goes on, shown by [animator].
@@ -9,9 +9,9 @@ import com.osudroid.ui.v2.game.BreakAnimator
  * @param onBreakStart Called as a break starts.
  * @param onBreakEnd Called as a break ends.
  */
-class BreakController(
+class BreakTracker(
     private val breakPeriods: Array<BreakPeriod>,
-    private val animator: BreakAnimator,
+    private val animator: BreakOverlay,
     private val onBreakStart: () -> Unit,
     private val onBreakEnd: () -> Unit
 ) {

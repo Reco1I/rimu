@@ -37,7 +37,7 @@ import okio.Path.Companion.toPath
  * The HUD of a play. As upstream, it's laid out for a screen [REFERENCE_WIDTH] pixels wide and
  * scaled up to the real one, its height following the screen's aspect ratio.
  */
-class GameplayHUD(
+class HUDOverlay(
     /**
      * The play this HUD shows.
      */

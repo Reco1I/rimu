@@ -1,6 +1,6 @@
 package com.osudroid.ui.v2
 
-import com.osudroid.game.GameplaySession
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts
@@ -60,7 +60,7 @@ import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.audio.AudioStream
 import com.osudroid.OsuGame
 
-class GameLoaderScene(private val gameplay: GameplaySession, private val beatmapInfo: BeatmapInfo, mods: ModHashMap, private val isRestart: Boolean) : Scene() {
+class PlayerLoaderScene(private val loader: PlayerLoader, private val beatmapInfo: BeatmapInfo, mods: ModHashMap, private val isRestart: Boolean) : Scene() {
 
     // Back cancels the play, once no component consumed it.
     override fun onInputEvent(event: InputEvent): Boolean {
@@ -195,7 +195,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
      * Cancels loading and goes back to the song menu, or to the multiplayer room if in multiplayer.
      */
     fun cancel() {
-        gameplay.cancelLoading()
+        loader.cancelLoading()
 
         if (Multiplayer.isMultiplayer) {
             // Inform that the player has canceled loading.
@@ -300,7 +300,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
 
         if (!isStarting) {
 
-            if (Multiplayer.isMultiplayer && !gameplay.isReadyToStart) {
+            if (Multiplayer.isMultiplayer && !loader.isReadyToStart) {
                 multiplayerLoadElapsed += clock.elapsedFrameTime
 
                 if (multiplayerLoadElapsed >= MULTIPLAYER_LOAD_TIMEOUT_SEC) {
@@ -311,7 +311,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
                 }
             }
 
-            if (gameplay.isReadyToStart && isBeatmapOptionsLoaded) {
+            if (loader.isReadyToStart && isBeatmapOptionsLoaded) {
 
                 // Multiplayer will skip the minimum timeout if it's ready to start.
                 if (currentTimeMillis() - lastTimeTouched > minimumTimeout || Multiplayer.isMultiplayer) {
@@ -328,7 +328,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
                     delay(START_DURATION).after {
                         releasePreview()
 
-                        gameplay.scene!!.hudLayer.apply {
+                        loader.scene!!.hudLayer.apply {
                             alpha = 0f
                             scaleX = 0.9f
                             scaleY = 0.9f
@@ -338,7 +338,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
                             fadeIn(0.1f, Easing.OutExpo)
                         }
 
-                        gameplay.startAttempt(beatmapOptions.offset)
+                        loader.startAttempt(beatmapOptions.offset)
                     }
                 }
 
@@ -394,7 +394,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
                             }
                         }
                         +offsetSeekbar
-                        this@GameLoaderScene.offsetSlider = offsetSeekbar
+                        this@PlayerLoaderScene.offsetSlider = offsetSeekbar
 
                         linearContainer {
                             anchor = Anchor.TopCenter
@@ -448,7 +448,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
                             valueFormatter = { formatString("%.1f%%", it) }
                             onValueChanged = {
                                 // The video isn't shown while the background is too dark to see it, so it's reloaded.
-                                gameplay.scene?.reloadVideo()
+                                loader.scene?.reloadVideo()
 
                                 if (!isStarting) {
                                     BeatmapBackground.setBrightness(it / 100f)
@@ -459,7 +459,7 @@ class GameLoaderScene(private val gameplay: GameplaySession, private val beatmap
                         +PreferenceCheckbox(OsuSettings.EnableVideo).apply {
                             label = Res.string.opt_video_title
                             onValueChanged = {
-                                gameplay.scene?.reloadVideo()
+                                loader.scene?.reloadVideo()
                             }
                         }
 

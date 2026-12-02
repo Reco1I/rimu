@@ -41,7 +41,7 @@ import kotlin.math.min
 import kotlin.math.sin
 import com.osudroid.game.objects.GameObject
 import com.osudroid.game.objects.GameplayPools
-import com.osudroid.game.session.ReplayInputSource
+import com.osudroid.game.play.ReplayInputSource
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.ui.v2.SkinTextures

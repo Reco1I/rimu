@@ -1,4 +1,4 @@
-package com.osudroid.game
+package com.osudroid.game.play
 
 import kotlin.time.TimeSource
 import com.osudroid.OsuGame
@@ -8,8 +8,8 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.BeatmapSelection
-import com.osudroid.game.session.GameplayAttempt
-import com.osudroid.game.session.GameplayScene
+import com.osudroid.game.play.GameplayAttempt
+import com.osudroid.game.play.GameplayScene
 import com.osudroid.settings.OsuSettings
 import com.osudroid.utils.runSafe
 import com.reco1l.verktex.settings.Settings
@@ -17,7 +17,7 @@ import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
-import com.osudroid.ui.v2.GameLoaderScene
+import com.osudroid.ui.v2.PlayerLoaderScene
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.multi.LobbyScene
 import com.osudroid.utils.ModHashMap
@@ -48,7 +48,7 @@ import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
  * A play of one beatmap: its loading, its attempts, each a [GameplayAttempt] shown in a [GameplayScene], its retries,
  * its [results] and the replays watched from them. Created by whoever starts the play, with [start].
  */
-class GameplaySession {
+class PlayerLoader {
 
     /**
      * The results of this play.
@@ -130,20 +130,20 @@ class GameplaySession {
                 Verktex.popScene()
             }
 
-            Verktex.pushScene(GameLoaderScene(this, request.beatmap, request.mods, isRestart))
+            Verktex.pushScene(PlayerLoaderScene(this, request.beatmap, request.mods, isRestart))
         }
 
         SkinSounds.get("failsound").stop()
 
         // A play loading while another starts is stopped first.
-        val previousGame = lastStartedGame?.takeIf { it !== this }
-        lastStartedGame = this
+        val previousLoader = lastStarted?.takeIf { it !== this }
+        lastStarted = this
 
         val stopping = cancelLoading(false)
 
         val pipeline = async {
             stopping.await()
-            previousGame?.cancelLoading(false)?.await()
+            previousLoader?.cancelLoading(false)?.await()
             DifficultyCalculationManager.stopCalculation().await()
 
             if (requestId != loadingRequestId.load()) {
@@ -172,7 +172,7 @@ class GameplaySession {
 
                     // Retrying watches the downloaded replay.
                     val loadingRequest = request.copy(replay = replay)
-                    this@GameplaySession.request = loadingRequest
+                    this@PlayerLoader.request = loadingRequest
 
                     val previous = loaded
                     var mark = TimeSource.Monotonic.markNow()
@@ -184,10 +184,10 @@ class GameplaySession {
                     attempt?.release()
                     scene?.dispose()
 
-                    val attempt = GameplayAttempt(this@GameplaySession, play, loadingRequest)
+                    val attempt = GameplayAttempt(this@PlayerLoader, play, loadingRequest)
                     val scene = GameplayScene(attempt)
-                    this@GameplaySession.attempt = attempt
-                    this@GameplaySession.scene = scene
+                    this@PlayerLoader.attempt = attempt
+                    this@PlayerLoader.scene = scene
 
                     mark = TimeSource.Monotonic.markNow()
                     succeeded = attempt.load(this, scene, isNewBeatmap = previous?.parsedBeatmap !== play.parsedBeatmap)
@@ -339,8 +339,8 @@ class GameplaySession {
      * Leaves the play, for the scene before it, or the multiplayer room.
      */
     fun quit() {
-        if (lastStartedGame === this) {
-            lastStartedGame = null
+        if (lastStarted === this) {
+            lastStarted = null
         }
 
         // Disable historical event processing for more efficient ACTION_MOVE reports.
@@ -420,12 +420,12 @@ class GameplaySession {
     }
 
     companion object {
-        private const val TAG = "GameplaySession"
+        private const val TAG = "PlayerLoader"
 
         // The play started last, whose loading a new play stops first. Quitting it clears it, otherwise
         // it's kept until the next play starts.
         @Volatile
-        private var lastStartedGame: GameplaySession? = null
+        private var lastStarted: PlayerLoader? = null
 
         internal fun replaceCurrentScene(newScene: Scene) {
             Verktex.withTreeLock {

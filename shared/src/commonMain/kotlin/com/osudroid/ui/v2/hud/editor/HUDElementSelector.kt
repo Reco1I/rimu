@@ -15,7 +15,7 @@ import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.data.Color4
-import com.osudroid.ui.v2.hud.GameplayHUD
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.osudroid.ui.v2.hud.HUDElements
 import com.osudroid.ui.v2.hud.IGameplayEvents
 import com.reco1l.verktex.data.Dimension
@@ -27,7 +27,7 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.osudroid.ui.v2.hud.GameplayState
 
-class HUDElementSelector(private val hud: GameplayHUD) : Container(), IGameplayEvents {
+class HUDElementSelector(private val hud: HUDOverlay) : Container(), IGameplayEvents {
 
 
     /**

@@ -1,4 +1,4 @@
-package com.osudroid.game.session
+package com.osudroid.game.play
 
 import com.osudroid.OsuGame
 import com.osudroid.audio.MusicClock
@@ -9,7 +9,7 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor
 import com.osudroid.game.GameplayContext
-import com.osudroid.game.GameplaySession
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.objects.GameplayPools
@@ -50,21 +50,21 @@ import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
  * One attempt at a [LoadedPlay]: the simulation of its gameplay, on its own clock, shown by a [GameplayView] (its
  * [GameplayScene]).
  *
- * The [GameplaySession] makes one for each attempt, [load]s it while the loader shows and [start]s it once the
+ * The [PlayerLoader] makes one for each attempt, [load]s it while the loader shows and [start]s it once the
  * loader is done. It ends by itself once its objects are judged, its results then shown by the session, or as the
  * play is left ([leave]) or retried ([release]). Its state starts afresh with it, apart from the HUD editor's loop,
  * which plays the attempt again in place.
  *
  * It drives the attempt through its parts: the [HitObjectLifetimeController] of its objects, the [SessionJudgements]
  * judging them, the cursors moved by the player or a [ReplayInputSource] and shown by the [CursorPresenter], the
- * [SessionReplay], the [ControlPointTracker], the [BreakController], the [LivePerformance], the [MultiplayerSync], the
+ * [SessionReplay], the [ControlPointTracker], the [BreakTracker], the [LivePerformance], the [MultiplayerSync], the
  * [PauseController], the [FailController] and, for seeking a replay, the [ReplaySeeker].
  */
 class GameplayAttempt(
     /**
      * The play this attempt is of.
      */
-    val session: GameplaySession,
+    val session: PlayerLoader,
     internal val loaded: LoadedPlay,
     request: PlayRequest
 ) : GameplayState {
@@ -177,7 +177,7 @@ class GameplayAttempt(
     private lateinit var scoreReconstruction: ScoreReconstruction
     private lateinit var performance: LivePerformance
     private lateinit var controlPoints: ControlPointTracker
-    private lateinit var breaks: BreakController
+    private lateinit var breaks: BreakTracker
     private var multiplayer = MultiplayerSync()
     private var metronome: Metronome? = null
 
@@ -301,7 +301,7 @@ class GameplayAttempt(
 
     /**
      * Loads this attempt, shown by [view], while the loader is shown: its background, its music, its clock, its replay
-     * and what's shown of it. It's ready to start then, see [GameplaySession.isReadyToStart].
+     * and what's shown of it. It's ready to start then, see [PlayerLoader.isReadyToStart].
      *
      * @param isNewBeatmap Whether the beatmap isn't the one of the attempt before, whose skin is loaded then.
      * @return Whether the attempt can be played.
@@ -520,7 +520,7 @@ class GameplayAttempt(
 
         stat.playerName = playerName()
 
-        breaks = BreakController(loaded.breakPeriods, view.breakAnimator,
+        breaks = BreakTracker(loaded.breakPeriods, view.breakAnimator,
             onBreakStart = {
                 isDrainingHealth = false
                 cursorPresenter.onBreak(true)

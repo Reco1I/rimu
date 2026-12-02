@@ -74,7 +74,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
      * Indicates whether the element is selected.
      */
     val isSelected
-        get() = (parent as? GameplayHUD)?.selected == this
+        get() = (parent as? HUDOverlay)?.selected == this
 
     /**
      * Whether this [HUDElement] should be shown.
@@ -262,7 +262,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
             return false
         }
 
-        val hud = parent as GameplayHUD
+        val hud = parent as HUDOverlay
 
         when (event.action) {
             PointerEvent.Action.Down -> {

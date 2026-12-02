@@ -2,8 +2,8 @@ package com.osudroid.ui.v2.multi
 
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.beatmaplisting.BeatmapListing
-import com.osudroid.game.GameplaySession
-import com.osudroid.game.session.GameplayScene
+import com.osudroid.game.play.PlayerLoader
+import com.osudroid.game.play.GameplayScene
 import com.osudroid.game.loading.PlayRequest
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -34,7 +34,7 @@ import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.mods.ModScoreV2
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.BeatmapInfoLayout
-import com.osudroid.ui.v2.GameLoaderScene
+import com.osudroid.ui.v2.PlayerLoaderScene
 import com.osudroid.ui.v2.LoaderScene
 import com.osudroid.ui.v2.ModsIndicator
 import com.osudroid.ui.v2.BeatmapBackground
@@ -145,7 +145,7 @@ class RoomScene(
     /**
      * The match started last, kept for its results.
      */
-    var game: GameplaySession? = null
+    var loader: PlayerLoader? = null
         private set
 
     /**
@@ -1224,7 +1224,7 @@ class RoomScene(
 
                 allowAutomaticPlaybackRestart = false
                 OsuGame.music.stop()
-                game = GameplaySession().apply { start(PlayRequest(BeatmapSelection.beatmap!!, mods)) }
+                loader = PlayerLoader().apply { start(PlayRequest(BeatmapSelection.beatmap!!, mods)) }
 
             }
         }
@@ -1234,8 +1234,8 @@ class RoomScene(
 
     override fun onRoomMatchStart() {
         updateThread {
-            if (Verktex.scene is GameLoaderScene) {
-                game?.isReadyToStart = true
+            if (Verktex.scene is PlayerLoaderScene) {
+                loader?.isReadyToStart = true
             }
         }
 
@@ -1245,7 +1245,7 @@ class RoomScene(
     override fun onRoomMatchSkip() {
 
         updateThread {
-            game?.attempt?.skip()
+            loader?.attempt?.skip()
         }
     }
 

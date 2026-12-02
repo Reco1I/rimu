@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.settings
 
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
-import com.osudroid.game.GameplaySession
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.GameplayVibrations
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.settings.SettingsBackup
@@ -418,7 +418,7 @@ val gameplaySection = listOf(
                         // The editor returns to the menu, as the settings closed before it.
                         (Verktex.scene as? SettingsMenu)?.back()
 
-                        GameplaySession().start(PlayRequest.hudEditor(selectedBeatmap))
+                        PlayerLoader().start(PlayRequest.hudEditor(selectedBeatmap))
                     }
                 }
             ),
