@@ -44,7 +44,6 @@ import com.osudroid.ui.v2.modmenu.ModMenu
 import com.osudroid.ui.v2.settings.SettingsMenu
 import com.osudroid.ui.v2.songselect.SongSelect
 import com.osudroid.utils.async
-import com.osudroid.utils.mainThread
 import com.osudroid.utils.runSafe
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
@@ -1066,7 +1065,7 @@ class RoomScene(
 
         // Notify to the host when other players can't download the beatmap.
         if (Multiplayer.isRoomHost && beatmap != null && beatmap.parentSetID == null) {
-            mainThread { Toasts.show(Res.string.multiplayer_room_beatmap_unavailable) }
+            Toasts.show(Res.string.multiplayer_room_beatmap_unavailable)
         }
 
         invalidateStatus()

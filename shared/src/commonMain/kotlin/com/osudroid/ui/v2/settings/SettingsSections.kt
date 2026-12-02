@@ -335,9 +335,7 @@ val generalSection = listOf(
                         OsuGame.music.volume = OsuSettings.musicVolume
 
                         loadSkin(SkinFolders.path).invokeOnCompletion {
-                            mainThread {
-                                Toasts.showLong(Res.string.config_backup_restore_info_success)
-                            }
+                            Toasts.showLong(Res.string.config_backup_restore_info_success)
                         }
                     } else {
                         Toasts.showLong(Res.string.config_backup_restore_info_fail)

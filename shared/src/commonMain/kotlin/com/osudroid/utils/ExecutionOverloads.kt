@@ -89,13 +89,6 @@ fun delayed(time: Long, block: CoroutineRunnable) = executionScope.launch {
 }
 
 /**
- * Run a task on the main thread.
- */
-fun mainThread(block: Runnable) {
-    Platform.runOnMainThread { block.run() }
-}
-
-/**
  * Run a task on the update thread.
  */
 fun updateThread(block: Runnable) {
