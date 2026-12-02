@@ -159,7 +159,7 @@ object FrameRateMonitor {
         }
 
         if (current != null) {
-            if (!current.isPaused) {
+            if (!current.attempt.isPaused) {
                 play.add(sample() ?: return)
             }
             return

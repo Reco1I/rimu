@@ -209,7 +209,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         if (inviteLink != null) {
             updateThread {
                 // Gameplay is left first, its state would linger in the lobby.
-                (Verktex.scene as? GameplayScene)?.gameplay?.quit()
+                (Verktex.scene as? GameplayScene)?.attempt?.session?.quit()
                 Multiplayer.connectFromLink(inviteLink.pathSegments)
             }
             return

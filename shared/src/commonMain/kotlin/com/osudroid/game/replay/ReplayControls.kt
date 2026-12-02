@@ -119,7 +119,7 @@ class ReplayControls : Container() {
     private var lastTapSide = 0
 
     // The seek streak started by a double tap: its side, its accumulated seconds, when its last tap was and
-    // where it seeks to, which the session may not have reached yet.
+    // where it seeks to, which the attempt may not have reached yet.
     private var streakSide = 0
     private var streakSeconds = 0
     private var lastStreakTime = -1f
@@ -295,7 +295,7 @@ class ReplayControls : Container() {
 
 
     /**
-     * Shows the playback position. Called by the session on each update.
+     * Shows the playback position. Called by the scene on each step.
      *
      * @param currentSeconds The position, in seconds.
      * @param minSeconds The earliest position to seek to (the first object's start time), in seconds.
@@ -357,7 +357,7 @@ class ReplayControls : Container() {
     //region Input
 
     /**
-     * The gestures on the rest of the screen, a layer filling the scene that the session adds below the HUD, so the
+     * The gestures on the rest of the screen, a layer filling the scene that the scene adds below the HUD, so the
      * HUD's presses come first. It takes every press that reaches it.
      */
     val gestureLayer: Container = GestureLayer()

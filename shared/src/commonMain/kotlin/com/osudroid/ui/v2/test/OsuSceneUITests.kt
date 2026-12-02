@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.test
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
 import com.osudroid.debug.MockRoom
-import com.osudroid.game.Gameplay
+import com.osudroid.game.GameplaySession
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
@@ -290,7 +290,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             return
         }
 
-        scene(GameLoaderScene(Gameplay(), beatmap, testMods(), isRestart))
+        scene(GameLoaderScene(GameplaySession(), beatmap, testMods(), isRestart))
     }
 
     // Results of a made up score on the first beatmap, built as the results build them, but without
@@ -310,7 +310,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
 
         val stat = testStatistic(beatmap.totalHitObjectCount, isPerfect)
-        val results = Gameplay().results
+        val results = GameplaySession().results
         results.beatmapInfo = beatmap
         results.currentStatistic = stat
 

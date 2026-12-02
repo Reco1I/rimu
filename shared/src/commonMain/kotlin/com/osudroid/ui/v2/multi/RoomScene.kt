@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.multi
 
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.beatmaplisting.BeatmapListing
-import com.osudroid.game.Gameplay
+import com.osudroid.game.GameplaySession
 import com.osudroid.game.session.GameplayScene
 import com.osudroid.game.loading.PlayRequest
 import com.reco1l.verktex.data.Background
@@ -145,7 +145,7 @@ class RoomScene(
     /**
      * The match started last, kept for its results.
      */
-    var game: Gameplay? = null
+    var game: GameplaySession? = null
         private set
 
     /**
@@ -1224,7 +1224,7 @@ class RoomScene(
 
                 allowAutomaticPlaybackRestart = false
                 OsuGame.music.stop()
-                game = Gameplay().apply { start(PlayRequest(BeatmapSelection.beatmap!!, mods)) }
+                game = GameplaySession().apply { start(PlayRequest(BeatmapSelection.beatmap!!, mods)) }
 
             }
         }
@@ -1245,7 +1245,7 @@ class RoomScene(
     override fun onRoomMatchSkip() {
 
         updateThread {
-            game?.session?.skip()
+            game?.attempt?.skip()
         }
     }
 

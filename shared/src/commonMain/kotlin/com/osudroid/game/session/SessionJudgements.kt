@@ -26,7 +26,7 @@ import ru.nsu.ccfit.zuev.osu.scoring.ResultType
  * Judges the hit objects of an attempt: applies their judgements to its statistics, records them into its replay,
  * tells the HUD and fails the attempt on the judgements a mod fails it on.
  *
- * Made with the session, as its context is: what it judges into is given once the scene is built, with [attach].
+ * Made with the attempt, as its context is: what it judges into is given once its view is built, with [attach].
  *
  * @param isGameOver Whether the attempt is over, which judges nothing anymore.
  * @param onFail Called as a judgement meets a mod's fail condition, see [IModHasFailCondition].
@@ -35,7 +35,7 @@ import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 class SessionJudgements(
     private val beatmap: Beatmap,
     private val hitWindow: HitWindow,
-    private val activeObjects: ActiveObjects,
+    private val hitObjects: HitObjectLifetimeController,
     private val isGameOver: () -> Boolean,
     private val onFail: (IModHasFailCondition.FailBehavior) -> Unit,
     private val onObjectJudged: (id: Int) -> Unit
@@ -99,7 +99,7 @@ class SessionJudgements(
     override val combo: Int
         get() = stat.combo
 
-    override fun isObjectHittable(`object`: GameObject?) = activeObjects.isHittable(`object`)
+    override fun isObjectHittable(`object`: GameObject?) = hitObjects.isHittable(`object`)
 
     override fun isAfterSeek() = postSeekSteps > 0
 

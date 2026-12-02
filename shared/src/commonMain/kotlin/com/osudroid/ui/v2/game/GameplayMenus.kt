@@ -1,7 +1,7 @@
 package com.osudroid.ui.v2.game
 
 import com.osudroid.OsuGame
-import com.osudroid.game.session.GameplayScene
+import com.osudroid.game.session.GameplayAttempt
 import com.reco1l.verktex.data.ScaleType
 import com.osudroid.game.Playfield
 import com.osudroid.resources.Res
@@ -25,7 +25,7 @@ import com.reco1l.verktex.ui.toast.Toasts
 /**
  * The menu shown when pausing or failing, on top of the frozen gameplay.
  */
-class PauseMenu(private val game: GameplayScene, private val isFail: Boolean) : Container() {
+class PauseMenu(private val game: GameplayAttempt, private val isFail: Boolean) : Container() {
 
     private var isReplaySaved = false
 
@@ -65,13 +65,13 @@ class PauseMenu(private val game: GameplayScene, private val isFail: Boolean) : 
                 +MenuItem("pause-retry") {
                     SkinSounds["failsound"].stop()
                     SkinSounds["menuhit"].play()
-                    game.gameplay.retry()
+                    game.session.retry()
                 }
 
                 +MenuItem("pause-back") {
-                    game.gameplay.results.replayID = -1
+                    game.session.results.replayID = -1
                     SkinSounds["menuback"].play()
-                    game.gameplay.quit()
+                    game.session.quit()
                 }
             }
         }

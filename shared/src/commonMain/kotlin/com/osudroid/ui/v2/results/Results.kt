@@ -5,7 +5,7 @@ import com.osudroid.audio.MusicService
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.toScoreInfo
-import com.osudroid.game.Gameplay
+import com.osudroid.game.GameplaySession
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.isTeamStatistic
@@ -27,7 +27,7 @@ import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
 /**
  * The results of a [gameplay]: what [ResultsScene] shows of a score, and saving and submitting it.
  */
-class Results(private val gameplay: Gameplay) {
+class Results(private val gameplay: GameplaySession) {
 
     /**
      * The scene of the results last loaded.

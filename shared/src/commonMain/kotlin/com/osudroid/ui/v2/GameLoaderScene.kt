@@ -1,6 +1,6 @@
 package com.osudroid.ui.v2
 
-import com.osudroid.game.Gameplay
+import com.osudroid.game.GameplaySession
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts
@@ -60,7 +60,7 @@ import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.audio.AudioStream
 import com.osudroid.OsuGame
 
-class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: BeatmapInfo, mods: ModHashMap, private val isRestart: Boolean) : Scene() {
+class GameLoaderScene(private val gameplay: GameplaySession, private val beatmapInfo: BeatmapInfo, mods: ModHashMap, private val isRestart: Boolean) : Scene() {
 
     // Back cancels the play, once no component consumed it.
     override fun onInputEvent(event: InputEvent): Boolean {
@@ -328,7 +328,7 @@ class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: B
                     delay(START_DURATION).after {
                         releasePreview()
 
-                        gameplay.session!!.hudLayer.apply {
+                        gameplay.scene!!.hudLayer.apply {
                             alpha = 0f
                             scaleX = 0.9f
                             scaleY = 0.9f
@@ -448,7 +448,7 @@ class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: B
                             valueFormatter = { formatString("%.1f%%", it) }
                             onValueChanged = {
                                 // The video isn't shown while the background is too dark to see it, so it's reloaded.
-                                gameplay.session?.reloadVideo()
+                                gameplay.scene?.reloadVideo()
 
                                 if (!isStarting) {
                                     BeatmapBackground.setBrightness(it / 100f)
@@ -459,7 +459,7 @@ class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: B
                         +PreferenceCheckbox(OsuSettings.EnableVideo).apply {
                             label = Res.string.opt_video_title
                             onValueChanged = {
-                                gameplay.session?.reloadVideo()
+                                gameplay.scene?.reloadVideo()
                             }
                         }
 

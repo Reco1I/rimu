@@ -184,7 +184,7 @@ object Multiplayer {
     fun onLiveLeaderboard(array: JsonArray) {
 
         // Only for the attempt of the room shown, not one left.
-        val hud = roomScene?.game?.session?.takeIf { Verktex.scene === it }?.hud ?: return
+        val hud = roomScene?.game?.scene?.takeIf { Verktex.scene === it }?.hud ?: return
 
         if (hud.hasElement(HUDLeaderboard::class)) {
 
@@ -227,7 +227,7 @@ object Multiplayer {
 
         // Replace server statistics with local in Head-to-Head mode.
         if (room?.isTeamVersus == false) {
-            val ownScore = roomScene?.game?.session?.stat
+            val ownScore = roomScene?.game?.attempt?.stat
             val ownScoreIndex = list.indexOfFirst { it.uid == OnlineManager.getInstance().userId }.takeUnless { it == -1 }
 
             if (ownScore != null) {

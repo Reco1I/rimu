@@ -7,7 +7,12 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
+import com.osudroid.BeatmapSelection
+import com.osudroid.game.session.GameplayAttempt
 import com.osudroid.game.session.GameplayScene
+import com.osudroid.settings.OsuSettings
+import com.osudroid.utils.runSafe
+import com.reco1l.verktex.settings.Settings
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.resources.Res
@@ -40,10 +45,10 @@ import com.osudroid.ui.v2.results.Results
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 
 /**
- * A play of one beatmap: its attempts, each a [GameplayScene], and the replays watched from its [results].
- * Created by whoever starts the play, with [start].
+ * A play of one beatmap: its loading, its attempts, each a [GameplayAttempt] shown in a [GameplayScene], its retries,
+ * its [results] and the replays watched from them. Created by whoever starts the play, with [start].
  */
-class Gameplay {
+class GameplaySession {
 
     /**
      * The results of this play.
@@ -53,7 +58,13 @@ class Gameplay {
     /**
      * The attempt being played, or the last one played. Null before the first is loaded.
      */
-    var session: GameplayScene? = null
+    var attempt: GameplayAttempt? = null
+        private set
+
+    /**
+     * The scene [attempt] is shown in.
+     */
+    var scene: GameplayScene? = null
         private set
 
     /**
@@ -66,7 +77,7 @@ class Gameplay {
      * Whether the player failed the last attempt and kept playing, as in multiplayer: its score isn't submitted.
      */
     val hasFailed: Boolean
-        get() = session?.hasFailed == true
+        get() = attempt?.hasFailed == true
 
     // What was asked last, which retrying asks again.
     private var request: PlayRequest? = null
@@ -115,7 +126,7 @@ class Gameplay {
 
         Verktex.withTreeLock {
             // Retrying from the pause menu, the attempt paused is replaced rather than kept below the next one.
-            if (session != null && Verktex.scene === session?.scene) {
+            if (scene != null && Verktex.scene === scene) {
                 Verktex.popScene()
             }
 
@@ -150,7 +161,7 @@ class Gameplay {
                         return@async
                     }
 
-                    // Online replays are downloaded first, the session reads a file.
+                    // Online replays are downloaded first, the attempt reads a file.
                     val replay = request.replay?.let { replay ->
                         if (replay.startsWith("https://")) downloadReplay(replay) ?: return@async else replay
                     }
@@ -161,7 +172,7 @@ class Gameplay {
 
                     // Retrying watches the downloaded replay.
                     val loadingRequest = request.copy(replay = replay)
-                    this@Gameplay.request = loadingRequest
+                    this@GameplaySession.request = loadingRequest
 
                     val previous = loaded
                     var mark = TimeSource.Monotonic.markNow()
@@ -170,13 +181,16 @@ class Gameplay {
                     loaded = play
 
                     // The attempt before, still shown below the loader when retrying from the pause menu.
-                    session?.release()
+                    attempt?.release()
+                    scene?.dispose()
 
-                    val session = GameplayScene(this@Gameplay, play, loadingRequest)
-                    this@Gameplay.session = session
+                    val attempt = GameplayAttempt(this@GameplaySession, play, loadingRequest)
+                    val scene = GameplayScene(attempt)
+                    this@GameplaySession.attempt = attempt
+                    this@GameplaySession.scene = scene
 
                     mark = TimeSource.Monotonic.markNow()
-                    succeeded = session.load(this, isNewBeatmap = previous?.parsedBeatmap !== play.parsedBeatmap)
+                    succeeded = attempt.load(this, scene, isNewBeatmap = previous?.parsedBeatmap !== play.parsedBeatmap)
                     Logger.i(TAG, "Loading: attempt loaded in ${mark.elapsedNow()}")
 
                     if (succeeded && requestId == loadingRequestId.load()) {
@@ -225,7 +239,13 @@ class Gameplay {
      * @param beatmapOffset The offset of the beatmap set, in milliseconds, from its options.
      */
     fun startAttempt(beatmapOffset: Int) {
-        session?.start(beatmapOffset)
+        val attempt = attempt ?: return
+        attempt.start(beatmapOffset)
+
+        // Historical moves are only worth their cost for the player's cursors.
+        if (!attempt.isHUDEditorMode && !attempt.isReplaying && attempt.context.aimAutomation == null) {
+            Input.dispatchHistoricalMoves = true
+        }
     }
 
     /**
@@ -249,7 +269,7 @@ class Gameplay {
 
         val jobCancellation = listOf(
             gameLoadingJob.stopAsync(),
-            session?.takeVideoLoadingJob().stopAsync(),
+            scene?.takeVideoLoadingJob().stopAsync(),
             timedDifficultyJob.stopAsync()
         )
 
@@ -266,12 +286,45 @@ class Gameplay {
     }
 
     /**
-     * Called by the session once its attempt ended and its results are shown: the beatmap is loaded again for the
-     * next one.
+     * Called by [attempt] once it ended with its objects judged, its recording saved to [replayPath] (null when
+     * nothing was recorded): its results are shown, or the HUD editor shown again.
      */
-    internal fun onFinished() {
+    internal fun onAttemptFinished(attempt: GameplayAttempt, replayPath: String?) {
+        BeatmapSkinManager.setSkinEnabled(false)
+
+        if (attempt.startedFromHUDEditor) {
+            returnToPreviousScene()
+        } else {
+            val stat = attempt.stat
+            val beatmapInfo = attempt.loaded.beatmapInfo
+
+            if (attempt.isWatchingRecording) {
+                // The replay watched, so it can be watched again.
+                results.load(results.replayStat!!, null, OsuGame.music, attempt.replayPath, null, beatmapInfo)
+            } else {
+                if (Multiplayer.isConnected) {
+                    Multiplayer.log("Match ended, moving to results scene.")
+                    Multiplayer.roomScene!!.chat.show()
+
+                    async { runSafe { RoomAPI.submitFinalScore(stat.toJson()) } }
+
+                    Toasts.show("Loading room statistics...")
+                }
+                results.load(stat, beatmapInfo, OsuGame.music, replayPath, attempt.loaded.parsedBeatmap.md5, null)
+            }
+            OsuGame.music.volume = 0.2f
+            replaceCurrentScene(results.scene!!)
+        }
+
+        // The next attempt loads the beatmap again.
         loaded = null
         pools = null
+
+        // Resume difficulty calculation.
+        DifficultyCalculationManager.calculateDifficulties()
+        Input.dispatchHistoricalMoves = false
+
+        scene?.dispose()
     }
 
     /**
@@ -293,22 +346,28 @@ class Gameplay {
         // Disable historical event processing for more efficient ACTION_MOVE reports.
         Input.dispatchHistoricalMoves = false
 
-        val session = session
+        val attempt = attempt
+        val scene = scene
 
         BeatmapSkinManager.setSkinEnabled(false)
         pools = null
-        session?.leave()
+        attempt?.leave()
+        scene?.leave()
         BeatmapSkinManager.getInstance().clearSkin()
 
         loaded = null
 
+        if (attempt != null) {
+            resumePreview(attempt)
+        }
+
         // A replay isn't watched again by retrying once left.
-        if (session?.isReplaying == true) {
+        if (attempt?.isReplaying == true) {
             request = request?.copy(replay = null)
         }
 
         if (Multiplayer.isMultiplayer) {
-            session?.dispose()
+            scene?.dispose()
 
             OsuGame.music.stop()
 
@@ -329,10 +388,19 @@ class Gameplay {
 
         SkinSounds.get("failsound").stop()
         returnToPreviousScene()
-        session?.dispose()
+        scene?.dispose()
 
         // Resume difficulty calculation.
         DifficultyCalculationManager.calculateDifficulties()
+    }
+
+    // Plays the preview of the selected beatmap again as the play is left, from where the music was.
+    private fun resumePreview(attempt: GameplayAttempt) {
+        val selectedBeatmap = BeatmapSelection.beatmap
+
+        if (selectedBeatmap != null && !Multiplayer.isMultiplayer && Settings[OsuSettings.PlayMusicPreview]) {
+            OsuGame.music.resumePreviewAfterPlay(selectedBeatmap, attempt.elapsedTime * 1000)
+        }
     }
 
     /**
@@ -352,12 +420,12 @@ class Gameplay {
     }
 
     companion object {
-        private const val TAG = "Gameplay"
+        private const val TAG = "GameplaySession"
 
         // The play started last, whose loading a new play stops first. Quitting it clears it, otherwise
         // it's kept until the next play starts.
         @Volatile
-        private var lastStartedGame: Gameplay? = null
+        private var lastStartedGame: GameplaySession? = null
 
         internal fun replaceCurrentScene(newScene: Scene) {
             Verktex.withTreeLock {

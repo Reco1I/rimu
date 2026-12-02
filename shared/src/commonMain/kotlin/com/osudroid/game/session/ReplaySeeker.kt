@@ -14,7 +14,7 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
  * its rate and its video.
  */
 class ReplaySeeker(
-    private val activeObjects: ActiveObjects,
+    private val hitObjects: HitObjectLifetimeController,
     private val playfield: GameplayPlayfield,
     private val pools: GameplayPools,
     private val scoreProcessor: ScoreProcessor,
@@ -22,7 +22,6 @@ class ReplaySeeker(
     private val cursors: Array<Cursor?>,
     private val controlPoints: ControlPointTracker,
     private val scoreReconstruction: ScoreReconstruction,
-    private val spawner: ObjectSpawner,
     private val breaks: BreakController,
     private val hud: GameplayHUD,
     private val replayInput: ReplayInputSource?,
@@ -39,7 +38,7 @@ class ReplaySeeker(
         val targetMs = time * 1000
 
         // Every object is taken out of the playfield, given back to the pools.
-        activeObjects.expireAll()
+        hitObjects.expireAll()
 
         // The judgements went with their objects, their particles are the playfield's.
         playfield.particles.clear()
@@ -63,7 +62,7 @@ class ReplaySeeker(
 
         // Objects are spawned again from the first one not judged at the target.
         val reconstruction = scoreReconstruction.reconstruct(targetMs, objectData)
-        spawner.seekTo(reconstruction.objectCount)
+        hitObjects.seekTo(reconstruction.objectCount)
 
         // The break the target is in is shown from there.
         val isInBreak = breaks.seekTo(targetMs)

@@ -45,7 +45,7 @@ import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
 import com.osudroid.utils.formatNumber
 import com.osudroid.OsuGame
-import com.osudroid.game.Gameplay
+import com.osudroid.game.GameplaySession
 import com.osudroid.resources.Res
 import com.osudroid.scoring.Statistic
 import com.reco1l.verktex.Logger
@@ -338,7 +338,7 @@ class SongSelectLeaderboard : LinearContainer() {
                     return@updateThread
                 }
 
-                val results = Gameplay().results
+                val results = GameplaySession().results
                 results.load(stat, null, OsuGame.music, replay, null, beatmap)
                 Verktex.pushScene(results.scene!!)
             }
