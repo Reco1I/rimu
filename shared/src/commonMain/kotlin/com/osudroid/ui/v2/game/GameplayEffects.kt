@@ -3,7 +3,6 @@ package com.osudroid.ui.v2.game
 import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.data.Colors
 import com.osudroid.scoring.Statistic
-import kotlin.random.Random
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.mods.ModFlashlight
@@ -12,8 +11,6 @@ import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
-import com.reco1l.verktex.data.Vec2
-import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.math.FloatInterpolation
 import com.reco1l.verktex.ui.Component
@@ -24,8 +21,6 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.shape.Box
-import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.skinning.SkinFont
 import kotlin.jvm.JvmOverloads
 
 //region Flashlight
@@ -191,7 +186,6 @@ class BreakOverlay(
     private var arrowTime = 0f
     private var ending = ""
     private var passFail: Sprite? = null
-    private var mark: Sprite? = null
     private var isBreak = false
     private var over = false
 
@@ -247,8 +241,6 @@ class BreakOverlay(
     }
 
     private fun removeSprites() {
-        mark?.removeSelf()
-        mark = null
 
         passFail?.removeSelf()
         passFail = null
@@ -285,15 +277,6 @@ class BreakOverlay(
             layer.add(0, it)
         }
 
-        val zeroWidth = SkinTextures[SkinFont.Score, "0"]?.displayWidth ?: 0f
-
-        mark = Sprite(rankingTexture()).also {
-            it.anchor = Anchor.TopRight
-            it.setPosition(-zeroWidth * 11f, 5f)
-            it.scale = 1.2f
-            hud.add(0, it)
-        }
-
         // Apply the background brightness that matches the current position within the break.
         // The update() loop only uses crossing-event checks to set this, so we must prime it
         // here for seek cases where time starts past those thresholds.
@@ -319,8 +302,6 @@ class BreakOverlay(
             dimmedLayer?.alpha = dimBrightness
         }
     }
-
-    private fun rankingTexture() = SkinTextures["ranking-${stat.mark}-small"]
 
     fun update(dt: Float) {
         if (length == 0f || time >= length) {
@@ -368,8 +349,6 @@ class BreakOverlay(
             }
         }
 
-        mark?.textureRegion = rankingTexture()
-
         if (time >= length) {
             isBreak = false
             over = true
@@ -380,238 +359,6 @@ class BreakOverlay(
 
     private companion object {
         const val ARROW_LOOP_DURATION = 0.25f
-    }
-}
-
-//endregion
-
-//region Combo bursts
-
-/**
- * Slides an image in from the sides of its layer, [rightX] wide, and plays a voice when reaching certain combos.
- */
-class ComboBurst(private val rightX: Float) {
-
-    private val sprites = mutableListOf<Sprite>()
-    private val vocals = (listOf("comboburst") + List(10) { "comboburst-$it" }).mapNotNull(SkinSounds::getOrNull)
-
-    private var nextKeyComboNum = 30
-    private var fromX = 0f
-    private var nextShowId = 0
-    private var nextSoundId = 0
-
-
-    init {
-        for (name in listOf("comboburst") + List(10) { "comboburst-$it" }) {
-            val texture = SkinTextures[name] ?: continue
-
-            sprites += Sprite(texture).also { it.alpha = 0f }
-        }
-    }
-
-
-    fun checkAndShow(currentCombo: Int) {
-        if (!Settings[OsuSettings.ComboBurst] || currentCombo < nextKeyComboNum) {
-            return
-        }
-
-        if (vocals.isNotEmpty()) {
-            vocals[nextSoundId].play(0.8f)
-            nextSoundId = (nextSoundId + 1) % vocals.size
-        }
-
-        if (sprites.isNotEmpty()) {
-            // In order, or at random for skins that ask for it.
-            if (OsuSkin.current.utils.comboBurstRandom) {
-                nextShowId = Random.nextInt(sprites.size)
-            }
-
-            show(sprites[nextShowId])
-            nextShowId = (nextShowId + 1) % sprites.size
-        }
-
-        if (nextKeyComboNum == 30) {
-            nextKeyComboNum = 60
-            fromX = rightX
-        } else if (nextKeyComboNum == 60) {
-            nextKeyComboNum = 100
-            fromX = -1f
-        } else {
-            nextKeyComboNum += 100
-            fromX = if (nextKeyComboNum / 100 % 2 == 0) rightX else -1f
-        }
-    }
-
-    private fun show(sprite: Sprite) {
-        val texture = sprite.textureRegion ?: return
-        val width = texture.displayWidth
-        val toX: Float
-
-        if (fromX > 0) {
-            toX = fromX - width
-        } else {
-            fromX = -width
-            toX = 0f
-        }
-
-        sprite.clearTransforms()
-        // At the bottom of the layer.
-        sprite.anchor = Anchor.BottomLeft
-        sprite.origin = Anchor.BottomLeft
-        sprite.setPosition(0f, 0f)
-        sprite.translationX = fromX.px
-        sprite.alpha = 0f
-
-        val startX = fromX
-
-        sprite.transformsNow {
-            fadeIn(0.5f)
-            moveToX(toX, 0.5f, Easing.OutSine)
-            then().delay(1f)
-            fadeOut(0.5f)
-            moveToX(startX, 0.5f, Easing.OutSine)
-        }
-    }
-
-    fun breakCombo() {
-        fromX = 0f
-        nextKeyComboNum = 30
-    }
-
-    fun attachAll(layer: Container) {
-        sprites.forEach { layer += it }
-    }
-
-    fun detachAll() {
-        sprites.forEach { it.removeSelf() }
-    }
-}
-
-//endregion
-
-//region Countdown
-
-/**
- * The countdown shown before the first object of a beatmap.
- */
-class Countdown(
-    private var layer: Container?,
-    private val speed: Float,
-    @Suppress("UNUSED_PARAMETER") offset: Float,
-    time: Float
-) {
-
-    /**
-     * Called when the countdown finishes.
-     */
-    var onFinish: (() -> Unit)? = null
-
-    private var timePassed = -time + COUNTDOWN_LENGTH * speed
-
-    // In the center of the layer, 3 at its left and 2 at its right.
-    private val ready = createSprite("ready", Anchor.Center, 0f)
-    private val count3 = createSprite("count3", Anchor.CenterLeft, (SkinTextures["count3"]?.displayWidth ?: 0f) / 2f)
-    private val count2 = createSprite("count2", Anchor.CenterRight, -(SkinTextures["count2"]?.displayWidth ?: 0f) / 2f)
-    private val count1 = createSprite("count1", Anchor.Center, 0f)
-    private val go = createSprite("go", Anchor.Center, 0f)
-
-
-    private fun createSprite(texture: String, anchor: Vec2, x: Float) = Sprite(SkinTextures[texture]).also {
-        it.anchor = anchor
-        it.origin = Anchor.Center
-        it.setPosition(x, 0f)
-        it.isVisible = false
-        layer?.add(0, it)
-    }
-
-    private fun duration(fraction: Float) = COUNTDOWN_LENGTH * speed * fraction
-
-    private fun showReady() {
-        ready.rotationZ = -90f
-        ready.alpha = 0f
-        ready.isVisible = true
-        ready.transformsNow {
-            fadeIn(duration(1 / 9f))
-            rotateTo(0f, duration(1 / 9f))
-            then().delay(duration(1 / 9f))
-            fadeOut(duration(1 / 9f))
-            scaleTo(1.5f, duration(1 / 9f))
-        }
-    }
-
-    private fun showCount(sprite: Sprite, holdFraction: Float) {
-        sprite.alpha = 0f
-        sprite.isVisible = true
-        sprite.transformsNow {
-            fadeIn(duration(1 / 18f))
-            then().delay(duration(holdFraction))
-            fadeOut(duration(1 / 18f))
-        }
-    }
-
-    private fun showGo() {
-        go.rotationZ = -180f
-        go.alpha = 0f
-        go.isVisible = true
-        go.transformsNow {
-            fadeIn(duration(1 / 18f))
-            rotateTo(0f, duration(1 / 18f))
-            then().delay(duration(1 / 18f))
-            fadeOut(duration(1 / 18f))
-        }
-    }
-
-    private fun crossed(fraction: Float, dt: Float): Boolean {
-        val threshold = duration(fraction)
-        return timePassed >= threshold && timePassed - dt < threshold
-    }
-
-    fun update(dt: Float) {
-        if (layer == null) {
-            return
-        }
-
-        timePassed += dt
-
-        if (timePassed >= 0 && timePassed - dt < 0) {
-            SkinSounds.getBeatmap("readys", 1)?.play()
-            showReady()
-        }
-
-        if (crossed(2 / 6f, dt)) {
-            SkinSounds.getBeatmap("count3s", 1)?.play()
-            showCount(count3, 8 / 18f)
-        }
-
-        if (crossed(3 / 6f, dt)) {
-            SkinSounds.getBeatmap("count2s", 1)?.play()
-            showCount(count2, 5 / 18f)
-        }
-
-        if (crossed(4 / 6f, dt)) {
-            SkinSounds.getBeatmap("count1s", 1)?.play()
-            showCount(count1, 2 / 18f)
-        }
-
-        if (crossed(5 / 6f, dt)) {
-            SkinSounds.getBeatmap("gos", 1)?.play()
-            showGo()
-        }
-
-        if (crossed(1f, dt)) {
-            layer = null
-            onFinish?.invoke()
-
-            ready.removeSelf()
-            go.removeSelf()
-            count1.removeSelf()
-            count2.removeSelf()
-            count3.removeSelf()
-        }
-    }
-
-    companion object {
-        const val COUNTDOWN_LENGTH = 3f
     }
 }
 

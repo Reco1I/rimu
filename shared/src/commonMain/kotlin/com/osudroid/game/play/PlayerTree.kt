@@ -20,9 +20,9 @@ import com.reco1l.verktex.ui.container.ScalingContainer
  * - [backgroundLayer], the video of the beatmap, over the game's background;
  * - the gameplay space, 1280 wide as osu!droid's, scaled to the width of the window, with the [playfield] in it,
  *   scaled and moved by the playfield size settings, which holds:
- *   - [behindObjects], the countdown and the combo bursts;
+ *   - [behindObjects], the fail animation's;
  *   - [objectPlayfield], the hit objects and the cursors, in osu!pixels;
- *   - [overObjects], the mod icons, the unranked sign and the break screen.
+ *   - [overObjects], the break screen.
  *
  * The cursors' layer ([PlayerInput]), the replay's gestures, the HUD and the replay's controls are added over them.
  * Neither the background nor the gameplay space take input, so it isn't dispatched through every hit object: the hit

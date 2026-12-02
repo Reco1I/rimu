@@ -55,8 +55,6 @@ object OsuSettings {
 
     @JvmField val UseCustomSkins = key("skin", false)
     @JvmField val UseBeatmapSounds = key("beatmapSounds", true)
-    @JvmField val ComboBurst = key("comboburst", false)
-    @JvmField val Corovans = key("images", false)
     @JvmField val ShowFps = key("fps", true)
     @JvmField val ShowFirstApproachCircle = key("showfirstapproachcircle", false)
     @JvmField val EnableVideo = key("enableVideo", false)

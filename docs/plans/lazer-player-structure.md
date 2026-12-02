@@ -313,6 +313,31 @@ Verktex's `VirtualAudioStream` (`MusicService.loadVirtual`), a silent stream adv
 last object's end and 3 seconds (lazer's 1, and the 2 the attempt's lead out lasts). The menus and the previews still
 play nothing then.
 
+## Phases 5 to 15: the remaining differences
+
+After phase 4, the "Remaining differences" below are taken on, the easiest first: items 1, 3, 5, 6, 7, 9, 10, 11, 12
+and 13, and the features of item 14 but the HUD editor, which item 12 turns into an overlay. Items 2, 4 and 8 aren't.
+
+Decisions:
+- item 1: Verktex gets a lifetime system and a pool of components, and hit objects are pooled whole, as lazer's;
+- item 9: the multiplayer client reaches what needs it through Kotlin's context parameters;
+- item 10: Verktex gets bindables, and the mutable `Statistic` gives way to an immutable `ScoreInfo`;
+- item 11: replays are frames alone, every replay, osu!droid's included, played back by judging their frames, even
+  when an old one doesn't reproduce its score.
+
+Checked on desktop with `--quickplay 'Kenji Normal'` (DISCOPRINCE [Normal], from the tests' beatmaps, with an empty
+song file so that it plays on a silent track): SS, 194×300, 45 geki, 314× combo, 948,867.
+
+## Phase 5 — drop the osu!stable extras (item 14)
+
+Status: done
+
+- [x] `Countdown`, its setting (`Corovans`), assets and its delay of the skip
+- [x] `ComboBurst`, its setting and its sounds' preload (`comboBurstRandom` stays in the skin configuration)
+- [x] `PlayIntro` (the mod icons and the unranked sign) and `play-unranked`
+- [x] The break screen's rank and the `ranking-*-small` textures
+- [x] Builds, tests, Autoplay unchanged
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -365,7 +390,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 13. **The loader is split.**
     - Here, `PlayerLoader` holds the play and `PlayerLoaderScene` is its screen.
     - In lazer, `PlayerLoader` is one screen.
-14. **osu!stable features lazer doesn't have:** `Countdown`, `ComboBurst`, `PlayIntro` (the mod icons and the unranked
+14. **osu!stable features lazer doesn't have** (dropped in phase 5, but the HUD editor): `Countdown`, `ComboBurst`, `PlayIntro` (the mod icons and the unranked
     sign), the break screen's rank and the HUD editor.
 
 ## Docs

@@ -102,10 +102,7 @@ object SkinSounds {
                 add("$set-$sound")
             }
         }
-        addAll(listOf("spinnerspin", "spinnerbonus", "combobreak", "failsound", "sectionpass", "sectionfail", "applause", "comboburst"))
-        for (i in 0 until 10) {
-            add("comboburst-$i")
-        }
+        addAll(listOf("spinnerspin", "spinnerbonus", "combobreak", "failsound", "sectionpass", "sectionfail", "applause"))
     }
 
     /**

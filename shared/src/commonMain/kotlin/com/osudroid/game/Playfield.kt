@@ -7,7 +7,7 @@ import kotlin.jvm.JvmStatic
  * The dimensions gameplay is laid out with.
  *
  * Hit objects, spinners and cursors are in the playfield, in osu!pixels, see
- * [com.osudroid.ui.v2.game.GameplayPlayfield]. The rest of gameplay (the HUD, the break and countdown screens) is in
+ * [com.osudroid.ui.v2.game.GameplayPlayfield]. The rest of gameplay (the HUD and the break screen) is in
  * a space [SPACE_WIDTH] wide, osu!droid's fixed resolution, in the proportions of the window.
  */
 object Playfield {

@@ -111,8 +111,7 @@ object SkinTextures {
         "scorebar-bg", "scorebar-marker", "scorebar-ki", "scorebar-kidanger", "scorebar-kidanger2",
         "particle50", "particle100", "particle300", "sliderpoint10", "sliderpoint30",
         // Shown by breaks and the leaderboard while playing.
-        "section-pass", "section-fail", "play-unranked", "play-warningarrow", "back-arrow", "ranking-X-small", "ranking-XH-small", "ranking-S-small", "ranking-SH-small",
-        "ranking-A-small", "ranking-B-small", "ranking-C-small", "ranking-D-small"
+        "section-pass", "section-fail", "play-warningarrow", "back-arrow"
     )
 
     private val GAMEPLAY_ANIMATIONS = arrayOf(

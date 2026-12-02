@@ -6,7 +6,6 @@ import com.osudroid.beatmaps.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.HitWindow
-import com.osudroid.beatmaps.constants.BeatmapCountdown
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor
@@ -43,13 +42,10 @@ import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.ui.v2.game.BreakOverlay
-import com.osudroid.ui.v2.game.ComboBurst
-import com.osudroid.ui.v2.game.Countdown
 import com.osudroid.ui.v2.game.FailOverlay
 import com.osudroid.ui.v2.game.GameplayMenuOverlay
 import com.osudroid.ui.v2.game.GameplayPlayfield
 import com.osudroid.ui.v2.game.PauseOverlay
-import com.osudroid.ui.v2.game.PlayIntro
 import com.osudroid.ui.v2.game.SkipOverlay
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.ui.v2.hud.HUDOverlay
@@ -100,7 +96,7 @@ import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
  * ([prepareReplay]), or plays one: one watched, or one a mod generates.
  *
  * It holds the [PlayerTree] with the playfield, the [GameplayBackground] and the video behind it, and its overlays:
- * the HUD, the intro, the countdown, the combo bursts, the break screen, the [SkipOverlay], the pause and fail menus
+ * the HUD, the break screen, the [SkipOverlay], the pause and fail menus
  * ([PauseOverlay], [FailOverlay]), the [FailAnimationContainer] and the replay's controls. The cursors' layer,
  * [PlayerInput], takes the presses none of them took. As it updates it steps the gameplay on its frame-stable clock.
  *
@@ -214,9 +210,6 @@ abstract class Player(
         private set
 
     private lateinit var input: PlayerInput
-    private lateinit var intro: PlayIntro
-    private var countdown: Countdown? = null
-    private var comboBurst: ComboBurst? = null
     private var skipOverlay: SkipOverlay? = null
     private var pauseOverlay: PauseOverlay? = null
     private var failOverlay: FailOverlay? = null
@@ -278,12 +271,6 @@ abstract class Player(
      * Whether the intro can be skipped: until it's over or skipped.
      */
     internal var canSkip = false
-        private set
-
-    /**
-     * The speed of the countdown shown, null when there's none. See [Countdown].
-     */
-    internal var countdownSpeed: Float? = null
         private set
 
     // How long the attempt went on since its last object was judged, in seconds: it ends after 2.
@@ -606,7 +593,6 @@ abstract class Player(
             aimPath = context.aimAutomation?.createAimPath(objects.asList(), context.reflectsInput)
         )
 
-        prepareCountdown()
         canSkip = skipTime > 1
 
         buildOverlays()
@@ -685,24 +671,6 @@ abstract class Player(
         return true
     }
 
-    // The countdown of the beatmap, when it has one and the settings show it, which delays the skip.
-    private fun prepareCountdown() {
-        val countdown = playableBeatmap.general.countdown
-        countdownSpeed = null
-
-        if (!Settings[OsuSettings.Corovans] || countdown == BeatmapCountdown.NoCountdown) {
-            return
-        }
-
-        val speed = countdown.speed
-        val length = speed * Countdown.COUNTDOWN_LENGTH
-        skipTime -= length
-
-        if (speed != 0f && firstObjectStartTime - clock.time >= length) {
-            countdownSpeed = speed
-        }
-    }
-
     /**
      * The name the score is shown with: the player's.
      */
@@ -711,22 +679,6 @@ abstract class Player(
     // Makes what's shown over the gameplay (the HUD, the break screen, the skip overlay...), once the attempt has its
     // statistics.
     private fun buildOverlays() {
-        countdownSpeed?.let { speed ->
-            val timeToFirstObject = firstObjectStartTime - elapsedTime
-            countdown = Countdown(tree.behindObjects, speed, 0f, timeToFirstObject).also {
-                it.onFinish = { countdown = null }
-            }
-        }
-
-        if (Settings[OsuSettings.ComboBurst]) {
-            comboBurst = ComboBurst(Playfield.SPACE_WIDTH).also { it.attachAll(tree.behindObjects) }
-        }
-
-        intro = PlayIntro(
-            tree.overObjects, mods,
-            isUnranked = mods.values.any { !it.isRanked } || isRemoveSliderLock()
-        )
-
         // Made last: its elements read the attempt as they're made.
         val hud = HUDOverlay(this)
         this.hud = hud
@@ -887,7 +839,6 @@ abstract class Player(
             backdrop.apply()
         }
 
-        intro.onSceneUpdate()
         failAnimation?.update(clock.elapsedFrameTime)
 
         stopwatch.restart()
@@ -988,18 +939,12 @@ abstract class Player(
     private fun updateOverlays(deltaTime: Float) {
         replayControls?.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
 
-        comboBurst?.let {
-            val combo = stat.combo
-            if (combo == 0) it.breakCombo() else it.checkAndShow(combo)
-        }
-
         updateHudAndAnimations(deltaTime)
     }
 
     private fun updateHudAndAnimations(deltaTime: Float) {
         hud.onGameplayUpdate(this, deltaTime)
         breakOverlay.update(deltaTime)
-        countdown?.update(deltaTime)
     }
 
     // Follows the rate of the mods changing it over time and of the replay controls.
@@ -1025,7 +970,6 @@ abstract class Player(
 
     private fun onObjectLifetimeStart() {
         isDrainingHealth = true
-        intro.onFirstObject()
     }
 
     // The metronome, and the volume of the music under Muted.

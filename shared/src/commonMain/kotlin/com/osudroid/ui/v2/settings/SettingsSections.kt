@@ -696,20 +696,6 @@ val graphicsSection = listOfNotNull(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "comboburst",
-                setting = OsuSettings.ComboBurst,
-                title = Res.string.opt_combo_burst_title,
-                summary = Res.string.opt_combo_burst_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "images",
-                setting = OsuSettings.Corovans,
-                title = Res.string.opt_largeimages_title,
-                summary = Res.string.opt_largeimages_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
                 key = "animateFollowCircle",
                 setting = OsuSettings.AnimateFollowCircle,
                 title = Res.string.opt_animate_follow_circle_title,
