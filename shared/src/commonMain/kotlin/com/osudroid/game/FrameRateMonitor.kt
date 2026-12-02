@@ -1,6 +1,6 @@
 package com.osudroid.game
 
-import com.osudroid.game.session.GameplaySession
+import com.osudroid.game.session.GameplayScene
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
@@ -109,7 +109,7 @@ object FrameRateMonitor {
     private var sceneSeconds = 0
 
     // The attempt being sampled, and its seconds so far.
-    private var session: GameplaySession? = null
+    private var session: GameplayScene? = null
     private val play = Seconds()
 
     // The menus' last seconds, oldest first once it wrapped around.
@@ -134,7 +134,7 @@ object FrameRateMonitor {
 
 
     private fun update() {
-        val current = GameplaySession.current
+        val current = Verktex.scene as? GameplayScene
 
         if (current !== session) {
             // The attempt that was sampled was left, or retried.
@@ -261,7 +261,7 @@ object FrameRateMonitor {
             action = Res.string.unstable_frame_rate_action,
             onAction = {
                 // Not over gameplay, the notification center is opened from the menus.
-                if (GameplaySession.current == null) {
+                if (Verktex.scene !is GameplayScene) {
                     Verktex.pushScene(SettingsMenu(SettingsSection.Graphics))
                 }
             }

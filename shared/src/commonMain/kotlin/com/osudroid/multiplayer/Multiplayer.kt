@@ -2,7 +2,7 @@ package com.osudroid.multiplayer
 
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.OsuGame
-import com.osudroid.game.session.GameplaySession
+import com.osudroid.game.session.GameplayScene
 import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
@@ -183,7 +183,8 @@ object Multiplayer {
 
     fun onLiveLeaderboard(array: JsonArray) {
 
-        val hud = GameplaySession.current?.hud ?: return
+        // Only for the attempt of the room shown, not one left.
+        val hud = roomScene?.game?.session?.takeIf { Verktex.scene === it }?.hud ?: return
 
         if (hud.hasElement(HUDLeaderboard::class)) {
 
@@ -294,7 +295,7 @@ object Multiplayer {
 
             // Do not interrupt an active game session; the teardown will happen naturally
             // when the player finishes (or abandons) the game.
-            if (GameplaySession.current == null) {
+            if (Verktex.scene !is GameplayScene) {
                 updateThread { roomScene?.back() }
             }
         }

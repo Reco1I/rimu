@@ -8,6 +8,7 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
+import com.osudroid.utils.async
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.atomics.AtomicBoolean
@@ -308,6 +309,25 @@ open class MusicService {
      */
     fun previewPoint(beatmap: BeatmapInfo) =
         if (beatmap.previewTime >= 0) beatmap.previewTime else (length * 0.4f).toInt()
+
+    /**
+     * Plays the preview of [beatmap] again as a play is left [playedMs] milliseconds into its song, the one loaded:
+     * from where the music was, unless it was about to end, as osu!stable restarts it at the preview point in the
+     * last 10 seconds or 2% of the song. Song select starts it over at the preview point whenever it ends.
+     */
+    fun resumePreviewAfterPlay(beatmap: BeatmapInfo, playedMs: Float) {
+        val length = length
+        val continuePreview = playedMs < length - 10000 && playedMs / length < 0.98f
+        val position = position
+
+        async {
+            stop()
+            preLoad(beatmap.audioPath)
+
+            val previewPoint = previewPoint(beatmap)
+            playPreview(if (continuePreview) position else previewPoint, previewPoint, OsuSettings.musicVolume)
+        }
+    }
 
     /**
      * Whether the song reached its end since the last call, with a [previewTime] to start over from.

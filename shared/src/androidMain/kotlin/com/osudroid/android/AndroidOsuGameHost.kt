@@ -22,6 +22,7 @@ import com.osudroid.ui.v2.mainmenu.MainScene
 import com.osudroid.AccessibilityDetector
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
+import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.PlatformApplication
@@ -34,7 +35,7 @@ import okio.buffer
 import okio.sink
 import okio.source
 import com.osudroid.AndroidSecurityUtils
-import com.osudroid.game.session.GameplaySession
+import com.osudroid.game.session.GameplayScene
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
@@ -208,7 +209,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         if (inviteLink != null) {
             updateThread {
                 // Gameplay is left first, its state would linger in the lobby.
-                GameplaySession.current?.gameplay?.quit()
+                (Verktex.scene as? GameplayScene)?.gameplay?.quit()
                 Multiplayer.connectFromLink(inviteLink.pathSegments)
             }
             return

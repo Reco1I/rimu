@@ -4,6 +4,8 @@ import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.container.LinearContainer
+import com.reco1l.verktex.ui.toast.Toasts
+import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.FAIcon
 import com.osudroid.utils.currentTimeMillis
 import com.osudroid.notifications.Notification
@@ -27,6 +29,7 @@ import com.osudroid.ui.v2.SpriteFont
 import com.osudroid.ui.v2.StarRatingBadge
 import com.reco1l.verktex.ui.Badge
 import com.osudroid.ui.v2.game.CursorEntity
+import com.osudroid.ui.v2.game.SkipButton
 import com.osudroid.game.HitResult
 import com.osudroid.ui.v2.skin.DefaultSkin
 import com.osudroid.ui.v2.skin.FollowCirclePiece
@@ -286,7 +289,7 @@ object OsuUITests : UITestSuite("osu!") {
                     listOf("hitcircle", "hitcircleoverlay", "approachcircle", "sliderb0", "sliderfollowcircle", "reversearrow"),
                     listOf("hit300", "hit100", "hit50", "hit0"),
                     listOf("cursor", "cursortrail", "spinner-circle", "spinner-approachcircle"),
-                    listOf("play-skip", "ranking-S-small", "ranking-A-small", "play-unranked"),
+                    listOf("ranking-S-small", "ranking-A-small", "play-unranked"),
                 )) {
                     section(group.joinToString(", ")) {
                         for (name in group) {
@@ -385,6 +388,29 @@ object OsuUITests : UITestSuite("osu!") {
                                 applyColorsInstantly()
                             }
                         }
+                    }
+                }
+            }
+        }
+
+        test("Skip button") {
+            val button = SkipButton { Toasts.show("Skipped") }
+
+            column {
+                section("Button") {
+                    +Container().apply {
+                        setSize(240f, 100f)
+                        +button
+                    }
+                }
+
+                section("Time left") {
+                    seekBar {
+                        width = 400f.dip
+                        min = 0f
+                        max = 1f
+                        value = 1f
+                        onValueChange = { button.remaining = it }
                     }
                 }
             }

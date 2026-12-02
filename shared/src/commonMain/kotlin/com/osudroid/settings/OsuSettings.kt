@@ -77,7 +77,6 @@ object OsuSettings {
     @JvmField val HitLighting = key("hitlighting", false)
     @JvmField val ShowCursor = key("showcursor", false)
     @JvmField val HideInGameUI = key("hideInGameUI", false)
-    @JvmField val HideReplayMarquee = key("hideReplayMarquee", false)
     @JvmField val DisplayScoreStatistics = key("displayScoreStatistics", false)
     @JvmField val ShowScoreboard = key("showscoreboard", true)
     @JvmField val SafeBeatmapBackground = key("safebeatmapbg", false)

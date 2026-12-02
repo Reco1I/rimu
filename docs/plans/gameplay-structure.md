@@ -8,7 +8,7 @@ classes as they were; this is where their code went.
 |---|---|
 | `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring` | `Gameplay` (`com/osudroid/game/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring` |
 | `GameScene.loadGame` (the beatmap) | `PlayLoader` → `LoadedPlay` (`game/loading/`), reused while the same beatmap and mods are retried |
-| `GameScene.loadGame` (the attempt), `prepareScene`, `start`, `update`, pause, fail, seek | `GameplaySession` (`game/session/`), one per attempt: `load`, `start`, then `leave` and `dispose`, or `release` when retried |
+| `GameScene.loadGame` (the attempt), `prepareScene`, `start`, `update`, pause, fail, seek | `GameplayScene` (`game/session/`), one per attempt: `load`, `start`, then `leave` and `dispose`, or `release` when retried |
 | The scene's layers, the playfield size | `GameplaySceneTree` |
 | The background, its dimming, the video and the playfield border | `GameplayBackground` |
 | The objects alive, their expiry and the one that can be hit | `ActiveObjects` |
@@ -33,6 +33,7 @@ classes as they were; this is where their code went.
 
 What's left:
 
-- `GameplaySession` is still the largest class: it builds the attempt from its parts and drives them, through its
-  scene (`GameplayScene`, an inner class, as it steps the gameplay), pause and fail, the skip and the seek.
+- `GameplayScene` is still the largest class: it builds the attempt from its parts and drives them, as the
+  scene of the attempt, which steps the gameplay. Pausing and failing are `PauseAndFail`'s, seeking a replay
+  `ReplaySeeker`'s; the skip stays in the scene.
 - The gameplay objects (`GameplaySlider` is about 1,500 lines) were moved, not restructured.

@@ -38,7 +38,6 @@ import com.osudroid.ui.v2.CalibrationScene
 import com.osudroid.ui.v2.Skin
 import com.osudroid.ui.v2.SkinTextures
 import com.osudroid.utils.async
-import com.osudroid.utils.mainThread
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.ui.v2.settings.SettingsOption.Type
 import com.osudroid.utils.ModHashMap
@@ -534,13 +533,6 @@ val gameplaySection = listOf(
                 setting = OsuSettings.HideInGameUI,
                 title = Res.string.opt_hide_ingame_ui_title,
                 summary = Res.string.opt_hide_ingame_ui_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "hideReplayMarquee",
-                setting = OsuSettings.HideReplayMarquee,
-                title = Res.string.opt_hide_replay_marquee_title,
-                summary = Res.string.opt_hide_replay_marquee_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,

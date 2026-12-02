@@ -12,6 +12,7 @@ import com.osudroid.utils.deserializeMods
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToLong
 import kotlin.math.sqrt
@@ -517,6 +518,29 @@ class Statistic() {
     }
 
     companion object {
+
+        /**
+         * The statistics of a play with [mods] of a beatmap of [difficulty] (its original one), [noteCount] objects
+         * and a maximum combo of [maxCombo].
+         */
+        fun forPlay(
+            mods: ModHashMap, difficulty: BeatmapDifficulty, noteCount: Int, maxCombo: Int, canFail: Boolean,
+            healthDrain: Float
+        ) = Statistic().apply {
+            mod = mods
+            migrateLegacyMods(difficulty)
+            calculateModScoreMultiplier(difficulty)
+            this.canFail = canFail
+
+            // The maximum CS of osu!droid mapped to osu!standard is ~17.62.
+            diffModifier = 1 + min(difficulty.od, 10f) / 10f + min(difficulty.hp, 10f) / 10f +
+                (min(difficulty.gameplayCS, 17.62f) - 3) / 4f
+
+            this.healthDrain = healthDrain
+            beatmapNoteCount = noteCount
+            beatmapMaxCombo = maxCombo
+        }
+
         private val random = Random.Default
         private const val scoreV2MaxScore = 1000000
         private const val scoreV2AccPortion = 0.3f

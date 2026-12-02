@@ -116,7 +116,7 @@ object SkinTextures {
     )
 
     private val GAMEPLAY_ANIMATIONS = arrayOf(
-        "sliderb", "sliderfollowcircle", "followpoint", "scorebar-colour", "play-skip",
+        "sliderb", "sliderfollowcircle", "followpoint", "scorebar-colour",
         "hit0", "hit50", "hit100", "hit100k", "hit300", "hit300k", "hit300g"
     )
 

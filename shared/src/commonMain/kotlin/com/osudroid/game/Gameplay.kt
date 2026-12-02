@@ -7,7 +7,7 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
-import com.osudroid.game.session.GameplaySession
+import com.osudroid.game.session.GameplayScene
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.resources.Res
@@ -40,7 +40,7 @@ import com.osudroid.ui.v2.results.Results
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 
 /**
- * A play of one beatmap: its attempts, each a [GameplaySession], and the replays watched from its [results].
+ * A play of one beatmap: its attempts, each a [GameplayScene], and the replays watched from its [results].
  * Created by whoever starts the play, with [start].
  */
 class Gameplay {
@@ -53,7 +53,7 @@ class Gameplay {
     /**
      * The attempt being played, or the last one played. Null before the first is loaded.
      */
-    var session: GameplaySession? = null
+    var session: GameplayScene? = null
         private set
 
     /**
@@ -172,7 +172,7 @@ class Gameplay {
                     // The attempt before, still shown below the loader when retrying from the pause menu.
                     session?.release()
 
-                    val session = GameplaySession(this@Gameplay, play, loadingRequest)
+                    val session = GameplayScene(this@Gameplay, play, loadingRequest)
                     this@Gameplay.session = session
 
                     mark = TimeSource.Monotonic.markNow()
