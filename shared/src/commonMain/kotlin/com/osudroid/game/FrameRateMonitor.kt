@@ -4,7 +4,7 @@ import com.osudroid.game.play.Player
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.PlayerLoaderScene
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.ui.v2.LoaderScene
 import com.osudroid.ui.v2.SplashScene
 import com.osudroid.ui.v2.settings.SettingsMenu
@@ -165,7 +165,7 @@ object FrameRateMonitor {
             return
         }
 
-        if (currentScene is SplashScene || currentScene is LoaderScene || currentScene is PlayerLoaderScene) {
+        if (currentScene is SplashScene || currentScene is LoaderScene || currentScene is PlayerLoader) {
             return
         }
 

@@ -34,7 +34,6 @@ import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.mods.ModScoreV2
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.BeatmapInfoLayout
-import com.osudroid.ui.v2.PlayerLoaderScene
 import com.osudroid.ui.v2.LoaderScene
 import com.osudroid.ui.v2.ModsIndicator
 import com.osudroid.ui.v2.BeatmapBackground
@@ -1234,7 +1233,7 @@ class RoomScene(
 
     override fun onRoomMatchStart() {
         updateThread {
-            if (Verktex.scene is PlayerLoaderScene) {
+            if (Verktex.scene is PlayerLoader) {
                 loader?.isReadyToStart = true
             }
         }

@@ -338,6 +338,25 @@ Status: done
 - [x] The break screen's rank and the `ranking-*-small` textures
 - [x] Builds, tests, Autoplay unchanged
 
+## Phase 6 — the loader is one screen (item 13)
+
+Status: done
+
+- [x] `PlayerLoader` is the `Scene` shown while an attempt loads: `PlayerLoaderScene`'s screen (the beatmap, the
+  mods, the offset and settings, the preview's tunnel effect, the start's timing and the multiplayer timeout) moved
+  in, and the file is deleted
+- [x] Its content is made again for each attempt (`prepareAttempt`), from the request's beatmap and mods, and the
+  options read for an earlier attempt are ignored
+- [x] `FrameRateMonitor` and `RoomScene` check for `PlayerLoader`; the UI tests show it without loading
+  (`showingOnly`)
+- [x] Builds, tests, the "Game loader" UI tests, Autoplay unchanged
+
+How it was done:
+- The scenes go as before: the loader is pushed as an attempt loads (again on a retry), and the player replaces it
+  as it starts. lazer keeps the loader below its player, but the results replace the player, and backing out of
+  them would then land on the loader: that stays for when the results are pushed by the player (phase 9).
+- Back on the loader still cancels the loading (`cancel`), not `quit`: no player was started by it.
+
 ## Phase 7 — pausing and failing in `Player` (item 6)
 
 Status: done
@@ -399,7 +418,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 12. **HUD editor.**
     - Here, `EndlessPlayer` is a mode of its own, toggled by `isHUDEditorMode`.
     - lazer's skin editor is an overlay over any player. It uses `EndlessPlayer` only for its gameplay preview.
-13. **The loader is split.**
+13. **The loader is split** (done in phase 6).
     - Here, `PlayerLoader` holds the play and `PlayerLoaderScene` is its screen.
     - In lazer, `PlayerLoader` is one screen.
 14. **osu!stable features lazer doesn't have** (dropped in phase 5, but the HUD editor): `Countdown`, `ComboBurst`, `PlayIntro` (the mod icons and the unranked

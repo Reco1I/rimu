@@ -17,7 +17,6 @@ import com.osudroid.ui.v2.results.ResultsLeaderboard
 import com.osudroid.ui.v2.results.ResultsScene
 import com.osudroid.ui.v2.results.ScoreSubmissionCard
 import com.osudroid.utils.currentTimeMillis
-import com.osudroid.ui.v2.PlayerLoaderScene
 import com.osudroid.ui.v2.mainmenu.MainScene
 import com.osudroid.utils.ModHashMap
 import com.osudroid.ui.v2.mainmenu.MusicPlayer
@@ -310,7 +309,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             return
         }
 
-        scene(PlayerLoaderScene(PlayerLoader(), beatmap, testMods(), isRestart))
+        scene(PlayerLoader().showingOnly(beatmap, testMods(), isRestart))
     }
 
     // Results of a made up score on the first beatmap, built as the results build them, but without
