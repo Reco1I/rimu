@@ -1,5 +1,6 @@
 package com.osudroid
 
+import kotlinx.coroutines.CompletableDeferred
 import com.osudroid.game.FrameRateMonitor
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.audio.MusicService
@@ -72,6 +73,18 @@ object OsuGame {
      * refreshed in the background once the menu's intro ended ([MainScene.onIntroFinished],
      * [LibraryImport.refresh]), its progress in the notifications.
      */
+    // Completed once the engine started, see onEngineStarted.
+    private var engineStarted = CompletableDeferred<Unit>()
+
+    /**
+     * Called by each host once the engine started, after [start]: the game loads from then on, as its loading
+     * schedules work on the engine's threads.
+     */
+    @JvmStatic
+    fun onEngineStarted() {
+        engineStarted.complete(Unit)
+    }
+
     @JvmStatic
     fun start() {
         val host = OsuGameHost.current
@@ -90,7 +103,12 @@ object OsuGame {
         val splashScene = SplashScene()
         Verktex.pushScene(splashScene)
 
+        // The hosts start the game before the engine, which can't schedule anything until it started.
+        val engineStarted = CompletableDeferred<Unit>()
+        this.engineStarted = engineStarted
+
         async {
+            engineStarted.await()
             DatabaseManager.open()
             init()
 

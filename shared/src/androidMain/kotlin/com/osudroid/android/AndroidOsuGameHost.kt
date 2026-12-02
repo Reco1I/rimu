@@ -64,7 +64,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
 
     override fun onEngineInitialized() = OsuGame.start()
 
-    override fun onEngineStarted() = Unit
+    override fun onEngineStarted() = OsuGame.onEngineStarted()
 
     override fun onGameStarted() {
         warnIfStorageIsLow()

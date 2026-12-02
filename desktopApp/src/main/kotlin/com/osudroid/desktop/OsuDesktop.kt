@@ -30,6 +30,8 @@ class OsuDesktop(
     override fun onEngineInitialized() = OsuGame.start()
 
     override fun onEngineStarted() {
+        OsuGame.onEngineStarted()
+
         if (screenshot != null) {
             captureScreenshot(screenshot, screenshotDelaySeconds)
         }
