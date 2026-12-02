@@ -1,0 +1,124 @@
+package com.osudroid.game.session
+
+import com.osudroid.game.Playfield
+import com.osudroid.math.Interpolation
+import com.osudroid.settings.OsuSettings
+import com.osudroid.ui.v2.game.GameplayPlayfield
+import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.data.px
+import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.time.Clock
+import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.container.ScalingContainer
+
+/**
+ * The components of an attempt's scene, from the back to the front:
+ *
+ * - [backgroundLayer], the video of the beatmap, over the game's background;
+ * - the gameplay space, 1280 wide as osu!droid's, scaled to the width of the window, with the [playfield] in it,
+ *   scaled and moved by the playfield size settings, which holds:
+ *   - [behindObjects], the countdown and the combo bursts;
+ *   - [objectPlayfield], the hit objects and the cursors, in osu!pixels;
+ *   - [overObjects], the mod icons, the unranked sign and the break screen.
+ *
+ * The cursors' layer ([PlayerInput]), the replay's gestures, the HUD and the replay's controls are added over them.
+ * Neither the background nor the gameplay space take input, so it isn't dispatched through every hit object: the hit
+ * objects are judged from the cursors.
+ *
+ * @param clock The gameplay clock, which the timelines of the hit objects and the HUD are on.
+ */
+class GameplaySceneTree(clock: Clock) {
+
+    val root = fillingLayer()
+
+    val backgroundLayer: Container = object : Container() {
+        override fun onInputEvent(event: InputEvent) = false
+    }
+
+    // Gameplay is laid out in a space 1280 wide, as osu!droid's, scaled to the width of the window.
+    private val gameplaySpace: ScalingContainer = object : ScalingContainer() {
+        override fun onInputEvent(event: InputEvent) = false
+    }
+
+    val playfield = fillingLayer()
+
+    val behindObjects = fillingLayer()
+
+    val objectPlayfield = GameplayPlayfield()
+
+    val overObjects = fillingLayer()
+
+    init {
+        backgroundLayer.width = Dimension.FillAvailable
+        backgroundLayer.height = Dimension.FillAvailable
+
+        gameplaySpace.referenceSize = Vec2(Playfield.SPACE_WIDTH, 720f)
+        playfield.scaleOrigin = Anchor.TopLeft
+
+        // Objects can be loaded before the first layout, the space is as wide as the window in proportion.
+        val window = Verktex.graphics.window
+        objectPlayfield.setSpaceSize(
+            Playfield.SPACE_WIDTH,
+            Playfield.SPACE_WIDTH * window.windowHeight / window.windowWidth.coerceAtLeast(1)
+        )
+
+        playfield += behindObjects
+        playfield += objectPlayfield
+        playfield += overObjects
+
+        gameplaySpace += playfield
+
+        root += backgroundLayer
+        root += gameplaySpace
+
+        root.timing.source = clock
+    }
+
+    /**
+     * Scales and moves the playfield in the gameplay space as the playfield size and position settings ask, once the
+     * scene was laid out.
+     */
+    fun applyPlayfieldSize() {
+        if (root.bounds.width <= 0f) {
+            return
+        }
+
+        val playfieldSize = OsuSettings.playfieldSize
+
+        // The space gameplay is laid out in, which the playfield fills.
+        val spaceWidth = gameplaySpace.measuredSize.x
+        val spaceHeight = gameplaySpace.measuredSize.y
+
+        // The point of the playfield that ends up at the center of the window.
+        val centerX = spaceWidth * centerOf(playfieldSize, OsuSettings.playfieldHorizontalPosition)
+        val centerY = spaceHeight * centerOf(playfieldSize, OsuSettings.playfieldVerticalPosition)
+
+        playfield.scale = playfieldSize
+        playfield.translationX = (spaceWidth / 2f - centerX * playfieldSize).px
+        playfield.translationY = (spaceHeight / 2f - centerY * playfieldSize).px
+    }
+
+    /**
+     * Puts the playfield back to the size of the gameplay space, as the attempt ends.
+     */
+    fun resetPlayfieldSize() {
+        playfield.scale = 1f
+        playfield.translationX = Dimension.Zero
+        playfield.translationY = Dimension.Zero
+    }
+
+    // Where the center of a playfield of [size], at [position] in its range, is in the space, relatively.
+    private fun centerOf(size: Float, position: Float) = Interpolation.linear(
+        Interpolation.linear(0f, 0.5f, size),
+        Interpolation.linear(1f, 0.5f, size),
+        1 - position
+    )
+
+    private fun fillingLayer() = Container().apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+    }
+}

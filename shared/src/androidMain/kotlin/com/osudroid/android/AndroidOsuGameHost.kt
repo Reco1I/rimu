@@ -34,7 +34,7 @@ import okio.buffer
 import okio.sink
 import okio.source
 import com.osudroid.AndroidSecurityUtils
-import com.osudroid.game.Gameplay
+import com.osudroid.game.session.GameplaySession
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
@@ -208,7 +208,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         if (inviteLink != null) {
             updateThread {
                 // Gameplay is left first, its state would linger in the lobby.
-                Gameplay.current?.quit()
+                GameplaySession.current?.gameplay?.quit()
                 Multiplayer.connectFromLink(inviteLink.pathSegments)
             }
             return

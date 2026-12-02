@@ -51,7 +51,7 @@ class PauseMenu(private val game: GameplaySession, private val isFail: Boolean) 
                 anchor = Anchor.Center
                 origin = Anchor.Center
 
-                if (isFail && !game.replaying) {
+                if (isFail && !game.isReplaying) {
                     +MenuItem("pause-save-replay", ::saveReplay)
                 }
 
@@ -71,7 +71,7 @@ class PauseMenu(private val game: GameplaySession, private val isFail: Boolean) 
                 +MenuItem("pause-back") {
                     game.gameplay.results.replayID = -1
                     SkinSounds["menuback"].play()
-                    game.quit()
+                    game.gameplay.quit()
                 }
             }
         }
@@ -89,7 +89,7 @@ class PauseMenu(private val game: GameplaySession, private val isFail: Boolean) 
     }
 
     private fun saveReplay() {
-        if (isFail && !isReplaySaved && !game.replaying && game.saveFailedReplay()) {
+        if (isFail && !isReplaySaved && !game.isReplaying && game.saveFailedReplay()) {
             Toasts.showLong(Res.string.message_save_replay_successful)
             isReplaySaved = true
         }

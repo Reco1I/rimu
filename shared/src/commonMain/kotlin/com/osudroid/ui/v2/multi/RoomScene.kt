@@ -3,6 +3,7 @@ package com.osudroid.ui.v2.multi
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.beatmaplisting.BeatmapListing
 import com.osudroid.game.Gameplay
+import com.osudroid.game.session.GameplaySession
 import com.osudroid.game.loading.PlayRequest
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -834,7 +835,7 @@ class RoomScene(
             return
         }
 
-        if (Gameplay.current != null) {
+        if (GameplaySession.current != null) {
             return
         }
 
@@ -1215,7 +1216,7 @@ class RoomScene(
 
         updateThread {
 
-            if (player.status != PlayerStatus.MissingBeatmap && Gameplay.current == null) {
+            if (player.status != PlayerStatus.MissingBeatmap && GameplaySession.current == null) {
 
                 if (BeatmapSelection.beatmap == null) {
                     Multiplayer.log("WARNING: Attempt to start match with null track.")
@@ -1245,7 +1246,7 @@ class RoomScene(
     override fun onRoomMatchSkip() {
 
         updateThread {
-            Gameplay.current?.skip()
+            GameplaySession.current?.skip()
         }
     }
 
@@ -1294,7 +1295,7 @@ class RoomScene(
             Multiplayer.log("Kicked from room.")
 
             updateThread {
-                if (Gameplay.current != null) {
+                if (GameplaySession.current != null) {
                     // Kicked while a game is in progress. We cannot navigate away from the
                     // game scene immediately — doing so would abruptly interrupt gameplay.
                     // Instead:

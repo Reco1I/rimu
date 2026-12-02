@@ -9,6 +9,7 @@ import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.session.GameplaySession
 import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.ui.v2.GameLoaderScene
@@ -175,13 +176,11 @@ class Gameplay {
                     this@Gameplay.session = session
 
                     mark = TimeSource.Monotonic.markNow()
-                    succeeded = session.prepare(this, isNewBeatmap = previous?.parsedBeatmap !== play.parsedBeatmap)
-                    Logger.i(TAG, "Loading: attempt prepared in ${mark.elapsedNow()}")
+                    succeeded = session.load(this, isNewBeatmap = previous?.parsedBeatmap !== play.parsedBeatmap)
+                    Logger.i(TAG, "Loading: attempt loaded in ${mark.elapsedNow()}")
 
                     if (succeeded && requestId == loadingRequestId.load()) {
-                        mark = TimeSource.Monotonic.markNow()
-                        session.prepareScene()
-                        Logger.i(TAG, "Loading: scene prepared in ${mark.elapsedNow()}")
+                        onAttemptLoaded()
                     }
                 } catch (e: Exception) {
                     if (e is CancellationException) {
@@ -211,12 +210,21 @@ class Gameplay {
         }
     }
 
+    // The attempt is ready to start once it's loaded, or in multiplayer once every player loaded it.
+    private fun onAttemptLoaded() {
+        if (Multiplayer.isMultiplayer) {
+            RoomAPI.notifyBeatmapLoaded()
+        } else {
+            isReadyToStart = true
+        }
+    }
+
     /**
      * Starts the attempt loaded, once the loader is done.
      *
      * @param beatmapOffset The offset of the beatmap set, in milliseconds, from its options.
      */
-    fun begin(beatmapOffset: Int) {
+    fun startAttempt(beatmapOffset: Int) {
         session?.start(beatmapOffset)
     }
 
@@ -289,18 +297,18 @@ class Gameplay {
 
         BeatmapSkinManager.setSkinEnabled(false)
         pools = null
-        session?.exit()
+        session?.leave()
         BeatmapSkinManager.getInstance().clearSkin()
 
         loaded = null
 
         // A replay isn't watched again by retrying once left.
-        if (session?.replaying == true) {
+        if (session?.isReplaying == true) {
             request = request?.copy(replay = null)
         }
 
         if (Multiplayer.isMultiplayer) {
-            session?.releaseVideo()
+            session?.dispose()
 
             OsuGame.music.stop()
 
@@ -321,7 +329,7 @@ class Gameplay {
 
         SkinSounds.get("failsound").stop()
         returnToPreviousScene()
-        session?.releaseVideo()
+        session?.dispose()
 
         // Resume difficulty calculation.
         DifficultyCalculationManager.calculateDifficulties()
@@ -350,12 +358,6 @@ class Gameplay {
         // it's kept until the next play starts.
         @Volatile
         private var lastStartedGame: Gameplay? = null
-
-        /**
-         * The attempt shown in the current scene, null when gameplay isn't the current scene.
-         */
-        val current: GameplaySession?
-            get() = GameplaySession.current
 
         internal fun replaceCurrentScene(newScene: Scene) {
             Verktex.withTreeLock {

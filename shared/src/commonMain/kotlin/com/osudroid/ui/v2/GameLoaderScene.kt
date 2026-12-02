@@ -338,7 +338,7 @@ class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: B
                             fadeIn(0.1f, Easing.OutExpo)
                         }
 
-                        gameplay.begin(beatmapOptions.offset)
+                        gameplay.startAttempt(beatmapOptions.offset)
                     }
                 }
 
@@ -448,7 +448,7 @@ class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: B
                             valueFormatter = { formatString("%.1f%%", it) }
                             onValueChanged = {
                                 // The video isn't shown while the background is too dark to see it, so it's reloaded.
-                                gameplay.session?.loadVideo()
+                                gameplay.session?.reloadVideo()
 
                                 if (!isStarting) {
                                     BeatmapBackground.setBrightness(it / 100f)
@@ -459,7 +459,7 @@ class GameLoaderScene(private val gameplay: Gameplay, private val beatmapInfo: B
                         +PreferenceCheckbox(OsuSettings.EnableVideo).apply {
                             label = Res.string.opt_video_title
                             onValueChanged = {
-                                gameplay.session?.loadVideo()
+                                gameplay.session?.reloadVideo()
                             }
                         }
 
