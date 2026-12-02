@@ -10,6 +10,7 @@ import com.osudroid.mods.ModFlashlight
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.resources.Res.string
 import com.osudroid.scoring.Statistic
+import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.BeatmapBackground
 import com.osudroid.ui.v2.ModsIndicator
 import com.osudroid.ui.v2.SkinSounds
@@ -86,7 +87,7 @@ class ResultsScene(
     private val replayPath: String?,
     private val mapMD5: String?,
     private val beatmapToReplay: BeatmapInfo?,
-) : Scene() {
+) : ScaffoldScene() {
 
     /**
      * What the results offer to do besides going back.
@@ -104,8 +105,6 @@ class ResultsScene(
     private lateinit var sections: LinearContainer
     private lateinit var submissionSlot: LinearContainer
     private lateinit var leaderboardSlot: Container
-    private lateinit var topBar: Container
-    private lateinit var body: LinearContainer
 
     private var performanceSection: ResultsSection? = null
 
@@ -116,33 +115,29 @@ class ResultsScene(
         // On the scene, so it also covers the safe area its padding keeps the content out of.
         background = Background.Color(themed { palette.inset.alpha(0.75f) })
 
-        linearContainer {
-            width = fill()
-            height = fill()
-            orientation = Orientation.Vertical
+            topBar()
 
-            topBar = topBar()
-
-            body = linearContainer {
-                width = fill()
-                height = fill()
-                spacing = 16f.dip
-                padding = Padding(
-                    left = 16f.dip,
-                    top = 12f.dip,
-                    right = 16f.dip,
-                    // Above the room's chat button.
-                    bottom = (12f.dip.toPixels() + if (Multiplayer.isConnected) Multiplayer.roomScene?.chat?.buttonHeight ?: 0f else 0f).px
-                )
-
-                hero()
-                details(showStatistics)
-
-                leaderboardSlot = container {
+            body {
+                linearContainer {
+                    width = fill()
                     height = fill()
+                    spacing = 16f.dip
+                    padding = Padding(
+                        left = 16f.dip,
+                        top = 12f.dip,
+                        right = 16f.dip,
+                        // Above the room's chat button.
+                        bottom = (12f.dip.toPixels() + if (Multiplayer.isConnected) Multiplayer.roomScene?.chat?.buttonHeight ?: 0f else 0f).px
+                    )
+
+                    hero()
+                    details(showStatistics)
+
+                    leaderboardSlot = container {
+                        height = fill()
+                    }
                 }
             }
-        }
 
         if (isFreshPlay) {
             // Shown by the entrance, see onEnter.
@@ -164,12 +159,7 @@ class ResultsScene(
 
     //region Layout
 
-    private fun Container.topBar() = container {
-        width = fill()
-        background = Background.Color(themed { palette.inset.alpha(0.5f) })
-        border = Border(1f.dip, top = Color4.Transparent, bottom = Color4.White.alpha(0.15f))
-        padding = Padding(12f.dip).extendIntoSafeArea()
-
+    private fun topBar() = topBar {
         linearContainer {
             width = fill()
             spacing = 12f.dip

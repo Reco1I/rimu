@@ -64,7 +64,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                     text { text = "Top bar" }
                 }
 
-                content {
+                body {
                     text { text = "Content" }
                 }
 

@@ -1,8 +1,6 @@
 package com.osudroid.ui.v2.modmenu
 
 import com.reco1l.verktex.data.Color3
-import com.reco1l.verktex.data.coverParentPadding
-import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.osudroid.BeatmapSelection
@@ -22,6 +20,7 @@ import com.osudroid.ui.v2.ModsIndicator
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.StarRatingBadge
 import com.osudroid.multiplayer.clearPlayerMods
+import com.osudroid.ui.ScaffoldScene
 import com.osudroid.utils.ModHashMap
 import kotlin.concurrent.Volatile
 import com.osudroid.utils.applyMods
@@ -39,7 +38,6 @@ import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.fill
-import com.reco1l.verktex.data.verticalPadding
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.time.FrameClock
@@ -55,7 +53,6 @@ import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.ui.moveToX
 import com.reco1l.verktex.ui.control.TabSelector
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
-import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.container.scrollableContainer
 import com.reco1l.verktex.ui.text.faSolidIcon
@@ -70,7 +67,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
 import com.osudroid.utils.createModInstance
-import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
 
@@ -78,7 +74,7 @@ import com.reco1l.verktex.localization.formatString
  * The mod menu, shown over the scene it was opened from. It shows and changes [mods], which its
  * owner keeps: song select's for solo play, the room's in multiplayer.
  */
-class ModMenu(val mods: ModHashMap) : Container() {
+class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
 
     /**
      * Called by the back button. Hides the menu by default.
@@ -97,7 +93,7 @@ class ModMenu(val mods: ModHashMap) : Container() {
     var bottomInset: Dimension.Fixed = 0f.dip
         set(value) {
             field = value
-            bottomBarContent.padding = bottomBarPadding()
+            bottomBar?.padding = bottomBarPadding()
         }
 
     /**
@@ -142,197 +138,169 @@ class ModMenu(val mods: ModHashMap) : Container() {
 
 
     init {
-        width = fill()
-        height = fill()
-        padding = coverParentPadding().extendIntoSafeArea()
         isInterceptingInput = true
         background = themed { Background.Blur(8f.dip, static = true, color = palette.inset.alpha(0.75f)) }
 
-        linearContainer {
-            width = fill()
-            height = fill()
-            orientation = Orientation.Vertical
-
-            // TopBar
-            container {
-                padding = extendIntoSafeArea()
+        // TopBar
+        topBar {
+            linearContainer {
                 width = fill()
-                background = Background.Color(themed { palette.inset.alpha(0.5f) })
-                border = Border(1f.dip, top = Color4.Transparent, bottom = Color4.White.alpha(0.15f))
+                height = wrap()
+                spacing = 4f.dip
 
+                // Left side
                 linearContainer {
                     width = fill()
-                    height = wrap()
-                    padding = Padding(16f.dip)
-                    spacing = 4f.dip
+                    orientation = Orientation.Horizontal
+                    anchor = Anchor.CenterLeft
+                    origin = Anchor.CenterLeft
+                    spacing = 8f.dip
 
-                    // Left side
-                    linearContainer {
+                    textButton {
+                        text = "Back"
+                        leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
+                        onActionUp = {
+                            SkinSounds["click-short-confirm"].play()
+                            onBack()
+                        }
+                        onActionCancel = { SkinSounds["click-short"].play() }
+                    }
+
+                    tabs = TabSelector().apply {
+                        width = 280f.dip
+                        anchor = Anchor.CenterLeft
+                        origin = Anchor.CenterLeft
+
+                        addButton("Mods") {
+                            SkinSounds["click-short-confirm"].play()
+                            showTab(Tab.Mods)
+                        }.apply {
+                            leadingIcon = faSolidIcon(FAIcon.PuzzlePiece)
+                            height = TAB_HEIGHT
+                        }
+
+                        customizeTab = addButton("Customize") {
+                            SkinSounds["click-short-confirm"].play()
+                            showTab(Tab.Customize)
+                        }.apply {
+                            leadingIcon = faSolidIcon(FAIcon.Wrench)
+                            height = TAB_HEIGHT
+                            isEnabled = false
+                        }
+
+                        selectedTab = 0
+                    }
+                    +tabs
+
+                    textButton {
+                        text = "Clear"
+                        color = Color3(0xFFBFBF)
+                        background = Background.Color(Color4(0xFF342121))
+                        leadingIcon = faSolidIcon(FAIcon.DeleteLeft)
+                        onActionUp = {
+                            SkinSounds["click-short-confirm"].play()
+                            mods.clearPlayerMods()
+                        }
+                        onActionCancel = { SkinSounds["click-short"].play() }
+                    }
+
+                    scrollableContainer {
                         width = fill()
-                        orientation = Orientation.Horizontal
                         anchor = Anchor.CenterLeft
                         origin = Anchor.CenterLeft
-                        spacing = 8f.dip
+                        scrollAxes = Axis.X
+                        clipping = ClipMode.Bounds
 
-                        textButton {
-                            text = "Back"
-                            leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
-                            onActionUp = {
-                                SkinSounds["click-short-confirm"].play()
-                                onBack()
-                            }
-                            onActionCancel = { SkinSounds["click-short"].play() }
-                        }
-
-                        tabs = TabSelector().apply {
-                            width = 280f.dip
-                            anchor = Anchor.CenterLeft
-                            origin = Anchor.CenterLeft
-
-                            addButton("Mods") {
-                                SkinSounds["click-short-confirm"].play()
-                                showTab(Tab.Mods)
-                            }.apply {
-                                leadingIcon = faSolidIcon(FAIcon.PuzzlePiece)
-                                height = TAB_HEIGHT
-                            }
-
-                            customizeTab = addButton("Customize") {
-                                SkinSounds["click-short-confirm"].play()
-                                showTab(Tab.Customize)
-                            }.apply {
-                                leadingIcon = faSolidIcon(FAIcon.Wrench)
-                                height = TAB_HEIGHT
-                                isEnabled = false
-                            }
-
-                            selectedTab = 0
-                        }
-                        +tabs
-
-                        textButton {
-                            text = "Clear"
-                            color = Color3(0xFFBFBF)
-                            background = Background.Color(Color4(0xFF342121))
-                            leadingIcon = faSolidIcon(FAIcon.DeleteLeft)
-                            onActionUp = {
-                                SkinSounds["click-short-confirm"].play()
-                                mods.clearPlayerMods()
-                            }
-                            onActionCancel = { SkinSounds["click-short"].play() }
-                        }
-
-                        scrollableContainer {
-                            width = fill()
-                            anchor = Anchor.CenterLeft
-                            origin = Anchor.CenterLeft
-                            scrollAxes = Axis.X
-                            clipping = ClipMode.Bounds
-
-                            selectedModsIndicator = ModsIndicator()
-                            +selectedModsIndicator
-                        }
+                        selectedModsIndicator = ModsIndicator()
+                        +selectedModsIndicator
                     }
-
-                    // Right side: Search box
-                    searchInput = ModMenuSearchInput().apply {
-
-                        onSearchTermUpdate = { sectionsView.onSearchTermUpdate(it) }
-                    }
-                    +searchInput
                 }
+
+                // Right side: Search box
+                searchInput = ModMenuSearchInput().apply {
+
+                    onSearchTermUpdate = { sectionsView.onSearchTermUpdate(it) }
+                }
+                +searchInput
+            }
+        }
+
+        // Tabs: the mod sections or the customization
+        body {
+            sectionsView = ModSectionsView(this@ModMenu)
+            +sectionsView
+
+            customizationView = ModCustomizationView(::onModSettingChanged).apply {
+                isVisible = false
+            }
+            +customizationView
+        }
+
+        // Bottom bar
+        bottomBar {
+            padding = bottomBarPadding()
+
+            linearContainer {
+                orientation = Orientation.Horizontal
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+                spacing = 8f.dip
+
+                arBadge = StatisticsBadge().apply {
+                    label = "AR"
+                    value = "0.00"
+                }
+
+                odBadge = StatisticsBadge().apply {
+                    label = "OD"
+                    value = "0.00"
+                }
+
+                csBadge = StatisticsBadge().apply {
+                    label = "CS"
+                    value = "0.00"
+                }
+
+                hpBadge = StatisticsBadge().apply {
+                    label = "HP"
+                    value = "0.00"
+                }
+
+                bpmBadge = StatisticsBadge { it.roundToInt().toString() }.apply {
+                    label = "BPM"
+                    value = "0.0"
+                }
+
+                +arBadge
+                +odBadge
+                +csBadge
+                +hpBadge
+                +bpmBadge
             }
 
-            // Tabs: the mod sections or the customization
-            container {
-                padding = extendIntoSafeArea()
-                width = fill()
-                height = fill()
+            linearContainer {
+                orientation = Orientation.Horizontal
+                anchor = Anchor.CenterRight
+                origin = Anchor.CenterRight
+                spacing = 8f.dip
 
-                sectionsView = ModSectionsView(this@ModMenu)
-                +sectionsView
-
-                customizationView = ModCustomizationView(::onModSettingChanged).apply {
-                    isVisible = false
+                starRatingBadge = StarRatingBadge().apply {
+                    height = fill()
                 }
-                +customizationView
-            }
+                +starRatingBadge
 
-            // Bottom bar
-            container {
-                padding = extendIntoSafeArea()
-                width = fill()
-                background = themed { Background.Color(palette.inset.alpha(0.5f)) }
-                border = Border(1f.dip, top = Color4.White.alpha(0.15f), bottom = Color4.Transparent)
-
-                bottomBarContent = container {
-                    width = fill()
-                    height = wrap()
-                    padding = bottomBarPadding()
-
-                    linearContainer {
-                        orientation = Orientation.Horizontal
-                        anchor = Anchor.CenterLeft
-                        origin = Anchor.CenterLeft
-                        spacing = 8f.dip
-
-                        arBadge = StatisticsBadge().apply {
-                            label = "AR"
-                            value = "0.00"
-                        }
-
-                        odBadge = StatisticsBadge().apply {
-                            label = "OD"
-                            value = "0.00"
-                        }
-
-                        csBadge = StatisticsBadge().apply {
-                            label = "CS"
-                            value = "0.00"
-                        }
-
-                        hpBadge = StatisticsBadge().apply {
-                            label = "HP"
-                            value = "0.00"
-                        }
-
-                        bpmBadge = StatisticsBadge { it.roundToInt().toString() }.apply {
-                            label = "BPM"
-                            value = "0.0"
-                        }
-
-                        +arBadge
-                        +odBadge
-                        +csBadge
-                        +hpBadge
-                        +bpmBadge
-                    }
-
-                    linearContainer {
-                        orientation = Orientation.Horizontal
-                        anchor = Anchor.CenterRight
-                        origin = Anchor.CenterRight
-                        spacing = 8f.dip
-
-                        starRatingBadge = StarRatingBadge().apply {
-                            height = fill()
-                        }
-                        +starRatingBadge
-
-                        rankedBadge = badge {
-                            text = "Ranked"
-                            background = Background.Color(Color4(0xFF342121))
-                            color = Color3(0x161622)
-                        }
-
-                        scoreMultiplierBadge = StatisticsBadge { formatString("%.2fx", it) }.apply {
-                            label = "Score"
-                            value = "1.00x"
-                        }
-
-                        +scoreMultiplierBadge
-                    }
+                rankedBadge = badge {
+                    text = "Ranked"
+                    background = Background.Color(Color4(0xFF342121))
+                    color = Color3(0x161622)
                 }
+
+                scoreMultiplierBadge = StatisticsBadge { formatString("%.2fx", it) }.apply {
+                    label = "Score"
+                    value = "1.00x"
+                }
+
+                +scoreMultiplierBadge
             }
         }
 
@@ -435,8 +403,12 @@ class ModMenu(val mods: ModHashMap) : Container() {
     /**
      * Shows this menu over the current scene.
      */
-    private fun bottomBarPadding() =
-        Padding(16f.dip, 16f.dip, 16f.dip, (16f.dip.toPixels() + bottomInset.toPixels()).px)
+    private fun bottomBarPadding() = Padding(
+        left = 16f.dip,
+        top = 16f.dip,
+        right = 16f.dip,
+        bottom = (16f.dip.toPixels() + bottomInset.toPixels()).px
+    ).extendIntoSafeArea()
 
     fun show() {
         // An overlay because the scene it was opened from stays visible behind it.

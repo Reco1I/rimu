@@ -1,13 +1,12 @@
 package com.osudroid.ui.v2.multi
 
-import com.reco1l.verktex.ui.container.container
-import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res.string
+import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.BeatmapBackground
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
@@ -30,7 +29,7 @@ import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
 
-class LobbyScene : Scene() {
+class LobbyScene : ScaffoldScene() {
 
     // Back leaves the lobby, once no component consumed it.
     override fun onInputEvent(event: InputEvent): Boolean {
@@ -61,8 +60,6 @@ class LobbyScene : Scene() {
     private lateinit var messageContainer: LinearContainer
     private lateinit var roomContainer: LinearContainer
     private lateinit var refreshButton: TextButton
-    private lateinit var topBar: Container
-    private lateinit var roomList: Container
 
     private val fetchScope = CoroutineScope(Dispatchers.Default)
 
@@ -74,7 +71,7 @@ class LobbyScene : Scene() {
         BeatmapBackground.fadeBrightness(1f)
 
         // Entrance: the top bar slides down, the room list rises.
-        topBar.apply {
+        topBar {
             clearTransforms()
             alpha = 0f
             translationY = (-20f).dip
@@ -83,7 +80,8 @@ class LobbyScene : Scene() {
                 moveToY(0f, 0.55f, Easing.OutCubic)
             }
         }
-        roomList.apply {
+
+        body {
             clearTransforms()
             alpha = 0f
             translationY = 32f.dip
@@ -98,90 +96,74 @@ class LobbyScene : Scene() {
         // On the scene, so it also covers the safe area its padding keeps the content out of.
         background = Background.Color(themed { palette.inset.alpha(0.75f) })
 
-        linearContainer {
-            width = fill()
-            height = fill()
-            orientation = Orientation.Vertical
 
+        // Top bar
+        topBar {
+            linearContainer {
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+                orientation = Orientation.Horizontal
+                spacing = 8f.dip
 
-            // Top bar
-            topBar = container {
-                width = fill()
-                background = Background.Color(themed { palette.inset.alpha(0.5f) })
-                border = Border(1f.dip, top = Color4.Transparent, bottom = Color4.White.alpha(0.15f))
-                padding = Padding(16f.dip).extendIntoSafeArea()
+                textButton {
+                    leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
+                    text = string.multiplayer_lobby_back
+                    onActionUp = { back() }
+                }
 
-                linearContainer {
-                    anchor = Anchor.CenterLeft
-                    origin = Anchor.CenterLeft
-                    orientation = Orientation.Horizontal
-                    spacing = 8f.dip
-
-                    textButton {
-                        leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
-                        text = string.multiplayer_lobby_back
-                        onActionUp = { back() }
-                    }
-
-                    textButton {
-                        leadingIcon = faSolidIcon(FAIcon.Plus)
-                        text = string.multiplayer_lobby_create_room
-                        onActionUp = {
-                            RoomCreateDialog(this@LobbyScene).show()
-                        }
-                    }
-
-                    refreshButton = textButton {
-                        leadingIcon = faSolidIcon(FAIcon.Rotate)
-                        text = string.multiplayer_lobby_refresh
-                        onActionUp = { shouldFetch = true }
+                textButton {
+                    leadingIcon = faSolidIcon(FAIcon.Plus)
+                    text = string.multiplayer_lobby_create_room
+                    onActionUp = {
+                        RoomCreateDialog(this@LobbyScene).show()
                     }
                 }
 
-                textInput {
-                    minWidth = 160f.dip
-                    maxWidth = 320f.dip
-                    height = fill()
-                    anchor = Anchor.CenterRight
-                    origin = Anchor.CenterRight
-                    key = "search"
-                    placeholder = string.multiplayer_lobby_search_rooms
-                    trailingIcon = faSolidIcon(FAIcon.MagnifyingGlass)
-                    onValueChange = { value ->
-                        searchQuery = value
-                    }
+                refreshButton = textButton {
+                    leadingIcon = faSolidIcon(FAIcon.Rotate)
+                    text = string.multiplayer_lobby_refresh
+                    onActionUp = { shouldFetch = true }
                 }
             }
 
-            // Room list
-            roomList = container {
-                padding = extendIntoSafeArea()
+            textInput {
+                minWidth = 160f.dip
+                maxWidth = 320f.dip
+                height = fill()
+                anchor = Anchor.CenterRight
+                origin = Anchor.CenterRight
+                key = "search"
+                placeholder = string.multiplayer_lobby_search_rooms
+                trailingIcon = faSolidIcon(FAIcon.MagnifyingGlass)
+                onValueChange = { value ->
+                    searchQuery = value
+                }
+            }
+        }
+
+        // Room list
+        body {
+
+            messageContainer = linearContainer {
+                orientation = Orientation.Vertical
+                anchor = Anchor.Center
+                origin = Anchor.Center
+                spacing = 8f.dip
+            }
+
+            scrollableContainer {
+                scrollAxes = Axis.Y
                 width = fill()
                 height = fill()
 
-                messageContainer = linearContainer {
-                    orientation = Orientation.Vertical
-                    anchor = Anchor.Center
-                    origin = Anchor.Center
-                    spacing = 8f.dip
-                }
-
-                scrollableContainer {
-                    scrollAxes = Axis.Y
+                roomContainer = linearContainer {
                     width = fill()
-                    height = fill()
-                    clipping = ClipMode.Bounds
-
-                    roomContainer = linearContainer {
-                        width = fill()
-                        orientation = Orientation.Vertical
-                        scaleOrigin = Anchor.Center
-                        padding = Padding(16f.dip)
-                        spacing = 6f.dip
-                    }
+                    orientation = Orientation.Vertical
+                    scaleOrigin = Anchor.Center
+                    padding = Padding(16f.dip)
+                    spacing = 6f.dip
                 }
             }
-
         }
 
     }
@@ -289,7 +271,8 @@ class LobbyScene : Scene() {
 
                         text {
                             fontSize = themed { typography.smallBody.size }
-                            text = if (searchQuery.isNullOrEmpty()) string.multiplayer_lobby_no_rooms else string.multiplayer_lobby_no_results
+                            text =
+                                if (searchQuery.isNullOrEmpty()) string.multiplayer_lobby_no_rooms else string.multiplayer_lobby_no_results
                         }
                     }
                 } else {

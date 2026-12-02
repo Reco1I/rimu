@@ -2,7 +2,6 @@ package com.osudroid.ui.v2.settings
 
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
-import com.reco1l.verktex.data.coverParentPadding
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.settings.SettingKey
@@ -15,10 +14,7 @@ import com.osudroid.ui.v2.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
-import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
-import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
@@ -26,8 +22,6 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
-import com.reco1l.verktex.ui.Button.Variant
-import com.reco1l.verktex.ui.Scene
 import com.reco1l.verktex.ui.TextButton
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.transformSequence
@@ -96,7 +90,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
             }
         }
 
-        content {
+        body {
             linearContainer {
                 width = fill()
                 height = fill()

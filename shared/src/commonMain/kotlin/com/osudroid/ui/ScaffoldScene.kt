@@ -3,10 +3,8 @@ package com.osudroid.ui
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
-import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.ui.Scene
@@ -18,12 +16,16 @@ import com.reco1l.verktex.ui.themed
 
 open class ScaffoldScene : Scene() {
 
-    private val content = Container()
     private val topBarSlot = Container()
     private val bottomBarSlot = Container()
 
-    private var topBar: Container? = null
-    private var bottomBar: Container? = null
+    val body = Container()
+
+    var topBar: Container? = null
+        private set
+
+    var bottomBar: Container? = null
+        private set
 
 
     init {
@@ -38,7 +40,7 @@ open class ScaffoldScene : Scene() {
                 width = fill()
             }
 
-            +content.apply {
+            +body.apply {
                 width = fill()
                 height = fill()
                 padding = Padding(16f.px).extendIntoSafeArea()
@@ -52,19 +54,24 @@ open class ScaffoldScene : Scene() {
     }
 
 
-    fun content(block: Container.() -> Unit) {
-        content.block()
+    fun body(block: Container.() -> Unit) {
+        body.block()
     }
 
+
+    private fun initializeBar(): Container {
+        return Container().apply {
+            padding = Padding(16f.px).extendIntoSafeArea()
+            width = fill()
+            background = Background.Color(themed { palette.inset.alpha(0.5f) })
+        }
+    }
 
     private fun initializeTopBar() {
         if (topBar != null) return
 
-        val container = Container().apply {
-            padding = Padding(16f.px).extendIntoSafeArea()
-            width = fill()
-            background = Background.Color(themed { palette.inset.alpha(0.5f) })
-            border = Border(1f.dip, top = Color4.Transparent, bottom = Color4.White.alpha(0.15f))
+        val container = initializeBar().apply {
+            border = Border(1f.dip, bottom = themed { palette.accent.alpha(0.15f) })
         }
         topBarSlot += container
         topBar = container
@@ -73,11 +80,8 @@ open class ScaffoldScene : Scene() {
     private fun initializeBottomBar() {
         if (bottomBar != null) return
 
-        val container = Container().apply {
-            padding = Padding(16f.px).extendIntoSafeArea()
-            width = fill()
-            background = Background.Color(themed { palette.inset.alpha(0.5f) })
-            border = Border(1f.dip, bottom = Color4.Transparent, top = Color4.White.alpha(0.15f))
+        val container = initializeBar().apply {
+            border = Border(1f.dip, top = themed { palette.accent.alpha(0.15f) })
         }
         bottomBarSlot += container
         bottomBar = container
