@@ -34,7 +34,7 @@ import com.osudroid.ui.v2.SkinTextures
 import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
 import ru.nsu.ccfit.zuev.osu.online.OnlineFileOperator
 import com.osudroid.ui.v2.results.ResultsScene
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
@@ -152,11 +152,11 @@ class PlayerLoader : Scene() {
     }
 
     /**
-     * Watches the replay [replay] of [beatmap], played with [mods], whose score is [stat].
+     * Watches the replay [replay] of [beatmap], played with [mods], whose score is [score].
      */
-    fun watchReplay(beatmap: BeatmapInfo, replay: String, mods: ModHashMap, stat: Statistic) {
-        val request = request?.copy(beatmap = beatmap, mods = mods, replay = replay, replayStat = stat, isHUDEditor = false)
-            ?: PlayRequest(beatmap, mods, replay, replayStat = stat)
+    fun watchReplay(beatmap: BeatmapInfo, replay: String, mods: ModHashMap, score: ScoreInfo) {
+        val request = request?.copy(beatmap = beatmap, mods = mods, replay = replay, replayScore = score, isHUDEditor = false)
+            ?: PlayRequest(beatmap, mods, replay, replayScore = score)
 
         start(request.copy(mods = mods.deepCopy()), isRestart = false)
     }
@@ -295,7 +295,7 @@ class PlayerLoader : Scene() {
      * Forgets the replay watched: retrying plays the beatmap, as a replay isn't watched again once left.
      */
     internal fun forgetReplay() {
-        request = request?.copy(replay = null, replayStat = null, replayId = -1)
+        request = request?.copy(replay = null, replayScore = null, replayId = -1)
     }
 
     /**

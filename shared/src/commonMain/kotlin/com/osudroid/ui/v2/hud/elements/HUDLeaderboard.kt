@@ -4,7 +4,6 @@ import com.reco1l.verktex.settings.Settings
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.skinTexture
-import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.OsuGame
 import com.osudroid.ui.v2.hud.HUDElement
@@ -29,7 +28,9 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
     private var lastTimeDataChange = 0L
 
 
-    private val stats: Statistic = game.stat
+    private val score = game.scoreProcessor
+
+    private val playerName = game.playerName
 
     private val replayId = game.replayId
 
@@ -97,10 +98,10 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
                 data.apply {
 
                     // Updating info only if needed.
-                    if (playScore != stats.totalScoreWithMultiplier || maxCombo != stats.scoreMaxCombo || accuracy != stats.accuracy) {
-                        playScore = stats.totalScoreWithMultiplier
-                        maxCombo = stats.scoreMaxCombo
-                        accuracy = stats.accuracy
+                    if (playScore != score.totalScore.value || maxCombo != score.highestCombo.value || accuracy != score.accuracy.value) {
+                        playScore = score.totalScore.value
+                        maxCombo = score.highestCombo.value
+                        accuracy = score.accuracy.value
 
                         updateInfo()
                     }
@@ -198,7 +199,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
 
         fun appendNewItem() = ScoreBoardItem().apply {
 
-            userName = stats.playerName
+            userName = playerName
 
             // Setting the initial rank as the last rank, in local leaderboard it'll always be the last index because
             // it's based on the local database. In online the server database provides up to 50 scores, so we can't know
@@ -227,7 +228,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
             }
 
             // In multiplayer, we try to find the corresponding data according to the username.
-            game.hasLiveLeaderboard -> list.find { it.userName == stats.playerName }
+            game.hasLiveLeaderboard -> list.find { it.userName == playerName }
 
             // In solo we just append a new data.
             else -> {
@@ -328,7 +329,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
             a = 0.5f
 
             if (data.isAlive || !game.hasLiveLeaderboard) {
-                val isOwnScore = !game.hasLiveLeaderboard && isGlobalLeaderboard && data.userName == stats.playerName
+                val isOwnScore = !game.hasLiveLeaderboard && isGlobalLeaderboard && data.userName == playerName
 
                 info.color = Color3(0.9f, 0.9f, 0.9f)
                 rank.color = Color3(0.6f, 0.6f, 0.6f)

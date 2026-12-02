@@ -1,6 +1,5 @@
 package com.osudroid.ui.v2.hud.editor
 
-import com.osudroid.scoring.Statistic
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -39,7 +38,9 @@ class HUDElementSelector(private val editor: HUDEditorOverlay) : Container(), IG
         get() = translationX.resolve(0f) >= 0f
 
 
-    private val elements = HUDElements.entries.map { it.create(editor.hud.game) }
+    private val elements = HUDElements.entries.map { entry ->
+        entry.create(editor.hud.game).also { it.bindTo(editor.hud.game) }
+    }
 
     private val elementList = ScrollableContainer().apply {
 
@@ -125,10 +126,6 @@ class HUDElementSelector(private val editor: HUDEditorOverlay) : Container(), IG
 
     //region Gameplay Events
 
-    override fun onNoteHit(statistics: Statistic) {
-        elements.forEach { it.onNoteHit(statistics) }
-    }
-
     override fun onBreakStateChange(isBreak: Boolean) {
         elements.forEach { it.onBreakStateChange(isBreak) }
     }
@@ -143,14 +140,6 @@ class HUDElementSelector(private val editor: HUDEditorOverlay) : Container(), IG
 
     override fun onHitObjectLifetimeStart(obj: HitObject) {
         elements.forEach { it.onHitObjectLifetimeStart(obj) }
-    }
-
-    override fun onAccuracyRegister(type: HitObjectType, accuracy: Float) {
-        elements.forEach { it.onAccuracyRegister(type, accuracy) }
-    }
-
-    override fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {
-        elements.forEach { it.onAimJudgement(objectPosition, cursorPosition, objectRadius) }
     }
 
     override fun onSeek() {

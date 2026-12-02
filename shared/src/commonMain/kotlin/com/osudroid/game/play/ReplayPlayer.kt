@@ -9,11 +9,9 @@ import com.osudroid.game.loading.PlayRequest
 import com.osudroid.mods.IModCreatesReplay
 import com.osudroid.mods.IModReflectsInput
 import com.osudroid.resources.Res
-import com.osudroid.scoring.Statistic
-import com.osudroid.ui.v2.hud.HUDOverlay
+import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.ui.toast.Toasts
-import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
@@ -23,7 +21,7 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
  * [replayPath], or the one a mod generates ([IModCreatesReplay], Autoplay) when it's null. Its cursors are the
  * replay's, shown, and it has the replay's controls; nothing is recorded.
  *
- * A recording watched shows its own results, and its hit offsets are added to its statistics; a generated replay
+ * A recording watched shows its own results, with the hit timing of the play as it's watched; a generated replay
  * finishes as a play, shown as its player's.
  *
  * @param replayPath The file of the replay watched, null to play the one a mod generates.
@@ -36,7 +34,7 @@ open class ReplayPlayer(
 ) : Player(loader, loaded, request) {
 
     // The score of the recording watched: the one it was opened with, otherwise the replay's own.
-    private val watchedStat: Statistic by lazy { request.replayStat ?: replay!!.getStat()!! }
+    private val watchedScore: ScoreInfo by lazy { request.replayScore ?: replay!!.score!! }
 
     // Whether the replay played was generated for the play.
     private val isGenerated: Boolean
@@ -74,7 +72,7 @@ open class ReplayPlayer(
             watched.setBeatmap(beatmapInfo.fullBeatmapsetName, beatmapInfo.fullBeatmapName, playableBeatmap.md5)
 
             // Replay decoding may be dependent on the used mods, so we must do this.
-            watched.setStat(Statistic().also { it.mod = mods })
+            watched.score = ScoreInfo(mods = mods)
 
             scope?.ensureActive()
 
@@ -96,7 +94,7 @@ open class ReplayPlayer(
 
         val generated = replayCreator.createReplay(loaded.objects.asList(), mods.values.any { it is IModReflectsInput })
         generated.setBeatmap(beatmapInfo.fullBeatmapsetName, beatmapInfo.fullBeatmapName, playableBeatmap.md5)
-        generated.setStat(Statistic().also { it.mod = mods; it.playerName = GENERATED_REPLAY_PLAYER })
+        generated.score = ScoreInfo(playerName = GENERATED_REPLAY_PLAYER, mods = mods)
         generated.replayVersion = Replay.ReplayFormatVersion
 
         replay = generated
@@ -112,35 +110,13 @@ open class ReplayPlayer(
     // enough to dislodge major inconsistencies in gameplay. Checking for mod existence (not equality) is enough for
     // this case since affected mods do not have customizations.
     private fun hasModsOf(replay: Replay): Boolean {
-        val replayMods = replay.getStat()!!.mod
+        val replayMods = replay.score!!.mods
         return loaded.mods.values.all { replayMods.containsKey(it::class) }
     }
 
     // The recording watched is shown as its player's, the generated one as its own.
     override fun playerName(): String =
-        if (isWatchingRecording) watchedStat.playerName else replay!!.getStat()!!.playerName
-
-    // The statistics of a recording watched take its hit offsets.
-    override fun subscribeToJudgements(hud: HUDOverlay) {
-        super.subscribeToJudgements(hud)
-
-        val watchedStat = if (isWatchingRecording) watchedStat else null
-
-        if (watchedStat != null) {
-            scoreProcessor.onHitOffset { _, offset ->
-                if (abs(offset) <= hitWindow.mehWindow / 1000) {
-                    watchedStat.addHitOffset(offset)
-                }
-            }
-        }
-    }
-
-    // A generated replay's play is shown as its player's.
-    override fun onFinishing() {
-        if (isGenerated) {
-            stat.playerName = replay!!.getStat()!!.playerName
-        }
-    }
+        if (isWatchingRecording) watchedScore.playerName else replay!!.score!!.playerName
 
     // A recording watched shows its own results, so it can be watched again.
     override fun createResults(replayPath: String?): ResultsScene? {
@@ -148,7 +124,16 @@ open class ReplayPlayer(
             return super.createResults(replayPath)
         }
 
-        return ReplayResultsScene(loader, watchedStat, loaded.beatmapInfo, OsuGame.music, this.replayPath)
+        // The hit timing of the recording is the play's as it was watched.
+        val played = score
+        val watched = watchedScore.copy(
+            unstableRate = played.unstableRate,
+            averageHitOffset = played.averageHitOffset,
+            negativeHitError = played.negativeHitError,
+            positiveHitError = played.positiveHitError
+        )
+
+        return ReplayResultsScene(loader, watched, loaded.beatmapInfo, OsuGame.music, this.replayPath)
     }
 
     // A replay isn't watched again by retrying once left.

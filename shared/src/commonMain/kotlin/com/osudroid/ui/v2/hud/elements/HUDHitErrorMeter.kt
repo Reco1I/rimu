@@ -15,7 +15,13 @@ sealed class HUDHitErrorMeter(game: GameplayState) : HUDElement() {
     protected val mehColor = Color3(200, 180, 110)
     protected val missColor = Color3(255, 9, 9)
 
-    final override fun onAccuracyRegister(type: HitObjectType, accuracy: Float) {
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.scoreProcessor.hitOffsets, runOnceImmediately = false) { event ->
+            event.added.forEach { onHitOffset(it.type, it.offset) }
+        }
+    }
+
+    private fun onHitOffset(type: HitObjectType, accuracy: Float) {
         val absAccuracy = abs(accuracy * 1000)
 
         val color = when {

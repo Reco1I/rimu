@@ -11,7 +11,7 @@ import com.osudroid.mods.Mod
 import com.osudroid.replay.SliderCheeseChecker
 import com.osudroid.replay.ThreeFingerChecker
 import com.osudroid.replay.createCursorGroups
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.LRUCache
 import com.osudroid.utils.ModHashMap
 import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayObjectData
@@ -37,30 +37,30 @@ object BeatmapDifficultyCalculator {
     private val difficultyCacheManager = LRUCache<String, BeatmapDifficultyCacheManager>(10)
 
     /**
-     * Constructs a [DroidPerformanceCalculationParameters] from an [IBeatmap] and [Statistic].
+     * Constructs a [DroidPerformanceCalculationParameters] from an [IBeatmap] and [ScoreInfo].
      *
      * @param beatmap The [IBeatmap] to construct the [DroidPerformanceCalculationParameters] from.
-     * @param stat The [Statistic] to construct the [DroidPerformanceCalculationParameters] from.
-     * @return The [DroidPerformanceCalculationParameters] representing the [Statistic],
-     * `null` if the [Statistic] instance is `null`.
+     * @param stat The [ScoreInfo] to construct the [DroidPerformanceCalculationParameters] from.
+     * @return The [DroidPerformanceCalculationParameters] representing the [ScoreInfo],
+     * `null` if the [ScoreInfo] instance is `null`.
      */
     @JvmStatic
-    fun constructDroidPerformanceParameters(beatmap: IBeatmap, stat: Statistic?) = stat?.run {
+    fun constructDroidPerformanceParameters(beatmap: IBeatmap, stat: ScoreInfo?) = stat?.run {
         DroidPerformanceCalculationParameters().also {
             it.populate(beatmap, this)
         }
     }
 
     /**
-     * Constructs a [StandardPerformanceCalculationParameters] from an [IBeatmap] and [Statistic].
+     * Constructs a [StandardPerformanceCalculationParameters] from an [IBeatmap] and [ScoreInfo].
      *
      * @param beatmap The [IBeatmap] to construct the [StandardPerformanceCalculationParameters] from.
-     * @param stat The [Statistic] to construct the [StandardPerformanceCalculationParameters] from.
-     * @return The [StandardPerformanceCalculationParameters] representing the [Statistic],
-     * `null` if the [Statistic] instance is `null`.
+     * @param stat The [ScoreInfo] to construct the [StandardPerformanceCalculationParameters] from.
+     * @return The [StandardPerformanceCalculationParameters] representing the [ScoreInfo],
+     * `null` if the [ScoreInfo] instance is `null`.
      */
     @JvmStatic
-    fun constructStandardPerformanceParameters(beatmap: IBeatmap, stat: Statistic?) = stat?.run {
+    fun constructStandardPerformanceParameters(beatmap: IBeatmap, stat: ScoreInfo?) = stat?.run {
         StandardPerformanceCalculationParameters().also {
             it.populate(beatmap, this)
         }
@@ -205,16 +205,16 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [IBeatmap] associated with the [DroidDifficultyAttributes].
      * @param attributes The [DroidDifficultyAttributes] to calculate.
-     * @param stat The [Statistic] to calculate for.
+     * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
-     * @return A [DroidPerformanceAttributes] relating to the [Statistic].
+     * @return A [DroidPerformanceAttributes] relating to the [ScoreInfo].
      */
     @JvmStatic
     @JvmOverloads
     fun calculateDroidPerformance(
         beatmap: IBeatmap,
         attributes: DroidDifficultyAttributes,
-        stat: Statistic,
+        stat: ScoreInfo,
         perfAttributes: DroidPerformanceAttributes? = null
     ) = calculateDroidPerformance(attributes, constructDroidPerformanceParameters(beatmap, stat), perfAttributes)
 
@@ -249,9 +249,9 @@ object BeatmapDifficultyCalculator {
      * @param beatmap The [Beatmap] to calculate.
      * @param attributes The [DroidDifficultyAttributes] of the [Beatmap].
      * @param replay The [Replay] to calculate for.
-     * @param stat The [Statistic] to calculate for.
+     * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
-     * @return A [DroidPerformanceAttributes] relating to the [Statistic].
+     * @return A [DroidPerformanceAttributes] relating to the [ScoreInfo].
      */
     @JvmStatic
     @JvmOverloads
@@ -260,7 +260,7 @@ object BeatmapDifficultyCalculator {
         beatmap: Beatmap,
         attributes: DroidDifficultyAttributes,
         replay: Replay,
-        stat: Statistic? = null,
+        stat: ScoreInfo? = null,
         perfAttributes: DroidPerformanceAttributes? = null
     ) = calculateDroidPerformance(
         beatmap, attributes, replay, constructDroidPerformanceParameters(beatmap, stat), perfAttributes
@@ -298,9 +298,9 @@ object BeatmapDifficultyCalculator {
      * @param beatmap The [DroidPlayableBeatmap] to calculate.
      * @param attributes The [DroidDifficultyAttributes] of the [DroidPlayableBeatmap].
      * @param replay The [Replay] to calculate for.
-     * @param stat The [Statistic] to calculate for.
+     * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
-     * @return A [DroidPerformanceAttributes] relating to the [Statistic].
+     * @return A [DroidPerformanceAttributes] relating to the [ScoreInfo].
      */
     @JvmStatic
     @JvmOverloads
@@ -309,7 +309,7 @@ object BeatmapDifficultyCalculator {
         beatmap: DroidPlayableBeatmap,
         attributes: DroidDifficultyAttributes,
         replay: Replay,
-        stat: Statistic? = null,
+        stat: ScoreInfo? = null,
         perfAttributes: DroidPerformanceAttributes? = null
     ) = calculateDroidPerformance(beatmap, attributes, replay, constructDroidPerformanceParameters(beatmap, stat))
 
@@ -363,14 +363,14 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [IBeatmap] associated with the [StandardDifficultyAttributes].
      * @param attributes The [StandardDifficultyAttributes] to calculate.
-     * @param stat The [Statistic] to calculate for.
+     * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [StandardPerformanceAttributes] to populate. This can be used to avoid extra allocations.
-     * @return A [StandardPerformanceAttributes] relating to the [Statistic].
+     * @return A [StandardPerformanceAttributes] relating to the [ScoreInfo].
      */
     @JvmStatic
     @JvmOverloads
     fun calculateStandardPerformance(
-        beatmap: IBeatmap, attributes: StandardDifficultyAttributes, stat: Statistic, perfAttributes: StandardPerformanceAttributes? = null
+        beatmap: IBeatmap, attributes: StandardDifficultyAttributes, stat: ScoreInfo, perfAttributes: StandardPerformanceAttributes? = null
     ) = calculateStandardPerformance(attributes, constructStandardPerformanceParameters(beatmap, stat), perfAttributes)
 
     /**
@@ -404,9 +404,9 @@ object BeatmapDifficultyCalculator {
      * @param beatmap The [StandardPlayableBeatmap] to calculate.
      * @param attributes The [StandardDifficultyAttributes] of the [Beatmap].
      * @param replayObjectData The replay object data of the player.
-     * @param stat The [Statistic] to calculate for.
+     * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [StandardPerformanceAttributes] to populate. This can be used to avoid extra allocations.
-     * @return A [StandardPerformanceAttributes] relating to the [Statistic].
+     * @return A [StandardPerformanceAttributes] relating to the [ScoreInfo].
      */
     @JvmStatic
     @JvmOverloads
@@ -415,7 +415,7 @@ object BeatmapDifficultyCalculator {
         beatmap: StandardPlayableBeatmap,
         attributes: StandardDifficultyAttributes,
         replayObjectData: Array<ReplayObjectData>,
-        stat: Statistic? = null,
+        stat: ScoreInfo? = null,
         perfAttributes: StandardPerformanceAttributes? = null
     ) = calculateStandardPerformance(
         beatmap, attributes, replayObjectData, constructStandardPerformanceParameters(beatmap, stat), perfAttributes

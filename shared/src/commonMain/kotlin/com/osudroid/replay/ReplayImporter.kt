@@ -1,7 +1,7 @@
 package com.osudroid.replay
 
 import com.osudroid.data.DatabaseManager
-import com.osudroid.data.toScoreInfo
+import com.osudroid.data.toStoredScore
 import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmStatic
@@ -39,8 +39,8 @@ object ReplayImporter {
             throw IllegalArgumentException("Unsupported file. Please choose a valid replay file")
         }
 
-        val stat = replay.stat ?: throw IllegalArgumentException("The replay doesn't record a score")
-        val scoreInfo = stat.toScoreInfo()
+        val stat = replay.score ?: throw IllegalArgumentException("The replay doesn't record a score")
+        val scoreInfo = stat.toStoredScore()
 
         // A file that isn't named as a replay (such as a picked file's temporary copy) is named after
         // the play, which doesn't conflict with other replays.

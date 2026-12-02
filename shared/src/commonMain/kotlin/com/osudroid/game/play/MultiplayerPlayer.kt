@@ -71,7 +71,7 @@ class MultiplayerPlayer(
     }
 
     override fun onStep(dt: Float) {
-        sync.update(dt, context.timing.speedMultiplier, stat)
+        sync.update(dt, context.timing.speedMultiplier, scoreProcessor, playerName, healthProcessor.isAlive)
     }
 
     override fun onBreakStart() = sync.showChat()
@@ -102,7 +102,7 @@ class MultiplayerPlayer(
     internal override fun onBackPressed(): Boolean {
         if (sync.onBackPress()) {
             // Room being null can happen when the player disconnects from socket while playing
-            sync.submitFinalScore(stat)
+            sync.submitFinalScore(populateScore())
 
             logMultiplayer("Player left the match.")
             loader.quit()
@@ -115,7 +115,7 @@ class MultiplayerPlayer(
         if (client.isConnected) {
             logMultiplayer("Player has lost, moving to room scene.")
         }
-        sync.submitFinalScore(stat)
+        sync.submitFinalScore(populateScore())
         loader.quit()
         return true
     }
@@ -125,7 +125,8 @@ class MultiplayerPlayer(
             logMultiplayer("Match ended, moving to results scene.")
             client.roomScene!!.chat.show()
 
-            async { runSafe { RoomAPI.submitFinalScore(stat.toJson()) } }
+            val score = this.score
+            async { runSafe { RoomAPI.submitFinalScore(score.toJson()) } }
 
             Toasts.show("Loading room statistics...")
         }
@@ -134,7 +135,7 @@ class MultiplayerPlayer(
 
     // The match's results, beside its scores.
     override fun createResults(replayPath: String?): ResultsScene? = MultiplayerResultsScene(
-        client, loader, stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5, hasFailed
+        client, loader, score, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5, hasFailed
     )
 
     // Back to the room, or to the lobby once disconnected.

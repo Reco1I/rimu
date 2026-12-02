@@ -49,8 +49,8 @@ class HUDAccuracyCounter : HUDElement() {
         }
     }
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
-        counter.targetValue = game.stat.accuracy
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.scoreProcessor.accuracy) { counter.targetValue = it.newValue }
     }
 
     override fun onUpdate(clock: FrameClock) {

@@ -154,7 +154,7 @@ class LegacyReplayTest {
     }
 
     private fun assertGameplay(replay: Replay, version: Int) {
-        val isHardRock = ModHardRock::class in (replay.stat?.mod ?: ModHashMap())
+        val isHardRock = ModHardRock::class in (replay.score?.mods ?: ModHashMap())
 
         assertEquals(cursors.size, replay.cursorMoves.size)
         assertEquals(cursors.size, replay.cursorIndex.size)
@@ -198,7 +198,7 @@ class LegacyReplayTest {
         assertEquals("Hard", replay.beatmapName)
         assertEquals(MD5, replay.md5)
 
-        val stat = replay.stat!!
+        val stat = replay.score!!
         assertEquals("legacy.odr", stat.replayFilename)
         assertEquals(MD5, stat.beatmapMD5)
         assertEquals(1_600_000_000_000L, stat.time)
@@ -208,7 +208,7 @@ class LegacyReplayTest {
         assertEquals(4, stat.hit100)
         assertEquals(5, stat.hit50)
         assertEquals(6, stat.misses)
-        assertEquals(321, stat.scoreMaxCombo)
+        assertEquals(321, stat.maxCombo)
         assertEquals("player", stat.playerName)
     }
 
@@ -220,9 +220,9 @@ class LegacyReplayTest {
 
         assertEquals(9, replay.replayVersion)
         assertStatistics(replay)
-        assertEquals(12_345_678_901L, replay.stat!!.totalScore)
-        assertEquals(mods.serializeMods(), replay.stat!!.mod.serializeMods())
-        assertFalse(ModReplayV6::class in replay.stat!!.mod)
+        assertEquals(12_345_678_901L, replay.score!!.totalScore)
+        assertEquals(mods.serializeMods(), replay.score!!.mods.serializeMods())
+        assertFalse(ModReplayV6::class in replay.score!!.mods)
         assertGameplay(replay, 9)
     }
 
@@ -232,7 +232,7 @@ class LegacyReplayTest {
 
         assertEquals(8, replay.replayVersion)
         assertStatistics(replay)
-        assertEquals(987_654L, replay.stat!!.totalScore)
+        assertEquals(987_654L, replay.score!!.totalScore)
         assertGameplay(replay, 8)
     }
 
@@ -243,10 +243,10 @@ class LegacyReplayTest {
         assertEquals(6, replay.replayVersion)
         assertStatistics(replay)
         // The score with its multiplier, as replays before version 8 stored it.
-        assertEquals(55_555L, replay.stat!!.totalScore)
-        assertEquals(55_555L, replay.stat!!.totalScoreWithMultiplier)
+        assertEquals(55_555L, replay.score!!.totalScore)
+        assertTrue(replay.score!!.hasFinalScore)
 
-        val mods = replay.stat!!.mod
+        val mods = replay.score!!.mods
         assertTrue(ModDoubleTime::class in mods)
         assertTrue(ModReplayV6::class in mods)
         assertEquals(1.25f, mods.ofType<ModCustomSpeed>()!!.trackRateMultiplier)
@@ -265,7 +265,7 @@ class LegacyReplayTest {
         val replay = load(legacyReplay(5, hashSetOf(GameMod.MOD_HARDROCK, GameMod.MOD_NOFAIL)))!!
 
         assertStatistics(replay)
-        val mods = replay.stat!!.mod
+        val mods = replay.score!!.mods
         assertTrue(ModHardRock::class in mods)
         assertTrue(ModReplayV6::class in mods)
         assertGameplay(replay, 5)
@@ -276,7 +276,7 @@ class LegacyReplayTest {
         val replay = load(legacyReplay(4, EnumSet.of(GameMod.MOD_HIDDEN)))!!
 
         assertStatistics(replay)
-        assertTrue(ModHidden::class in replay.stat!!.mod)
+        assertTrue(ModHidden::class in replay.score!!.mods)
         assertGameplay(replay, 4)
     }
 
@@ -285,7 +285,7 @@ class LegacyReplayTest {
         val replay = load(legacyReplay(3, EnumSet.noneOf(GameMod::class.java)))!!
 
         assertStatistics(replay)
-        assertEquals(setOf(ModReplayV6::class), replay.stat!!.mod.keys)
+        assertEquals(setOf(ModReplayV6::class), replay.score!!.mods.keys)
         assertGameplay(replay, 3)
     }
 
@@ -294,7 +294,7 @@ class LegacyReplayTest {
         val replay = load(legacyReplay(1))!!
 
         assertEquals(1, replay.replayVersion)
-        assertNull(replay.stat)
+        assertNull(replay.score)
         assertEquals("Hard", replay.beatmapName)
         assertGameplay(replay, 1)
     }
@@ -325,7 +325,7 @@ class LegacyReplayTest {
         val replay = Replay()
         replay.setObjectCount(2)
         assertTrue(replay.load(file.path, true))
-        assertEquals(file.name, replay.stat!!.replayFilename)
+        assertEquals(file.name, replay.score!!.replayFilename)
         assertGameplay(replay, 9)
     }
 

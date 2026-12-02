@@ -1,6 +1,5 @@
 package com.osudroid.ui.v2.hud
 
-import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 
@@ -136,19 +135,18 @@ abstract class HUDElement : Container(), IGameplayEvents {
 
     //region Gameplay events
 
+    /**
+     * Binds the element to the score and health of [game], through [bindings]: called once it's added to the HUD.
+     */
+    open fun bindTo(game: GameplayState) {}
+
     override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {}
 
     override fun onGameplayTouchDown(time: Float) {}
 
     override fun onHitObjectLifetimeStart(obj: HitObject) {}
 
-    override fun onNoteHit(statistics: Statistic) {}
-
     override fun onBreakStateChange(isBreak: Boolean) {}
-
-    override fun onAccuracyRegister(type: HitObjectType, accuracy: Float) {}
-
-    override fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {}
 
     override fun onSeek() {}
 

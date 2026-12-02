@@ -46,8 +46,7 @@ class ReplaySeeker(
         // Remove follow points spawned for objects before the seek point.
         pools.followPoints.clearAll(playfield.underlay)
 
-        scoreProcessor.resetCombo()
-        healthProcessor.reset()
+        // The score and health are rebuilt from the start by the reconstruction.
 
         // Clear pending cursor events.
         for (cursor in cursors) {
@@ -68,7 +67,6 @@ class ReplaySeeker(
         val isInBreak = breaks.seekTo(targetMs)
 
         hud.onBreakStateChange(isInBreak)
-        hud.onNoteHit(scoreProcessor.statistic)
         hud.onSeek()
 
         // The presses up to the target are played again for the HUD elements that depend on them. A replay's cursor

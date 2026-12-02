@@ -47,7 +47,7 @@ import com.osudroid.utils.formatNumber
 import com.osudroid.OsuGame
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.resources.Res
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
@@ -290,7 +290,7 @@ class SongSelectLeaderboard : LinearContainer() {
         }
 
         openingJob = scoreLoadingScope.launch {
-            val stat: Statistic
+            val stat: ScoreInfo
             val replay: String?
 
             try {
@@ -303,7 +303,7 @@ class SongSelectLeaderboard : LinearContainer() {
                             return@launch
                         }
 
-                        stat = scoreInfo.toStatistic(beatmap.getBeatmapDifficulty())
+                        stat = scoreInfo.toScoreInfo(beatmap.getBeatmapDifficulty())
                         replay = scoreInfo.replayPath.takeIf {
                             scoreInfo.replayFilename.isNotEmpty() && Platform.fileSystem.exists(it.toPath())
                         }
@@ -319,10 +319,8 @@ class SongSelectLeaderboard : LinearContainer() {
                             return@launch
                         }
 
-                        stat = onlineScore.stat
-                        stat.playerName = score.playerName
-                        stat.beatmapMD5 = beatmap.md5
-                        stat.calculateModScoreMultiplier(beatmap.getBeatmapDifficulty())
+                        // Its score already has the mods' multiplier.
+                        stat = onlineScore.score.copy(playerName = score.playerName, beatmapMD5 = beatmap.md5)
                         replay = if (onlineScore.hasReplay) IBanchoAPI.getReplayUrl(score.scoreId) else null
                     }
                 }

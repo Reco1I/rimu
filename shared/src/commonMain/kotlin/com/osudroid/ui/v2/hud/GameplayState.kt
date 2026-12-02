@@ -4,7 +4,9 @@ import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.HitWindow
 import com.osudroid.game.GameplayContext
 import com.osudroid.game.replay.ReplayControls
-import com.osudroid.scoring.Statistic
+import com.osudroid.game.rules.HealthProcessor
+import com.osudroid.game.rules.ScoreProcessor
+import com.reco1l.verktex.bindables.BindableDouble
 import com.reco1l.verktex.ui.Scene
 import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
 
@@ -14,9 +16,24 @@ import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
 interface GameplayState {
 
     /**
-     * The statistics of the play so far.
+     * The score of the play so far, whose bindables the HUD's elements follow.
      */
-    val stat: Statistic
+    val scoreProcessor: ScoreProcessor
+
+    /**
+     * The health of the play.
+     */
+    val healthProcessor: HealthProcessor
+
+    /**
+     * The performance points of the play so far, NaN when they can't be calculated.
+     */
+    val performancePoints: BindableDouble
+
+    /**
+     * The name the score is shown with.
+     */
+    val playerName: String
 
     /**
      * What the gameplay of the play depends on: its mods and its timing.

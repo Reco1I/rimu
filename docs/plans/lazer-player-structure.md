@@ -454,6 +454,37 @@ Status: done
 - Constructors can't take context parameters, so classes keep the client as a property; and `RoomAPI` stays an object
   holding the socket, which the client doesn't own as lazer's does
 
+## Phase 12 — bindables and an immutable `ScoreInfo` (item 10)
+
+Status: done
+
+- [x] Verktex has bindables (`com/reco1l/verktex/bindables/`): `Bindable<T>`
+  (`bindValueChanged`, `bindTo`, `disabled`, a default), `BindableNumber` (`BindableInt`, `BindableLong`,
+  `BindableFloat`, `BindableDouble`, clamped to a range) and `BindableList`. A component binds through its `bindings`,
+  released as it's detached. Tested in `BindableTest`
+- [x] `Statistic` is gone. A score is an immutable `ScoreInfo` (`com/osudroid/scoring/`), as lazer's: what a play ends
+  with, what a replay, the database, the global leaderboard and a match's results give, and what the results show.
+  What changes it makes a copy (`migrateLegacyMods`, `withScoreMultiplier`); a score whose total already has the mods'
+  multiplier (online scores, osu!droid's replays before version 8) says so (`hasFinalScore`)
+- [x] `ScoreProcessor` holds the score of a play as it's played, as lazer's: the scoring rules `Statistic` had (the
+  counts, the combo, ScoreV2, the difficulty multiplier, the anti-tampering hash, the hit offsets and unstable rate) as
+  bindables (`totalScore`, `accuracy`, `combo`, `highestCombo`, `rank`, the counts, `unstableRate`,
+  `averageHitOffset`), the judgements as `hitEvents` and the offsets as `hitOffsets` (`BindableList`s, as lazer's
+  `HitEvents`, a spinner's at the offset of its result), and `populateScore()` makes its `ScoreInfo`
+- [x] `HealthProcessor` holds the health (`health`, a `BindableFloat`), whether the player is alive (multiplayer),
+  and the lives; the `ScoreProcessor` gives it the health of each judgement
+- [x] `GameplayState` gives the HUD the processors, the pp (`performancePoints`) and the player's name. Elements
+  bind to them as they're added (`HUDElement.bindTo`): the counters, the health bar (flashing on a hit), the hit error
+  and aim meters. `IGameplayEvents` keeps what isn't the score: the update tick, presses, lifetime starts, breaks and
+  seeks; `onNoteHit`, `onAccuracyRegister` and `onAimJudgement` are gone
+- [x] `Player.score` is the attempt's `ScoreInfo`, as it finished or so far (`populateScore`). A watched replay's
+  results take the hit timing of the play as it's watched
+- [x] The database's entity is `StoredScore` (still the `ScoreInfo` table), read as a `ScoreInfo` (`toScoreInfo`) and
+  written from one (`toStoredScore`)
+- [x] Builds, tests, the HUD elements, HUD editor and results UI tests, Autoplay unchanged (SS, 948,867); no
+  `Statistic` left
+- A seek still rebuilds the score from the start (`ScoreReconstruction`), through the processors, which are reset
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -493,7 +524,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 9. **Multiplayer** (done in phase 11).
    - Here, it's the global `Multiplayer` singleton: `createPlayer` and the room scene read it.
    - In lazer, `MultiplayerClient` is injected.
-10. **How the HUD is told.**
+10. **How the HUD is told** (done in phase 12).
     - Here, through pushed events (`IGameplayEvents`, the `ScoreProcessor` listeners) and the mutable `Statistic`.
     - In lazer, through bindables on `ScoreProcessor` and `HealthProcessor` and through dependency injection
       (`GameplayState`), over an immutable `ScoreInfo`.

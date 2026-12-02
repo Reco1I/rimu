@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.osudroid.ui.v2.hud.GameplayState
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Border
@@ -171,7 +172,20 @@ class HUDAimErrorMeter : HUDElement() {
         alpha = guideAlpha
     }
 
-    override fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.scoreProcessor.hitEvents, runOnceImmediately = false) { event ->
+            for (hit in event.added) {
+                val cursorPosition = hit.cursorPosition
+                if (hit.isHit && cursorPosition != null) {
+                    onAimJudgement(hit.position, cursorPosition, hit.objectRadius)
+                }
+            }
+        }
+    }
+
+    // A hit of a circle or a slider head, with the object's and cursor's positions in the scene and the object's
+    // radius.
+    private fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {
         if (objectRadius <= 0f) {
             return
         }

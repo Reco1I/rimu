@@ -26,7 +26,7 @@ const val DATABASE_VERSION = 6
     entities = [
         BeatmapInfo::class,
         BeatmapOptions::class,
-        ScoreInfo::class,
+        StoredScore::class,
         BeatmapSetCollection::class,
         BeatmapSetCollection_BeatmapSetInfo::class,
         ModPreset::class

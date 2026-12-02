@@ -11,7 +11,7 @@ import com.reco1l.verktex.ui.text.TextEffect
 import com.reco1l.verktex.ui.text.TextGradient
 
 /**
- * The rank of a score ([com.osudroid.scoring.Statistic.mark]: XH, SH, X, S, A, B, C or D), drawn as
+ * The rank of a score ([com.osudroid.scoring.ScoreInfo.rank]: XH, SH, X, S, A, B, C or D), drawn as
  * text in the rank's color with an outline, a glow and a shadow.
  */
 class RankText(mark: String, size: Dimension.Fixed) : Text() {

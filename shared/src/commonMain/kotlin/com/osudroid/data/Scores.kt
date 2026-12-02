@@ -2,7 +2,7 @@
 
 package com.osudroid.data
 
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.GameFolders
 import androidx.room.Dao
 import androidx.room.Entity
@@ -21,12 +21,17 @@ import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
 
 
+/**
+ * A score as the database stores it, a row of its `ScoreInfo` table: the game reads it as a
+ * [com.osudroid.scoring.ScoreInfo] ([toScoreInfo]).
+ */
 @Entity(
+    tableName = "ScoreInfo",
     indices = [
         Index(name = "beatmapIdx", value = ["beatmapMD5"]),
     ]
 )
-data class ScoreInfo @JvmOverloads constructor(
+data class StoredScore @JvmOverloads constructor(
 
     /**
      * The score ID.
@@ -125,8 +130,8 @@ data class ScoreInfo @JvmOverloads constructor(
     var sliderEndHits: Int?,
 
     /**
-     * Whether this score's [score] still holds [Statistic.totalScoreWithMultiplier] and needs on-the-fly conversion
-     * to raw [Statistic.totalScore] once the beatmap is available.
+     * Whether this score's [score] still holds the score with the mods' multiplier and needs on-the-fly conversion
+     * to the raw score once the beatmap is available.
      *
      * This flag is set during database migration when a score uses a mod that requires beatmap data (e.g.
      * [ModDifficultyAdjust]) and the beatmap was not present in the library at migration time. Call
@@ -154,7 +159,7 @@ data class ScoreInfo @JvmOverloads constructor(
         get() = if (notesHit == 0) 1f else (hit300 * 6f + hit100 * 2f + hit50) / (6f * notesHit)
 
     /**
-     * Calculates the score of this [ScoreInfo] after applying score multipliers from [mods] and [BeatmapDifficulty].
+     * Calculates the score of this [StoredScore] after applying score multipliers from [mods] and [BeatmapDifficulty].
      */
     fun calculateEffectiveScore(difficulty: BeatmapDifficulty): Long {
         // Pending-migration rows store total score with multipliers directly, so multiplying again would apply the
@@ -169,64 +174,58 @@ data class ScoreInfo @JvmOverloads constructor(
     }
 
 
-    @JvmOverloads
+    /**
+     * The score as the game shows it: its mods migrated when the beatmap's original [difficulty] is given, and its
+     * score with their multiplier.
+     */
     @Throws(IllegalArgumentException::class)
-    fun toStatistic(difficulty: BeatmapDifficulty? = null) = Statistic().also {
+    fun toScoreInfo(difficulty: BeatmapDifficulty? = null): ScoreInfo {
+        val parsedMods = deserializeMods(mods)
 
-        it.playerName = playerName
-        it.beatmapMD5 = beatmapMD5
-        it.replayFilename = replayFilename
-        it.mod = deserializeMods(mods)
+        val info = ScoreInfo(
+            playerName = playerName,
+            beatmapMD5 = beatmapMD5,
+            replayFilename = replayFilename,
+            mods = if (difficulty != null) ScoreInfo.migratedMods(parsedMods, difficulty) else parsedMods,
+            rawScore = score,
+            // Pending-migration rows store the score with the multiplier already.
+            hasFinalScore = needsScoreMigration,
+            maxCombo = maxCombo,
+            rank = mark,
+            hit300k = hit300k,
+            hit300 = hit300,
+            hit100k = hit100k,
+            hit100 = hit100,
+            hit50 = hit50,
+            misses = misses,
+            time = time,
+            sliderHeadHits = sliderHeadHits ?: -1,
+            sliderTickHits = sliderTickHits ?: -1,
+            sliderRepeatHits = sliderRepeatHits ?: -1,
+            sliderEndHits = sliderEndHits ?: -1
+        )
 
-        // Pending-migration rows store total score with multiplier, so we use forced score to prevent mod multipliers
-        // from multiplying again.
-        if (needsScoreMigration) {
-            it.setForcedScore(score)
-        } else {
-            it.totalScore = score
-        }
-
-        it.scoreMaxCombo = maxCombo
-        it.mark = mark
-        it.hit300k = hit300k
-        it.hit300 = hit300
-        it.hit100k = hit100k
-        it.hit100 = hit100
-        it.hit50 = hit50
-        it.misses = misses
-        it.time = time
-        it.sliderHeadHits = sliderHeadHits ?: -1
-        it.sliderTickHits = sliderTickHits ?: -1
-        it.sliderRepeatHits = sliderRepeatHits ?: -1
-        it.sliderEndHits = sliderEndHits ?: -1
-
-        if (difficulty != null) {
-            it.migrateLegacyMods(difficulty)
-        }
-
-        it.calculateModScoreMultiplier(difficulty)
+        return info.withScoreMultiplier(difficulty)
     }
-
-
 }
 
 @Dao
 interface IScoreInfoDAO {
 
     @Query("SELECT * FROM ScoreInfo WHERE beatmapMD5 = :beatmapMD5")
-    suspend fun getBeatmapScores(beatmapMD5: String): List<ScoreInfo>
+    suspend fun getBeatmapScores(beatmapMD5: String): List<StoredScore>
 
     @Query("SELECT * FROM ScoreInfo WHERE id = :id")
-    suspend fun getScore(id: Int): ScoreInfo?
+    suspend fun getScore(id: Int): StoredScore?
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertScore(score: ScoreInfo): Long
+    suspend fun insertScore(score: StoredScore): Long
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
-    suspend fun insertScores(scores: List<ScoreInfo>)
+    suspend fun insertScores(scores: List<StoredScore>)
 
     @Update(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun updateScore(score: ScoreInfo)
+    suspend fun updateScore(score: StoredScore)
 
     @Query("DELETE FROM ScoreInfo WHERE id = :id")
     suspend fun deleteScore(id: Int): Int
@@ -237,16 +236,16 @@ interface IScoreInfoDAO {
 }
 
 /**
- * Converts the statistic to a [ScoreInfo].
+ * The score as the database stores it, without the mods' multiplier.
  */
-fun Statistic.toScoreInfo() = ScoreInfo(
+fun ScoreInfo.toStoredScore() = StoredScore(
     beatmapMD5 = beatmapMD5,
     playerName = playerName,
     replayFilename = replayFilename,
-    mods = mod.serializeMods(false),
-    score = totalScore,
-    maxCombo = lastScoreMaxCombo,
-    mark = mark,
+    mods = mods.serializeMods(false),
+    score = rawScore,
+    maxCombo = maxCombo,
+    mark = rank,
     hit300k = hit300k,
     hit300 = hit300,
     hit100k = hit100k,

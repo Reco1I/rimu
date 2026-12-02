@@ -1,7 +1,5 @@
 package com.osudroid.ui.v2.hud
 
-import com.osudroid.scoring.Statistic
-
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
@@ -119,6 +117,7 @@ class HUDOverlay(
         }
 
         +element
+        element.bindTo(game)
         element.setSkinData(data)
         keepEditorInFront()
     }
@@ -217,24 +216,9 @@ class HUDOverlay(
         editor?.selector?.onHitObjectLifetimeStart(obj)
     }
 
-    override fun onNoteHit(statistics: Statistic) {
-        forEachElement { it.onNoteHit(statistics) }
-        editor?.selector?.onNoteHit(statistics)
-    }
-
     override fun onBreakStateChange(isBreak: Boolean) {
         forEachElement { it.onBreakStateChange(isBreak) }
         editor?.selector?.onBreakStateChange(isBreak)
-    }
-
-    override fun onAccuracyRegister(type: HitObjectType, accuracy: Float) {
-        forEachElement { it.onAccuracyRegister(type, accuracy) }
-        editor?.selector?.onAccuracyRegister(type, accuracy)
-    }
-
-    override fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {
-        forEachElement { it.onAimJudgement(objectPosition, cursorPosition, objectRadius) }
-        editor?.selector?.onAimJudgement(objectPosition, cursorPosition, objectRadius)
     }
 
     override fun onSeek() {

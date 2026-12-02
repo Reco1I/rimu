@@ -14,7 +14,7 @@ import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.math.Vector2
 import com.osudroid.mods.ModPrecise
 import com.osudroid.resources.Res
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.BitSet
 import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Platform
@@ -48,8 +48,10 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
     var objectData: Array<ReplayObjectData?>? = null
     @JvmField
     var replayVersion = 0
-    @JvmField
-    var stat: Statistic? = null
+    /**
+     * The score the replay was played with, null for a replay without one (older than version 3).
+     */
+    var score: ScoreInfo? = null
     /**
      * Whether the replay was generated for the play, as Autoplay's is, rather than recorded: it's played as a replay
      * but finishes as a play, and nothing is saved of it.
@@ -137,7 +139,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         Debug.i("Replay contains " + objectData!!.size + " objects")
 
         try {
-            val stat = stat
+            val stat = score
             val file = ReplayFile(
                 version = ReplayFormatVersion,
                 beatmapsetName = beatmapsetName,
@@ -152,10 +154,10 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
                         hit100 = it.hit100,
                         hit50 = it.hit50,
                         misses = it.misses,
-                        totalScore = it.totalScore,
-                        maxCombo = it.scoreMaxCombo,
+                        totalScore = it.rawScore,
+                        maxCombo = it.maxCombo,
                         playerName = it.playerName,
-                        mods = ReplayJson.parseToJsonElement(it.mod.serializeMods()),
+                        mods = ReplayJson.parseToJsonElement(it.mods.serializeMods()),
                     )
                 },
                 cursors = cursorMoves.map { it.toCursor() },
@@ -228,21 +230,21 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
 
         val fileStat = file.stat
         if (fileStat != null) {
-            val stat = Statistic()
-            this.stat = stat
-            stat.replayFilename = replayFilename
-            stat.beatmapMD5 = md5
-            stat.time = fileStat.time
-            stat.hit300k = fileStat.hit300k
-            stat.hit300 = fileStat.hit300
-            stat.hit100k = fileStat.hit100k
-            stat.hit100 = fileStat.hit100
-            stat.hit50 = fileStat.hit50
-            stat.misses = fileStat.misses
-            stat.totalScore = fileStat.totalScore
-            stat.scoreMaxCombo = fileStat.maxCombo
-            stat.playerName = fileStat.playerName
-            stat.mod = deserializeMods(fileStat.mods.toString())
+            score = ScoreInfo(
+                replayFilename = replayFilename,
+                beatmapMD5 = md5,
+                time = fileStat.time,
+                hit300k = fileStat.hit300k,
+                hit300 = fileStat.hit300,
+                hit100k = fileStat.hit100k,
+                hit100 = fileStat.hit100,
+                hit50 = fileStat.hit50,
+                misses = fileStat.misses,
+                rawScore = fileStat.totalScore,
+                maxCombo = fileStat.maxCombo,
+                playerName = fileStat.playerName,
+                mods = deserializeMods(fileStat.mods.toString())
+            )
         }
 
         if (withGameplayData) {
@@ -272,28 +274,25 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
     }
 
     /**
-     * Populates a [Statistic] based on information from this [Replay].
+     * [score] with the slider parts hit, from the results this [Replay] recorded for each object: unchanged when they
+     * don't match the beatmap.
      *
      * @param beatmap The [IBeatmap] that this [Replay] was played on.
-     * @param stat The [Statistic] to populate.
      */
-    fun populateStatistics(beatmap: IBeatmap, stat: Statistic) {
+    fun populateSliderHits(beatmap: IBeatmap, score: ScoreInfo): ScoreInfo {
         val objectData = objectData
 
         // Check for a replay that is potentially malformed or failed to be loaded.
         if (objectData == null || beatmap.hitObjects.objects.size != objectData.size) {
-            return
+            return score
         }
 
-        stat.sliderHeadHits = 0
-        stat.sliderTickHits = 0
-        stat.sliderRepeatHits = 0
-        stat.sliderEndHits = 0
+        val stat = SliderHits()
 
         val difficulty = beatmap.difficulty.clone()
-        difficulty.applyMods(GameMode.Droid, stat.mod.values)
+        difficulty.applyMods(GameMode.Droid, score.mods.values)
 
-        val hitWindow = if (ModPrecise::class in stat.mod)
+        val hitWindow = if (ModPrecise::class in score.mods)
             PreciseDroidHitWindow(difficulty.od)
         else
             DroidHitWindow(difficulty.od)
@@ -374,14 +373,26 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
                 }
             }
         }
+
+        return score.copy(
+            sliderHeadHits = stat.head,
+            sliderTickHits = stat.tick,
+            sliderRepeatHits = stat.repeat,
+            sliderEndHits = stat.end
+        )
     }
 
-    fun getStat(): Statistic? {
-        return stat
-    }
+    // The slider parts hit, as populateSliderHits counts them.
+    private class SliderHits {
+        var head = 0
+        var tick = 0
+        var repeat = 0
+        var end = 0
 
-    fun setStat(stat: Statistic?) {
-        this.stat = stat
+        fun addSliderHeadHit() { head++ }
+        fun addSliderTickHit() { tick++ }
+        fun addSliderRepeatHit() { repeat++ }
+        fun addSliderEndHit() { end++ }
     }
 
     /*

@@ -1,10 +1,10 @@
 package com.osudroid.ui.v2.test
 
-import com.osudroid.beatmaps.DroidHitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.math.Vector2
-import com.osudroid.scoring.Statistic
+import com.osudroid.game.rules.HitEvent
+import com.osudroid.game.rules.JudgementResult
 import com.osudroid.ui.v2.hud.IGameplayEvents
 import com.reco1l.verktex.testing.UITestStage
 import kotlin.random.Random
@@ -13,7 +13,7 @@ import kotlin.random.Random
  * Makes up a play on [gameScene], which isn't playing: hits notes with some error now and then, and
  * sends the gameplay events to [listeners] as the game scene sends them to the HUD.
  *
- * Only the statistics and the time of [gameScene] follow the play. The play lasts [PLAY_LENGTH] and
+ * Only the score, the health and the time of [gameScene] follow the play. The play lasts [PLAY_LENGTH] and
  * starts over after.
  */
 class FakeGameplayDriver(
@@ -56,8 +56,9 @@ class FakeGameplayDriver(
 
     private fun resetPlay() {
         time = 0f
-        gameScene.stat = Statistic()
-        gameScene.hitWindow = DroidHitWindow(8f)
+        gameScene.scoreProcessor.reset()
+        gameScene.healthProcessor.reset()
+        gameScene.performancePoints.value = 0.0
         gameScene.firstObjectStartTime = 0f
         gameScene.lastObjectEndTime = PLAY_LENGTH
     }
@@ -69,7 +70,7 @@ class FakeGameplayDriver(
     }
 
     private fun hitNote() {
-        val stat = gameScene.stat
+        val processor = gameScene.scoreProcessor
         val roll = random.nextFloat()
 
         listeners.forEach {
@@ -77,27 +78,25 @@ class FakeGameplayDriver(
             it.onGameplayTouchDown(time)
         }
 
-        val (score, maxError) = when {
-            roll < 0.75f -> 300 to 0.025f
-            roll < 0.92f -> 100 to 0.07f
-            roll < 0.97f -> 50 to 0.1f
-            else -> 0 to 0f
+        val (result, maxError) = when {
+            roll < 0.75f -> JudgementResult.Great to 0.025f
+            roll < 0.92f -> JudgementResult.Ok to 0.07f
+            roll < 0.97f -> JudgementResult.Meh to 0.1f
+            else -> JudgementResult.Miss to 0f
         }
 
-        if (score == 0) {
-            stat.registerHit(0, true, false)
-        } else {
-            val offset = (random.nextFloat() * 2f - 1f) * maxError
-            stat.registerHit(score, false, false)
-            stat.addHitOffset(offset.toDouble())
-            listeners.forEach { it.onAccuracyRegister(HitObjectType.Normal, offset) }
+        val offset = (random.nextFloat() * 2f - 1f) * maxError
+        val objectPosition = Vector2(256f, 192f)
+        val cursorPosition = Vector2(256f + random.nextFloat() * 40f - 20f, 192f + random.nextFloat() * 40f - 20f)
 
-            val objectPosition = Vector2(256f, 192f)
-            val cursorPosition = Vector2(256f + random.nextFloat() * 40f - 20f, 192f + random.nextFloat() * 40f - 20f)
-            listeners.forEach { it.onAimJudgement(objectPosition, cursorPosition, OBJECT_RADIUS) }
+        if (result != JudgementResult.Miss) {
+            processor.applyHitOffset(HitObjectType.Normal, offset.toDouble())
         }
 
-        listeners.forEach { it.onNoteHit(stat) }
+        processor.applyResult(
+            HitEvent(0, HitObjectType.Normal, result, null, offset, objectPosition, cursorPosition, OBJECT_RADIUS),
+            endCombo = false
+        )
     }
 
 

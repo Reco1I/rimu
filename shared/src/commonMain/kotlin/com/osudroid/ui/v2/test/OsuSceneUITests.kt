@@ -11,7 +11,8 @@ import com.osudroid.multiplayer.api.data.PlayerStatus
 import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModHidden
 import com.osudroid.mods.ModDifficultyAdjust
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
+import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.results.RankText
@@ -218,10 +219,11 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
             results(action = ResultsAction.None) { scene ->
                 val stats = Array(8) { i ->
-                    testStatistic(400, false, "Player ${i + 1}").apply {
-                        setForcedScore(900_000L - i * 61_000L)
+                    testStatistic(400, false, "Player ${i + 1}").copy(
+                        rawScore = 900_000L - i * 61_000L,
+                        totalScore = 900_000L - i * 61_000L,
                         isAlive = i != 5
-                    }
+                    )
                 }
 
                 scene.showLeaderboard(ResultsLeaderboard(stats, stats[2]) { log("Selected ${it.playerName}") })
@@ -320,7 +322,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
     // Results of a made up score, as the results of a mode show it, but without saving, submitting or leaving. The
     // button is chosen by the class, as the base makes it before the fields of a subclass are set.
     private open class TestResultsScene(
-        stat: Statistic,
+        stat: ScoreInfo,
         beatmap: BeatmapInfo,
         isFreshPlay: Boolean,
         private val log: (String) -> Unit,
@@ -330,14 +332,14 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         fun onAction(name: String) = log(name)
     }
 
-    private class TestRetryResultsScene(stat: Statistic, beatmap: BeatmapInfo, isFreshPlay: Boolean, log: (String) -> Unit) :
+    private class TestRetryResultsScene(stat: ScoreInfo, beatmap: BeatmapInfo, isFreshPlay: Boolean, log: (String) -> Unit) :
         TestResultsScene(stat, beatmap, isFreshPlay, log) {
         override fun LinearContainer.actionButton() {
             retryButton { onAction("Retry") }
         }
     }
 
-    private class TestReplayResultsScene(stat: Statistic, beatmap: BeatmapInfo, isFreshPlay: Boolean, log: (String) -> Unit) :
+    private class TestReplayResultsScene(stat: ScoreInfo, beatmap: BeatmapInfo, isFreshPlay: Boolean, log: (String) -> Unit) :
         TestResultsScene(stat, beatmap, isFreshPlay, log) {
         override fun LinearContainer.actionButton() {
             watchReplayButton { onAction("Watch replay") }
@@ -371,32 +373,48 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         block(scene)
     }
 
-    private fun testStatistic(notes: Int, isPerfect: Boolean, name: String = "Player") = Statistic().apply {
-        playerName = name
-        time = currentTimeMillis()
-
+    private fun testStatistic(notes: Int, isPerfect: Boolean, name: String = "Player"): ScoreInfo {
         if (isPerfect) {
-            hit300 = notes
-            hit300k = notes / 2
-            mod = ModHashMap().apply { put(ModHidden::class) }
-            setForcedScore(1_234_567L)
-        } else {
-            hit100 = notes / 10
-            hit50 = notes / 30
-            misses = notes / 50
-            hit300 = notes - hit100 - hit50 - misses
-            hit300k = hit300 / 3
-            hit100k = hit100 / 4
-            mod = testMods().apply { put(ModDifficultyAdjust::class, ModDifficultyAdjust(ar = 9.5f, od = 8f)) }
-            setForcedScore(845_210L)
-
-            // Hits a bit early or late, for an unstable rate.
-            for (i in 0 until 200) {
-                addHitOffset(((i * 7) % 21 - 9) * 0.0021)
-            }
+            return ScoreInfo(
+                playerName = name,
+                time = currentTimeMillis(),
+                hit300 = notes,
+                hit300k = notes / 2,
+                mods = ModHashMap().apply { put(ModHidden::class) },
+                rawScore = 1_234_567L,
+                maxCombo = notes
+            )
         }
 
-        scoreMaxCombo = notes - misses * 20
+        // Hits a bit early or late, for an unstable rate.
+        val hits = ScoreProcessor()
+        for (i in 0 until 200) {
+            hits.addHitOffset(((i * 7) % 21 - 9) * 0.0021)
+        }
+        val timing = hits.populateScore()
+
+        val hit100 = notes / 10
+        val hit50 = notes / 30
+        val misses = notes / 50
+        val hit300 = notes - hit100 - hit50 - misses
+
+        return ScoreInfo(
+            playerName = name,
+            time = currentTimeMillis(),
+            hit300 = hit300,
+            hit300k = hit300 / 3,
+            hit100 = hit100,
+            hit100k = hit100 / 4,
+            hit50 = hit50,
+            misses = misses,
+            mods = testMods().apply { put(ModDifficultyAdjust::class, ModDifficultyAdjust(ar = 9.5f, od = 8f)) },
+            rawScore = 845_210L,
+            maxCombo = notes - misses * 20,
+            unstableRate = timing.unstableRate,
+            averageHitOffset = timing.averageHitOffset,
+            negativeHitError = timing.negativeHitError,
+            positiveHitError = timing.positiveHitError
+        )
     }
 
     private fun testMods() = ModHashMap().apply {

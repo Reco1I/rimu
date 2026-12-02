@@ -4,7 +4,8 @@ import com.osudroid.math.Vector2
 import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModHidden
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
+import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.BitSet
 import java.io.File
 import java.util.zip.GZIPInputStream
@@ -34,21 +35,23 @@ class ReplayTest {
         replay.addObjectScore(1, ResultType.HIT100)
         replay.addObjectScore(2, ResultType.MISS)
 
-        replay.stat = Statistic().apply {
-            time = 1_700_000_000_123L
-            hit300k = 1
-            hit300 = 2
-            hit100k = 3
-            hit100 = 4
-            hit50 = 5
-            misses = 6
-            totalScore = 12_345_678_901L
-            scoreMaxCombo = 789
-            playerName = "player"
-            mod.put(ModHardRock())
-            mod.put(ModHidden())
-            mod.put(ModDoubleTime())
-        }
+        replay.score = ScoreInfo(
+            time = 1_700_000_000_123L,
+            hit300k = 1,
+            hit300 = 2,
+            hit100k = 3,
+            hit100 = 4,
+            hit50 = 5,
+            misses = 6,
+            rawScore = 12_345_678_901L,
+            maxCombo = 789,
+            playerName = "player",
+            mods = ModHashMap().apply {
+                put(ModHardRock())
+                put(ModHidden())
+                put(ModDoubleTime())
+            }
+        )
 
         return replay
     }
@@ -74,7 +77,7 @@ class ReplayTest {
         assertEquals("Hard", loaded.beatmapName)
         assertEquals("0123456789abcdef0123456789abcdef", loaded.md5)
 
-        val stat = loaded.stat!!
+        val stat = loaded.score!!
         assertEquals(1_700_000_000_123L, stat.time)
         assertEquals(1, stat.hit300k)
         assertEquals(2, stat.hit300)
@@ -82,11 +85,11 @@ class ReplayTest {
         assertEquals(4, stat.hit100)
         assertEquals(5, stat.hit50)
         assertEquals(6, stat.misses)
-        assertEquals(12_345_678_901L, stat.totalScore)
-        assertEquals(789, stat.scoreMaxCombo)
+        assertEquals(12_345_678_901L, stat.rawScore)
+        assertEquals(789, stat.maxCombo)
         assertEquals("player", stat.playerName)
         assertEquals(file.name, stat.replayFilename)
-        assertEquals(recorded.stat!!.mod.serializeMods(), stat.mod.serializeMods())
+        assertEquals(recorded.score!!.mods.serializeMods(), stat.mods.serializeMods())
 
         assertEquals(recorded.cursorMoves.size, loaded.cursorMoves.size)
         for (i in recorded.cursorMoves.indices) {
@@ -125,20 +128,20 @@ class ReplayTest {
         val loaded = Replay()
         assertTrue(loaded.load(file.path, false))
         assertEquals("Hard", loaded.beatmapName)
-        assertEquals(789, loaded.stat!!.scoreMaxCombo)
+        assertEquals(789, loaded.score!!.maxCombo)
         assertTrue(loaded.cursorMoves.isEmpty())
     }
 
     @Test
     fun testReplayWithoutStatistics() {
         val recorded = recordedReplay()
-        recorded.stat = null
+        recorded.score = null
         val file = saved(recorded)
 
         val loaded = Replay()
         loaded.setObjectCount(3)
         assertTrue(loaded.load(file.path, true))
-        assertNull(loaded.stat)
+        assertNull(loaded.score)
         assertEquals(recorded.cursorMoves.size, loaded.cursorMoves.size)
     }
 
@@ -179,7 +182,7 @@ class ReplayTest {
         loaded.setObjectCount(3)
         assertTrue(loaded.load(Buffer().writeUtf8(text), "old.odr", true))
         assertEquals("Artist - Title", loaded.beatmapsetName)
-        assertEquals(789, loaded.stat!!.scoreMaxCombo)
+        assertEquals(789, loaded.score!!.maxCombo)
         assertEquals(3, loaded.objectData!!.size)
     }
 

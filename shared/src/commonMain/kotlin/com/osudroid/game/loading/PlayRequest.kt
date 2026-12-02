@@ -1,6 +1,6 @@
 package com.osudroid.game.loading
 
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.mods.ModAutoplay
@@ -27,7 +27,7 @@ data class PlayRequest(
     /**
      * The score of the [replay] watched, which its results show once it ends. Null when it's read from the replay.
      */
-    val replayStat: Statistic? = null,
+    val replayScore: ScoreInfo? = null,
 
     /**
      * The id of the leaderboard's score whose [replay] is watched, which the leaderboard shown during gameplay leaves

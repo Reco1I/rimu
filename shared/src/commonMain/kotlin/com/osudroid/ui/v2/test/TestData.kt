@@ -5,7 +5,7 @@ import com.osudroid.beatmaplisting.BeatmapSetModel as ListingSet
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetInfo
 import com.osudroid.data.ModPreset
-import com.osudroid.data.ScoreInfo
+import com.osudroid.data.StoredScore
 import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModHidden
@@ -75,14 +75,14 @@ object TestData {
     /**
      * Local scores on [beatmap], best first.
      */
-    fun scores(beatmap: BeatmapInfo): List<ScoreInfo> {
+    fun scores(beatmap: BeatmapInfo): List<StoredScore> {
         val random = Random(beatmap.md5.hashCode())
 
         return PLAYERS.shuffled(random).take(random.nextInt(3, PLAYERS.size)).mapIndexed { index, player ->
             val misses = index + random.nextInt(0, 3)
             val hit100 = index * 4 + random.nextInt(0, 10)
 
-            ScoreInfo(
+            StoredScore(
                 beatmapMD5 = beatmap.md5,
                 playerName = player,
                 replayFilename = "",

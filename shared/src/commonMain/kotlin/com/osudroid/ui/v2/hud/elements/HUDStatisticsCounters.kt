@@ -1,7 +1,8 @@
 package com.osudroid.ui.v2.hud.elements
 
 import com.reco1l.verktex.data.Color3
-import com.osudroid.scoring.Statistic
+import com.osudroid.game.rules.ScoreProcessor
+import com.reco1l.verktex.bindables.BindableInt
 import com.reco1l.verktex.data.px
 
 
@@ -71,29 +72,27 @@ sealed class HUDHitStatisticCounter(label: String, tint: Color3) : HUDStatisticC
     }
 
     /**
-     * Obtains the value to display from [statistics].
-     *
-     * This is an abstract function rather than a lambda so that the returned [Int] is not boxed every frame.
+     * The count of [processor] shown.
      */
-    protected abstract fun getValue(statistics: Statistic): Int
+    protected abstract fun countOf(processor: ScoreProcessor): BindableInt
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
-        displayedValue = getValue(game.stat)
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(countOf(game.scoreProcessor)) { displayedValue = it.newValue }
     }
 }
 
 class HUDGreatCounter : HUDHitStatisticCounter("Great", Color3(0x46b4dc)) {
-    override fun getValue(statistics: Statistic) = statistics.hit300
+    override fun countOf(processor: ScoreProcessor) = processor.hit300
 }
 
 class HUDOkCounter : HUDHitStatisticCounter("Ok", Color3(0x64DC28)) {
-    override fun getValue(statistics: Statistic) = statistics.hit100
+    override fun countOf(processor: ScoreProcessor) = processor.hit100
 }
 
 class HUDMehCounter : HUDHitStatisticCounter("Meh", Color3(0xc8b46e)) {
-    override fun getValue(statistics: Statistic) = statistics.hit50
+    override fun countOf(processor: ScoreProcessor) = processor.hit50
 }
 
 class HUDMissCounter : HUDHitStatisticCounter("Miss", Color3(0xFF0000)) {
-    override fun getValue(statistics: Statistic) = statistics.misses
+    override fun countOf(processor: ScoreProcessor) = processor.misses
 }

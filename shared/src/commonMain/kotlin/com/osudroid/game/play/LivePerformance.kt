@@ -9,7 +9,9 @@ import com.osudroid.difficulty.calculator.DroidPerformanceCalculationParameters
 import com.osudroid.difficulty.calculator.PerformanceCalculationParameters
 import com.osudroid.difficulty.calculator.StandardPerformanceCalculationParameters
 import com.osudroid.game.loading.TimedDifficulty
-import com.osudroid.scoring.Statistic
+import com.osudroid.game.rules.ScoreProcessor
+import com.osudroid.scoring.ScoreInfo
+import com.reco1l.verktex.bindables.BindableDouble
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.ui.v2.hud.HUDElements
@@ -31,24 +33,25 @@ class LivePerformance(private val timedDifficulty: TimedDifficulty) {
         get() = OsuSkin.current.hud.hasElement(HUDElements.pp_counter.name)
 
     /**
-     * Sets the pp of [stat] to the performance after the object [objectId], when the pp counter is shown.
+     * Sets [pp] to the performance of the score of [processor] after the object [objectId], when the pp counter is
+     * shown.
      *
      * @param isEditingHUD Whether the HUD editor is open, which shows the pp counter.
      */
-    fun update(objectId: Int, stat: Statistic, isEditingHUD: Boolean) {
+    fun update(objectId: Int, processor: ScoreProcessor, pp: BindableDouble, isEditingHUD: Boolean) {
         if (Settings[OsuSettings.HideInGameUI] || !isEditingHUD && !isCounterInSkin) {
             return
         }
 
-        stat.pp = calculator(objectId, stat)
+        pp.value = calculator(objectId, processor.populateScore())
     }
 
-    private fun createCalculator(): (Int, Statistic) -> Double = when (OsuSettings.difficultyAlgorithm) {
+    private fun createCalculator(): (Int, ScoreInfo) -> Double = when (OsuSettings.difficultyAlgorithm) {
         DifficultyAlgorithm.droid -> droidCalculator()
         DifficultyAlgorithm.standard -> standardCalculator()
     }
 
-    private fun droidCalculator(): (Int, Statistic) -> Double {
+    private fun droidCalculator(): (Int, ScoreInfo) -> Double {
         val parameters = DroidPerformanceCalculationParameters()
         val performance = DroidPerformanceAttributes()
 
@@ -59,7 +62,7 @@ class LivePerformance(private val timedDifficulty: TimedDifficulty) {
         }
     }
 
-    private fun standardCalculator(): (Int, Statistic) -> Double {
+    private fun standardCalculator(): (Int, ScoreInfo) -> Double {
         val parameters = StandardPerformanceCalculationParameters()
         val performance = StandardPerformanceAttributes()
 
@@ -74,7 +77,7 @@ class LivePerformance(private val timedDifficulty: TimedDifficulty) {
     private inline fun <T : DifficultyAttributes> calculate(
         timedAttributes: Array<TimedDifficultyAttributes<T>>?,
         objectId: Int,
-        stat: Statistic,
+        stat: ScoreInfo,
         parameters: PerformanceCalculationParameters,
         performanceOf: (T) -> Double
     ): Double {

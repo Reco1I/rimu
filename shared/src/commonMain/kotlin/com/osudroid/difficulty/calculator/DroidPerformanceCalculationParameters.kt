@@ -1,7 +1,7 @@
 package com.osudroid.difficulty.calculator
 
 import com.osudroid.replay.SliderCheesePenalty
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import kotlin.jvm.JvmField
 
 /**
@@ -26,10 +26,10 @@ class DroidPerformanceCalculationParameters : PerformanceCalculationParameters()
     @JvmField
     var totalScore = 0L
 
-    override fun populate(stat: Statistic, sliderCount: Int, sliderTickCount: Int, sliderRepeatCount: Int) {
+    override fun populate(stat: ScoreInfo, sliderCount: Int, sliderTickCount: Int, sliderRepeatCount: Int) {
         super.populate(stat, sliderCount, sliderTickCount, sliderRepeatCount)
 
-        totalScore = stat.totalScoreWithMultiplier
+        totalScore = stat.totalScore
 
         comboBreakingSliderNestedMisses = if (stat.sliderHeadHits >= 0 && stat.sliderTickHits >= 0 && stat.sliderRepeatHits >= 0) {
             sliderCount + sliderTickCount + sliderRepeatCount -

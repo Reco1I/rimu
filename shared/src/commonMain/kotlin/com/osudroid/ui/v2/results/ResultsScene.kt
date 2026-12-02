@@ -9,7 +9,7 @@ import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.mods.ModFlashlight
 import com.osudroid.audio.MusicService
 import com.osudroid.data.DatabaseManager
-import com.osudroid.data.toScoreInfo
+import com.osudroid.data.toStoredScore
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.resources.Res
 import com.reco1l.verktex.Verktex
@@ -18,7 +18,7 @@ import okio.Path.Companion.toPath
 import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
 import com.osudroid.resources.Res.string
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.BeatmapBackground
 import com.osudroid.ui.v2.ModsIndicator
@@ -85,7 +85,7 @@ import kotlin.math.max
  * the open members: the button beside the title ([actionButton]), going back ([back]) and the layout beside a match's
  * scores ([heroWidth], [bottomInset]).
  *
- * @param stat The score shown.
+ * @param score The score shown.
  * @param beatmapInfo The beatmap the score was played on.
  * @param isFreshPlay Whether the score was just played, which animates its entrance.
  * @param showStatistics Whether its difficulty, performance and timing are shown.
@@ -95,7 +95,7 @@ import kotlin.math.max
  * @param music The music service, whose song is played again as the results are left.
  */
 abstract class ResultsScene(
-    protected val stat: Statistic,
+    protected val score: ScoreInfo,
     protected val beatmapInfo: BeatmapInfo,
     private val isFreshPlay: Boolean,
     showStatistics: Boolean,
@@ -161,7 +161,7 @@ abstract class ResultsScene(
                 it.translationY = 24f.dip
             }
         } else {
-            scoreCounter.setValueWithoutRolling(stat.totalScoreWithMultiplier)
+            scoreCounter.setValueWithoutRolling(score.totalScore)
         }
 
         scoreText.text = formatScore(scoreCounter.currentValue)
@@ -256,13 +256,13 @@ abstract class ResultsScene(
      * ranked mods and the slider lock ([isRemoveSliderLock] false).
      */
     protected fun saveAndSubmit(beatmap: BeatmapInfo, canSubmit: Boolean, isRemoveSliderLock: Boolean) {
-        val mods = stat.mod
+        val mods = score.mods
 
-        if (stat.totalScoreWithMultiplier <= 0 || ModAutoplay::class in mods) {
+        if (score.totalScore <= 0 || ModAutoplay::class in mods) {
             return
         }
 
-        val totalNotes = stat.hit300 + stat.hit100 + stat.hit50 + stat.misses
+        val totalNotes = score.hit300 + score.hit100 + score.hit50 + score.misses
 
         // Do not save and submit score if note count does not match, since it indicates a corrupted score
         // (potentially from bugging the gameplay by any unnecessary means).
@@ -271,10 +271,8 @@ abstract class ResultsScene(
             return
         }
 
-        stat.replayFilename = replayPath?.toPath()?.name.orEmpty()
-        stat.beatmapMD5 = beatmap.md5
-
-        val scoreInfo = stat.toScoreInfo()
+        val score = score.copy(replayFilename = replayPath?.toPath()?.name.orEmpty(), beatmapMD5 = beatmap.md5)
+        val scoreInfo = score.toStoredScore()
 
         async {
             try {
@@ -297,7 +295,7 @@ abstract class ResultsScene(
         val card = ScoreSubmissionCard(online.rank, online.score, online.accuracy, online.pp)
         showSubmission(card)
 
-        OnlineScoring.getInstance().sendRecord(beatmap, stat, card, replayPath)
+        OnlineScoring.getInstance().sendRecord(beatmap, score, card, replayPath)
     }
 
     //endregion
@@ -361,14 +359,14 @@ abstract class ResultsScene(
             origin = Anchor.Center
             orientation = Orientation.Vertical
 
-            rank = RankText(stat.mark, 112f.dip).apply {
+            rank = RankText(score.rank, 112f.dip).apply {
                 anchor = Anchor.TopCenter
                 origin = Anchor.TopCenter
                 scaleOrigin = Anchor.Center
             }
             +rank
 
-            if (stat.isPerfect) {
+            if (score.isPerfect) {
                 badge {
                     anchor = Anchor.TopCenter
                     origin = Anchor.TopCenter
@@ -396,7 +394,7 @@ abstract class ResultsScene(
                 useSkinTextures = false
                 iconSize = 30f.dip
                 spacing = 4f.dip
-                mods = stat.mod.values
+                mods = score.mods.values
             }
         }
     }
@@ -426,7 +424,7 @@ abstract class ResultsScene(
             if (showStatistics) {
                 performance()
 
-                if (stat.unstableRate > 0) {
+                if (score.unstableRate > 0) {
                     timing()
                 }
             }
@@ -441,12 +439,12 @@ abstract class ResultsScene(
         spacing = 8f.dip
 
         // On the surface of the sections, as they're the first thing read.
-        resultsTile(string.results_accuracy, formatString("%.2f%%", stat.accuracy * 100f)) { onSurface() }
-        resultsTile(string.results_max_combo, "${formatNumber(stat.scoreMaxCombo)}x") { onSurface() }
+        resultsTile(string.results_accuracy, formatString("%.2f%%", score.accuracy * 100f)) { onSurface() }
+        resultsTile(string.results_max_combo, "${formatNumber(score.maxCombo)}x") { onSurface() }
     }
 
     private fun Container.judgements() = resultsSection(string.results_judgements, FAIcon.Bullseye) {
-        val notes = max(stat.notesHit, 1).toFloat()
+        val notes = max(score.notesHit, 1).toFloat()
 
         gridContainer {
             width = fill()
@@ -454,12 +452,12 @@ abstract class ResultsScene(
             columnSpacing = 8f.dip
             rowSpacing = 8f.dip
 
-            +JudgementTile(string.results_great.toString(), stat.hit300, stat.hit300 / notes, DefaultJudgementPiece.GREAT)
-            +JudgementTile(string.results_ok.toString(), stat.hit100, stat.hit100 / notes, DefaultJudgementPiece.OK)
-            +JudgementTile(string.results_meh.toString(), stat.hit50, stat.hit50 / notes, DefaultJudgementPiece.MEH)
-            +JudgementTile(string.results_geki.toString(), stat.hit300k, stat.hit300k / notes, GEKI)
-            +JudgementTile(string.results_katu.toString(), stat.hit100k, stat.hit100k / notes, KATU)
-            +JudgementTile(string.results_miss.toString(), stat.misses, stat.misses / notes, DefaultJudgementPiece.MISS)
+            +JudgementTile(string.results_great.toString(), score.hit300, score.hit300 / notes, DefaultJudgementPiece.GREAT)
+            +JudgementTile(string.results_ok.toString(), score.hit100, score.hit100 / notes, DefaultJudgementPiece.OK)
+            +JudgementTile(string.results_meh.toString(), score.hit50, score.hit50 / notes, DefaultJudgementPiece.MEH)
+            +JudgementTile(string.results_geki.toString(), score.hit300k, score.hit300k / notes, GEKI)
+            +JudgementTile(string.results_katu.toString(), score.hit100k, score.hit100k / notes, KATU)
+            +JudgementTile(string.results_miss.toString(), score.misses, score.misses / notes, DefaultJudgementPiece.MISS)
         }
     }
 
@@ -515,13 +513,13 @@ abstract class ResultsScene(
             width = fill()
             spacing = 8f.dip
 
-            resultsTile(string.results_early, formatString("%.2fms", stat.negativeHitError))
-            resultsTile(string.results_late, formatString("+%.2fms", stat.positiveHitError))
-            resultsTile(string.results_unstable_rate, formatString("%.2f", stat.unstableRate))
+            resultsTile(string.results_early, formatString("%.2fms", score.negativeHitError))
+            resultsTile(string.results_late, formatString("+%.2fms", score.positiveHitError))
+            resultsTile(string.results_unstable_rate, formatString("%.2f", score.unstableRate))
         }
 
         // The average early and late errors on both sides of a perfect hit.
-        val range = max(max(abs(stat.negativeHitError), abs(stat.positiveHitError)), 1.0) * 1.25
+        val range = max(max(abs(score.negativeHitError), abs(score.positiveHitError)), 1.0) * 1.25
 
         container {
             width = fill()
@@ -532,7 +530,7 @@ abstract class ResultsScene(
             box {
                 anchor = Anchor.Center
                 origin = Anchor.CenterRight
-                width = fill((abs(stat.negativeHitError) / range / 2).toFloat())
+                width = fill((abs(score.negativeHitError) / range / 2).toFloat())
                 height = fill()
                 radius = CornerRadius(6f.dip)
                 color = DefaultJudgementPiece.GREAT
@@ -541,7 +539,7 @@ abstract class ResultsScene(
             box {
                 anchor = Anchor.Center
                 origin = Anchor.CenterLeft
-                width = fill((abs(stat.positiveHitError) / range / 2).toFloat())
+                width = fill((abs(score.positiveHitError) / range / 2).toFloat())
                 height = fill()
                 radius = CornerRadius(6f.dip)
                 color = DefaultJudgementPiece.MEH
@@ -601,13 +599,13 @@ abstract class ResultsScene(
 
     private fun Container.play() = resultsSection(string.results_play, FAIcon.User) {
         text {
-            text = string.results_played_by.format(stat.playerName)
+            text = string.results_played_by.format(score.playerName)
             fontSettings = themed { typography.body }
             color = themed { palette.accent }
         }
 
         text {
-            text = formatDateTime(stat.time)
+            text = formatDateTime(score.time)
             leadingIcon = faSolidIcon(FAIcon.CalendarDays)
             iconSpacing = 6f.dip
             fontSettings = themed { typography.smallBody }
@@ -628,7 +626,7 @@ abstract class ResultsScene(
      * difficulty overrides and Flashlight's.
      */
     private fun adjustments(): List<String> {
-        val mods = stat.mod
+        val mods = score.mods
         val list = mutableListOf<String>()
 
         val customSpeed = mods.ofType(ModCustomSpeed::class)
@@ -717,7 +715,7 @@ abstract class ResultsScene(
         if (performanceSection != null) {
             async {
                 val performance = try {
-                    calculateResultsPerformance(beatmapInfo, stat, replayPath, beatmapToReplay, mapMD5)
+                    calculateResultsPerformance(beatmapInfo, score, replayPath, beatmapToReplay, mapMD5)
                 } catch (e: Exception) {
                     Logger.e("ResultsScene", "Failed to calculate the performance", e)
                     null
@@ -744,7 +742,7 @@ abstract class ResultsScene(
             animate(animatableFloat({ rank.effectsAlpha }, { rank.effectsAlpha = it }), 1f, 0.6f, Easing.OutQuint)
         }
 
-        scoreCounter.targetValue = stat.totalScoreWithMultiplier
+        scoreCounter.targetValue = score.totalScore
 
         var index = 0
         sections.forEach { riseIn(it, 0.2f + index++ * 0.06f) }

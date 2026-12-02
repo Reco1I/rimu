@@ -14,7 +14,7 @@ import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.data.DatabaseManager
-import com.osudroid.data.toScoreInfo
+import com.osudroid.data.toStoredScore
 import com.osudroid.game.GameplayContext
 import com.osudroid.game.GameplayVibrations
 import com.osudroid.game.objects.GameObject
@@ -39,7 +39,8 @@ import com.osudroid.math.MathUtils
 import com.osudroid.mods.IModApplicableToTrackRate
 import com.osudroid.mods.IModShiftsPitch
 import com.osudroid.resources.Res
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
+import com.reco1l.verktex.bindables.BindableDouble
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.ui.v2.SkinSounds
@@ -237,7 +238,19 @@ abstract class Player(
     final override var context = GameplayContext()
         private set
 
-    override lateinit var stat: Statistic
+    // The score of the attempt as it finished.
+    private var finishedScore: ScoreInfo? = null
+
+    /**
+     * The score of the attempt: as it finished, or so far, made as osu!lazer's `Player` populates its `ScoreInfo`.
+     */
+    val score: ScoreInfo
+        get() = finishedScore ?: populateScore()
+
+    final override val performancePoints = BindableDouble(0.0)
+
+    final override val playerName: String
+        get() = playerName()
 
     // The pools of the play, filled as the attempt is loaded.
     private lateinit var pools: GameplayPools
@@ -256,9 +269,10 @@ abstract class Player(
 
     private val hitObjects = HitObjectLifetimeController(loaded)
 
-    protected lateinit var scoreProcessor: ScoreProcessor
+    final override lateinit var scoreProcessor: ScoreProcessor
         private set
-    private lateinit var healthProcessor: HealthProcessor
+    final override lateinit var healthProcessor: HealthProcessor
+        private set
     private lateinit var scoreReconstruction: ScoreReconstruction
     private lateinit var performance: LivePerformance
     private lateinit var controlPoints: ControlPointTracker
@@ -570,19 +584,16 @@ abstract class Player(
 
     // Makes the statistics, the rules and the cursors of the attempt once it's prepared, and the overlays over them.
     private fun build() {
-        val stat = Statistic.forPlay(
-            mods, parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, context.canFail, context.healthDrain
-        )
-        this.stat = stat
-
-        scoreProcessor = ScoreProcessor(stat, hitWindow)
-        healthProcessor = HealthProcessor(stat, playableBeatmap.difficulty.hp, context.lives).apply {
+        healthProcessor = HealthProcessor(playableBeatmap.difficulty.hp, context.lives, context.canFail, context.healthDrain).apply {
             failConditions = { result, sliderPart -> context.failBehaviorOn(result, sliderPart) }
             onFailed = ::onFail
         }
+        scoreProcessor = ScoreProcessor(
+            ScoreInfo.migratedMods(mods, parsedBeatmap.difficulty), parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, hitWindow, healthProcessor
+        )
         scoreReconstruction = ScoreReconstruction(
             objects, loaded.timingControlPoints, loaded.breakPeriods, hitWindow, playableBeatmap.difficulty.od,
-            context.replayVersion, stat, scoreProcessor, healthProcessor
+            context.replayVersion, scoreProcessor, healthProcessor
         )
 
         metronome = if (context.enablesMetronome(OsuSettings.metronomeSwitch)) Metronome() else null
@@ -605,8 +616,6 @@ abstract class Player(
             replayInput = ReplayInputSource(replay, cursors, context.reflectsInput, hud::onGameplayTouchDown)
         }
 
-        stat.playerName = playerName()
-
         breaks = BreakTracker(loaded.breakPeriods, breakOverlay,
             onBreakStart = {
                 isDrainingHealth = false
@@ -628,36 +637,6 @@ abstract class Player(
                 scoreReconstruction, breaks, hud, replayInput, cursorPresenter, replay!!.objectData
             )
         }
-
-        subscribeToJudgements(hud)
-    }
-
-    /**
-     * Has [hud] follow the judgements, as lazer's does through the score processor.
-     */
-    protected open fun subscribeToJudgements(hud: HUDOverlay) {
-        scoreProcessor.onNewJudgement { event ->
-            if (!event.isHit) {
-                return@onNewJudgement
-            }
-
-            event.cursorPosition?.let { hud.onAimJudgement(event.position, it, event.objectRadius) }
-
-            // A hit at the offset of the result, for the hit error meter.
-            if (event.type == HitObjectType.Spinner) {
-                val offset = when (event.result) {
-                    JudgementResult.Great -> 0.0
-                    JudgementResult.Ok -> hitWindow.greatWindow + 1
-                    else -> hitWindow.okWindow + 1
-                }.toFloat() / 1000
-
-                hud.onAccuracyRegister(HitObjectType.Spinner, offset)
-            }
-
-            hud.onNoteHit(stat)
-        }
-
-        scoreProcessor.onHitOffset { type, offset -> hud.onAccuracyRegister(type, offset.toFloat()) }
     }
 
     /**
@@ -700,7 +679,7 @@ abstract class Player(
             createSkipOverlay()
         }
 
-        val breakOverlay = BreakOverlay(tree.overObjects, stat, hud)
+        val breakOverlay = BreakOverlay(tree.overObjects, healthProcessor, hud)
         breakOverlay.onEnding = ::onBreakEnding
         this.breakOverlay = breakOverlay
         backdrop.breakAnimator = breakOverlay
@@ -878,7 +857,7 @@ abstract class Player(
         }
 
         replayInput?.update(time, dt)
-        cursorPresenter.update(time, dt, replay != null, stat.combo)
+        cursorPresenter.update(time, dt, replay != null, scoreProcessor.combo.value)
         controlPoints.update(time)
         stepProfile.mark("input and cursors")
 
@@ -967,7 +946,7 @@ abstract class Player(
 
     // The metronome, and the volume of the music under Muted.
     private fun updateMetronomeAndMuted() {
-        val musicVolume = context.musicVolumeAt(stat.combo)
+        val musicVolume = context.musicVolumeAt(scoreProcessor.combo.value)
 
         metronome?.let {
             it.update(clock.time, controlPoints.timingPoint)
@@ -1009,7 +988,9 @@ abstract class Player(
         clock.seek(startTime)
         prepare(null, loadBeatmapSkin = false)
         backdrop.apply()
-        stat.reset()
+        scoreProcessor.reset()
+        healthProcessor.reset()
+        performancePoints.value = 0.0
         skip(force = true)
     }
 
@@ -1090,7 +1071,7 @@ abstract class Player(
         stop()
         hitObjects.clear()
 
-        stat.time = currentTimeMillis()
+        finishedScore = populateScore()
 
         onFinishing()
 
@@ -1163,9 +1144,18 @@ abstract class Player(
         val recorder = recorder ?: return null
         val path = GameFolders.scorePath + Replay.newFilename(loaded.beatmapInfo)
 
-        recorder.save(stat, path)
+        recorder.save(score, path)
         return path
     }
+
+    /**
+     * The score of the attempt so far, as osu!lazer's `Player` populates its `ScoreInfo`.
+     *
+     * @param replayFilename The name of its replay in the scores folder, empty when it has none.
+     */
+    fun populateScore(replayFilename: String = ""): ScoreInfo = scoreProcessor.populateScore(
+        playerName, currentTimeMillis(), loaded.beatmapInfo.md5, replayFilename, healthProcessor.isAlive
+    )
 
     /**
      * Saves the replay of a failed attempt, as osu!lazer's `FailOverlay` does, its objects not judged counted as
@@ -1174,8 +1164,6 @@ abstract class Player(
      * @return Whether it was saved: only a recorded one is, see [canSaveFailedReplay].
      */
     fun saveFailedReplay(): Boolean {
-        stat.time = currentTimeMillis()
-
         val recorder = recorder
 
         if (recorder == null) {
@@ -1184,18 +1172,16 @@ abstract class Player(
         }
 
         hitObjects.skipUnjudged { id ->
-            stat.registerHit(0, false, false)
+            scoreProcessor.applyObject(JudgementResult.Miss, endCombo = false)
             recorder.addObjectScore(id, ResultType.MISS)
         }
 
         val filename = Replay.newFilename(loaded.beatmapInfo)
-        recorder.save(stat, GameFolders.scorePath + filename)
+        val score = populateScore(filename)
+        recorder.save(score, GameFolders.scorePath + filename)
 
-        if (stat.totalScoreWithMultiplier > 0) {
-            stat.replayFilename = filename
-            stat.beatmapMD5 = loaded.beatmapInfo.md5
-
-            val scoreInfo = stat.toScoreInfo()
+        if (score.totalScore > 0) {
+            val scoreInfo = score.toStoredScore()
 
             async {
                 try {
@@ -1305,7 +1291,7 @@ abstract class Player(
         failBehavior = behavior
 
         if (behavior == IModHasFailCondition.FailBehavior.Fail) {
-            stat.changeHp(-1.0f)
+            healthProcessor.changeHealth(-1.0f)
             gameOver()
         }
     }
@@ -1520,7 +1506,7 @@ abstract class Player(
     //region Judgements
 
     override val combo: Int
-        get() = stat.combo
+        get() = scoreProcessor.combo.value
 
     override fun isObjectHittable(`object`: GameObject?) = hitObjects.isHittable(`object`)
 
@@ -1821,7 +1807,7 @@ abstract class Player(
      * is saved and submitted ([SoloResultsScene]).
      */
     protected open fun createResults(replayPath: String?): ResultsScene? =
-        SoloResultsScene(loader, stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5)
+        SoloResultsScene(loader, score, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5)
 
     /**
      * Leaves the attempt's scene, once the loader left the play: back to the scene before it, the preview of the
@@ -1851,7 +1837,7 @@ abstract class Player(
     //region State for the HUD
 
     private fun updatePerformance(objectId: Int) {
-        performance.update(objectId, stat, isEditingHUD = hudEditor != null)
+        performance.update(objectId, scoreProcessor, performancePoints, isEditingHUD = hudEditor != null)
     }
 
     /**

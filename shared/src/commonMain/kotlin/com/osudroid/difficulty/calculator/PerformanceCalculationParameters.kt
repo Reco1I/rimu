@@ -5,7 +5,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderRepeat
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTail
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayObjectData
@@ -64,16 +64,16 @@ open class PerformanceCalculationParameters(
         get() = nonComboBreakingSliderNestedMisses == null || comboBreakingSliderNestedMisses == null
 
     /**
-     * Populates this [PerformanceCalculationParameters] with the given [IBeatmap] and [Statistic].
+     * Populates this [PerformanceCalculationParameters] with the given [IBeatmap] and [ScoreInfo].
      *
      * @param beatmap The [IBeatmap] to populate this [PerformanceCalculationParameters] with.
-     * @param stat The [Statistic] to populate this [PerformanceCalculationParameters]
+     * @param stat The [ScoreInfo] to populate this [PerformanceCalculationParameters]
      */
-    open fun populate(beatmap: IBeatmap, stat: Statistic) =
+    open fun populate(beatmap: IBeatmap, stat: ScoreInfo) =
         populate(stat, beatmap.hitObjects.sliderCount, beatmap.hitObjects.sliderTickCount, beatmap.hitObjects.sliderRepeatCount)
 
-    open fun populate(stat: Statistic, sliderCount: Int, sliderTickCount: Int, sliderRepeatCount: Int) {
-        maxCombo = stat.scoreMaxCombo
+    open fun populate(stat: ScoreInfo, sliderCount: Int, sliderTickCount: Int, sliderRepeatCount: Int) {
+        maxCombo = stat.maxCombo
         countGreat = stat.hit300
         countOk = stat.hit100
         countMeh = stat.hit50

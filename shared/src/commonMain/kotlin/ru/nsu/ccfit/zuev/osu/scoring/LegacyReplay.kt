@@ -4,7 +4,7 @@ import com.osudroid.math.Vector2
 import com.osudroid.mods.LegacyModConverter
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModReplayV6
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.BitSet
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.deserializeMods
@@ -110,25 +110,19 @@ internal fun Replay.loadLegacy(source: BufferedSource, replayFilename: String, w
         setBeatmap(beatmapsetName, beatmapName, input.decodeObject<String>())
 
         if (version >= 3) {
-            val stat = Statistic()
-            this.stat = stat
-            stat.replayFilename = replayFilename
-            stat.beatmapMD5 = md5
-            stat.time = input.readLong()
-            stat.hit300k = input.readInt()
-            stat.hit300 = input.readInt()
-            stat.hit100k = input.readInt()
-            stat.hit100 = input.readInt()
-            stat.hit50 = input.readInt()
-            stat.misses = input.readInt()
+            val time = input.readLong()
+            val hit300k = input.readInt()
+            val hit300 = input.readInt()
+            val hit100k = input.readInt()
+            val hit100 = input.readInt()
+            val hit50 = input.readInt()
+            val misses = input.readInt()
 
-            when {
-                version >= 9 -> stat.totalScore = input.readLong()
-                version == 8 -> stat.totalScore = input.readInt().toLong()
-                else -> stat.setForcedScore(input.readInt().toLong())
-            }
+            // Before version 8, the score was saved as shown, with the mods' multiplier.
+            val totalScore = if (version >= 9) input.readLong() else input.readInt().toLong()
+            val hasFinalScore = version < 8
 
-            stat.scoreMaxCombo = input.readInt()
+            val maxCombo = input.readInt()
 
             if (version < 6) {
                 // The accuracy and whether the play was perfect, derived from the hit results since.
@@ -136,25 +130,41 @@ internal fun Replay.loadLegacy(source: BufferedSource, replayFilename: String, w
                 input.readBoolean()
             }
 
-            stat.playerName = input.decodeObject<String>()
+            val playerName = input.decodeObject<String>()
 
-            if (version >= 7) {
-                stat.mod = deserializeMods(input.decodeObject<String>())
+            val mods = if (version >= 7) {
+                deserializeMods(input.decodeObject<String>())
             } else {
                 // The GameMod constants, decoded by their names.
                 val modNames = input.decodeObject<Set<String>?>().orEmpty()
                 val extraModString = if (version >= 4) input.decodeObject<String>() else ""
 
-                stat.mod = LegacyModConverter.convert(modNames, extraModString)
-                stat.mod.put(ModReplayV6())
+                LegacyModConverter.convert(modNames, extraModString).also { it.put(ModReplayV6()) }
             }
+
+            score = ScoreInfo(
+                playerName = playerName,
+                mods = mods,
+                rawScore = totalScore,
+                maxCombo = maxCombo,
+                hit300 = hit300,
+                hit300k = hit300k,
+                hit100 = hit100,
+                hit100k = hit100k,
+                hit50 = hit50,
+                misses = misses,
+                time = time,
+                beatmapMD5 = md5,
+                replayFilename = replayFilename,
+                hasFinalScore = hasFinalScore
+            )
         }
 
         if (!withGameplayData) {
             return
         }
 
-        val mods = stat?.mod ?: ModHashMap()
+        val mods = score?.mods ?: ModHashMap()
         val cursorCount = input.readInt()
         cursorIndex = IntArray(cursorCount)
         lastMoveIndex = IntArray(cursorCount) { -1 }

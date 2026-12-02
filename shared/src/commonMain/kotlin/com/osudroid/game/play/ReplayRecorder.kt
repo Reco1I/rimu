@@ -2,7 +2,7 @@ package com.osudroid.game.play
 
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Vector2
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.BitSet
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
@@ -43,10 +43,10 @@ class ReplayRecorder(loaded: LoadedPlay) {
     fun addObjectScore(id: Int, result: ResultType) = replay.addObjectScore(id, result)
 
     /**
-     * Saves the replay with [stat] to [path].
+     * Saves the replay with [score] to [path].
      */
-    fun save(stat: Statistic, path: String) {
-        replay.setStat(stat)
+    fun save(score: ScoreInfo, path: String) {
+        replay.score = score
         replay.save(path)
     }
 }

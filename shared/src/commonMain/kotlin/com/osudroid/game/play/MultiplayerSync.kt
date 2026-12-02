@@ -4,7 +4,8 @@ import com.osudroid.multiplayer.MultiplayerClient
 
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.toBoardItem
-import com.osudroid.scoring.Statistic
+import com.osudroid.game.rules.ScoreProcessor
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.osudroid.utils.async
 import com.osudroid.utils.runSafe
@@ -40,7 +41,7 @@ class MultiplayerSync(private val client: MultiplayerClient) {
      * @param deltaTime The gameplay time of the frame, in seconds.
      * @param speedMultiplier The rate gameplay goes at, to tell the real time of the frame.
      */
-    fun update(deltaTime: Float, speedMultiplier: Float, stat: Statistic) {
+    fun update(deltaTime: Float, speedMultiplier: Float, score: ScoreProcessor, playerName: String, isAlive: Boolean) {
         val mSecElapsed = (deltaTime / speedMultiplier * 1000).toLong()
         realTimeElapsed += mSecElapsed
         statisticDataTimeElapsed += mSecElapsed
@@ -50,7 +51,7 @@ class MultiplayerSync(private val client: MultiplayerClient) {
             statisticDataTimeElapsed %= 3000
 
             if (client.isConnected) {
-                val liveScore = context(client) { stat.toBoardItem() }
+                val liveScore = context(client) { score.toBoardItem(playerName, isAlive) }
 
                 if (liveScore != lastScoreSent) {
                     lastScoreSent = liveScore
@@ -94,9 +95,9 @@ class MultiplayerSync(private val client: MultiplayerClient) {
     /**
      * Sends the final score of the attempt, when connected.
      */
-    fun submitFinalScore(stat: Statistic) {
+    fun submitFinalScore(score: ScoreInfo) {
         if (client.isConnected) {
-            async { runSafe { RoomAPI.submitFinalScore(stat.toJson()) } }
+            async { runSafe { RoomAPI.submitFinalScore(score.toJson()) } }
         }
     }
 

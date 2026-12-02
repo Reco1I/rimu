@@ -199,6 +199,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
                             element.setSkinData(HUDElementSkinData(type = entry.name))
                             +element
+                            element.bindTo(gameScene)
                             elements += element
 
                             if (element is HUDLeaderboard) {

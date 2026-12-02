@@ -232,8 +232,8 @@ class HUDComboCounter : HUDElement() {
     }
 
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
-        setCombo(game.stat.combo)
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.scoreProcessor.combo) { setCombo(it.newValue) }
     }
 
     override fun onUpdate(clock: FrameClock) {

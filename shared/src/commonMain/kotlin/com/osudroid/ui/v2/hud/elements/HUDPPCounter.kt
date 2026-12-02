@@ -32,11 +32,11 @@ class HUDPPCounter : HUDElement() {
         updateText()
     }
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
+    override fun bindTo(game: GameplayState) {
         // The NaN check here is necessary as calculations may result in NaN values, which should not be displayed.
         // This is not a foolproof solution, but is enough to prevent crashes from happening.
         // Until the source of the NaN values is found and fixed, this must remain in place.
-        counter.targetValue = game.stat.pp.takeIf { !it.isNaN() } ?: 0.0
+        bindings.bind(game.performancePoints) { counter.targetValue = it.newValue.takeIf { pp -> !pp.isNaN() } ?: 0.0 }
     }
 
     override fun onUpdate(clock: FrameClock) {

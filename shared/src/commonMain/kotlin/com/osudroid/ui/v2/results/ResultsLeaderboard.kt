@@ -4,7 +4,7 @@ import com.osudroid.OsuGame
 
 import com.reco1l.verktex.data.Color3
 import com.osudroid.multiplayer.api.data.WinCondition
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.formatNumber
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -28,9 +28,9 @@ import com.reco1l.verktex.ui.themed
  * through [onSelect].
  */
 class ResultsLeaderboard(
-    stats: Array<Statistic>,
-    private val selected: Statistic?,
-    private val onSelect: (Statistic) -> Unit,
+    stats: Array<ScoreInfo>,
+    private val selected: ScoreInfo?,
+    private val onSelect: (ScoreInfo) -> Unit,
 ) : LinearContainer() {
 
     init {
@@ -67,7 +67,7 @@ class ResultsLeaderboard(
     }
 
 
-    private inner class Row(index: Int, private val stat: Statistic) : Button() {
+    private inner class Row(index: Int, private val stat: ScoreInfo) : Button() {
 
         init {
             width = fill()
@@ -98,7 +98,7 @@ class ResultsLeaderboard(
                 }
 
                 text {
-                    text = formatNumber(stat.totalScoreWithMultiplier)
+                    text = formatNumber(stat.totalScore)
                     fontSettings = themed { typography.smallCaption }
                     color = themed { palette.accent }
                     alpha = 0.75f
@@ -107,7 +107,7 @@ class ResultsLeaderboard(
                 text {
                     text = when (OsuGame.multiplayer?.room?.winCondition) {
                         WinCondition.Accuracy -> formatString("%.2f%%", stat.accuracy * 100f)
-                        else -> "${formatNumber(stat.scoreMaxCombo)}x"
+                        else -> "${formatNumber(stat.maxCombo)}x"
                     }
                     fontSettings = themed { typography.smallCaption }
                     color = themed { palette.accent }

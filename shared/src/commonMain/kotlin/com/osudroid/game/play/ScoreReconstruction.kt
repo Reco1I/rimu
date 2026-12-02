@@ -13,7 +13,6 @@ import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.scoring.Statistic
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -22,7 +21,7 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 
 /**
- * Rebuilds the statistic of a play at a time, as a seek does: from the results a replay recorded for each object,
+ * Rebuilds the score and health of a play at a time, as a seek does: from the results a replay recorded for each object,
  * or autoplay's, through the same [ScoreProcessor] and [HealthProcessor] the play uses.
  *
  * @param overallDifficulty The OD of the beatmap, which sets the rotations a spinner needs.
@@ -35,7 +34,6 @@ class ScoreReconstruction(
     private val hitWindow: HitWindow,
     private val overallDifficulty: Float,
     private val replayVersion: Int,
-    private val stat: Statistic,
     private val scoreProcessor: ScoreProcessor,
     private val healthProcessor: HealthProcessor
 ) {
@@ -50,12 +48,13 @@ class ScoreReconstruction(
 
     /**
      * Applies the judgements of the objects judged by [targetMs], in milliseconds, and the health drained until then,
-     * to the statistic, which is reset first.
+     * to the processors, which are reset first.
      *
      * @param objectData The results a replay recorded for each object, null for autoplay's, which hits every object.
      */
     fun reconstruct(targetMs: Float, objectData: Array<Replay.ReplayObjectData?>?): Result {
-        stat.reset()
+        scoreProcessor.reset()
+        healthProcessor.reset()
 
         var objectCount = 0
         var isStarted = false
@@ -162,7 +161,7 @@ class ScoreReconstruction(
 
     private fun reconstructHitOffset(accSeconds: Double) {
         if (abs(accSeconds) <= hitWindow.mehWindow / 1000) {
-            stat.addHitOffset(accSeconds)
+            scoreProcessor.addHitOffset(accSeconds)
         }
     }
 

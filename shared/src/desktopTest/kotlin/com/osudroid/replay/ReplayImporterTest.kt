@@ -2,9 +2,9 @@ package com.osudroid.replay
 
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.OsuDatabase
-import com.osudroid.data.ScoreInfo
+import com.osudroid.data.StoredScore
 import com.osudroid.math.Vector2
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import java.io.File
@@ -49,7 +49,7 @@ class ReplayImporterTest {
 
 
     // The scores the importer stored, of the beatmap the replays are of.
-    private fun storedScores(): List<ScoreInfo> = runBlocking {
+    private fun storedScores(): List<StoredScore> = runBlocking {
         DatabaseManager.scoreInfoTable.getBeatmapScores(MD5)
     }
 
@@ -61,13 +61,13 @@ class ReplayImporterTest {
         replay.setObjectCount(1)
         replay.addPress(100, Vector2(10f, 20f), 0)
         replay.addUp(200, 0)
-        replay.stat = Statistic().apply {
-            time = 1_700_000_000_000L
-            hit300 = 1
-            totalScore = 300
-            scoreMaxCombo = 1
+        replay.score = ScoreInfo(
+            time = 1_700_000_000_000L,
+            hit300 = 1,
+            rawScore = 300,
+            maxCombo = 1,
             playerName = "player"
-        }
+        )
 
         val file = File(folder, name)
         replay.save(file.path)

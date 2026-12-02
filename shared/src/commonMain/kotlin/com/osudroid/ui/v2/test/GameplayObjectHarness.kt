@@ -2,7 +2,6 @@ package com.osudroid.ui.v2.test
 
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.scoring.Statistic
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.Platform
 import com.osudroid.math.Vector2
@@ -85,8 +84,6 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     val difficulty = BeatmapDifficulty(cs = 4f, ar = 9f, od = 8f, hp = 5f)
 
     val controlPoints = BeatmapControlPoints()
-
-    val stat = Statistic()
 
     /**
      * What the objects depend on and share: the difficulty of the harness, autoplay while they're played by it, the
@@ -420,7 +417,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     override fun onSpinnerSpin(health: Float) = Unit
 
     override val combo
-        get() = stat.combo
+        get() = 0
 
     override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
         stage.log(if (result == JudgementResult.Miss) "Spinner missed" else "Spinner judged ${result.score}")

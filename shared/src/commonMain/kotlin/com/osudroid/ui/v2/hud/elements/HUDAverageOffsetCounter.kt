@@ -28,7 +28,7 @@ class HUDAverageOffsetCounter : HUDElement() {
         +text
     }
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
-        value = game.stat.averageHitOffset
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.scoreProcessor.averageHitOffset) { value = it.newValue }
     }
 }

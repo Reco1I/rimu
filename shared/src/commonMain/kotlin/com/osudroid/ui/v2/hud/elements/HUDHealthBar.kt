@@ -1,6 +1,5 @@
 package com.osudroid.ui.v2.hud.elements
 
-import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
@@ -17,12 +16,21 @@ class HUDHealthBar : HUDElement() {
         +piece
     }
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
-        piece.update(game.stat.hp, secondsElapsed)
+    private var health = 1f
+
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.healthProcessor.health) { health = it.newValue }
+
+        // A hit flashes the bar, its health already given.
+        bindings.bind(game.scoreProcessor.hitEvents, runOnceImmediately = false) { event ->
+            if (event.added.any { it.isHit }) {
+                piece.flash(health)
+            }
+        }
     }
 
-    override fun onNoteHit(statistics: Statistic) {
-        piece.flash(statistics.hp)
+    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
+        piece.update(health, secondsElapsed)
     }
 
     override fun onBreakStateChange(isBreak: Boolean) {

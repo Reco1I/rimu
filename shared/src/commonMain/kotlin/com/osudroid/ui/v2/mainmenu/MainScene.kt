@@ -788,9 +788,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             // Which selects it too.
             OsuGame.music.play(beatmap)
 
-            val stat = replay.stat!!
-            stat.migrateLegacyMods(beatmap.getBeatmapDifficulty())
-            stat.calculateModScoreMultiplier(beatmap.getBeatmapDifficulty())
+            val difficulty = beatmap.getBeatmapDifficulty()
+            val stat = replay.score!!.migrateLegacyMods(difficulty).withScoreMultiplier(difficulty)
 
             // The replay is played by this game when asked from the results.
             Verktex.pushScene(ReplayResultsScene(PlayerLoader(), stat, beatmap, OsuGame.music, replayFile))

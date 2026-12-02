@@ -6,7 +6,7 @@ import io.ktor.client.request.parameter
 
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.online.model.*
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 
 /**
@@ -53,7 +53,7 @@ object IBanchoAPI {
             return null
         }
 
-        return OnlineScore(Statistic(params, difficulty), hasReplay = params[10] == "1")
+        return OnlineScore(ScoreInfo.fromOnline(params, difficulty), hasReplay = params[10] == "1")
     }
 
     /**
@@ -66,6 +66,6 @@ object IBanchoAPI {
 }
 
 /**
- * A score of a global leaderboard, with its [stat]istics.
+ * A score of a global leaderboard.
  */
-class OnlineScore(val stat: Statistic, val hasReplay: Boolean)
+class OnlineScore(val score: ScoreInfo, val hasReplay: Boolean)

@@ -5,7 +5,7 @@ import com.osudroid.ui.v2.results.MultiplayerResultsScene
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.utils.*
@@ -72,7 +72,7 @@ class MultiplayerClient {
     /**
      * Array containing final leaderboard
      */
-    var finalData: Array<Statistic>? = null
+    var finalData: Array<ScoreInfo>? = null
 
 
     /**
@@ -174,11 +174,11 @@ class MultiplayerClient {
             return
         }
 
-        val list = mutableListOf<Statistic>()
+        val list = mutableListOf<ScoreInfo>()
 
         for (i in 0 until array.size) {
             val json = array.optJsonObject(i) ?: continue
-            list.add(jsonToStatistic(json))
+            list.add(jsonToScoreInfo(json))
         }
 
         if (list.isEmpty()) {
@@ -187,7 +187,7 @@ class MultiplayerClient {
 
         // Replace server statistics with local in Head-to-Head mode.
         if (room?.isTeamVersus == false) {
-            val ownScore = roomScene?.loader?.player?.stat
+            val ownScore = roomScene?.loader?.player?.score
             val ownScoreIndex = list.indexOfFirst { it.uid == OnlineManager.getInstance().userId }.takeUnless { it == -1 }
 
             if (ownScore != null) {
@@ -196,7 +196,7 @@ class MultiplayerClient {
                     // local player (e.g. username casing mismatch or API mismatch), append the local
                     // score so it remains visible rather than being silently omitted.
                     list.add(ownScore)
-                    list.sortByDescending { it.totalScoreWithMultiplier }
+                    list.sortByDescending { it.totalScore }
                     logMultiplayer("WARNING: Player score wasn't found in final leaderboard.")
                 } else {
                     list[ownScoreIndex] = ownScore

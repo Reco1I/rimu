@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.results
 import com.osudroid.audio.MusicService
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.play.PlayerLoader
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.container.LinearContainer
@@ -19,12 +19,12 @@ import com.reco1l.verktex.ui.container.LinearContainer
  */
 class ReplayResultsScene(
     private val loader: PlayerLoader,
-    stat: Statistic,
+    score: ScoreInfo,
     beatmapInfo: BeatmapInfo,
     music: MusicService?,
     replayPath: String?,
 ) : ResultsScene(
-    stat = stat,
+    score = score,
     beatmapInfo = beatmapInfo,
     isFreshPlay = false,
     showStatistics = Settings[OsuSettings.DisplayScoreStatistics],
@@ -46,7 +46,7 @@ class ReplayResultsScene(
     fun watch() {
         val path = replayPath ?: return
         stopMusic()
-        leaveAndRun { loader.watchReplay(beatmapInfo, path, stat.mod, stat) }
+        leaveAndRun { loader.watchReplay(beatmapInfo, path, score.mods, score) }
     }
 
     override fun back() {

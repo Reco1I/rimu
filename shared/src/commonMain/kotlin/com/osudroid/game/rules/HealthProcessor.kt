@@ -2,7 +2,7 @@ package com.osudroid.game.rules
 
 import com.osudroid.beatmaps.timings.BreakPeriod
 import com.osudroid.mods.IModHasFailCondition
-import com.osudroid.scoring.Statistic
+import com.reco1l.verktex.bindables.BindableFloat
 import kotlin.math.max
 import kotlin.math.min
 
@@ -10,15 +10,34 @@ import kotlin.math.min
  * Drains the health of a play over time and decides when it fails: as its health runs out ([checkFailed]), or as a
  * judgement meets a mod's fail condition ([applyResult], told to [onFailed]), as osu!lazer's.
  *
- * @param statistic The statistic whose health is drained.
+ * It keeps the [health] the judgements give and take ([changeHealth], from the [ScoreProcessor]) as a [BindableFloat]
+ * the HUD's health bar follows.
+ *
  * @param drainRate The HP of the beatmap, its health drain.
  * @param lives The lives the play has once its health runs out, three with Easy, each restoring all of it.
+ * @param canFail Whether the play can fail: it can't with the mods preventing it.
+ * @param healthDrain The HP of the beatmap as the mods make it, which makes misses cost more health.
  */
 class HealthProcessor(
-    private val statistic: Statistic,
     private val drainRate: Float,
-    private val lives: Int = 0
+    private val lives: Int = 0,
+    val canFail: Boolean = true,
+    private val healthDrain: Float = 0f
 ) {
+
+    /**
+     * The health, from 0 to 1.
+     */
+    val health = BindableFloat(1f, 0f, 1f)
+
+    /**
+     * Whether the player's health didn't run out, or recovered since: what a multiplayer score tells.
+     */
+    var isAlive = true
+        private set
+
+    // The health running out once more than this fails a multiplayer score, as it always has.
+    private var life = 1
 
     /**
      * The lives used so far.
@@ -49,7 +68,37 @@ class HealthProcessor(
      * Gives the [health] a spin of a spinner gives.
      */
     fun applySpinnerHealth(health: Float) {
-        statistic.changeHp(health)
+        changeHealth(health)
+    }
+
+    /**
+     * Gives or takes [amount] of health, clamped from 0 to 1.
+     */
+    fun changeHealth(amount: Float) {
+        var hp = health.value + amount
+
+        if (hp < 0) {
+            hp = 0f
+            life = max(0, life - 1)
+
+            if (canFail && life == 0) {
+                isAlive = false
+            }
+        }
+
+        if (hp > 1) {
+            hp = 1f
+            isAlive = true
+        }
+
+        health.value = hp
+    }
+
+    /**
+     * Takes the health a miss costs.
+     */
+    fun applyMissPenalty() {
+        changeHealth(-(5 + healthDrain) / 100f)
     }
 
     /**
@@ -69,7 +118,7 @@ class HealthProcessor(
      * @return Whether the play failed: its health ran out, it can fail and it has no lives left.
      */
     fun drain(deltaTime: Float, distanceToNextObject: Double): Boolean {
-        statistic.changeHp((-drainPerSecond(distanceToNextObject)).toFloat() * 0.01f * deltaTime)
+        changeHealth((-drainPerSecond(distanceToNextObject)).toFloat() * 0.01f * deltaTime)
 
         return checkFailed()
     }
@@ -86,17 +135,17 @@ class HealthProcessor(
         var remaining = (drainPerSecond(distanceToNextObject) * 0.01 * seconds).toFloat()
 
         while (remaining > 0) {
-            val hp = statistic.hp
+            val hp = health.value
 
             if (remaining < hp) {
-                statistic.changeHp(-remaining)
+                changeHealth(-remaining)
                 return false
             }
 
             remaining -= hp
-            statistic.changeHp(-hp)
+            changeHealth(-hp)
 
-            if (!statistic.canFail) {
+            if (!canFail) {
                 return false
             }
 
@@ -112,7 +161,7 @@ class HealthProcessor(
      * Whether the play failed now, using a life instead when it has one.
      */
     fun checkFailed(): Boolean {
-        if (statistic.hp > 0 || !statistic.canFail) {
+        if (health.value > 0 || !canFail) {
             return false
         }
 
@@ -120,10 +169,13 @@ class HealthProcessor(
     }
 
     /**
-     * Restores the lives, as after a seek.
+     * Starts the play over: full health, the lives restored.
      */
     fun reset() {
         usedLives = 0
+        life = 1
+        isAlive = true
+        health.value = 1f
     }
 
     private fun useLife(): Boolean {
@@ -132,7 +184,7 @@ class HealthProcessor(
         }
 
         usedLives++
-        statistic.changeHp(1f)
+        changeHealth(1f)
         return true
     }
 

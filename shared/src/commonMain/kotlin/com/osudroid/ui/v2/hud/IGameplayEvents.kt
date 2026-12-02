@@ -1,10 +1,11 @@
 package com.osudroid.ui.v2.hud
 
-import com.osudroid.math.Vector2
-import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.osudroid.scoring.Statistic
 
+/**
+ * What the HUD is told of a play that isn't its score: the score and the health are the processors' bindables, which
+ * elements bind to ([HUDElement.bindTo]).
+ */
 interface IGameplayEvents {
 
     fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float)
@@ -18,21 +19,7 @@ interface IGameplayEvents {
 
     fun onHitObjectLifetimeStart(obj: HitObject)
 
-    fun onNoteHit(statistics: Statistic)
-
     fun onBreakStateChange(isBreak: Boolean)
-
-    fun onAccuracyRegister(type: HitObjectType, accuracy: Float)
-
-    /**
-     * Called for non-miss judgements on circles and slider heads, with the object's and cursor's screen-space
-     * positions at the time of the hit.
-     *
-     * @param objectPosition The screen-space position of the hit circle that was judged.
-     * @param cursorPosition The screen-space position of the cursor that produced the judgement.
-     * @param objectRadius The screen-space radius of the hit circle that was judged.
-     */
-    fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float)
 
     /**
      * Called when the gameplay is seeked to a new position.

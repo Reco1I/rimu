@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.game
 
 import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.data.Colors
-import com.osudroid.scoring.Statistic
+import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.mods.ModFlashlight
@@ -164,7 +164,7 @@ class FlashLightEntity(flashlight: ModFlashlight) : Container(), GameplayOverlay
  */
 class BreakOverlay(
     private val layer: Container,
-    private val stat: Statistic,
+    private val health: HealthProcessor,
     private val hud: Container
 ) {
 
@@ -259,7 +259,7 @@ class BreakOverlay(
         this.length = length
         time = initialTime
         arrowTime = 0f
-        ending = if (stat.hp > 0.5f) "pass" else "fail"
+        ending = if (health.health.value > 0.5f) "pass" else "fail"
 
         passFail = Sprite(SkinTextures["section-$ending"]).also {
             it.anchor = Anchor.Center

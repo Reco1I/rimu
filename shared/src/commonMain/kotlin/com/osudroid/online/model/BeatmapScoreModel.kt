@@ -55,7 +55,7 @@ class LeaderboardScore(
 @Serializable
 class LeaderboardResponse(@SerialName("Leaderboard") val leaderboard: List<LeaderboardScore>)
 
-fun BeatmapScore(info: ScoreInfo): BeatmapScoreModel {
+fun BeatmapScore(info: StoredScore): BeatmapScoreModel {
     return BeatmapScoreModel(
         scoreId = info.id,
         rank = 0,

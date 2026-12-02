@@ -11,7 +11,7 @@ import com.osudroid.difficulty.attributes.PerformanceAttributes
 import com.osudroid.difficulty.attributes.StandardDifficultyAttributes
 import com.osudroid.mods.ModNightCore
 import com.osudroid.mods.ModOldNightCore
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Logger
 import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
@@ -31,22 +31,23 @@ class ResultsPerformance(
 )
 
 /**
- * Calculates the difficulty and performance of [stat] on [beatmapInfo] with the algorithm of the
+ * Calculates the difficulty and performance of [score] on [beatmapInfo] with the algorithm of the
  * settings, from the replay at [replayPath] when it's a replay file opened from the results of
- * [beatmapToReplay], whose missing slider statistics it fills in [stat]. Null when the beatmap can't
+ * [beatmapToReplay], whose slider parts hit it counts when [score] lacks them. Null when the beatmap can't
  * be parsed.
  *
  * Slow: called away from the update thread.
  */
 fun calculateResultsPerformance(
     beatmapInfo: BeatmapInfo,
-    stat: Statistic,
+    score: ScoreInfo,
     replayPath: String?,
     beatmapToReplay: BeatmapInfo?,
     mapMD5: String?,
 ): ResultsPerformance? {
     val algorithm = OsuSettings.difficultyAlgorithm
-    val mods = stat.mod
+    var stat = score
+    val mods = stat.mods
 
     val beatmapData: Beatmap = try {
         BeatmapCache.getBeatmap(
@@ -79,7 +80,7 @@ fun calculateResultsPerformance(
                 stat.sliderRepeatHits == -1 ||
                 stat.sliderEndHits == -1
             ) {
-                replay.populateStatistics(beatmapData, stat)
+                stat = replay.populateSliderHits(beatmapData, stat)
             }
 
             var copiedMods = mods

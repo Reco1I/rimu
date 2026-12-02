@@ -6,7 +6,6 @@ import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
-import com.osudroid.scoring.Statistic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -21,11 +20,16 @@ class ScoreReconstructionTest {
 
     private val objects = beatmap.hitObjects.objects.toTypedArray()
 
-    private val stat = Statistic().apply {
-        beatmapNoteCount = objects.size
-        beatmapMaxCombo = beatmap.maxCombo
-        healthDrain = beatmap.difficulty.hp
-    }
+    private val healthProcessor = HealthProcessor(beatmap.difficulty.hp, healthDrain = beatmap.difficulty.hp)
+
+    private val scoreProcessor = ScoreProcessor(
+        beatmapNoteCount = objects.size,
+        beatmapMaxCombo = beatmap.maxCombo,
+        health = healthProcessor
+    )
+
+    private val stat
+        get() = scoreProcessor.populateScore()
 
     private val reconstruction = ScoreReconstruction(
         objects = objects,
@@ -34,9 +38,8 @@ class ScoreReconstructionTest {
         hitWindow = beatmap.hitWindow,
         overallDifficulty = beatmap.difficulty.od,
         replayVersion = 0,
-        stat = stat,
-        scoreProcessor = ScoreProcessor(stat),
-        healthProcessor = HealthProcessor(stat, beatmap.difficulty.hp)
+        scoreProcessor = scoreProcessor,
+        healthProcessor = healthProcessor
     )
 
     private val endTime = (objects.last().endTime + 1000).toFloat()
@@ -51,8 +54,8 @@ class ScoreReconstructionTest {
 
         assertEquals(objects.size, stat.hit300)
         assertEquals(0, stat.hit100 + stat.hit50 + stat.misses)
-        assertEquals(beatmap.maxCombo, stat.combo)
-        assertTrue(stat.hp > 0)
+        assertEquals(beatmap.maxCombo, scoreProcessor.combo.value)
+        assertTrue(healthProcessor.health.value > 0)
     }
 
     @Test
@@ -85,17 +88,17 @@ class ScoreReconstructionTest {
 
         assertEquals(1, stat.misses)
         assertEquals(objects.size - 1, stat.hit300)
-        assertEquals(beatmap.maxCombo - 1, stat.combo)
+        assertEquals(beatmap.maxCombo - 1, scoreProcessor.combo.value)
     }
 
     @Test
-    fun `Rebuilding again starts from a reset statistic`() {
+    fun `Rebuilding again starts from a reset score`() {
         reconstruction.reconstruct(endTime, null)
-        val score = stat.totalScore
+        val score = stat.rawScore
 
         reconstruction.reconstruct(endTime, null)
 
-        assertEquals(score, stat.totalScore)
+        assertEquals(score, stat.rawScore)
         assertEquals(objects.size, stat.hit300)
     }
 }

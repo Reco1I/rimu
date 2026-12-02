@@ -6,7 +6,7 @@ import com.osudroid.audio.MusicService
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.multiplayer.isTeamStatistic
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.multi.LobbyScene
@@ -28,17 +28,17 @@ import com.reco1l.verktex.settings.Settings
 class MultiplayerResultsScene(
     private val client: MultiplayerClient,
     private val loader: PlayerLoader,
-    stat: Statistic,
+    score: ScoreInfo,
     beatmapInfo: BeatmapInfo,
     music: MusicService?,
     replayPath: String?,
     mapMD5: String?,
     private val hasFailed: Boolean,
 ) : ResultsScene(
-    stat = stat,
+    score = score,
     beatmapInfo = beatmapInfo,
     isFreshPlay = beatmapInfo.md5 == mapMD5,
-    showStatistics = Settings[OsuSettings.DisplayScoreStatistics] && context(client) { !stat.isTeamStatistic() },
+    showStatistics = Settings[OsuSettings.DisplayScoreStatistics] && context(client) { !score.isTeamStatistic() },
     replayPath = replayPath,
     mapMD5 = mapMD5,
     beatmapToReplay = null,
@@ -79,11 +79,11 @@ class MultiplayerResultsScene(
     private fun showMatchScores() {
         val stats = client.finalData ?: return
 
-        showLeaderboard(ResultsLeaderboard(stats, stat) { selected -> showStatistic(selected) })
+        showLeaderboard(ResultsLeaderboard(stats, score) { selected -> showStatistic(selected) })
     }
 
     // Shows another score of the match in place of this one.
-    private fun showStatistic(selected: Statistic) {
+    private fun showStatistic(selected: ScoreInfo) {
         val scene = MultiplayerResultsScene(client, loader, selected, beatmapInfo, music, null, null, hasFailed)
         loader.resultsScene = scene
 

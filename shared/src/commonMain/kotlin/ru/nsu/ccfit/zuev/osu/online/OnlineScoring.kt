@@ -1,6 +1,6 @@
 package ru.nsu.ccfit.zuev.osu.online
 
-import com.osudroid.scoring.Statistic
+import com.osudroid.scoring.ScoreInfo
 import kotlin.time.Duration.Companion.seconds
 import com.reco1l.verktex.Platform
 import com.osudroid.data.BeatmapInfo
@@ -62,7 +62,7 @@ class OnlineScoring {
         }
     }
 
-    fun sendRecord(beatmap: BeatmapInfo, record: Statistic, panel: ScoreSubmissionCard, replayPath: String?) {
+    fun sendRecord(beatmap: BeatmapInfo, record: ScoreInfo, panel: ScoreSubmissionCard, replayPath: String?) {
         if (!OnlineManager.getInstance().isStayOnline)
             return
 
@@ -75,7 +75,7 @@ class OnlineScoring {
             onlineMutex.withLock {
                 var i = 0
                 while (i < attemptCount) {
-                    if (!record.isScoreValid) {
+                    if (!record.isValid) {
                         Debug.e("Detected illegal actions.")
                         break
                     }

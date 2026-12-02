@@ -1,6 +1,5 @@
 package com.osudroid.game.rules
 
-import com.osudroid.scoring.Statistic
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -8,21 +7,19 @@ import org.junit.Test
 
 class ScoreProcessorTest {
 
-    private val statistic = Statistic().apply {
-        beatmapNoteCount = 100
-        beatmapMaxCombo = 100
-    }
+    private val score
+        get() = processor.populateScore()
 
-    private val processor = ScoreProcessor(statistic)
+    private val processor = ScoreProcessor(beatmapNoteCount = 100, beatmapMaxCombo = 100)
 
     @Test
     fun `A combo of 300s ends in a geki`() {
         assertEquals("hit300", processor.applyObject(JudgementResult.Great, false))
         assertEquals("hit300g", processor.applyObject(JudgementResult.Great, true))
 
-        assertEquals(2, statistic.hit300)
-        assertEquals(1, statistic.hit300k)
-        assertEquals(2, statistic.combo)
+        assertEquals(2, score.hit300)
+        assertEquals(1, score.hit300k)
+        assertEquals(2, processor.combo.value)
     }
 
     @Test
@@ -33,8 +30,8 @@ class ScoreProcessorTest {
         processor.applyObject(JudgementResult.Meh, false)
         assertEquals("hit100k", processor.applyObject(JudgementResult.Ok, true))
 
-        assertEquals(0, statistic.hit300k)
-        assertEquals(1, statistic.hit100k)
+        assertEquals(0, score.hit300k)
+        assertEquals(1, score.hit100k)
     }
 
     @Test
@@ -43,8 +40,8 @@ class ScoreProcessorTest {
         assertEquals("hit300", processor.applyObject(JudgementResult.Great, true))
         assertEquals("hit300g", processor.applyObject(JudgementResult.Great, true))
 
-        assertEquals(1, statistic.misses)
-        assertEquals(1, statistic.hit300k)
+        assertEquals(1, score.misses)
+        assertEquals(1, score.hit300k)
     }
 
     @Test
@@ -61,8 +58,8 @@ class ScoreProcessorTest {
         repeat(5) { processor.applyObject(JudgementResult.Great, false) }
         processor.applyObject(JudgementResult.Miss, false)
 
-        assertEquals(0, statistic.combo)
-        assertEquals(5, statistic.scoreMaxCombo)
+        assertEquals(0, processor.combo.value)
+        assertEquals(5, score.maxCombo)
     }
 
     @Test
@@ -72,11 +69,11 @@ class ScoreProcessorTest {
         assertEquals("sliderpoint30", processor.applySliderPart(SliderPart.Repeat))
         assertEquals("hit300g", processor.applySliderTail(JudgementResult.Great, true, true))
 
-        assertEquals(1, statistic.sliderHeadHits)
-        assertEquals(1, statistic.sliderTickHits)
-        assertEquals(1, statistic.sliderRepeatHits)
-        assertEquals(1, statistic.sliderEndHits)
-        assertEquals(4, statistic.combo)
+        assertEquals(1, score.sliderHeadHits)
+        assertEquals(1, score.sliderTickHits)
+        assertEquals(1, score.sliderRepeatHits)
+        assertEquals(1, score.sliderEndHits)
+        assertEquals(4, processor.combo.value)
     }
 
     @Test
@@ -84,9 +81,9 @@ class ScoreProcessorTest {
         processor.applySliderPart(SliderPart.Head)
         processor.applySliderTail(JudgementResult.Ok, false, false)
 
-        assertEquals(0, statistic.sliderEndHits)
-        assertEquals(1, statistic.hit100)
-        assertEquals(1, statistic.combo)
+        assertEquals(0, score.sliderEndHits)
+        assertEquals(1, score.hit100)
+        assertEquals(1, processor.combo.value)
     }
 
     @Test
@@ -94,17 +91,17 @@ class ScoreProcessorTest {
         processor.applySliderPart(SliderPart.Head)
         processor.applySliderPartMiss()
 
-        assertEquals(0, statistic.combo)
-        assertEquals(0, statistic.misses)
+        assertEquals(0, processor.combo.value)
+        assertEquals(0, score.misses)
     }
 
     @Test
     fun `Spinner bonus spins add score and nothing else`() {
         processor.applySpinnerBonus()
 
-        assertEquals(1000L, statistic.totalScore)
-        assertEquals(0, statistic.combo)
-        assertEquals(0, statistic.notesHit)
+        assertEquals(1000L, score.rawScore)
+        assertEquals(0, processor.combo.value)
+        assertEquals(0, score.notesHit)
     }
 
     @Test(expected = IllegalArgumentException::class)

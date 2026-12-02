@@ -30,7 +30,7 @@ class HUDUnstableRateCounter : HUDElement() {
         +text
     }
 
-    override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
-        value = game.stat.unstableRate
+    override fun bindTo(game: GameplayState) {
+        bindings.bind(game.scoreProcessor.unstableRate) { value = it.newValue }
     }
 }
