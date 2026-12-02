@@ -4,6 +4,9 @@ Gameplay was one class, `GameScene` (`ru/nsu/ccfit/zuev/osu/game/`, about 4,000 
 through the `GameHelper` singleton. It's now split by what each part does. Older plans in this folder name the
 classes as they were; this is where their code went.
 
+It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the player being the scene); see
+[lazer-player-structure.md](lazer-player-structure.md) for the plan and its progress.
+
 | Before | Now |
 |---|---|
 | `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring`, the end of a play | `GameplaySession` (`com/osudroid/game/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring`, and the results once an attempt ends (`onAttemptFinished`) |

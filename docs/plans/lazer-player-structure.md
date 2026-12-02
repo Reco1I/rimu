@@ -1,0 +1,332 @@
+# Gameplay structure as osu!lazer's
+
+Tracks the move of gameplay to osu!lazer's structure: one `Player` per mode (`SoloPlayer`, `ReplayPlayer`,
+`MultiplayerPlayer`, `EndlessPlayer`), the player being the scene and owning its overlays, `PlayerLoader` keeping the
+play across retries, judgements applied by `ScoreProcessor` and `HealthProcessor`, and a `ReplayRecorder`. Each phase
+has a status, updated as it's done, and its checklist.
+
+## Context
+The gameplay code is split into three objects:
+- `GameplaySession`: the play and its retries;
+- `GameplayAttempt`: the simulation;
+- `GameplayScene`: the view, behind the `GameplayView` interface.
+
+The four modes (solo, watched or generated replay, multiplayer, HUD editor) are flag checks spread over all of them:
+- `Multiplayer.isMultiplayer`
+- `isReplaying` / `isWatchingRecording` / `isGenerated`
+- `isHUDEditorMode` / `startedFromHUDEditor`
+
+The user wants the structure and the names to follow osu!lazer. In lazer:
+- One `Player` subclass per mode (`SoloPlayer`, `ReplayPlayer`, `MultiplayerPlayer`, `EndlessPlayer`). The base
+  `Player` is the screen itself and owns its overlays.
+- `PlayerLoader` loads, and makes a new `Player` for each restart.
+- Judgements go to `ScoreProcessor` and `HealthProcessor`. `HealthProcessor` decides failing, including the mods' fail
+  conditions.
+- A `ReplayRecorder` records the replay, set up by `Player.PrepareReplay`.
+
+Decisions so far:
+- subclasses;
+- lazer's names;
+- the HUD leaderboard and the pause/fail menus included;
+- `Player` is the Scene, so `GameplayView` goes away.
+
+Out of scope:
+- `Results` / `ResultsScene`, which are also used outside gameplay.
+- `PauseController` / `FailController` stay separate classes. lazer keeps that logic in `Player`, but merging it back
+  would undo the size work for no behaviour gain.
+
+## Phase 0 — this doc
+
+Status: done
+
+- [x] Write this doc
+- [x] Link it from `gameplay-structure.md`
+
+Each phase is committed and pushed to `main` once its checks pass, and its status here names the commit.
+
+## Target structure (package `game/session/` → `game/play/`, as lazer's `Screens.Play`)
+| Now | After | lazer |
+|---|---|---|
+| `GameplaySession` (loads, retries, quits) | `PlayerLoader` | `PlayerLoader` |
+| `GameLoaderScene` | `PlayerLoaderScene` | the `PlayerLoader` screen |
+| `GameplayAttempt` + `GameplayScene` + `GameplayView` | `abstract class Player : Scene(), GameplayState` | `Player` |
+| (solo) | `SoloPlayer` | `SoloPlayer` |
+| watched or generated replay (Autoplay) | `ReplayPlayer(replayPath: String?)` | `ReplayPlayer` |
+| multiplayer | `MultiplayerPlayer` (owns `MultiplayerSync`) | `MultiplayerPlayer` |
+| HUD editor | `EndlessPlayer : ReplayPlayer` | `EndlessPlayer` |
+| `SessionJudgements` | split into `ScoreProcessor` / `HealthProcessor`, with `Player` forwarding results | `NewResult` → `ScoreProcessor.ApplyResult` / `HealthProcessor.ApplyResult` |
+| `SessionReplay` (recording) | `ReplayRecorder` | `ReplayRecorder` |
+| `SessionReplay` (load, generate) | `ReplayPlayer.prepareReplay()` | `Player.PrepareReplay` / `ReplayPlayer` |
+| `SessionReplay` (save, save failed) | `Player.saveReplay()` / `saveFailedReplay()` | `Player` import / `FailOverlay` save |
+| `GameplayHUD` | `HUDOverlay` | `HUDOverlay` |
+| `SkipButton` | `SkipOverlay` | `SkipOverlay` |
+| `PauseMenu(isFail)` (`GameplayMenus.kt`) | `GameplayMenuOverlay`, with `PauseOverlay` and `FailOverlay` | the same three |
+| `BreakAnimator` | `BreakOverlay` | `BreakOverlay` |
+| `BreakController` | `BreakTracker` | `BreakTracker` |
+| `FailAnimation` | `FailAnimationContainer` | `FailAnimationContainer` |
+| `GameplayState`, `ScoreProcessor`, `HealthProcessor` | unchanged | the same names |
+
+Kept without a lazer equivalent: `Countdown`, `ComboBurst`, `PlayIntro`, `GameplayBackground` and `GameplaySceneTree`
+(renamed `PlayerTree`). Each rename is a `git mv` plus a word-bounded `grep -rlw … | xargs sed -i`.
+
+## Phase 1 — renames and package move (no behaviour change)
+
+Status: pending
+
+- [ ] Package `game/session/` → `game/play/`, `GameplaySession` → `PlayerLoader`
+- [ ] `GameLoaderScene` → `PlayerLoaderScene`
+- [ ] `GameplayHUD` → `HUDOverlay`
+- [ ] `SkipButton` → `SkipOverlay`
+- [ ] `BreakAnimator` → `BreakOverlay`, `BreakController` → `BreakTracker`
+- [ ] `FailAnimation` → `FailAnimationContainer`, `GameplaySceneTree` → `PlayerTree`
+- [ ] Local names (`loader`, `lastStarted`)
+- [ ] Builds, tests, QuickPlay reaches the results
+1. Move `game/session/*` → `game/play/` and `game/GameplaySession.kt` → `game/play/PlayerLoader.kt`.
+2. Rename the classes in the table that are only renames:
+   - `GameplaySession` → `PlayerLoader`; `GameLoaderScene` → `PlayerLoaderScene`
+   - `GameplayHUD` → `HUDOverlay` (9 files)
+   - `SkipButton` → `SkipOverlay`
+   - `BreakAnimator` → `BreakOverlay`; `BreakController` → `BreakTracker`
+   - `FailAnimation` → `FailAnimationContainer`
+   - `GameplaySceneTree` → `PlayerTree`
+3. Local names follow:
+   - `gameplay: GameplaySession` → `loader`
+   - `RoomScene.game` → `loader`
+   - `lastStartedGame` → `lastStarted`
+4. Compile both targets and run `desktopTest`.
+
+## Phase 2 — Player is the scene
+
+Status: pending
+
+- [ ] `GameplayScene` merged into `Player : Scene()`, `GameplayView` deleted
+- [ ] `PauseController` / `FailController` take the `Player`
+- [ ] `SkipOverlay` owns its remaining time and hiding
+- [ ] `GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`
+- [ ] `FailAnimationContainer` calls back
+- [ ] Builds, tests, QuickPlay, skip UI test
+- Merge `GameplayScene` into `GameplayAttempt` and rename it `abstract class Player : Scene(), GameplayState`.
+  - The scene's fields and `init` move in, as do `onEnter`, `onLeave`, `onInputEvent` and `onUpdate` (the
+    frame-stable loop calls `step`).
+  - Every `view.x()` becomes a direct call. Delete `GameplayView`.
+  - `PauseController` / `FailController` take the `Player` instead of `view` lambdas.
+  - The loader holds only `player: Player?`.
+- Each piece of UI owns its behaviour, as lazer's overlays do:
+  - **`SkipOverlay`:** already takes its own press. It also takes over the remaining time (`setSkipRemaining`) and
+    hides itself once skipped.
+  - **`GameplayMenuOverlay`:** the menu items and the input from `PauseMenu`.
+    - `PauseOverlay` adds Continue.
+    - `FailOverlay` adds Save replay (`player.saveFailedReplay()`).
+    - The player creates them in `showPauseMenu(isFail)` and keeps them.
+  - **`FailAnimationContainer`:** plays the animation, then calls back.
+- Keep `Player.kt` reviewable by leaving what isn't simulation or overlay wiring in its existing parts:
+  - `GameplayBackground`, `PlayerInput`, `PlayIntro`, `CursorPresenter`, `HitObjectLifetimeController`;
+  - and, after phase 3, the processors and `ReplayRecorder`.
+
+## Phase 3 — judgements as lazer's processors, recording as `ReplayRecorder`
+
+Status: pending
+
+- [ ] `HitEvent`
+- [ ] `ScoreProcessor` applies results, keeps hit offsets, plays combo breaks, tells listeners
+- [ ] `HealthProcessor` applies mods' fail conditions and spinner health
+- [ ] `ReplayRecorder`, fed by `PlayerInput` and the judgements
+- [ ] `Player.saveReplay` / `saveFailedReplay`, `Replay.newFilename`
+- [ ] `Player` is the `JudgementListener`; `SessionJudgements` and `SessionReplay` deleted
+- [ ] Builds, tests, QuickPlay results unchanged
+- `HitEvent(objectId, result, timeOffset, position, cursorPosition?, objectRadius)`, in `game/rules/`, as lazer's
+  `HitEvent`.
+- **`ScoreProcessor`** applies the results; this moves from `SessionJudgements`:
+  - `applyResult(event, endCombo, …)` with the existing `applyObject` / `applySliderTail`, plus the
+    slider-part and spinner methods;
+  - the hit offsets (`registerAccuracy` → `stat.addHitOffset`, as lazer's `HitEvents`);
+  - the combo-break sound;
+  - `onNewJudgement` listeners. The HUD subscribes to them for `onNoteHit`, `onAccuracyRegister` and
+    `onAimJudgement`, which reads the `HitEvent`'s position, as lazer's aim meters do.
+  - `ReplayPlayer` subscribes for the watched stat's offsets (`watchedStat`).
+- **`HealthProcessor`** takes over the mods' fail conditions:
+  - `applyResult(result, sliderPart)` runs `context.failBehaviorOn`;
+  - the spinner health changes move in;
+  - an `onFailed(behavior)` callback reaches `FailController`, next to `checkFailed`.
+- **`ReplayRecorder`** (`game/play/ReplayRecorder.kt`):
+  - the recording `Replay`;
+  - `addPress` / `addMove` / `addUp`, from `PlayerInput`;
+  - `addObjectResult` / `addObjectScore`, subscribed to the judgements.
+  - `Player.prepareReplay()` creates it. `ReplayPlayer` overrides that to load (`hasModsOf`) or generate instead and
+    has no recorder.
+- **Saving:** `Player.saveReplay()` (finish) and `saveFailedReplay()` (`FailOverlay`).
+  - The file name helper becomes `Replay.newFilename(beatmapInfo)`.
+  - Saving only happens when a recorder exists. That replaces `!game.isReplaying` in the menu.
+- **`Player` implements `JudgementListener`** as thin forwarding, as lazer's `NewResult` subscription:
+  - each result goes to the health processor, the score processor and the recorder;
+  - Flashlight following the nearest cursor stays here (`CursorPresenter`);
+  - `isObjectHittable` → `hitObjects`;
+  - `isAfterSeek` is the player's seek state;
+  - `isRemoveSliderLock` → `open val removesSliderLock`.
+- `SessionJudgements.kt` and `SessionReplay.kt` are deleted.
+
+## Phase 4 — mode subclasses
+
+Status: pending
+
+- [ ] `PlayerLoader.createPlayer`
+- [ ] `SoloPlayer`, `ReplayPlayer`, `MultiplayerPlayer`, `EndlessPlayer` and the hooks
+- [ ] `GameplayState.hasLiveLeaderboard` in `HUDLeaderboard`
+- [ ] `FailOverlay` asks `canSaveFailedReplay`
+- [ ] No mode checks left in `game/play/` but `createPlayer`
+- [ ] Solo, replay, HUD editor tried by hand; `MultiplayerPlayer` reviewed against the removed branches
+`PlayerLoader.createPlayer(loaded, request)`, where the attempt is now built:
+1. `request.isHUDEditor` → `EndlessPlayer`
+2. `request.replay` → `ReplayPlayer(path)`
+3. `Multiplayer.isMultiplayer` → `MultiplayerPlayer`. Autoplay can't be used in rooms:
+   `ModAutoplay.isValidForMultiplayer = false`.
+4. an `IModCreatesReplay` in `loaded.mods` → `ReplayPlayer(null)`
+5. otherwise → `SoloPlayer`
+
+Hooks on `Player`; the defaults are the solo behaviour:
+
+Loader-level, called by `PlayerLoader`:
+- `onLoaded(loader)`
+  - default: ready to start
+  - Multiplayer: `RoomAPI.notifyBeatmapLoaded()`
+- `dispatchesHistoricalMoves`
+  - default: no aim automation
+  - Replay: `false`
+- `showResults(replayPath)`, from `onPlayerFinished`, which keeps the shared cleanup
+  - default: `results.load(stat…)`
+  - Replay, watched: `replayStat`
+  - Multiplayer: submit the final score, then the chat, the toast and the results
+  - Endless: back to the previous scene
+- `performExit(loader)`: where `quit()` goes after its shared teardown
+  - default: resume the preview, go back, calculate the difficulties again
+  - Multiplayer: the room or the lobby
+  - Replay: also clears `request.replay`
+
+Player-level:
+- `hasPlayerInput`
+  - default: no aim automation; Replay: `false`
+  - Used for releasing input in pause and fail, and for `PlayerInput.isEnabled`.
+- `onBackPressed()`
+  - default: pause
+  - Multiplayer: the double tap to leave
+  - Endless: in edit mode `hud.onBackPress()`
+- `onHealthDepleted()`: Multiplayer continues with a toast and `hasFailed`
+- `onGameOver()`: Multiplayer submits and quits
+- `retriesOnFailCondition`: Multiplayer `false`
+- `onStep(dt)`: Multiplayer sends the live score. `MultiplayerSync.update` loses its `isMultiplayer` guard.
+- `requestSkip()`: Multiplayer asks the room
+- `onBreakStart` / `onBreakEnd` / `onBreakEnding` / `onStarted`: Multiplayer shows and hides the chat
+- `skipOverlayBottomPadding`: Multiplayer gives the chat button's height
+- `playerName()`
+  - default: the username
+  - Multiplayer: the team in team versus
+  - Replay: the replay's name, or the watched stat's
+- `onCompleted(): Boolean`: Endless calls `restartInPlace()` while in edit mode
+- `showsReplayControls`
+  - Replay: `true`; Endless: `false`
+  - This decides whether the player makes the `ReplayControls` and the `ReplaySeeker`.
+- `ReplayPlayer` also owns:
+  - the cursor count;
+  - `objectData`;
+  - `ReplayInputSource`;
+  - `showsCursors`;
+  - `watchedStat`;
+  - the generated player name in `finish`.
+
+Removed:
+- From `Player`: `isReplaying`, `isWatchingRecording` and `startedFromHUDEditor`.
+- `isHUDEditorMode` stays a `GameplayState` `var`, which only `EndlessPlayer` starts as `true`.
+
+HUD and menus:
+- `GameplayState.hasLiveLeaderboard` (`MultiplayerPlayer`: `true`) replaces `HUDLeaderboard`'s five
+  `Multiplayer.isMultiplayer` reads.
+- `FailOverlay` shows Save replay only when `player.canSaveFailedReplay`, that is when a recorder exists.
+
+Callers that switch from `attempt` to `player`:
+- `RoomScene` (`loader?.player?.skip()`)
+- `Multiplayer.kt`
+- `FrameRateMonitor`
+- `AndroidOsuGameHost`: `(Verktex.scene as? Player)?.loader?.quit()`
+- `PlayerLoaderScene`
+- `Results`, `MainScene`, `SongSelect`, `SongSelectLeaderboard`, `SettingsSections`, `QuickPlay` and
+  `OsuSceneUITests` (`PlayerLoader()`)
+
+## Remaining differences from lazer (after this plan)
+These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
+
+1. **Hit object lifetime.**
+   - Here, `HitObjectLifetimeController` spawns objects by index and makes a new `GameObject` for each, which borrows
+     pooled pieces.
+   - lazer's framework manages the lifetime: `HitObjectLifetimeEntry`s in a `LifetimeEntryManager`, with the
+     `DrawableHitObject`s themselves pooled (`DrawablePool`).
+   - Matching it needs that lifetime system in Verktex.
+2. **Seeking.**
+   - Here, `ReplaySeeker` rebuilds the state with `ScoreReconstruction`, then expires and spawns again.
+   - lazer rewinds the clock and reverts the results (`ScoreProcessor.RevertResult`), the entries coming back as their
+     lifetime does.
+3. **Who judges.**
+   - Here, `Player` steps each object's judgement (`updateJudgement`), and `HitObjectLifetimeController` decides which
+     object can be hit.
+   - In lazer, each `DrawableHitObject` judges itself in its own `Update` (`UpdateResult`), asking the ruleset's
+     `IHitPolicy`.
+4. **No ruleset layer.**
+   - There's one ruleset, so there's no `DrawableRuleset` / `Playfield` / `RulesetInputManager`: `PlayerTree` and
+     `GameplayPlayfield` hold the layers.
+   - Input:
+     - `PlayerInput` feeds the cursors directly. lazer goes through key bindings.
+     - `ReplayInputSource` moves the cursors, where lazer's `ReplayInputHandler` feeds frames into the input manager.
+5. **Clock.**
+   - Here, `FrameStableClock` is stepped by the player's `onUpdate`.
+   - In lazer, `GameplayClockContainer` and `FrameStabilityContainer` are drawables wrapping the ruleset.
+6. **Pause and fail.**
+   - Here, `PauseController` and `FailController` are their own classes.
+   - In lazer they're `Player`'s `Pause()`, `Resume()` and `onFail()`.
+7. **Results.**
+   - Here, a `Results` kept on the loader is loaded and shown. It still reads `Multiplayer.isMultiplayer`.
+   - In lazer, `Player` pushes a new `ResultsScreen` per mode (`SoloResultsScreen`, the multiplayer ones).
+8. **Submitting.**
+   - Here, the results submit the score (`ScoreSubmissionCard`).
+   - In lazer, `SubmittingPlayer` requests a token as the play starts and submits as it ends.
+9. **Multiplayer.**
+   - Here, it's the global `Multiplayer` singleton: `createPlayer` and the room scene read it.
+   - In lazer, `MultiplayerClient` is injected.
+10. **How the HUD is told.**
+    - Here, through pushed events (`IGameplayEvents`, the `ScoreProcessor` listeners) and the mutable `Statistic`.
+    - In lazer, through bindables on `ScoreProcessor` and `HealthProcessor` and through dependency injection
+      (`GameplayState`), over an immutable `ScoreInfo`.
+11. **Replays record judgements.**
+    - osu!droid's format records each object's result, so `ReplayRecorder` records them as well as the frames.
+    - lazer's replays are frames alone.
+12. **HUD editor.**
+    - Here, `EndlessPlayer` is a mode of its own, toggled by `isHUDEditorMode`.
+    - lazer's skin editor is an overlay over any player. It uses `EndlessPlayer` only for its gameplay preview.
+13. **The loader is split.**
+    - Here, `PlayerLoader` holds the play and `PlayerLoaderScene` is its screen.
+    - In lazer, `PlayerLoader` is one screen.
+14. **osu!stable features lazer doesn't have:** `Countdown`, `ComboBurst`, `PlayIntro` (the mod icons and the unranked
+    sign), the break screen's rank and the HUD editor.
+
+## Docs
+- In `CLAUDE.md`, rewrite the Game Loop paragraph:
+  - `PlayerLoader` → `Player` subclasses (the scene) → the overlays;
+  - the processors and `ReplayRecorder`;
+  - a pointer to lazer for each.
+  - Update the scene-flow diagrams (`PlayerLoaderScene → Player`) and the Rendering mentions (`GameplayAttempt`,
+    `SessionJudgements`).
+- Update the rows of `docs/plans/gameplay-structure.md`.
+
+## Verification (after each phase, before its commit)
+- `./gradlew :shared:compileKotlinDesktop :shared:compileAndroidMain -q`, then `./gradlew :shared:desktopTest`.
+- `./gradlew :desktopApp:runUITests --args="--test 'osu!/Skip button' --screenshot build/skip.png"`
+  for `SkipOverlay`, plus any HUD test that builds the HUD.
+- Autoplay (the generated `ReplayPlayer`): run
+  `./gradlew :desktopApp:run --args="--quickplay 'Pit (TV Size)' --screenshot build/quickplay-results.png --delay 200"`.
+  The results should match: SS, 437×300, 663× combo.
+- After phase 4, `grep -rn "isMultiplayer\|isReplaying\|startedFromHUDEditor"` over `game/play/` should only show
+  `createPlayer`.
+- By hand:
+  - `--no-autoplay`: pause and continue; fail and save the replay; retry; quit with the preview resuming.
+  - Watching a saved replay: the controls and seeking work, the results show the replay's stat, and a retry after
+    quitting plays the beatmap.
+  - The HUD editor: it loops while editing, back opens the HUD's menu, and leaving edit mode returns at the end.
+- Multiplayer can't be tested locally. Review `MultiplayerPlayer` line by line against the removed branches.
