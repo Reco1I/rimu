@@ -338,6 +338,18 @@ Status: done
 - [x] The break screen's rank and the `ranking-*-small` textures
 - [x] Builds, tests, Autoplay unchanged
 
+## Phase 7 — pausing and failing in `Player` (item 6)
+
+Status: done
+
+- [x] `pause`, `resume`, `onFail` (the `HealthProcessor`'s `onFailed`), the health running out, the restart on a mod's
+  fail condition and the game over are `Player`'s, as lazer's `Pause()`, `Resume()` and `onFail()`
+- [x] `PauseController` and `FailController` deleted, with the lambdas tying them together
+- [x] Freezing, the input's release, the menus and the fail animation are private to `Player`
+- [x] Builds, tests; without Autoplay, the play fails and shows the fail menu with Save replay
+
+This overrides the earlier decision to keep `PauseController` and `FailController` separate.
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -365,7 +377,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 5. **Clock.**
    - Here, `FrameStableClock` is stepped by the player's `onUpdate`.
    - In lazer, `GameplayClockContainer` and `FrameStabilityContainer` are drawables wrapping the ruleset.
-6. **Pause and fail.**
+6. **Pause and fail** (done in phase 7).
    - Here, `PauseController` and `FailController` are their own classes.
    - In lazer they're `Player`'s `Pause()`, `Resume()` and `onFail()`.
 7. **Results.**

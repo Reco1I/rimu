@@ -2,6 +2,7 @@ package com.osudroid.game.play
 
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
+import com.osudroid.mods.IModHasFailCondition
 import com.osudroid.beatmaps.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock
 import com.osudroid.beatmaps.DroidPlayableBeatmap
@@ -92,7 +93,8 @@ import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
  * It drives the attempt through its parts: the [HitObjectLifetimeController] of its objects, which it judges as
  * their [JudgementListener], each result going to the [ScoreProcessor], the [HealthProcessor] and the
  * [ReplayRecorder] as osu!lazer's `NewResult`, the cursors moved by the player or a [ReplayInputSource] and shown by
- * the [CursorPresenter], the [ControlPointTracker], the [BreakTracker], the [LivePerformance], the [PauseController], the [FailController] and, for seeking a replay, the [ReplaySeeker]. It records a replay
+ * the [CursorPresenter], the [ControlPointTracker], the [BreakTracker], the [LivePerformance] and, for seeking a replay, the [ReplaySeeker]. It pauses, resumes and fails as lazer's
+ * `Player` does ([pause], [resume], [onFail]). It records a replay
  * ([prepareReplay]), or plays one: one watched, or one a mod generates.
  *
  * It holds the [PlayerTree] with the playfield, the [GameplayBackground] and the video behind it, and its overlays:
@@ -317,33 +319,26 @@ abstract class Player(
     // The gameplay steps left after a seek, see isAfterSeek.
     private var postSeekSteps = 0
 
-    private val pauses: PauseController = PauseController(
-        this, clock, hitObjects,
-        isGameOver = { fails.isGameOver }
-    )
-
-    private val fails: FailController = FailController(
-        this, hitObjects, pauses,
-        onGameOver = { isDrainingHealth = false }
-    )
-
     /**
      * Whether the game is over: failed, or a mod's fail condition restarts it.
      */
-    internal val isGameOver
-        get() = fails.isGameOver
+    internal var isGameOver = false
+        private set
 
     /**
      * Whether the gameplay is paused: by the player, or by the end of the fail animation.
      */
-    val isPaused
-        get() = pauses.isPaused
+    var isPaused = false
+        private set
 
     /**
      * Whether the player failed but kept playing, as in multiplayer: the score isn't submitted.
      */
-    val hasFailed
-        get() = fails.hasFailed
+    var hasFailed = false
+        private set
+
+    // What failed the attempt, when a mod's fail condition did, see onFail.
+    private var failBehavior: IModHasFailCondition.FailBehavior? = null
 
     /**
      * Whether the gameplay steps: once it's ready to start, until it ends.
@@ -562,8 +557,8 @@ abstract class Player(
     // The state of the gameplay as the attempt starts.
     private fun resetState() {
         onReset()
-        pauses.reset()
-        fails.reset()
+        isPaused = false
+        resetFailure()
         leadOut = 0f
         isDrainingHealth = false
     }
@@ -578,7 +573,7 @@ abstract class Player(
         scoreProcessor = ScoreProcessor(stat, hitWindow)
         healthProcessor = HealthProcessor(stat, playableBeatmap.difficulty.hp, context.lives).apply {
             failConditions = { result, sliderPart -> context.failBehaviorOn(result, sliderPart) }
-            onFailed = fails::onFail
+            onFailed = ::onFail
         }
         scoreReconstruction = ScoreReconstruction(
             objects, loaded.timingControlPoints, loaded.breakPeriods, hitWindow, playableBeatmap.difficulty.od,
@@ -897,7 +892,7 @@ abstract class Player(
             cursorPresenter.onBreak(true)
         }
 
-        if (isDrainingHealth && healthProcessor.drain(dt, hitObjects.distanceToNextObject) && fails.onHealthDepleted()) {
+        if (isDrainingHealth && healthProcessor.drain(dt, hitObjects.distanceToNextObject) && onHealthDepleted()) {
             return
         }
         stepProfile.mark("breaks and health")
@@ -919,7 +914,7 @@ abstract class Player(
         val isPastMusic = hitObjects.spawn(time, controlPoints.timingPoint, totalLength, ::onObjectLifetimeStart)
         stepProfile.mark("spawn")
 
-        fails.updateRestart()
+        updateRestart()
 
         updateMetronomeAndMuted()
 
@@ -1221,14 +1216,151 @@ abstract class Player(
 
     //region Pausing and failing
 
-    override fun pause() = pauses.pause()
+    /**
+     * Pauses the gameplay under the pause menu, unless the mode takes the back press ([onBackPressed]). Once the game is
+     * over, it finishes the fail animation instead.
+     */
+    override fun pause() {
+        if (isPaused) {
+            return
+        }
 
-    fun resume() = pauses.resume()
+        if (onBackPressed()) {
+            return
+        }
+
+        if (isGameOver) {
+            // Finishes the fail animation now.
+            OsuGame.music.setFrequencyForcefully(FailAnimationContainer.MIN_FREQUENCY)
+            return
+        }
+
+        hitObjects.stopLoopingSamples()
+
+        if (context.aimAutomation == null && hasPlayerInput) {
+            releaseInput()
+        }
+
+        freezeGameplay()
+        showPauseMenu(isFail = false)
+    }
+
+    /**
+     * Resumes the gameplay, from the pause menu. Once the game is over, it leaves the play.
+     */
+    fun resume() {
+        if (!isPaused) {
+            return
+        }
+
+        unfreeze()
+        isPaused = false
+
+        if (isGameOver) {
+            loader.quit()
+            return
+        }
+
+        if (!clock.isRunning && replayControls?.isPlaybackPaused != true) {
+            clock.start()
+            video.resume()
+            hitObjects.playLoopingSamples()
+        }
+    }
+
+    // Stops the gameplay where it is, as it's paused or failed.
+    private fun freezeGameplay() {
+        video.pause()
+        clock.pause()
+        isPaused = true
+        freeze()
+    }
+
+    // Not failed, as the attempt starts or a replay is seeked.
+    private fun resetFailure() {
+        isGameOver = false
+        failBehavior = null
+        hasFailed = false
+    }
+
+    // Called once health ran out and no life is left: the play fails, though it goes on in multiplayer
+    // (keepsPlayingOnFail). Returns whether the step ends there.
+    private fun onHealthDepleted(): Boolean {
+        if (keepsPlayingOnFail) {
+            if (!hasFailed) {
+                Toasts.show("You failed but you can continue playing.")
+            }
+            hasFailed = true
+            return false
+        }
+
+        gameOver()
+        return true
+    }
+
+    /**
+     * Fails the play when a mod's fail condition is met by a judgement, see [IModHasFailCondition], as told by the
+     * [HealthProcessor]. A restart happens in the next step ([updateRestart]), as the objects of this one are judged.
+     */
+    private fun onFail(behavior: IModHasFailCondition.FailBehavior) {
+        failBehavior = behavior
+
+        if (behavior == IModHasFailCondition.FailBehavior.Fail) {
+            stat.changeHp(-1.0f)
+            gameOver()
+        }
+    }
+
+    // Starts the play again when a mod's fail condition asked for it, see onFail.
+    private fun updateRestart() {
+        if (failBehavior != IModHasFailCondition.FailBehavior.Restart || isGameOver) {
+            return
+        }
+
+        gameOver()
+
+        if (retriesOnFailCondition) {
+            loader.retry()
+        }
+    }
+
+    // The game over: the fail animation, then the fail menu over the frozen gameplay, unless the mode takes it
+    // (onGameOver) or a mod's fail condition restarts the play.
+    private fun gameOver() {
+        if (isGameOver) {
+            return
+        }
+        isGameOver = true
+
+        if (hasPlayerInput) {
+            releaseInput()
+        }
+
+        // A match ends there for the player.
+        if (onGameOver()) {
+            return
+        }
+
+        hitObjects.stopLoopingSamples()
+
+        if (failBehavior == IModHasFailCondition.FailBehavior.Restart) {
+            freezeGameplay()
+            return
+        }
+
+        SkinSounds.get("failsound").play()
+        isDrainingHealth = false
+
+        playFailAnimation {
+            freezeGameplay()
+            showPauseMenu(isFail = true)
+        }
+    }
 
     /**
      * Releases the player's cursors, as the gameplay stops taking them.
      */
-    internal fun releaseInput() {
+    private fun releaseInput() {
         if (::input.isInitialized) {
             input.releaseAll()
         }
@@ -1237,7 +1369,7 @@ abstract class Player(
     /**
      * Stops updating with the gameplay, frozen.
      */
-    internal fun freeze() {
+    private fun freeze() {
         ignoreUpdate = true
         hud.ignoreUpdate = true
     }
@@ -1245,7 +1377,7 @@ abstract class Player(
     /**
      * Updates with the gameplay again, the menu shown gone.
      */
-    internal fun unfreeze() {
+    private fun unfreeze() {
         ignoreUpdate = false
         hud.ignoreUpdate = false
 
@@ -1256,7 +1388,7 @@ abstract class Player(
     /**
      * Shows the pause menu, or the fail one. Each is made the first time it's shown, then kept.
      */
-    internal fun showPauseMenu(isFail: Boolean) {
+    private fun showPauseMenu(isFail: Boolean) {
         val menu = if (isFail) {
             failOverlay ?: FailOverlay(this).also { failOverlay = it }
         } else {
@@ -1270,7 +1402,7 @@ abstract class Player(
     /**
      * Plays the fail animation, which calls [onFinished] once it ends.
      */
-    internal fun playFailAnimation(onFinished: () -> Unit) {
+    private fun playFailAnimation(onFinished: () -> Unit) {
         failAnimation = FailAnimationContainer(
             OsuGame.music, tree.objectPlayfield, tree.behindObjects, context.timing.speedMultiplier,
             onSpeedChanged = video::setPlaybackSpeed,
@@ -1314,7 +1446,7 @@ abstract class Player(
 
         val clampedTime = MathUtils.clamp(targetTimeSeconds, firstObjectStartTime, lastObjectEndTime)
 
-        fails.reset()
+        resetFailure()
         leadOut = 0f
         isDrainingHealth = seeker.seekTo(clampedTime)
         updatePerformance(hitObjects.objectIndex - 1)

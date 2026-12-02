@@ -19,8 +19,8 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | The judgement callbacks | `Player`, the objects' `JudgementListener`, forwarding each result to `ScoreProcessor`, `HealthProcessor` and `ReplayRecorder` |
 | The player's touches | `PlayerInput` |
 | The pp counter | `LivePerformance` |
-| Pausing | `PauseController` |
-| Running out of health, mods' fail conditions, the game over | `FailController` |
+| Pausing | `Player.pause`, `resume` (phase 7 of lazer-player-structure.md) |
+| Running out of health, mods' fail conditions, the game over | `Player.onFail`, `gameOver` |
 | The fail animation | `FailAnimationContainer` |
 | The spawning and follow points of `update`, the objects alive, their expiry and the one that can be hit | `HitObjectLifetimeController` |
 | The replay playback of `update` | `ReplayInputSource` |
