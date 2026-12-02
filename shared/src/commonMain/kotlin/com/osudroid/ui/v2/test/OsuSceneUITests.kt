@@ -11,6 +11,7 @@ import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModHidden
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.Statistic
+import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.results.RankText
 import com.osudroid.ui.v2.results.ResultsLeaderboard
 import com.osudroid.ui.v2.results.ResultsScene
@@ -38,6 +39,7 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.osudroid.ui.v2.mainmenu.RythimManager
+import com.reco1l.verktex.ui.text.text
 import ru.nsu.ccfit.zuev.osu.LibraryManager
 import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 
@@ -54,6 +56,24 @@ import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 object OsuSceneUITests : UITestSuite("Scenes") {
 
     init {
+        test("Scaffold scene") {
+
+            scene(ScaffoldScene().apply {
+
+                topBar {
+                    text { text = "Top bar" }
+                }
+
+                content {
+                    text { text = "Content" }
+                }
+
+                bottomBar {
+                    text { text = "Bottom bar" }
+                }
+            })
+        }
+
         test("Main menu") {
             useGameContext()
             scene(MainScene())

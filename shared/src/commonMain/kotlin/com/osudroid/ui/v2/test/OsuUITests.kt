@@ -57,6 +57,7 @@ import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.Color4
 import com.osudroid.beatmaplisting.BeatmapDownloader
+import com.osudroid.ui.ScaffoldScene
 import com.osudroid.beatmaplisting.BeatmapSetModel as ListingSet
 import com.osudroid.ui.v2.beatmaplisting.BeatmapListingState
 import com.osudroid.ui.v2.beatmaplisting.BeatmapSetCard
@@ -94,6 +95,7 @@ object OsuUITests : UITestSuite("osu!") {
 
 
     init {
+
         test("Hit circles") {
             val pieces = mutableListOf<MainCirclePiece>()
             val approachCircles = mutableListOf<Component>()

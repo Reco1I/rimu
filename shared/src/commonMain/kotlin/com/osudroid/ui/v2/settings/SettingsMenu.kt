@@ -10,10 +10,13 @@ import com.osudroid.settings.OsuSettings
 import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
 import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
+import com.reco1l.verktex.data.ClipMode
+import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.data.dip
@@ -57,7 +60,7 @@ import com.reco1l.verktex.input.KeyboardEvent
  * @param initialSection The section shown first, otherwise the room's or the player's in
  * multiplayer and the general one in singleplayer.
  */
-class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene() {
+class SettingsMenu(private val initialSection: SettingsSection? = null) : ScaffoldScene() {
 
     // Back goes back a section or leaves the settings, once no component consumed it.
     override fun onInputEvent(event: InputEvent): Boolean {
@@ -84,68 +87,53 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
     init {
         background = Background.Color(themed { palette.surface })
 
-        container {
-            padding = coverParentPadding().extendIntoSafeArea()
-            width = fill()
-            height = fill()
+        topBar {
+            textButton {
+                text = "Back"
+                leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
+                alignment = Anchor.CenterLeft
+                onActionUp = { back() }
+            }
+        }
 
+        content {
             linearContainer {
                 width = fill()
                 height = fill()
                 orientation = Orientation.Horizontal
 
                 // Sections
-                sidebar = container {
-                    padding = extendIntoSafeArea()
+                sidebar = scrollableContainer {
+                    minWidth = 240f.dip
                     height = fill()
-                    background = Background.Color(themed { palette.buttonBackgroundSurface })
+                    scrollAxes = Axis.Y
+                    padding = Padding(16f.px)
 
-                    scrollableContainer {
-                        scrollAxes = Axis.Y
-                        height = fill()
-                        padding = Padding(16f.dip)
+                    linearContainer {
+                        width = fill()
+                        orientation = Orientation.Vertical
+                        spacing = themed { gap.xs }
 
-                        linearContainer {
-                            width = fill()
-                            orientation = Orientation.Vertical
-                            spacing = themed { gap.xs }
-
-                           textButton {
-                                text = "Back"
-                                leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
-                                variant = Variant.Ghost
-                                width = SIDEBAR_WIDTH
-                                alignment = Anchor.CenterLeft
-                                onActionUp = { back() }
+                        // In a room its settings come first, and the ones only meant for the menu are hidden.
+                        if (Multiplayer.isMultiplayer) {
+                            sidebarCaption("Multiplayer")
+                            +SectionButton(SettingsSection.Player, FAIcon.User)
+                            if (Multiplayer.isRoomHost) {
+                                +SectionButton(SettingsSection.Room, FAIcon.UserGroup)
                             }
-
-                            box {
-                                width = SIDEBAR_WIDTH
-                                height = 2f.dip
-                                color = themed { palette.divider }
-                            }
-
-                            // In a room its settings come first, and the ones only meant for the menu are hidden.
-                            if (Multiplayer.isMultiplayer) {
-                                sidebarCaption("Multiplayer")
-                                +SectionButton(SettingsSection.Player, FAIcon.User)
-                                if (Multiplayer.isRoomHost) {
-                                    +SectionButton(SettingsSection.Room, FAIcon.UserGroup)
-                                }
-                                sidebarCaption("Game")
-                            } else {
-                                +SectionButton(SettingsSection.General, FAIcon.Gears)
-                            }
-
-                            +SectionButton(SettingsSection.Gameplay, FAIcon.Gamepad)
-                            +SectionButton(SettingsSection.Graphics, FAIcon.Display)
-                            +SectionButton(SettingsSection.Audio, FAIcon.Headphones)
-                            if (!Multiplayer.isMultiplayer) {
-                                +SectionButton(SettingsSection.Library, FAIcon.Book)
-                            }
-                            +SectionButton(SettingsSection.Input, FAIcon.ComputerMouse)
-                            +SectionButton(SettingsSection.Advanced, FAIcon.ScrewdriverWrench)
+                            sidebarCaption("Game")
+                        } else {
+                            +SectionButton(SettingsSection.General, FAIcon.Gears)
                         }
+
+                        +SectionButton(SettingsSection.Gameplay, FAIcon.Gamepad)
+                        +SectionButton(SettingsSection.Graphics, FAIcon.Display)
+                        +SectionButton(SettingsSection.Audio, FAIcon.Headphones)
+                        if (!Multiplayer.isMultiplayer) {
+                            +SectionButton(SettingsSection.Library, FAIcon.Book)
+                        }
+                        +SectionButton(SettingsSection.Input, FAIcon.ComputerMouse)
+                        +SectionButton(SettingsSection.Advanced, FAIcon.ScrewdriverWrench)
                     }
                 }
 
@@ -167,9 +155,9 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
                     }
                 }
             }
-
-            +playfieldAreaDisplay
         }
+
+        +playfieldAreaDisplay
 
         onPlayfieldChanged = { playfieldAreaDisplay.update() }
 
@@ -335,7 +323,8 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
                 Type.Button -> error("Buttons are not form controls")
             }.apply { showResetButton = false }
         } else {
-            val setting = option.setting ?: error("The option \"${option.key}\" has neither a setting nor an initial value")
+            val setting =
+                option.setting ?: error("The option \"${option.key}\" has neither a setting nor an initial value")
 
             @Suppress("UNCHECKED_CAST")
             when (option.type) {
@@ -345,6 +334,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
                 Type.Slider ->
                     if (setting.default is Float) FloatPreferenceSlider(setting as SettingKey<Float>)
                     else IntPreferenceSlider(setting as SettingKey<Int>)
+
                 Type.Button -> error("Buttons are not form controls")
             }
         }
@@ -355,7 +345,8 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
 
             if (entries.size == values.size) {
                 @Suppress("UNCHECKED_CAST")
-                (control as FormSelect<String>).options = entries.values.mapIndexed { i, entry -> Select.Option(values[i], entry) }
+                (control as FormSelect<String>).options =
+                    entries.values.mapIndexed { i, entry -> Select.Option(values[i], entry) }
             }
         }
 
@@ -423,11 +414,11 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
     inner class SectionButton(private val section: SettingsSection, icon: Int) : TextButton() {
 
         init {
+            width = fill()
             leadingIcon = faSolidIcon(icon)
             variant = Variant.Ghost
             alignment = Anchor.CenterLeft
             text = section.name
-            width = SIDEBAR_WIDTH
 
             onActionUp = {
                 if (selectedSection != section) {
@@ -441,10 +432,5 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scene(
             isSelected = selectedSection == section
             super.onUpdate(clock)
         }
-    }
-
-
-    private companion object {
-        val SIDEBAR_WIDTH = 200f.dip
     }
 }
