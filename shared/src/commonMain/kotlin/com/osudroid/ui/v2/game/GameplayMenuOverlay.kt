@@ -65,7 +65,6 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
         }
 
         addItem("pause-back") {
-            player.loader.results.replayID = -1
             SkinSounds["menuback"].play()
             player.loader.quit()
         }

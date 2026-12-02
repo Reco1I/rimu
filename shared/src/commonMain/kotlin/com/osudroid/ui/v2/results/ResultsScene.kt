@@ -7,7 +7,16 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.mods.ModCustomSpeed
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.mods.ModFlashlight
-import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.audio.MusicService
+import com.osudroid.data.DatabaseManager
+import com.osudroid.data.toScoreInfo
+import com.osudroid.mods.ModAutoplay
+import com.osudroid.resources.Res
+import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.ui.toast.Toasts
+import okio.Path.Companion.toPath
+import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
 import com.osudroid.resources.Res.string
 import com.osudroid.scoring.Statistic
 import com.osudroid.ui.ScaffoldScene
@@ -31,6 +40,7 @@ import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
@@ -68,31 +78,32 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * The results of a score: its rank and score beside a scrolling column of everything else about it,
- * see [Results], which shows it.
+ * The results of a score: its rank and score beside a scrolling column of everything else about it. As osu!lazer's
+ * `ResultsScreen`, there's one per mode, which the [com.osudroid.game.play.Player] that ended shows: the
+ * [SoloResultsScene] of a play, the [ReplayResultsScene] of a replay watched (also shown from the song select's
+ * leaderboard and the replays opened), and the [MultiplayerResultsScene] of a match. What differs between them are
+ * the open members: the button beside the title ([actionButton]), going back ([back]) and the layout beside a match's
+ * scores ([heroWidth], [bottomInset]).
+ *
+ * @param stat The score shown.
+ * @param beatmapInfo The beatmap the score was played on.
+ * @param isFreshPlay Whether the score was just played, which animates its entrance.
+ * @param showStatistics Whether its difficulty, performance and timing are shown.
+ * @param replayPath The replay of the score, null when there's none.
+ * @param mapMD5 The hash of the beatmap just played, null for a score that wasn't.
+ * @param beatmapToReplay The beatmap of a replay's score, null for a score just played.
+ * @param music The music service, whose song is played again as the results are left.
  */
-class ResultsScene(
-    val results: Results,
-    private val stat: Statistic,
-    private val beatmapInfo: BeatmapInfo,
-    private val action: Action,
-    /**
-     * Whether the score was just played, which animates its entrance.
-     */
+abstract class ResultsScene(
+    protected val stat: Statistic,
+    protected val beatmapInfo: BeatmapInfo,
     private val isFreshPlay: Boolean,
-    /**
-     * Whether its difficulty, performance and timing are shown.
-     */
     showStatistics: Boolean,
-    private val replayPath: String?,
+    protected val replayPath: String?,
     private val mapMD5: String?,
     private val beatmapToReplay: BeatmapInfo?,
+    protected val music: MusicService?,
 ) : ScaffoldScene() {
-
-    /**
-     * What the results offer to do besides going back.
-     */
-    enum class Action { None, Retry, WatchReplay }
 
 
     private val scoreCounter = RollingLongCounter(0L).apply {
@@ -127,7 +138,7 @@ class ResultsScene(
                         top = 12f.dip,
                         right = 16f.dip,
                         // Above the room's chat button.
-                        bottom = (12f.dip.toPixels() + if (Multiplayer.isConnected) Multiplayer.roomScene?.chat?.buttonHeight ?: 0f else 0f).px
+                        bottom = (12f.dip.toPixels() + bottomInset).px
                     )
 
                     hero()
@@ -157,6 +168,140 @@ class ResultsScene(
     }
 
 
+    //region Modes
+
+    /**
+     * How wide the rank and the score are: narrower beside the scores of a match.
+     */
+    protected open val heroWidth: Dimension
+        get() = 320f.dip
+
+    /**
+     * What the results keep free below them, above the room's chat button in a match.
+     */
+    protected open val bottomInset: Float
+        get() = 0f
+
+    /**
+     * The button beside the title, offering to do something else than going back: none by default.
+     */
+    protected open fun LinearContainer.actionButton() = Unit
+
+    /**
+     * Leaves the results.
+     */
+    abstract fun back()
+
+    /**
+     * The button playing the beatmap again, see [actionButton].
+     */
+    protected fun LinearContainer.retryButton(onRetry: () -> Unit) = textButton {
+        anchor = Anchor.CenterRight
+        origin = Anchor.CenterRight
+        leadingIcon = faSolidIcon(FAIcon.RotateRight)
+        text = string.results_retry
+        onActionUp = {
+            SkinSounds["menuback"].play()
+            onRetry()
+        }
+    }
+
+    /**
+     * The button watching the score's replay, see [actionButton].
+     */
+    protected fun LinearContainer.watchReplayButton(onWatch: () -> Unit) = textButton {
+        anchor = Anchor.CenterRight
+        origin = Anchor.CenterRight
+        leadingIcon = faSolidIcon(FAIcon.Play)
+        text = string.results_watch_replay
+        onActionUp = {
+            SkinSounds["menuback"].play()
+            onWatch()
+        }
+    }
+
+    /**
+     * Leaves the results, the applause stopped, then runs [action].
+     */
+    protected fun leaveAndRun(action: () -> Unit) {
+        SkinSounds["applause"].stop()
+
+        Verktex.withTreeLock {
+            Verktex.popScene()
+        }
+
+        action()
+    }
+
+    /**
+     * Stops the music, as the results are left for a play.
+     */
+    protected fun stopMusic() {
+        music?.stop()
+    }
+
+    /**
+     * Plays the beatmap's song again from its start, as the results are left for the scene before the play.
+     */
+    protected fun replayMusic() {
+        val music = music ?: return
+        music.stop()
+        music.preLoad(beatmapInfo.audioPath)
+        music.play()
+    }
+
+    /**
+     * Saves the score just played on [beatmap] to the database and submits it to the server, when it should be:
+     * not without a score, with Autoplay or with a corrupted note count, and only submitted when [canSubmit], with
+     * ranked mods and the slider lock ([isRemoveSliderLock] false).
+     */
+    protected fun saveAndSubmit(beatmap: BeatmapInfo, canSubmit: Boolean, isRemoveSliderLock: Boolean) {
+        val mods = stat.mod
+
+        if (stat.totalScoreWithMultiplier <= 0 || ModAutoplay::class in mods) {
+            return
+        }
+
+        val totalNotes = stat.hit300 + stat.hit100 + stat.hit50 + stat.misses
+
+        // Do not save and submit score if note count does not match, since it indicates a corrupted score
+        // (potentially from bugging the gameplay by any unnecessary means).
+        if (totalNotes != beatmap.totalHitObjectCount) {
+            Toasts.showLong(Res.string.replay_corrupted)
+            return
+        }
+
+        stat.replayFilename = replayPath?.toPath()?.name.orEmpty()
+        stat.beatmapMD5 = beatmap.md5
+
+        val scoreInfo = stat.toScoreInfo()
+
+        async {
+            try {
+                DatabaseManager.scoreInfoTable.insertScore(scoreInfo)
+            } catch (e: Exception) {
+                Logger.e("ResultsScene", "Failed to save score to database", e)
+            }
+        }
+
+        // Upload score
+        if (!OnlineManager.getInstance().isStayOnline || !canSubmit) {
+            return
+        }
+
+        if (mods.values.any { !it.isRanked } || isRemoveSliderLock) {
+            return
+        }
+
+        val online = OnlineManager.getInstance()
+        val card = ScoreSubmissionCard(online.rank, online.score, online.accuracy, online.pp)
+        showSubmission(card)
+
+        OnlineScoring.getInstance().sendRecord(beatmap, stat, card, replayPath)
+    }
+
+    //endregion
+
     //region Layout
 
     private fun topBar() = topBar {
@@ -170,7 +315,7 @@ class ResultsScene(
                 icon = FAIcon.ArrowLeft
                 onActionUp = {
                     SkinSounds["menuback"].play()
-                    results.back()
+                    back()
                 }
             }
 
@@ -199,31 +344,7 @@ class ResultsScene(
                 }
             }
 
-            when (action) {
-                Action.Retry -> textButton {
-                    anchor = Anchor.CenterRight
-                    origin = Anchor.CenterRight
-                    leadingIcon = faSolidIcon(FAIcon.RotateRight)
-                    text = string.results_retry
-                    onActionUp = {
-                        SkinSounds["menuback"].play()
-                        results.retry()
-                    }
-                }
-
-                Action.WatchReplay -> textButton {
-                    anchor = Anchor.CenterRight
-                    origin = Anchor.CenterRight
-                    leadingIcon = faSolidIcon(FAIcon.Play)
-                    text = string.results_watch_replay
-                    onActionUp = {
-                        SkinSounds["menuback"].play()
-                        results.watchReplay()
-                    }
-                }
-
-                Action.None -> Unit
-            }
+            actionButton()
         }
     }
 
@@ -232,7 +353,7 @@ class ResultsScene(
      */
     private fun Container.hero() = container {
         // Narrower beside the scores of a multiplayer match.
-        width = if (Multiplayer.isMultiplayer) 260f.dip else 320f.dip
+        width = heroWidth
         height = fill()
 
         linearContainer {
@@ -652,7 +773,7 @@ class ResultsScene(
         }
 
         if (event is KeyboardEvent && event.isBackPress) {
-            results.back()
+            back()
             return true
         }
         return false

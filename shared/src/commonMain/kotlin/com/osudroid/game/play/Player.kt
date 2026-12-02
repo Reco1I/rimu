@@ -2,6 +2,8 @@ package com.osudroid.game.play
 
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
+import com.osudroid.ui.v2.results.ResultsScene
+import com.osudroid.ui.v2.results.SoloResultsScene
 import com.osudroid.mods.IModHasFailCondition
 import com.osudroid.beatmaps.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock
@@ -301,8 +303,7 @@ abstract class Player(
     // Seeks the replay watched, made with its controls.
     private var seeker: ReplaySeeker? = null
 
-    override val replayId: Int
-        get() = loader.results.replayID
+    override val replayId: Int = request.replayId
 
     //endregion
 
@@ -1753,12 +1754,19 @@ abstract class Player(
      * recorded). Called by the loader.
      */
     internal open fun showResults(replayPath: String?) {
-        val results = loader.results
+        val scene = createResults(replayPath) ?: return
 
-        results.load(stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5, null)
+        loader.resultsScene = scene
         OsuGame.music.volume = 0.2f
-        PlayerLoader.replaceCurrentScene(results.scene!!)
+        PlayerLoader.replaceCurrentScene(scene)
     }
+
+    /**
+     * The results the attempt shows once it ends, as osu!lazer's `Player.CreateResults`: the score just played, which
+     * is saved and submitted ([SoloResultsScene]).
+     */
+    protected open fun createResults(replayPath: String?): ResultsScene? =
+        SoloResultsScene(loader, stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5)
 
     /**
      * Leaves the attempt's scene, once the loader left the play: back to the scene before it, the preview of the

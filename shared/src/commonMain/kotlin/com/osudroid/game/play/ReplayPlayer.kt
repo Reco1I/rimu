@@ -1,5 +1,8 @@
 package com.osudroid.game.play
 
+import com.osudroid.ui.v2.results.ReplayResultsScene
+import com.osudroid.ui.v2.results.ResultsScene
+
 import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
@@ -28,9 +31,12 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
 open class ReplayPlayer(
     loader: PlayerLoader,
     loaded: LoadedPlay,
-    request: PlayRequest,
+    private val request: PlayRequest,
     private val replayPath: String?
 ) : Player(loader, loaded, request) {
+
+    // The score of the recording watched: the one it was opened with, otherwise the replay's own.
+    private val watchedStat: Statistic by lazy { request.replayStat ?: replay!!.getStat()!! }
 
     // Whether the replay played was generated for the play.
     private val isGenerated: Boolean
@@ -112,13 +118,13 @@ open class ReplayPlayer(
 
     // The recording watched is shown as its player's, the generated one as its own.
     override fun playerName(): String =
-        if (isWatchingRecording) loader.results.replayStat!!.playerName else replay!!.getStat()!!.playerName
+        if (isWatchingRecording) watchedStat.playerName else replay!!.getStat()!!.playerName
 
     // The statistics of a recording watched take its hit offsets.
     override fun subscribeToJudgements(hud: HUDOverlay) {
         super.subscribeToJudgements(hud)
 
-        val watchedStat = if (isWatchingRecording) loader.results.replayStat else null
+        val watchedStat = if (isWatchingRecording) watchedStat else null
 
         if (watchedStat != null) {
             scoreProcessor.onHitOffset { _, offset ->
@@ -137,16 +143,12 @@ open class ReplayPlayer(
     }
 
     // A recording watched shows its own results, so it can be watched again.
-    internal override fun showResults(replayPath: String?) {
+    override fun createResults(replayPath: String?): ResultsScene? {
         if (!isWatchingRecording) {
-            super.showResults(replayPath)
-            return
+            return super.createResults(replayPath)
         }
 
-        val results = loader.results
-        results.load(results.replayStat!!, null, OsuGame.music, this.replayPath, null, loaded.beatmapInfo)
-        OsuGame.music.volume = 0.2f
-        PlayerLoader.replaceCurrentScene(results.scene!!)
+        return ReplayResultsScene(loader, watchedStat, loaded.beatmapInfo, OsuGame.music, this.replayPath)
     }
 
     // A replay isn't watched again by retrying once left.

@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.mainmenu
 
+import com.osudroid.ui.v2.results.ReplayResultsScene
+
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.texture.reference
 import com.osudroid.game.play.PlayerLoader
@@ -788,9 +790,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             stat.calculateModScoreMultiplier(beatmap.getBeatmapDifficulty())
 
             // The replay is played by this game when asked from the results.
-            val results = PlayerLoader().results
-            results.load(stat, null, OsuGame.music, replayFile, null, beatmap)
-            Verktex.pushScene(results.scene!!)
+            Verktex.pushScene(ReplayResultsScene(PlayerLoader(), stat, beatmap, OsuGame.music, replayFile))
         }
     }
 }

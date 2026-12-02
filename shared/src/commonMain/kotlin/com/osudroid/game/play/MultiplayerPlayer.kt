@@ -1,5 +1,8 @@
 package com.osudroid.game.play
 
+import com.osudroid.ui.v2.results.MultiplayerResultsScene
+import com.osudroid.ui.v2.results.ResultsScene
+
 import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
@@ -120,6 +123,11 @@ class MultiplayerPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayR
         }
         super.showResults(replayPath)
     }
+
+    // The match's results, beside its scores.
+    override fun createResults(replayPath: String?): ResultsScene? = MultiplayerResultsScene(
+        loader, stat, loaded.beatmapInfo, OsuGame.music, replayPath, loaded.parsedBeatmap.md5, hasFailed
+    )
 
     // Back to the room, or to the lobby once disconnected.
     internal override fun performExit() {

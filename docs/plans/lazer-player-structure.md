@@ -389,6 +389,22 @@ How it was done:
 - What's inside now gets the gameplay clock's frame time in its `onUpdate`, and its running transforms advance with
   it: Flashlight follows the cursor at the gameplay's pace, and a catch-up no longer runs them several times a frame.
 
+## Phase 9 — per-mode results screens (item 7)
+
+Status: done
+
+- [x] `Results` and `PlayerLoader.results` deleted; the player shows its mode's results (`createResults`, as lazer's
+  `CreateResults`), kept as `PlayerLoader.resultsScene` for a match's scores to reach them
+- [x] `ResultsScene` is the abstract base: `actionButton`, `back`, `heroWidth` and `bottomInset` are its hooks, with
+  `retryButton`, `watchReplayButton`, `saveAndSubmit` and the music shared; no `Action` and no `Multiplayer` left
+- [x] `SoloResultsScene` (applause, saving and submitting, Retry), `ReplayResultsScene` (Watch replay when there's a
+  replay; the end of a recording watched, song select's leaderboard and a replay opened) and
+  `MultiplayerResultsScene` (the match's scores, its saving rules, back to the room or the lobby)
+- [x] The score of a replay watched goes with its `PlayRequest` (`replayStat`), as does the leaderboard score's id
+  (`replayId`, which nothing set before either)
+- [x] Builds, tests, the results UI tests, Autoplay unchanged (a generated replay shows the solo results, as before)
+- [ ] Watching a replay from the results and a match's results, by hand
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -419,7 +435,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 6. **Pause and fail** (done in phase 7).
    - Here, `PauseController` and `FailController` are their own classes.
    - In lazer they're `Player`'s `Pause()`, `Resume()` and `onFail()`.
-7. **Results.**
+7. **Results** (done in phase 9).
    - Here, a `Results` kept on the loader is loaded and shown. It still reads `Multiplayer.isMultiplayer`.
    - In lazer, `Player` pushes a new `ResultsScreen` per mode (`SoloResultsScreen`, the multiplayer ones).
 8. **Submitting.**

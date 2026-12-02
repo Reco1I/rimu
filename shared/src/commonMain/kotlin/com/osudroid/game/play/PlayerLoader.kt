@@ -34,7 +34,8 @@ import com.osudroid.game.objects.GameplayPools
 import com.osudroid.ui.v2.SkinTextures
 import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
 import ru.nsu.ccfit.zuev.osu.online.OnlineFileOperator
-import com.osudroid.ui.v2.results.Results
+import com.osudroid.ui.v2.results.ResultsScene
+import com.osudroid.scoring.Statistic
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
@@ -99,9 +100,10 @@ import com.osudroid.ui.v2.ModsIndicator
 class PlayerLoader : Scene() {
 
     /**
-     * The results of this play.
+     * The results shown of this play's last attempt, null before it ended. Their scene is replaced as another score of
+     * a match is shown.
      */
-    val results: Results by lazy { Results(this) }
+    var resultsScene: ResultsScene? = null
 
     /**
      * The player of the attempt being played, or of the last one played. Null before the first is loaded.
@@ -151,11 +153,11 @@ class PlayerLoader : Scene() {
     }
 
     /**
-     * Watches the replay [replay] of [beatmap], played with [mods].
+     * Watches the replay [replay] of [beatmap], played with [mods], whose score is [stat].
      */
-    fun watchReplay(beatmap: BeatmapInfo, replay: String, mods: ModHashMap) {
-        val request = request?.copy(beatmap = beatmap, mods = mods, replay = replay, isHUDEditor = false)
-            ?: PlayRequest(beatmap, mods, replay)
+    fun watchReplay(beatmap: BeatmapInfo, replay: String, mods: ModHashMap, stat: Statistic) {
+        val request = request?.copy(beatmap = beatmap, mods = mods, replay = replay, replayStat = stat, isHUDEditor = false)
+            ?: PlayRequest(beatmap, mods, replay, replayStat = stat)
 
         start(request.copy(mods = mods.deepCopy()), isRestart = false)
     }
@@ -290,7 +292,7 @@ class PlayerLoader : Scene() {
      * Forgets the replay watched: retrying plays the beatmap, as a replay isn't watched again once left.
      */
     internal fun forgetReplay() {
-        request = request?.copy(replay = null)
+        request = request?.copy(replay = null, replayStat = null, replayId = -1)
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.songselect
 
+import com.osudroid.ui.v2.results.ReplayResultsScene
+
 import com.reco1l.verktex.texture.reference
 import com.osudroid.ui.v2.skinTexture
 import com.osudroid.BeatmapSelection
@@ -338,9 +340,7 @@ class SongSelectLeaderboard : LinearContainer() {
                     return@updateThread
                 }
 
-                val results = PlayerLoader().results
-                results.load(stat, null, OsuGame.music, replay, null, beatmap)
-                Verktex.pushScene(results.scene!!)
+                Verktex.pushScene(ReplayResultsScene(PlayerLoader(), stat, beatmap, OsuGame.music, replay))
             }
         }
     }

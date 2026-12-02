@@ -11,6 +11,7 @@ import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModHidden
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.Statistic
+import com.osudroid.data.BeatmapInfo
 import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.results.RankText
 import com.osudroid.ui.v2.results.ResultsLeaderboard
@@ -195,7 +196,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
 
         test("Results (replay)") {
-            results(action = ResultsScene.Action.WatchReplay, isFreshPlay = false)
+            results(action = ResultsAction.WatchReplay, isFreshPlay = false)
         }
 
         test("Results (submitting)") {
@@ -214,7 +215,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             Multiplayer.isMultiplayer = true
             Multiplayer.room = MockRoom()
 
-            results(action = ResultsScene.Action.None) { scene ->
+            results(action = ResultsAction.None) { scene ->
                 val stats = Array(8) { i ->
                     testStatistic(400, false, "Player ${i + 1}").apply {
                         setForcedScore(900_000L - i * 61_000L)
@@ -312,10 +313,39 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         scene(PlayerLoader().showingOnly(beatmap, testMods(), isRestart))
     }
 
-    // Results of a made up score on the first beatmap, built as the results build them, but without
-    // saving or submitting the score.
+    // What the results of the tests offer beside going back.
+    private enum class ResultsAction { None, Retry, WatchReplay }
+
+    // Results of a made up score, as the results of a mode show it, but without saving, submitting or leaving. The
+    // button is chosen by the class, as the base makes it before the fields of a subclass are set.
+    private open class TestResultsScene(
+        stat: Statistic,
+        beatmap: BeatmapInfo,
+        isFreshPlay: Boolean,
+        private val log: (String) -> Unit,
+    ) : ResultsScene(stat, beatmap, isFreshPlay, true, null, null, null, null) {
+        override fun back() = log("Back")
+
+        fun onAction(name: String) = log(name)
+    }
+
+    private class TestRetryResultsScene(stat: Statistic, beatmap: BeatmapInfo, isFreshPlay: Boolean, log: (String) -> Unit) :
+        TestResultsScene(stat, beatmap, isFreshPlay, log) {
+        override fun LinearContainer.actionButton() {
+            retryButton { onAction("Retry") }
+        }
+    }
+
+    private class TestReplayResultsScene(stat: Statistic, beatmap: BeatmapInfo, isFreshPlay: Boolean, log: (String) -> Unit) :
+        TestResultsScene(stat, beatmap, isFreshPlay, log) {
+        override fun LinearContainer.actionButton() {
+            watchReplayButton { onAction("Watch replay") }
+        }
+    }
+
+    // Results of a made up score on the first beatmap.
     private fun UITestStage.results(
-        action: ResultsScene.Action = ResultsScene.Action.Retry,
+        action: ResultsAction = ResultsAction.Retry,
         isFreshPlay: Boolean = true,
         isPerfect: Boolean = false,
         block: (ResultsScene) -> Unit = {},
@@ -329,21 +359,12 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
 
         val stat = testStatistic(beatmap.totalHitObjectCount, isPerfect)
-        val results = PlayerLoader().results
-        results.beatmapInfo = beatmap
-        results.currentStatistic = stat
-
-        val scene = ResultsScene(
-            results = results,
-            stat = stat,
-            beatmapInfo = beatmap,
-            action = action,
-            isFreshPlay = isFreshPlay,
-            showStatistics = true,
-            replayPath = null,
-            mapMD5 = null,
-            beatmapToReplay = null,
-        )
+        val log: (String) -> Unit = { log(it) }
+        val scene = when (action) {
+            ResultsAction.Retry -> TestRetryResultsScene(stat, beatmap, isFreshPlay, log)
+            ResultsAction.WatchReplay -> TestReplayResultsScene(stat, beatmap, isFreshPlay, log)
+            ResultsAction.None -> TestResultsScene(stat, beatmap, isFreshPlay, log)
+        }
 
         scene(scene)
         block(scene)

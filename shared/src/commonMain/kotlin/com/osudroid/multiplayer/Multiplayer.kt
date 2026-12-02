@@ -1,5 +1,7 @@
 package com.osudroid.multiplayer
 
+import com.osudroid.ui.v2.results.MultiplayerResultsScene
+
 import com.osudroid.beatmaps.LibraryImport
 import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
@@ -247,7 +249,7 @@ object Multiplayer {
         finalData = list.toTypedArray()
 
         // Reloading results screen
-        roomScene?.loader?.results?.updateLeaderboard()
+        (roomScene?.loader?.resultsScene as? MultiplayerResultsScene)?.updateLeaderboard()
     }
 
 

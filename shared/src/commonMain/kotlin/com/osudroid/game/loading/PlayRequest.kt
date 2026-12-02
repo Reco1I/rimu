@@ -1,5 +1,7 @@
 package com.osudroid.game.loading
 
+import com.osudroid.scoring.Statistic
+
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.utils.ModHashMap
@@ -21,6 +23,17 @@ data class PlayRequest(
      * Null to play the beatmap.
      */
     val replay: String? = null,
+
+    /**
+     * The score of the [replay] watched, which its results show once it ends. Null when it's read from the replay.
+     */
+    val replayStat: Statistic? = null,
+
+    /**
+     * The id of the leaderboard's score whose [replay] is watched, which the leaderboard shown during gameplay leaves
+     * out, -1 for none.
+     */
+    val replayId: Int = -1,
 
     /**
      * Whether the play is the HUD editor's, played by autoplay in a loop while the HUD is edited.
