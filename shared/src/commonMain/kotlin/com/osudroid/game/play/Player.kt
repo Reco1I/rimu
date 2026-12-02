@@ -503,14 +503,20 @@ open class Player(
         return true
     }
 
-    // Loads the music at the rate the mods start it at, which the clock follows, returning that rate.
+    // Loads the music at the rate the mods start it at, which the clock follows, returning that rate. A beatmap whose
+    // music can't be played (none, or no audio output) plays on a silent track instead, as osu!lazer's does.
     private fun prepareMusic(scope: CoroutineScope?): Float {
         val speedMultiplier = mods.values.calculateRate(Double.NEGATIVE_INFINITY)
         val shiftsPitch = Settings[OsuSettings.ShiftPitchInRateChange] || mods.values.any { it is IModShiftsPitch }
 
         scope?.ensureActive()
 
-        OsuGame.music.preLoad(loaded.audioPath, speedMultiplier, speedMultiplier != 1f && shiftsPitch)
+        val music = OsuGame.music
+
+        if (!music.preLoad(loaded.audioPath, speedMultiplier, speedMultiplier != 1f && shiftsPitch)) {
+            Logger.w(TAG, "The music of the beatmap can't be played, playing a silent track instead")
+            music.loadVirtual(((lastObjectEndTime + VIRTUAL_TRACK_EXCESS) * 1000).toInt(), speedMultiplier)
+        }
         clock.rate = speedMultiplier
 
         scope?.ensureActive()
@@ -1667,6 +1673,10 @@ open class Player(
         const val CursorCount = Replay.CursorCount
 
         private const val TAG = "Player"
+
+        // How long the silent track played in place of music that can't be played lasts past the last object, in
+        // seconds: lazer's 1 second, and the lead out of 2 seconds the attempt ends after.
+        private const val VIRTUAL_TRACK_EXCESS = 3f
 
         // The player of a generated replay, as osu! names Autoplay.
         private const val GENERATED_REPLAY_PLAYER = "osu!"

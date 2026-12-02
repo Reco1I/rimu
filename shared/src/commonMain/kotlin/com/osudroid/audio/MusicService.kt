@@ -8,6 +8,7 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
+import com.reco1l.verktex.audio.VirtualAudioStream
 import com.osudroid.utils.async
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
@@ -261,22 +262,41 @@ open class MusicService {
                 speedValue = 1f
                 false
             } else {
-                stream = newStream
-                lastVolume = Float.NaN
-
-                newStream.looping = isLoop
-                newStream.onEnd = { onStreamEnd(newStream) }
-                previewTimeValue = null
-                previewEnded.store(false)
-
-                this.speed = speed
-                setAdjustPitch(adjustPitch)
+                use(newStream, speed, adjustPitch, isLoop)
                 true
             }
         }
 
         onPlaybackStateChanged(status)
         return loaded
+    }
+
+    /**
+     * Loads a silent track [lengthMs] long in place of the song, as osu!lazer plays a beatmap whose track can't be
+     * played: Verktex's [VirtualAudioStream], whose position advances with the time as the song's would, so the
+     * gameplay clock following it runs.
+     */
+    fun loadVirtual(lengthMs: Int, speed: Float) {
+        synchronized(lock) {
+            release()
+            use(VirtualAudioStream(lengthMs / 1000.0), speed, adjustPitch = false, isLoop = false)
+        }
+
+        onPlaybackStateChanged(status)
+    }
+
+    // Makes newStream the song, stopped, under the lock.
+    private fun use(newStream: AudioStream, speed: Float, adjustPitch: Boolean, isLoop: Boolean) {
+        stream = newStream
+        lastVolume = Float.NaN
+
+        newStream.looping = isLoop
+        newStream.onEnd = { onStreamEnd(newStream) }
+        previewTimeValue = null
+        previewEnded.store(false)
+
+        this.speed = speed
+        setAdjustPitch(adjustPitch)
     }
 
     /**

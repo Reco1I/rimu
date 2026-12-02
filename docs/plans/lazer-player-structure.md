@@ -105,9 +105,8 @@ Status: done (see the commit "Phase 2 of the lazer structure")
 - [x] `GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`
 - [x] `FailAnimationContainer` calls back
 - [x] Builds, tests, skip UI test
-- [ ] QuickPlay to the results: Autoplay starts and shows the player as before, but the results weren't reached
-  where it was checked, a container without audio whose music never advances (the commit before stops at the same
-  frame). To check where music plays.
+- [x] QuickPlay to the results: SS, 437×300, 663× combo, checked once a play without audio output could run on a
+  silent track (see Playing without audio).
 
 How it was done:
 - `Player` is an `open class` until phase 4: it can't be abstract before `SoloPlayer` and the others exist.
@@ -146,7 +145,7 @@ Status: done (see the commit "Phase 3 of the lazer structure")
 - [x] `Player.saveReplay` / `saveFailedReplay`, `Replay.newFilename`
 - [x] `Player` is the `JudgementListener`; `SessionJudgements` and `SessionReplay` deleted
 - [x] Builds, tests (`ScoreProcessorResultsTest`, `HealthProcessorResultsTest`)
-- [ ] QuickPlay results unchanged: to check where music plays, as phase 2's
+- [x] QuickPlay results unchanged: SS, 437×300, 663× combo
 
 How it was done:
 - `HitEvent` also has the object's `type` and its `sliderPart`: the HUD's hit error of a spinner, and the parts of a
@@ -280,6 +279,15 @@ Callers that switch from `attempt` to `player`:
 - `PlayerLoaderScene`
 - `Results`, `MainScene`, `SongSelect`, `SongSelectLeaderboard`, `SettingsSections`, `QuickPlay` and
   `OsuSceneUITests` (`PlayerLoader()`)
+
+## Playing without audio
+
+Not a phase of the plan, done between phases 3 and 4 so that plays can be checked without audio output: as lazer plays
+a beatmap whose track can't be played on a virtual track (made by
+`WorkingBeatmap.GetVirtualTrack`), a `Player` whose music can't be loaded (no file, or no audio output) plays on
+Verktex's `VirtualAudioStream` (`MusicService.loadVirtual`), a silent stream advancing with the time, as long as the
+last object's end and 3 seconds (lazer's 1, and the 2 the attempt's lead out lasts). The menus and the previews still
+play nothing then.
 
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
