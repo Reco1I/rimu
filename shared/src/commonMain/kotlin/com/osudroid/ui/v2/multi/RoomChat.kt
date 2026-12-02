@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.multi
 
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.extendIntoSafeArea
-import com.osudroid.game.play.GameplayScene
+import com.osudroid.game.play.Player
 import com.reco1l.verktex.data.Background
 import com.osudroid.OsuGame
 import com.osudroid.multiplayer.Multiplayer
@@ -206,7 +206,7 @@ class RoomChat : Container() {
 
     private fun appendMessage(message: Message) {
 
-        if (Verktex.scene !is GameplayScene) {
+        if (Verktex.scene !is Player) {
             SkinSounds["heartbeat"].play(0.75f)
         }
 

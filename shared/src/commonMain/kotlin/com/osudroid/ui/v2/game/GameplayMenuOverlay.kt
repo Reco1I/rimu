@@ -1,10 +1,9 @@
 package com.osudroid.ui.v2.game
 
 import com.osudroid.OsuGame
-import com.osudroid.game.play.GameplayAttempt
+import com.osudroid.game.play.Player
 import com.reco1l.verktex.data.ScaleType
 import com.osudroid.game.Playfield
-import com.osudroid.resources.Res
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.SkinTextures
 import com.reco1l.verktex.Verktex
@@ -14,27 +13,36 @@ import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
+import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScalingContainer
 import com.reco1l.verktex.ui.fadeIn
 import kotlin.math.hypot
-import com.reco1l.verktex.ui.toast.Toasts
 
 /**
- * The menu shown when pausing or failing, on top of the frozen gameplay.
+ * A menu shown on top of the frozen gameplay, as osu!lazer's `GameplayMenuOverlay`: [PauseOverlay] and [FailOverlay].
+ * Each adds its own items first ([addLeadingItems]), then Retry and Back, which every menu has. It takes the presses,
+ * none reaching the gameplay below while it's shown.
+ *
+ * @param background The skin texture shown behind the items.
  */
-class PauseMenu(private val game: GameplayAttempt, private val isFail: Boolean) : Container() {
+sealed class GameplayMenuOverlay(protected val player: Player, background: String) : Container() {
 
-    private var isReplaySaved = false
+    // Laid out for a screen 1280 wide, as gameplay is.
+    private val items = LinearContainer().apply {
+        orientation = LinearContainer.Orientation.Vertical
+        anchor = Anchor.Center
+        origin = Anchor.Center
+    }
 
 
     init {
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
 
-        SkinTextures[if (isFail) "fail-background" else "pause-overlay"]?.let {
+        SkinTextures[background]?.let {
             +Sprite(it).apply {
                 width = Dimension.FillAvailable
                 height = Dimension.FillAvailable
@@ -42,41 +50,39 @@ class PauseMenu(private val game: GameplayAttempt, private val isFail: Boolean) 
             }
         }
 
-        // Laid out for a screen 1280 wide, as gameplay is.
         +ScalingContainer().apply {
             referenceSize = Vec2(Playfield.SPACE_WIDTH, 720f)
+            +items
+        }
 
-            +LinearContainer().apply {
-                orientation = LinearContainer.Orientation.Vertical
-                anchor = Anchor.Center
-                origin = Anchor.Center
+        @Suppress("LeakingThis")
+        addLeadingItems()
 
-                if (isFail && !game.isReplaying) {
-                    +MenuItem("pause-save-replay", ::saveReplay)
-                }
+        addItem("pause-retry") {
+            SkinSounds["failsound"].stop()
+            SkinSounds["menuhit"].play()
+            player.loader.retry()
+        }
 
-                if (!isFail) {
-                    +MenuItem("pause-continue") {
-                        SkinSounds["menuback"].play()
-                        game.resume()
-                    }
-                }
-
-                +MenuItem("pause-retry") {
-                    SkinSounds["failsound"].stop()
-                    SkinSounds["menuhit"].play()
-                    game.session.retry()
-                }
-
-                +MenuItem("pause-back") {
-                    game.session.results.replayID = -1
-                    SkinSounds["menuback"].play()
-                    game.session.quit()
-                }
-            }
+        addItem("pause-back") {
+            player.loader.results.replayID = -1
+            SkinSounds["menuback"].play()
+            player.loader.quit()
         }
     }
 
+
+    /**
+     * Adds the items of this menu shown above Retry and Back, with [addItem]. Called as the menu is made.
+     */
+    protected abstract fun addLeadingItems()
+
+    /**
+     * Adds an item, the skin's [texture], calling [onClick] when pressed.
+     */
+    protected fun addItem(texture: String, onClick: () -> Unit) {
+        items += MenuItem(texture, onClick)
+    }
 
     fun show() {
         alpha = 0f
@@ -88,15 +94,8 @@ class PauseMenu(private val game: GameplayAttempt, private val isFail: Boolean) 
         Verktex.removeOverlay(this)
     }
 
-    private fun saveReplay() {
-        if (isFail && !isReplaySaved && !game.isReplaying && game.saveFailedReplay()) {
-            Toasts.showLong(Res.string.message_save_replay_successful)
-            isReplaySaved = true
-        }
-    }
-
-    override fun onUpdate(clock: com.reco1l.verktex.time.FrameClock) {
-        if (Verktex.scene != game.scene) {
+    override fun onUpdate(clock: FrameClock) {
+        if (Verktex.scene != player) {
             hide()
             return
         }

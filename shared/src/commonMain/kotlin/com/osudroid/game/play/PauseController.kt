@@ -5,15 +5,14 @@ import com.osudroid.multiplayer.Multiplayer
 import com.reco1l.verktex.time.FrameStableClock
 
 /**
- * Pausing and resuming an attempt, and freezing it as it's paused or failed. Its view shows the pause menu.
+ * Pausing and resuming a [Player], and freezing it as it's paused or failed, under its pause menu.
  *
  * @param isGameOver Whether the game is over, see [FailController.isGameOver].
  */
 class PauseController(
-    private val attempt: GameplayAttempt,
+    private val player: Player,
     private val clock: FrameStableClock,
     private val hitObjects: HitObjectLifetimeController,
-    private val view: () -> GameplayView,
     private val multiplayer: () -> MultiplayerSync,
     private val isGameOver: () -> Boolean
 ) {
@@ -37,8 +36,8 @@ class PauseController(
             return
         }
 
-        if (attempt.isHUDEditorMode) {
-            view().hud.onBackPress()
+        if (player.isHUDEditorMode) {
+            player.hud.onBackPress()
             return
         }
 
@@ -47,10 +46,10 @@ class PauseController(
 
             if (multiplayer.onBackPress()) {
                 // Room being null can happen when the player disconnects from socket while playing
-                multiplayer.submitFinalScore(attempt.stat)
+                multiplayer.submitFinalScore(player.stat)
 
                 Multiplayer.log("Player left the match.")
-                attempt.session.quit()
+                player.loader.quit()
             }
             return
         }
@@ -63,12 +62,12 @@ class PauseController(
 
         hitObjects.stopLoopingSamples()
 
-        if (attempt.context.aimAutomation == null && !attempt.isReplaying) {
-            view().releaseInput()
+        if (player.context.aimAutomation == null && !player.isReplaying) {
+            player.releaseInput()
         }
 
         freeze()
-        view().showPauseMenu(isFail = false)
+        player.showPauseMenu(isFail = false)
     }
 
     fun resume() {
@@ -76,17 +75,17 @@ class PauseController(
             return
         }
 
-        view().unfreeze()
+        player.unfreeze()
         isPaused = false
 
         if (isGameOver()) {
-            attempt.session.quit()
+            player.loader.quit()
             return
         }
 
-        if (!clock.isRunning && attempt.replayControls?.isPlaybackPaused != true) {
+        if (!clock.isRunning && player.replayControls?.isPlaybackPaused != true) {
             clock.start()
-            view().video.resume()
+            player.video.resume()
             hitObjects.playLoopingSamples()
         }
     }
@@ -95,9 +94,9 @@ class PauseController(
      * Stops the gameplay where it is, as it's paused or failed.
      */
     fun freeze() {
-        view().video.pause()
+        player.video.pause()
         clock.pause()
         isPaused = true
-        view().freeze()
+        player.freeze()
     }
 }

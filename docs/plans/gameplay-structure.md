@@ -9,13 +9,13 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 
 | Before | Now |
 |---|---|
-| `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring`, the end of a play | `PlayerLoader` (`com/osudroid/game/play/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring`, and the results once an attempt ends (`onAttemptFinished`) |
+| `GameScene.startGame`, `restartGame`, `cancelLoading`, `quit`, `scoring`, the end of a play | `PlayerLoader` (`com/osudroid/game/play/`): `start(PlayRequest)`, `retry`, `watchReplay`, `cancelLoading`, `quit`, `scoring`, and the results once a player ends (`onPlayerFinished`) |
 | `GameScene.loadGame` (the beatmap) | `PlayLoader` → `LoadedPlay` (`game/loading/`), reused while the same beatmap and mods are retried |
-| `GameScene.loadGame` (the attempt), `start`, `update`, pause, fail, skip, seek | `GameplayAttempt` (`game/play/`), one per attempt: `load`, `start`, `step`, then `leave`, or `release` when retried |
-| `GameScene.prepareScene`, what's shown over the gameplay | `GameplayScene` (`game/play/`), the attempt's `GameplayView`: the HUD, the intro, the countdown, the break screen, the skip button, the pause menu and the fail animation |
+| `GameScene.loadGame` (the attempt), `start`, `update`, pause, fail, skip, seek, and the scene | `Player` (`game/play/`), the scene, one per attempt: `load`, `start`, `step` (from its `onUpdate`), then `leave`, or `release` when retried |
+| `GameScene.prepareScene`, what's shown over the gameplay | `Player`'s overlays, each owning its behaviour: `HUDOverlay`, `PlayIntro`, `Countdown`, `BreakOverlay`, `SkipOverlay`, the pause and fail menus (`GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`) and the `FailAnimationContainer` |
 | The scene's layers, the playfield size | `PlayerTree` |
 | The background, its dimming, the video and the playfield border | `GameplayBackground` |
-| The judgement callbacks | `SessionJudgements`, the attempt's `JudgementListener` |
+| The judgement callbacks | `SessionJudgements`, the player's `JudgementListener` |
 | The player's touches | `PlayerInput` |
 | The pp counter | `LivePerformance` |
 | Pausing | `PauseController` |
@@ -34,11 +34,11 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | `GameHelper.createRenderPath`, `convertSliderPath`, `SliderPath` | `createSliderRenderPath`, `convertSliderPath`, `SliderPath` (`game/SliderPaths.kt`) |
 | `GameObject`, `GameplayHitCircle`, `GameplaySlider`, `GameplaySpinner`, `GameObjectPool`, `GameObjectListener` (`ru/nsu/ccfit/zuev/osu/game/`) | The same classes in `com/osudroid/game/objects/`, `GameObjectPool` being `PiecePool`, which pools the pieces rather than the objects, one of a play's `GameplayPools`; the listener is `JudgementListener`, with typed judgements (`JudgementResult`, `SliderPart`), and what else the objects were given (the cursors, the samples, the playfield) is in the `GameplayContext` they're made with; their clock is their own (`timing.time`) |
 | `StatisticV2` (`ru/nsu/ccfit/zuev/osu/scoring/`) | `Statistic` (`com/osudroid/scoring/`) |
-| The HUD reading `GameScene` | `GameplayState` (`ui/v2/hud/`), which the attempt implements |
+| The HUD reading `GameScene` | `GameplayState` (`ui/v2/hud/`), which the `Player` implements |
 
 What's left:
 
-- `GameplayAttempt` is still the largest class (about 1,000 lines): it builds the attempt from its parts and
-  drives them.
-- The package `game/play/` holds the loader, the attempt and its parts, as lazer's `Screens.Play`.
+- `Player` is the largest class (about 1,300 lines): it builds the attempt from its parts, drives them and wires its
+  overlays. Phase 3 of the lazer plan moves the judgements and the recording out of it.
+- The package `game/play/` holds the loader, the player and its parts, as lazer's `Screens.Play`.
 - The gameplay objects (`GameplaySlider` is about 1,500 lines) were moved, not restructured.

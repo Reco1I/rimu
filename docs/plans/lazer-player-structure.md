@@ -97,14 +97,26 @@ Status: done (see the commit "Phase 1 of the lazer structure")
 
 ## Phase 2 — Player is the scene
 
-Status: pending
+Status: done (see the commit "Phase 2 of the lazer structure")
 
-- [ ] `GameplayScene` merged into `Player : Scene()`, `GameplayView` deleted
-- [ ] `PauseController` / `FailController` take the `Player`
-- [ ] `SkipOverlay` owns its remaining time and hiding
-- [ ] `GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`
-- [ ] `FailAnimationContainer` calls back
-- [ ] Builds, tests, QuickPlay, skip UI test
+- [x] `GameplayScene` merged into `Player : Scene()`, `GameplayView` deleted
+- [x] `PauseController` / `FailController` take the `Player`
+- [x] `SkipOverlay` owns its remaining time and hiding
+- [x] `GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`
+- [x] `FailAnimationContainer` calls back
+- [x] Builds, tests, skip UI test
+- [ ] QuickPlay to the results: Autoplay starts and shows the player as before, but the results weren't reached
+  where it was checked, a container without audio whose music never advances (the commit before stops at the same
+  frame). To check where music plays.
+
+How it was done:
+- `Player` is an `open class` until phase 4: it can't be abstract before `SoloPlayer` and the others exist.
+- The loader starts it with `startPlayer` and is told it ended with `onPlayerFinished`.
+- `SkipOverlay.follow(startTime, endTime)` empties the bar with the clock pacing it (its `timing`, the gameplay
+  clock) and hides itself past the end; `hide()` takes it away as the intro is skipped.
+- `GameplayMenuOverlay` is sealed: it adds Retry and Back after the items of `PauseOverlay` (Continue) and
+  `FailOverlay` (Save replay, unless a replay is watched). The player makes each the first time it's shown, then
+  keeps it.
 - Merge `GameplayScene` into `GameplayAttempt` and rename it `abstract class Player : Scene(), GameplayState`.
   - The scene's fields and `init` move in, as do `onEnter`, `onLeave`, `onInputEvent` and `onUpdate` (the
     frame-stable loop calls `step`).

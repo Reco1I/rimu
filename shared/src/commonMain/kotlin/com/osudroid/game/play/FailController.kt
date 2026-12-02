@@ -6,16 +6,15 @@ import com.osudroid.ui.v2.SkinSounds
 import com.reco1l.verktex.ui.toast.Toasts
 
 /**
- * Failing an attempt: running out of health, mods' fail conditions, which fail it or start it again, and the game
- * over. Its view plays the fail animation, then the attempt is frozen ([PauseController.freeze]) under the fail menu.
+ * Failing a [Player]'s attempt: running out of health, mods' fail conditions, which fail it or start it again, and the
+ * game over. The player plays the fail animation, then is frozen ([PauseController.freeze]) under the fail menu.
  *
  * @param onGameOver Called as the attempt fails, before the fail animation.
  */
 class FailController(
-    private val attempt: GameplayAttempt,
+    private val player: Player,
     private val hitObjects: HitObjectLifetimeController,
     private val pauses: PauseController,
-    private val view: () -> GameplayView,
     private val multiplayer: () -> MultiplayerSync,
     private val onGameOver: () -> Unit
 ) {
@@ -71,7 +70,7 @@ class FailController(
         failBehavior = behavior
 
         if (behavior == IModHasFailCondition.FailBehavior.Fail) {
-            attempt.stat.changeHp(-1.0f)
+            player.stat.changeHp(-1.0f)
             gameOver()
         }
     }
@@ -87,7 +86,7 @@ class FailController(
         gameOver()
 
         if (!Multiplayer.isMultiplayer) {
-            attempt.session.retry()
+            player.loader.retry()
         }
     }
 
@@ -97,16 +96,16 @@ class FailController(
         }
         isGameOver = true
 
-        if (!attempt.isReplaying) {
-            view().releaseInput()
+        if (!player.isReplaying) {
+            player.releaseInput()
         }
 
         if (Multiplayer.isMultiplayer) {
             if (Multiplayer.isConnected) {
                 Multiplayer.log("Player has lost, moving to room scene.")
             }
-            multiplayer().submitFinalScore(attempt.stat)
-            attempt.session.quit()
+            multiplayer().submitFinalScore(player.stat)
+            player.loader.quit()
             return
         }
 
@@ -120,9 +119,9 @@ class FailController(
         SkinSounds.get("failsound").play()
         onGameOver()
 
-        view().playFailAnimation {
+        player.playFailAnimation {
             pauses.freeze()
-            view().showPauseMenu(isFail = true)
+            player.showPauseMenu(isFail = true)
         }
     }
 }

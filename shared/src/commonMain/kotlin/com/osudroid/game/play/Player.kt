@@ -9,7 +9,7 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor
 import com.osudroid.game.GameplayContext
-import com.osudroid.game.play.PlayerLoader
+import com.osudroid.game.Playfield
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.objects.GameplayPools
@@ -21,53 +21,80 @@ import com.osudroid.math.MathUtils
 import com.osudroid.mods.IModApplicableToTrackRate
 import com.osudroid.mods.IModShiftsPitch
 import com.osudroid.multiplayer.Multiplayer
+import com.osudroid.resources.Res
 import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.ui.v2.game.BreakOverlay
+import com.osudroid.ui.v2.game.ComboBurst
 import com.osudroid.ui.v2.game.Countdown
+import com.osudroid.ui.v2.game.FailOverlay
+import com.osudroid.ui.v2.game.GameplayMenuOverlay
+import com.osudroid.ui.v2.game.GameplayPlayfield
+import com.osudroid.ui.v2.game.PauseOverlay
+import com.osudroid.ui.v2.game.PlayIntro
+import com.osudroid.ui.v2.game.SkipOverlay
 import com.osudroid.ui.v2.hud.GameplayState
+import com.osudroid.ui.v2.hud.HUDOverlay
+import com.osudroid.ui.v2.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
 import com.osudroid.utils.currentTimeMillis
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.Color4
+import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.data.px
+import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.settings.Settings
+import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.time.FrameStableClock
 import com.reco1l.verktex.time.SongClock
+import com.reco1l.verktex.time.Stopwatch
 import com.reco1l.verktex.ui.Scene
+import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.measureTime
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import ru.nsu.ccfit.zuev.audio.effect.Metronome
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 
 /**
- * One attempt at a [LoadedPlay]: the simulation of its gameplay, on its own clock, shown by a [GameplayView] (its
- * [GameplayScene]).
+ * One attempt at a [LoadedPlay], as osu!lazer's `Player`: the scene the play is shown in, and the simulation of its
+ * gameplay, on its own clock.
  *
- * The [PlayerLoader] makes one for each attempt, [load]s it while the loader shows and [start]s it once the
- * loader is done. It ends by itself once its objects are judged, its results then shown by the session, or as the
- * play is left ([leave]) or retried ([release]). Its state starts afresh with it, apart from the HUD editor's loop,
- * which plays the attempt again in place.
+ * The [PlayerLoader] makes one for each attempt, [load]s it while the loader shows and [start]s it once the loader is
+ * done. It ends by itself once its objects are judged, its results then shown by the loader, or as the play is left
+ * ([leave]) or retried ([release]). Its state starts afresh with it, apart from the HUD editor's loop, which plays the
+ * attempt again in place.
  *
  * It drives the attempt through its parts: the [HitObjectLifetimeController] of its objects, the [SessionJudgements]
  * judging them, the cursors moved by the player or a [ReplayInputSource] and shown by the [CursorPresenter], the
  * [SessionReplay], the [ControlPointTracker], the [BreakTracker], the [LivePerformance], the [MultiplayerSync], the
  * [PauseController], the [FailController] and, for seeking a replay, the [ReplaySeeker].
+ *
+ * It holds the [PlayerTree] with the playfield, the [GameplayBackground] and the video behind it, and its overlays:
+ * the HUD, the intro, the countdown, the combo bursts, the break screen, the [SkipOverlay], the pause and fail menus
+ * ([PauseOverlay], [FailOverlay]), the [FailAnimationContainer] and the replay's controls. The cursors' layer,
+ * [PlayerInput], takes the presses none of them took. As it updates it steps the gameplay on its frame-stable clock.
  */
-class GameplayAttempt(
+open class Player(
     /**
-     * The play this attempt is of.
+     * The loader of the play, which keeps it across retries.
      */
-    val session: PlayerLoader,
+    val loader: PlayerLoader,
     internal val loaded: LoadedPlay,
     request: PlayRequest
-) : GameplayState {
+) : Scene(), GameplayState {
 
     //region Beatmap
 
@@ -122,20 +149,67 @@ class GameplayAttempt(
 
     //endregion
 
-    //region View
+    //region Tree and overlays
 
     /**
      * The clock of the attempt, which follows its music once started.
      */
     internal val clock = FrameStableClock(SongClock(true, true, null))
 
-    private lateinit var view: GameplayView
+    private val tree = PlayerTree(clock)
+    private val backdrop = GameplayBackground(loaded, tree)
 
-    override val scene: Scene?
-        get() = if (::view.isInitialized) view.scene else null
+    override val scene: Scene
+        get() = this
 
-    override val replayControls: ReplayControls?
-        get() = if (::view.isInitialized) view.replayControls else null
+    /**
+     * The playfield the hit objects and the cursors are in, in osu!pixels.
+     */
+    val playfield: GameplayPlayfield
+        get() = tree.objectPlayfield
+
+    /**
+     * The video of the beatmap, kept in time with the attempt.
+     */
+    val video: VideoController
+        get() = backdrop.video
+
+    /**
+     * The gameplay HUD, made as the attempt is loaded.
+     */
+    lateinit var hud: HUDOverlay
+        private set
+
+    /**
+     * The layer the [hud] is in, which the HUD's entrance animates: the HUD scales itself to the window, as a
+     * [com.reco1l.verktex.ui.container.ScalingContainer], so its own scale can't be animated.
+     */
+    val hudLayer = Container().apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+    }
+
+    private lateinit var breakOverlay: BreakOverlay
+
+    /**
+     * The controls of a replay watched, null otherwise. Made as the attempt is loaded.
+     */
+    final override var replayControls: ReplayControls? = null
+        private set
+
+    private lateinit var input: PlayerInput
+    private lateinit var intro: PlayIntro
+    private var countdown: Countdown? = null
+    private var comboBurst: ComboBurst? = null
+    private var skipOverlay: SkipOverlay? = null
+    private var pauseOverlay: PauseOverlay? = null
+    private var failOverlay: FailOverlay? = null
+    private var shownMenu: GameplayMenuOverlay? = null
+    private var failAnimation: FailAnimationContainer? = null
+
+    private val stopwatch = Stopwatch()
+    private var lastRootWidth = 0f
+    private var lastRootHeight = 0f
 
     //endregion
 
@@ -144,7 +218,7 @@ class GameplayAttempt(
     /**
      * What the gameplay of this attempt depends on, made as it's loaded.
      */
-    override var context = GameplayContext()
+    final override var context = GameplayContext()
         private set
 
     override lateinit var stat: Statistic
@@ -187,7 +261,7 @@ class GameplayAttempt(
     // The time the play started at, in seconds, see initialStartTime.
     private var startTime = 0f
 
-    // The time the skip button skips to, in seconds.
+    // The time the skip overlay skips to, in seconds.
     private var skipTime = 0f
 
     /**
@@ -241,7 +315,7 @@ class GameplayAttempt(
     private var seeker: ReplaySeeker? = null
 
     override val replayId: Int
-        get() = session.results.replayID
+        get() = loader.results.replayID
 
     //endregion
 
@@ -255,14 +329,12 @@ class GameplayAttempt(
 
     private val pauses: PauseController = PauseController(
         this, clock, hitObjects,
-        view = { view },
         multiplayer = { multiplayer },
         isGameOver = { fails.isGameOver }
     )
 
     private val fails: FailController = FailController(
         this, hitObjects, pauses,
-        view = { view },
         multiplayer = { multiplayer },
         onGameOver = { isDrainingHealth = false }
     )
@@ -289,30 +361,38 @@ class GameplayAttempt(
      * Whether the gameplay steps: once it's ready to start, until it ends.
      */
     internal val isRunning
-        get() = session.isReadyToStart && !isFinished
+        get() = loader.isReadyToStart && !isFinished
 
     //endregion
 
-    // Logs what a slow step of gameplay spent its time on, in debug builds.
-    private val profile = UpdateProfile(TAG, "gameplay step")
+    // Log what a slow step of gameplay and a slow update of the scene spent their time on, in debug builds.
+    private val stepProfile = UpdateProfile(TAG, "gameplay step")
+    private val updateProfile = UpdateProfile(TAG, "scene update")
+
+
+    init {
+        // The root covers the whole scene instead of keeping its safe area.
+        padding = Padding.Zero
+        timing.source = clock
+        this += tree.root
+    }
 
 
     //region Loading
 
     /**
-     * Loads this attempt, shown by [view], while the loader is shown: its background, its music, its clock, its replay
-     * and what's shown of it. It's ready to start then, see [PlayerLoader.isReadyToStart].
+     * Loads this attempt while the loader is shown: its background, its music, its clock, its replay and its overlays.
+     * It's ready to start then, see [PlayerLoader.isReadyToStart].
      *
      * @param isNewBeatmap Whether the beatmap isn't the one of the attempt before, whose skin is loaded then.
      * @return Whether the attempt can be played.
      */
-    fun load(scope: CoroutineScope, view: GameplayView, isNewBeatmap: Boolean): Boolean {
-        this.view = view
+    fun load(scope: CoroutineScope, isNewBeatmap: Boolean): Boolean {
         performance = LivePerformance(loaded.timedDifficulty, isHUDEditorMode)
 
         // The difficulty at each object may be calculated while playing: the pp so far is shown then.
         loaded.timedDifficulty.onCalculated = {
-            if (session.attempt === this && hitObjects.objectIndex > 0) {
+            if (loader.player === this && hitObjects.objectIndex > 0) {
                 updatePerformance(hitObjects.objectIndex - 1)
             }
         }
@@ -326,11 +406,21 @@ class GameplayAttempt(
         return true
     }
 
+    /**
+     * Takes the job loading the video, to stop it with the loading of the play.
+     */
+    fun takeVideoLoadingJob(): Job? = backdrop.takeVideoLoadingJob()
+
+    /**
+     * Loads the video of the beatmap again, or releases it, as the settings changed.
+     */
+    fun reloadVideo() = backdrop.loadVideo()
+
     // Sets up the background, the music, the clock and the replay of the attempt, and the state of its gameplay as it
     // starts: the HUD editor plays the attempt again in place with it.
     private fun prepare(scope: CoroutineScope?, replayPath: String?, loadBeatmapSkin: Boolean): Boolean {
         // Load backgrounds early to minimize waiting time.
-        view.loadBackground()
+        backdrop.load()
 
         // TODO skin manager
         if (loadBeatmapSkin) {
@@ -343,7 +433,7 @@ class GameplayAttempt(
         if (::breaks.isInitialized) {
             breaks.reset()
         }
-        view.video.reset(offset = playableBeatmap.events.videoStartTime / 1000f)
+        video.reset(offset = playableBeatmap.events.videoStartTime / 1000f)
         hitObjects.reset(capacity = max(10, poolSizes.activeObjects))
 
         prepareClockStart()
@@ -363,7 +453,7 @@ class GameplayAttempt(
         SkinSounds.preloadGameplay()
 
         // The pools keep what they have on a retry, the skin being the same.
-        val pools = session.obtainPools()
+        val pools = loader.obtainPools()
         this.pools = pools
 
         // The cursors of the player, or those of the replay. Kept by the attempt played again in the HUD editor.
@@ -409,7 +499,7 @@ class GameplayAttempt(
     }
 
     // Seeks the clock to where the attempt starts: early enough for the first object to show, the beatmap's lead-in
-    // to pass and the video to start, and sets where the skip button skips to.
+    // to pass and the video to start, and sets where the skip overlay skips to.
     private fun prepareClockStart() {
         val firstObjectTimePreempt = playableBeatmap.hitObjects.objects[0].timePreempt.toFloat() / 1000
         val skipTargetTime = firstObjectStartTime - max(2f, firstObjectTimePreempt)
@@ -426,7 +516,7 @@ class GameplayAttempt(
 
         // Ensure the video has time to start. Even when the video isn't shown, the offset is applied, so that everyone
         // in multiplayer starts at the same time regardless of the setting.
-        clock.seek(min(clock.time, view.video.offset))
+        clock.seek(min(clock.time, video.offset))
     }
 
     // The color of the slider borders: the skin's, otherwise the beatmap's, otherwise the beatmap skin's.
@@ -463,7 +553,7 @@ class GameplayAttempt(
             sliderBorderColor = sliderBorderColor,
             spinnerRotationsPerSecond = GameplayContext.spinnerRotationsPerSecond(difficulty.od),
             increaseFirstObjectVisibility = Settings[OsuSettings.ShowFirstApproachCircle],
-            playfieldOrNull = view.playfield,
+            playfieldOrNull = playfield,
             pools = pools,
             judgements = judgements,
             cursors = cursors
@@ -483,8 +573,7 @@ class GameplayAttempt(
         isDrainingHealth = false
     }
 
-    // Makes the statistics, the rules and the cursors of the attempt once it's prepared, and
-    // has the view make what it shows over them.
+    // Makes the statistics, the rules and the cursors of the attempt once it's prepared, and the overlays over them.
     private fun build() {
         val stat = Statistic.forPlay(
             mods, parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, context.canFail, context.healthDrain
@@ -501,7 +590,7 @@ class GameplayAttempt(
         metronome = if (context.enablesMetronome(OsuSettings.metronomeSwitch)) Metronome() else null
 
         cursorPresenter = CursorPresenter(
-            cursors, context, view.playfield.cursors,
+            cursors, context, playfield.cursors,
             showsCursors = (isReplaying || Settings[OsuSettings.ShowCursor]) && context.aimAutomation == null,
             aimPath = context.aimAutomation?.createAimPath(objects.asList(), context.reflectsInput)
         )
@@ -509,8 +598,8 @@ class GameplayAttempt(
         prepareCountdown()
         canSkip = skipTime > 1
 
-        view.build()
-        val hud = view.hud
+        buildOverlays()
+        val hud = hud
 
         hitObjects.attach(context, events = hud, replayObjectData = if (isReplaying) replay!!.objectData else null)
 
@@ -520,7 +609,7 @@ class GameplayAttempt(
 
         stat.playerName = playerName()
 
-        breaks = BreakTracker(loaded.breakPeriods, view.breakAnimator,
+        breaks = BreakTracker(loaded.breakPeriods, breakOverlay,
             onBreakStart = {
                 isDrainingHealth = false
                 cursorPresenter.onBreak(true)
@@ -536,16 +625,16 @@ class GameplayAttempt(
             }
         )
 
-        if (view.replayControls != null) {
+        if (replayControls != null) {
             seeker = ReplaySeeker(
-                hitObjects, view.playfield, pools, scoreProcessor, healthProcessor, cursors, controlPoints,
+                hitObjects, playfield, pools, scoreProcessor, healthProcessor, cursors, controlPoints,
                 scoreReconstruction, breaks, hud, replayInput, cursorPresenter, replay!!.objectData
             )
         }
 
         judgements.attach(
             stat, scoreProcessor, hud, cursorPresenter, recording,
-            watchedStat = if (isWatchingRecording) session.results.replayStat else null
+            watchedStat = if (isWatchingRecording) loader.results.replayStat else null
         )
     }
 
@@ -569,10 +658,86 @@ class GameplayAttempt(
 
     // The name the score is shown with: the player's, the replay's, or the team's in a team versus room.
     private fun playerName(): String = when {
-        isWatchingRecording -> session.results.replayStat!!.playerName
+        isWatchingRecording -> loader.results.replayStat!!.playerName
         isReplaying -> replay!!.getStat()!!.playerName
         Multiplayer.room?.isTeamVersus == true -> Multiplayer.player!!.team.toString()
         else -> OsuSettings.onlineUsername
+    }
+
+    // Makes what's shown over the gameplay (the HUD, the break screen, the skip overlay...), once the attempt has its
+    // statistics.
+    private fun buildOverlays() {
+        countdownSpeed?.let { speed ->
+            val timeToFirstObject = firstObjectStartTime - elapsedTime
+            countdown = Countdown(tree.behindObjects, speed, 0f, timeToFirstObject).also {
+                it.onFinish = { countdown = null }
+            }
+        }
+
+        if (Settings[OsuSettings.ComboBurst]) {
+            comboBurst = ComboBurst(Playfield.SPACE_WIDTH).also { it.attachAll(tree.behindObjects) }
+        }
+
+        intro = PlayIntro(
+            tree.overObjects, mods,
+            isUnranked = mods.values.any { !it.isRanked } || Multiplayer.isRemoveSliderLock()
+        )
+
+        // Made last: its elements read the attempt as they're made.
+        val hud = HUDOverlay(this)
+        this.hud = hud
+
+        // Below the HUD and the replay's controls, added over it as the attempt starts: it takes what they don't.
+        val input = PlayerInput(
+            cursors, cursorPresenter, tree.objectPlayfield, clock,
+            context = { context },
+            isEnabled = { !isReplaying && !isGameOver },
+            recording = recording,
+            onTouchDown = hud::onGameplayTouchDown
+        )
+        tree.root += input
+        this.input = input
+
+        hud.setEditMode(isHUDEditorMode)
+        hud.setSkinData(OsuSkin.current.hud)
+
+        if (canSkip) {
+            createSkipOverlay()
+        }
+
+        val breakOverlay = BreakOverlay(tree.overObjects, stat, hud)
+        breakOverlay.onEnding = {
+            if (Multiplayer.isMultiplayer) {
+                Multiplayer.roomScene?.chat?.hide()
+            }
+        }
+        this.breakOverlay = breakOverlay
+        backdrop.breakAnimator = breakOverlay
+
+        replayControls = if (!startedFromHUDEditor && isReplaying) createReplayControls() else null
+    }
+
+    private fun createSkipOverlay() {
+        // The chat's height is in window pixels, the HUD's are scaled.
+        val paddingBottom = if (Multiplayer.isConnected) Multiplayer.roomScene!!.chat.buttonHeight else 0f
+
+        val overlay = SkipOverlay { updateThread { requestSkip() } }
+        overlay.x = (-SKIP_OVERLAY_MARGIN).px
+        overlay.y = (-paddingBottom / hud.factor - SKIP_OVERLAY_MARGIN).px
+
+        hud += overlay
+        skipOverlay = overlay
+    }
+
+    // The controls of a replay watched: designed in dp, so they're not in the scaled HUD, added with it in show().
+    private fun createReplayControls(): ReplayControls {
+        val controls = ReplayControls()
+
+        controls.onPauseToggle = { isPlaybackPaused -> updateThread { setPlaybackPaused(isPlaybackPaused) } }
+        controls.onBackgroundBrightnessChanged = backdrop::setBrightness
+        controls.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
+        controls.onSeek = { targetTime -> updateThread { seekTo(targetTime) } }
+        return controls
     }
 
     //endregion
@@ -580,7 +745,7 @@ class GameplayAttempt(
     //region Starting
 
     /**
-     * Starts gameplay, once the loader is done: the clock follows the music from then on.
+     * Starts gameplay, once the loader is done: the clock follows the music from then on, and the attempt is shown.
      *
      * @param beatmapOffset The offset of the beatmap set, in milliseconds, from its options.
      */
@@ -607,26 +772,124 @@ class GameplayAttempt(
             Multiplayer.roomScene!!.chat.hide()
         }
 
-        view.show()
+        // The skip overlay empties until the intro can't be skipped anymore.
+        skipOverlay?.follow(startTime, skipTime - 1f)
+
+        show()
+    }
+
+    // Shows the attempt as it starts, its overlays added over the gameplay.
+    private fun show() {
+        tree.applyPlayfieldSize()
+        backdrop.apply()
+
+        replayControls?.defaultBackgroundBrightness = OsuSettings.backgroundBrightness
+
+        if (!isHUDEditorMode && !Settings[OsuSettings.ShowScoreboard]) {
+            for (i in hud.childCount - 1 downTo 0) {
+                if (hud[i] is HUDLeaderboard) {
+                    hud[i].removeSelf()
+                }
+            }
+        }
+
+        // Topmost first: the replay's bar and popups, the HUD, then the replay's gestures, which take every other press,
+        // over the cursors' layer.
+        val root = tree.root
+        hudLayer += hud
+        replayControls?.let { root += it.gestureLayer }
+        root += hudLayer
+        replayControls?.let { root += it }
+        PlayerLoader.replaceCurrentScene(this)
+
+        if (isHUDEditorMode) {
+            Toasts.show(Res.string.hudEditor_back_for_menu)
+        }
+    }
+
+    override fun onEnter() {
+        super.onEnter()
+        backdrop.applyFallbackColor()
+    }
+
+    // The scenes after gameplay show the game's background as everywhere else.
+    override fun onLeave() {
+        super.onLeave()
+        backdrop.resetFallbackColor()
     }
 
     //endregion
 
     //region Update
 
-    /**
-     * One step of the gameplay, by [dt] seconds of its frame-stable clock.
-     */
-    fun step(dt: Float) {
+    override fun onInputEvent(event: InputEvent): Boolean {
+        // The replay controls, the HUD, then the cursors' layer (PlayerInput), through Verktex's routing.
+        if (super.onInputEvent(event)) {
+            return true
+        }
+
+        // Back and the menu key pause the play, or resume it, from the update thread, which owns the gameplay state.
+        if (event is KeyboardEvent && (event.isBackPress ||
+                event.action == KeyboardEvent.Action.Down && event.key == KeyboardEvent.Key.Menu)) {
+            updateThread { if (isPaused) resume() else pause() }
+            return true
+        }
+        return false
+    }
+
+    override fun onUpdate(clock: FrameClock) {
+        val root = tree.root
+        val gameplayClock = this.clock
+
+        // The playfield follows the size of the window, which is only known after the first layout.
+        if (root.bounds.width != lastRootWidth || root.bounds.height != lastRootHeight) {
+            lastRootWidth = root.bounds.width
+            lastRootHeight = root.bounds.height
+            tree.applyPlayfieldSize()
+            backdrop.apply()
+        }
+
+        intro.onSceneUpdate()
+        failAnimation?.update(clock.elapsedFrameTime)
+
+        stopwatch.restart()
+        updateProfile.start()
+
+        do {
+            // The scene's clock only paces the animations, it must be advanced here. Each step moves it at most a
+            // frame-stable amount, more steps are taken while it is catching up.
+            gameplayClock.processFrame()
+
+            if (isRunning) {
+                input.lastStepTime = Platform.uptimeMillis
+            }
+            step(gameplayClock.elapsedFrameTime)
+            updateProfile.mark("gameplay steps")
+
+            val cursors = cursors
+            for (i in cursors.indices) {
+                cursors[i]!!.reset(input.lastStepTime, gameplayClock.time * 1000)
+            }
+
+            super.onUpdate(clock)
+            updateProfile.mark("components")
+            // 10ms of allowance when catching up.
+        } while (gameplayClock.requiresCatchUp && stopwatch.elapsedSeconds < 0.01f)
+
+        updateProfile.end("end")
+    }
+
+    // One step of the gameplay, by dt seconds of its frame-stable clock.
+    private fun step(dt: Float) {
         if (!isRunning) {
             return
         }
 
-        profile.start()
+        stepProfile.start()
         val time = clock.time
 
         multiplayer.update(dt, context.timing.speedMultiplier, stat)
-        profile.mark("multiplayer")
+        stepProfile.mark("multiplayer")
 
         if (!isGameOver) {
             updateRate()
@@ -635,7 +898,7 @@ class GameplayAttempt(
         replayInput?.update(time, dt)
         cursorPresenter.update(time, dt, isReplaying, stat.combo)
         controlPoints.update(time)
-        profile.mark("input and cursors")
+        stepProfile.mark("input and cursors")
 
         if (!isGameOver) {
             breaks.update(time)
@@ -648,24 +911,24 @@ class GameplayAttempt(
         if (isDrainingHealth && healthProcessor.drain(dt, hitObjects.distanceToNextObject) && fails.onHealthDepleted()) {
             return
         }
-        profile.mark("breaks and health")
+        stepProfile.mark("breaks and health")
 
         hitObjects.removeExpired()
-        profile.mark("expiry")
+        stepProfile.mark("expiry")
 
-        view.onStep(dt)
-        profile.mark("view")
+        updateOverlays(dt)
+        stepProfile.mark("overlays")
         hitObjects.update(dt, time, Multiplayer.isRemoveSliderLock())
-        profile.mark("judgement")
+        stepProfile.mark("judgement")
 
-        view.video.update(time, context.timing.speedMultiplier)
-        profile.mark("video")
+        video.update(time, context.timing.speedMultiplier)
+        stepProfile.mark("video")
 
         hitObjects.spawnFollowPoints(time)
-        profile.mark("follow points")
+        stepProfile.mark("follow points")
 
         val isPastMusic = hitObjects.spawn(time, controlPoints.timingPoint, totalLength, ::onObjectLifetimeStart)
-        profile.mark("spawn")
+        stepProfile.mark("spawn")
 
         fails.updateRestart()
 
@@ -677,7 +940,25 @@ class GameplayAttempt(
         updateSkip()
 
         judgements.onStep()
-        profile.end("end")
+        stepProfile.end("end")
+    }
+
+    // What follows the gameplay over it, by a step of deltaTime seconds.
+    private fun updateOverlays(deltaTime: Float) {
+        replayControls?.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
+
+        comboBurst?.let {
+            val combo = stat.combo
+            if (combo == 0) it.breakCombo() else it.checkAndShow(combo)
+        }
+
+        updateHudAndAnimations(deltaTime)
+    }
+
+    private fun updateHudAndAnimations(deltaTime: Float) {
+        hud.onGameplayUpdate(this, deltaTime)
+        breakOverlay.update(deltaTime)
+        countdown?.update(deltaTime)
     }
 
     // Follows the rate of the mods changing it over time and of the replay controls.
@@ -688,7 +969,7 @@ class GameplayAttempt(
 
         if (speedMultiplier != context.timing.speedMultiplier) {
             setSpeedMultiplier(speedMultiplier)
-            view.video.setPlaybackSpeed(speedMultiplier)
+            video.setPlaybackSpeed(speedMultiplier)
 
             val music = OsuGame.music
             music.speed = modRate
@@ -703,7 +984,7 @@ class GameplayAttempt(
 
     private fun onObjectLifetimeStart() {
         isDrainingHealth = true
-        view.onObjectLifetimeStart()
+        intro.onFirstObject()
     }
 
     // The metronome, and the volume of the music under Muted.
@@ -748,7 +1029,7 @@ class GameplayAttempt(
     private fun restartInPlace() {
         clock.seek(startTime)
         prepare(null, null, loadBeatmapSkin = false)
-        view.onRestart()
+        backdrop.apply()
         stat.reset()
         skip(force = true)
     }
@@ -757,30 +1038,22 @@ class GameplayAttempt(
 
     //region Skipping
 
-    // Takes the skip button away once the intro is over, otherwise shows the time left to skip.
+    // The intro can't be skipped once it's over, as the skip overlay hides itself.
     private fun updateSkip() {
-        if (!canSkip) {
-            return
-        }
-
-        val skipEnd = skipTime - 1f
-
-        if (clock.time > skipEnd) {
+        if (canSkip && clock.time > skipTime - 1f) {
             multiplayer.hideChat()
-            endSkip()
-            return
+            canSkip = false
+            skipOverlay = null
         }
-
-        view.setSkipRemaining((skipEnd - clock.time) / max(skipEnd - startTime, 0.001f))
     }
 
-    private fun endSkip() {
-        canSkip = false
-        view.setSkipRemaining(null)
+    private fun hideSkipOverlay() {
+        skipOverlay?.hide()
+        skipOverlay = null
     }
 
     /**
-     * The skip button was pressed: skips, or in multiplayer asks the room to.
+     * The skip overlay was pressed: skips, or in multiplayer asks the room to.
      */
     fun requestSkip() {
         if (!canSkip || isGameOver || isFinished) {
@@ -790,10 +1063,11 @@ class GameplayAttempt(
         if (Multiplayer.isConnected) {
             multiplayer.requestSkip {
                 SkinSounds.get("menuhit").play()
-                view.setSkipRemaining(null)
+                hideSkipOverlay()
             }
         } else {
-            endSkip()
+            canSkip = false
+            hideSkipOverlay()
             skip()
         }
     }
@@ -819,7 +1093,9 @@ class GameplayAttempt(
 
         updateThread {
             canSkip = false
-            view.onSkipped(difference)
+            updateHudAndAnimations(difference)
+            video.seekTo(elapsedTime)
+            hideSkipOverlay()
         }
     }
 
@@ -827,7 +1103,7 @@ class GameplayAttempt(
 
     //region Ending
 
-    // Ends the attempt once its objects are judged: its replay is saved and the session shows its results.
+    // Ends the attempt once its objects are judged: its replay is saved and the loader shows its results.
     private fun finish() {
         stop()
         hitObjects.clear()
@@ -840,8 +1116,8 @@ class GameplayAttempt(
         }
 
         val replayPath = replays.saveRecording(stat)
-        view.onFinished()
-        session.onAttemptFinished(this, replayPath)
+        tree.resetPlayfieldSize()
+        loader.onPlayerFinished(this, replayPath)
     }
 
     // Stops the attempt: nothing of it is updated nor plays anymore.
@@ -852,18 +1128,27 @@ class GameplayAttempt(
         isFinished = true
 
         hitObjects.stopLoopingSamples()
-
-        if (::view.isInitialized) {
-            view.video.cancelLoading()
-        }
+        video.cancelLoading()
     }
 
     /**
-     * Ends this attempt as the play is left: nothing of it is updated nor plays anymore.
+     * Ends this attempt as the play is left: nothing of it is updated nor plays anymore, and what was added over the
+     * gameplay is taken out. Its video is released by [dispose], once the scene isn't shown anymore.
      */
     internal fun leave() {
         stop()
         hitObjects.clear()
+
+        backdrop.removeBorder()
+
+        if (::hud.isInitialized) {
+            hud.removeSelf()
+        }
+        hudLayer.removeSelf()
+        replayControls?.gestureLayer?.removeSelf()
+        replayControls?.removeSelf()
+
+        tree.resetPlayfieldSize()
     }
 
     /**
@@ -872,6 +1157,13 @@ class GameplayAttempt(
     internal fun release() {
         stop()
         clock.changeSource(null)
+    }
+
+    /**
+     * Releases what this scene holds once it isn't shown anymore: its video.
+     */
+    internal fun dispose() {
+        video.release()
     }
 
     // What the pools had to create while playing, each a stall: the pools should be filled with it beforehand.
@@ -892,11 +1184,67 @@ class GameplayAttempt(
 
     //endregion
 
-    //region Pausing
+    //region Pausing and failing
 
     override fun pause() = pauses.pause()
 
     fun resume() = pauses.resume()
+
+    /**
+     * Releases the player's cursors, as the gameplay stops taking them.
+     */
+    internal fun releaseInput() {
+        if (::input.isInitialized) {
+            input.releaseAll()
+        }
+    }
+
+    /**
+     * Stops updating with the gameplay, frozen.
+     */
+    internal fun freeze() {
+        ignoreUpdate = true
+        hud.ignoreUpdate = true
+    }
+
+    /**
+     * Updates with the gameplay again, the menu shown gone.
+     */
+    internal fun unfreeze() {
+        ignoreUpdate = false
+        hud.ignoreUpdate = false
+
+        shownMenu?.hide()
+        shownMenu = null
+    }
+
+    /**
+     * Shows the pause menu, or the fail one. Each is made the first time it's shown, then kept.
+     */
+    internal fun showPauseMenu(isFail: Boolean) {
+        val menu = if (isFail) {
+            failOverlay ?: FailOverlay(this).also { failOverlay = it }
+        } else {
+            pauseOverlay ?: PauseOverlay(this).also { pauseOverlay = it }
+        }
+
+        shownMenu = menu
+        menu.show()
+    }
+
+    /**
+     * Plays the fail animation, which calls [onFinished] once it ends.
+     */
+    internal fun playFailAnimation(onFinished: () -> Unit) {
+        failAnimation = FailAnimationContainer(
+            OsuGame.music, tree.objectPlayfield, tree.behindObjects, context.timing.speedMultiplier,
+            onSpeedChanged = video::setPlaybackSpeed,
+            onFinished = {
+                failAnimation = null
+                onFinished()
+            }
+        )
+    }
 
     /**
      * Pauses or resumes the playback of the replay watched, from its controls.
@@ -905,13 +1253,13 @@ class GameplayAttempt(
         if (isPlaybackPaused) {
             clock.pause()
             hitObjects.stopLoopingSamples()
-            view.video.pause()
+            video.pause()
         } else if (!isPaused) {
             if (!clock.isRunning) {
                 clock.start()
             }
             hitObjects.playLoopingSamples()
-            view.video.resume()
+            video.resume()
         }
     }
 
@@ -948,7 +1296,7 @@ class GameplayAttempt(
 
         // Seeks the music with the clock.
         clock.seek(clampedTime)
-        view.video.seekTo(clampedTime)
+        video.seekTo(clampedTime)
 
         // The samples of the sliders already passed at the target aren't played.
         judgements.onSeek()
@@ -979,6 +1327,9 @@ class GameplayAttempt(
     companion object {
         const val CursorCount = Replay.CursorCount
 
-        private const val TAG = "GameplayAttempt"
+        private const val TAG = "Player"
+
+        // The skip overlay's distance from the bottom right corner of the HUD.
+        private const val SKIP_OVERLAY_MARGIN = 20f
     }
 }

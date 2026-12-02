@@ -328,7 +328,7 @@ class PlayerLoaderScene(private val loader: PlayerLoader, private val beatmapInf
                     delay(START_DURATION).after {
                         releasePreview()
 
-                        loader.scene!!.hudLayer.apply {
+                        loader.player!!.hudLayer.apply {
                             alpha = 0f
                             scaleX = 0.9f
                             scaleY = 0.9f
@@ -338,7 +338,7 @@ class PlayerLoaderScene(private val loader: PlayerLoader, private val beatmapInf
                             fadeIn(0.1f, Easing.OutExpo)
                         }
 
-                        loader.startAttempt(beatmapOptions.offset)
+                        loader.startPlayer(beatmapOptions.offset)
                     }
                 }
 
@@ -448,7 +448,7 @@ class PlayerLoaderScene(private val loader: PlayerLoader, private val beatmapInf
                             valueFormatter = { formatString("%.1f%%", it) }
                             onValueChanged = {
                                 // The video isn't shown while the background is too dark to see it, so it's reloaded.
-                                loader.scene?.reloadVideo()
+                                loader.player?.reloadVideo()
 
                                 if (!isStarting) {
                                     BeatmapBackground.setBrightness(it / 100f)
@@ -459,7 +459,7 @@ class PlayerLoaderScene(private val loader: PlayerLoader, private val beatmapInf
                         +PreferenceCheckbox(OsuSettings.EnableVideo).apply {
                             label = Res.string.opt_video_title
                             onValueChanged = {
-                                loader.scene?.reloadVideo()
+                                loader.player?.reloadVideo()
                             }
                         }
 
