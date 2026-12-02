@@ -25,6 +25,7 @@ class FakeGameplayState : GameplayState {
     override val replayId = -1
     override val leaderboardItems: () -> List<ScoreBoardItem> = { emptyList() }
     override val isLeaderboardOnline = false
+    override val hasLiveLeaderboard = false
     override var isHUDEditorMode = false
     override val scene: Scene? = null
 

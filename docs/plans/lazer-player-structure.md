@@ -196,14 +196,38 @@ How it was done:
 
 ## Phase 4 — mode subclasses
 
-Status: pending
+Status: done (see the commit "Phase 4 of the lazer structure")
 
-- [ ] `PlayerLoader.createPlayer`
-- [ ] `SoloPlayer`, `ReplayPlayer`, `MultiplayerPlayer`, `EndlessPlayer` and the hooks
-- [ ] `GameplayState.hasLiveLeaderboard` in `HUDLeaderboard`
-- [ ] `FailOverlay` asks `canSaveFailedReplay`
-- [ ] No mode checks left in `game/play/` but `createPlayer`
-- [ ] Solo, replay, HUD editor tried by hand; `MultiplayerPlayer` reviewed against the removed branches
+- [x] `PlayerLoader.createPlayer`
+- [x] `SoloPlayer`, `ReplayPlayer`, `MultiplayerPlayer`, `EndlessPlayer` and the hooks
+- [x] `GameplayState.hasLiveLeaderboard` in `HUDLeaderboard`
+- [x] `FailOverlay` asks `canSaveFailedReplay` (since phase 3)
+- [x] No mode checks left in `game/play/` but `createPlayer`, and the loader's exit when no player was made
+- [x] Autoplay (a generated `ReplayPlayer`): SS, 437×300, 663× combo, as before. Solo without input
+  (`--no-autoplay`): fails, the fail animation then the fail menu with Save replay. Both without audio output.
+- [ ] Watching a saved replay and the HUD editor, tried by hand
+- [x] `MultiplayerPlayer` reviewed against the removed branches (multiplayer can't be tried here)
+
+How it was done:
+- `Player` is abstract: its open members are the hooks, `internal` where the loader or the controllers call them.
+- `hasPlayerInput` is only whether the cursors follow the player (not a replay's): it enables `PlayerInput` and
+  releases the input as the game is over. Pausing releases it, and the historical moves are dispatched
+  (`dispatchesHistoricalMoves`), only without a mod aiming too: Autopilot aims, but the player still presses, so the
+  plan's "no aim automation" default would have disabled its input.
+- `ReplayPlayer` prepares its replay (`prepareReplay`: loads it, `hasModsOf`, or generates it), shows the cursors,
+  makes the controls, names the score, gives a recording watched its hit offsets and its results, and forgets the
+  replay as it's left (`PlayerLoader.forgetReplay`). The data of the replay played (the cursors' count, the objects'
+  replay data, the `ReplayInputSource`, the `ReplaySeeker`) is still read by `Player` from its `replay`, null for the
+  others.
+- `MultiplayerPlayer` owns its `MultiplayerSync` (whose `update` lost its guard), the chat in breaks and while
+  skippable, the skip request, the double back press, going on after failing (`keepsPlayingOnFail`), not retrying on a
+  fail condition, the game over (`onGameOver`), the results' submission and leaving for the room or the lobby. Its
+  `isRemoveSliderLock()` is the room's setting; the others read the player's own, as `Multiplayer.isRemoveSliderLock()`
+  did outside a room.
+- `EndlessPlayer` starts in edit mode; while editing, back opens the HUD's menu and the end plays it again
+  (`onCompleted`), and its results go back to where it was started from.
+- The loader's `quit()` keeps its shared teardown and leaves through the player (`performExit`); a play whose loading
+  failed before its player was made leaves as before (`exitWithoutPlayer`), the one other `isMultiplayer` read.
 `PlayerLoader.createPlayer(loaded, request)`, where the attempt is now built:
 1. `request.isHUDEditor` → `EndlessPlayer`
 2. `request.replay` → `ReplayPlayer(path)`
@@ -345,6 +369,9 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
     sign), the break screen's rank and the HUD editor.
 
 ## Docs
+
+Status: done with phase 4
+
 - In `CLAUDE.md`, rewrite the Game Loop paragraph:
   - `PlayerLoader` → `Player` subclasses (the scene) → the overlays;
   - the processors and `ReplayRecorder`;

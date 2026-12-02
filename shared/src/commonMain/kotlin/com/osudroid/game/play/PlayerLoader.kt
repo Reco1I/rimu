@@ -7,12 +7,8 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
-import com.osudroid.BeatmapSelection
-import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.runSafe
-import com.reco1l.verktex.settings.Settings
+import com.osudroid.mods.IModCreatesReplay
 import com.osudroid.multiplayer.Multiplayer
-import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.ui.v2.PlayerLoaderScene
@@ -176,7 +172,7 @@ class PlayerLoader {
                     player?.release()
                     player?.dispose()
 
-                    val player = Player(this@PlayerLoader, play, loadingRequest)
+                    val player = createPlayer(play, loadingRequest)
                     this@PlayerLoader.player = player
 
                     mark = TimeSource.Monotonic.markNow()
@@ -214,13 +210,29 @@ class PlayerLoader {
         }
     }
 
+    /**
+     * The [Player] of a mode for [request], as osu!lazer's loader is given one: the HUD editor's [EndlessPlayer], a
+     * [ReplayPlayer] watching a replay, a [MultiplayerPlayer] in a room, a [ReplayPlayer] playing the replay a mod
+     * generates (Autoplay, which can't be used in rooms), otherwise a [SoloPlayer].
+     */
+    internal fun createPlayer(loaded: LoadedPlay, request: PlayRequest): Player = when {
+        request.isHUDEditor -> EndlessPlayer(this, loaded, request)
+        request.replay != null -> ReplayPlayer(this, loaded, request, request.replay)
+        Multiplayer.isMultiplayer -> MultiplayerPlayer(this, loaded, request)
+        loaded.mods.values.any { it is IModCreatesReplay } -> ReplayPlayer(this, loaded, request, replayPath = null)
+        else -> SoloPlayer(this, loaded, request)
+    }
+
     // The player is ready to start once it's loaded, or in multiplayer once every player loaded it.
     private fun onPlayerLoaded() {
-        if (Multiplayer.isMultiplayer) {
-            RoomAPI.notifyBeatmapLoaded()
-        } else {
-            isReadyToStart = true
-        }
+        player?.onLoaded()
+    }
+
+    /**
+     * Forgets the replay watched: retrying plays the beatmap, as a replay isn't watched again once left.
+     */
+    internal fun forgetReplay() {
+        request = request?.copy(replay = null)
     }
 
     /**
@@ -233,7 +245,7 @@ class PlayerLoader {
         player.start(beatmapOffset)
 
         // Historical moves are only worth their cost for the player's cursors.
-        if (!player.isHUDEditorMode && !player.isReplaying && player.context.aimAutomation == null) {
+        if (player.dispatchesHistoricalMoves) {
             Input.dispatchHistoricalMoves = true
         }
     }
@@ -282,29 +294,7 @@ class PlayerLoader {
     internal fun onPlayerFinished(player: Player, replayPath: String?) {
         BeatmapSkinManager.setSkinEnabled(false)
 
-        if (player.startedFromHUDEditor) {
-            returnToPreviousScene()
-        } else {
-            val stat = player.stat
-            val beatmapInfo = player.loaded.beatmapInfo
-
-            if (player.isWatchingRecording) {
-                // The replay watched, so it can be watched again.
-                results.load(results.replayStat!!, null, OsuGame.music, player.replayPath, null, beatmapInfo)
-            } else {
-                if (Multiplayer.isConnected) {
-                    Multiplayer.log("Match ended, moving to results scene.")
-                    Multiplayer.roomScene!!.chat.show()
-
-                    async { runSafe { RoomAPI.submitFinalScore(stat.toJson()) } }
-
-                    Toasts.show("Loading room statistics...")
-                }
-                results.load(stat, beatmapInfo, OsuGame.music, replayPath, player.loaded.parsedBeatmap.md5, null)
-            }
-            OsuGame.music.volume = 0.2f
-            replaceCurrentScene(results.scene!!)
-        }
+        player.showResults(replayPath)
 
         // The next attempt loads the beatmap again.
         loaded = null
@@ -346,17 +336,15 @@ class PlayerLoader {
         loaded = null
 
         if (player != null) {
-            resumePreview(player)
+            player.performExit()
+        } else {
+            exitWithoutPlayer()
         }
+    }
 
-        // A replay isn't watched again by retrying once left.
-        if (player?.isReplaying == true) {
-            request = request?.copy(replay = null)
-        }
-
+    // Leaves a play whose player was never made, its loading having failed: back to the room, or the scene before.
+    private fun exitWithoutPlayer() {
         if (Multiplayer.isMultiplayer) {
-            player?.dispose()
-
             OsuGame.music.stop()
 
             val roomScene = Multiplayer.roomScene
@@ -370,25 +358,14 @@ class PlayerLoader {
             } else {
                 replaceCurrentScene(LobbyScene())
             }
-
             return
         }
 
         SkinSounds.get("failsound").stop()
         returnToPreviousScene()
-        player?.dispose()
 
         // Resume difficulty calculation.
         DifficultyCalculationManager.calculateDifficulties()
-    }
-
-    // Plays the preview of the selected beatmap again as the play is left, from where the music was.
-    private fun resumePreview(player: Player) {
-        val selectedBeatmap = BeatmapSelection.beatmap
-
-        if (selectedBeatmap != null && !Multiplayer.isMultiplayer && Settings[OsuSettings.PlayMusicPreview]) {
-            OsuGame.music.resumePreviewAfterPlay(selectedBeatmap, player.elapsedTime * 1000)
-        }
     }
 
     /**

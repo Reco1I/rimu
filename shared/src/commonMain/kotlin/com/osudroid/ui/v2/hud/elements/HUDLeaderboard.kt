@@ -5,7 +5,6 @@ import com.osudroid.ui.v2.skinTexture
 import com.osudroid.scoring.Statistic
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.OsuGame
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.ui.v2.songselect.SongSelect
 import com.reco1l.verktex.data.Anchor
@@ -46,7 +45,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
     override fun onUpdate(clock: FrameClock) {
         super.onUpdate(clock)
 
-        if (!Multiplayer.isMultiplayer) {
+        if (!game.hasLiveLeaderboard) {
             val items = game.leaderboardItems().takeIf { it.isNotEmpty() }
 
             // We consider that if it's in replay mode the length should be the same, in case it's not then the
@@ -89,7 +88,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
             }
 
             // Updating score data, we skip this on multiplayer because the data must be already updated at this point.
-            if (!Multiplayer.isMultiplayer) {
+            if (!game.hasLiveLeaderboard) {
                 data.apply {
 
                     // Updating info only if needed.
@@ -107,7 +106,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
         val lastPlayerPosition = children.indexOf(player)
         var playerPosition = lastPlayerPosition
 
-        if (!Multiplayer.isMultiplayer) {
+        if (!game.hasLiveLeaderboard) {
 
             var i = lastPlayerPosition - 1
             while (i >= 0) {
@@ -223,7 +222,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
             }
 
             // In multiplayer, we try to find the corresponding data according to the username.
-            Multiplayer.isMultiplayer -> list.find { it.userName == stats.playerName }
+            game.hasLiveLeaderboard -> list.find { it.userName == stats.playerName }
 
             // In solo we just append a new data.
             else -> {
@@ -323,8 +322,8 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
             b = 0.5f
             a = 0.5f
 
-            if (data.isAlive || !Multiplayer.isMultiplayer) {
-                val isOwnScore = !Multiplayer.isMultiplayer && isGlobalLeaderboard && data.userName == stats.playerName
+            if (data.isAlive || !game.hasLiveLeaderboard) {
+                val isOwnScore = !game.hasLiveLeaderboard && isGlobalLeaderboard && data.userName == stats.playerName
 
                 info.color = Color3(0.9f, 0.9f, 0.9f)
                 rank.color = Color3(0.6f, 0.6f, 0.6f)

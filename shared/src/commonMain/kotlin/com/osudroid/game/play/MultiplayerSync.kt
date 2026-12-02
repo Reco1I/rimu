@@ -14,7 +14,7 @@ import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
 
 /**
  * What an attempt tells the multiplayer room, and asks of it: its live score, skipping, leaving and its final score.
- * Nothing is sent outside multiplayer.
+ * Only a [MultiplayerPlayer] has one.
  */
 class MultiplayerSync {
 
@@ -40,10 +40,6 @@ class MultiplayerSync {
      * @param speedMultiplier The rate gameplay goes at, to tell the real time of the frame.
      */
     fun update(deltaTime: Float, speedMultiplier: Float, stat: Statistic) {
-        if (!Multiplayer.isMultiplayer) {
-            return
-        }
-
         val mSecElapsed = (deltaTime / speedMultiplier * 1000).toLong()
         realTimeElapsed += mSecElapsed
         statisticDataTimeElapsed += mSecElapsed

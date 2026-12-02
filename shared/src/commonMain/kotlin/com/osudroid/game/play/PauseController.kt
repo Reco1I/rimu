@@ -1,7 +1,6 @@
 package com.osudroid.game.play
 
 import com.osudroid.OsuGame
-import com.osudroid.multiplayer.Multiplayer
 import com.reco1l.verktex.time.FrameStableClock
 
 /**
@@ -13,7 +12,6 @@ class PauseController(
     private val player: Player,
     private val clock: FrameStableClock,
     private val hitObjects: HitObjectLifetimeController,
-    private val multiplayer: () -> MultiplayerSync,
     private val isGameOver: () -> Boolean
 ) {
 
@@ -36,21 +34,8 @@ class PauseController(
             return
         }
 
-        if (player.isHUDEditorMode) {
-            player.hud.onBackPress()
-            return
-        }
-
-        if (Multiplayer.isMultiplayer) {
-            val multiplayer = multiplayer()
-
-            if (multiplayer.onBackPress()) {
-                // Room being null can happen when the player disconnects from socket while playing
-                multiplayer.submitFinalScore(player.stat)
-
-                Multiplayer.log("Player left the match.")
-                player.loader.quit()
-            }
+        // The HUD editor's menu, or leaving a match.
+        if (player.onBackPressed()) {
             return
         }
 
@@ -62,7 +47,7 @@ class PauseController(
 
         hitObjects.stopLoopingSamples()
 
-        if (player.context.aimAutomation == null && !player.isReplaying) {
+        if (player.context.aimAutomation == null && player.hasPlayerInput) {
             player.releaseInput()
         }
 

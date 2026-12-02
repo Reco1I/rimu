@@ -74,6 +74,12 @@ interface GameplayState {
     val isLeaderboardOnline: Boolean
 
     /**
+     * Whether the leaderboard is the live one of a multiplayer room, as osu!lazer's `GameplayLeaderboard` of a
+     * multiplayer play, rather than the beatmap's scores.
+     */
+    val hasLiveLeaderboard: Boolean
+
+    /**
      * Whether the HUD is being edited, as it's set by the HUD.
      */
     var isHUDEditorMode: Boolean

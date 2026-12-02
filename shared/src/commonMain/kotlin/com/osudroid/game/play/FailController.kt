@@ -1,7 +1,6 @@
 package com.osudroid.game.play
 
 import com.osudroid.mods.IModHasFailCondition
-import com.osudroid.multiplayer.Multiplayer
 import com.osudroid.ui.v2.SkinSounds
 import com.reco1l.verktex.ui.toast.Toasts
 
@@ -15,7 +14,6 @@ class FailController(
     private val player: Player,
     private val hitObjects: HitObjectLifetimeController,
     private val pauses: PauseController,
-    private val multiplayer: () -> MultiplayerSync,
     private val onGameOver: () -> Unit
 ) {
 
@@ -50,7 +48,7 @@ class FailController(
      * @return Whether the step ends there.
      */
     fun onHealthDepleted(): Boolean {
-        if (Multiplayer.isMultiplayer) {
+        if (player.keepsPlayingOnFail) {
             if (!hasFailed) {
                 Toasts.show("You failed but you can continue playing.")
             }
@@ -85,7 +83,7 @@ class FailController(
 
         gameOver()
 
-        if (!Multiplayer.isMultiplayer) {
+        if (player.retriesOnFailCondition) {
             player.loader.retry()
         }
     }
@@ -96,16 +94,12 @@ class FailController(
         }
         isGameOver = true
 
-        if (!player.isReplaying) {
+        if (player.hasPlayerInput) {
             player.releaseInput()
         }
 
-        if (Multiplayer.isMultiplayer) {
-            if (Multiplayer.isConnected) {
-                Multiplayer.log("Player has lost, moving to room scene.")
-            }
-            multiplayer().submitFinalScore(player.stat)
-            player.loader.quit()
+        // A match ends there for the player.
+        if (player.onGameOver()) {
             return
         }
 
