@@ -1,41 +1,28 @@
 package com.osudroid.ui.v2.hud
 
-import com.osudroid.OsuGame
 import com.osudroid.scoring.Statistic
-import com.osudroid.ui.v2.SkinFolders
-import kotlinx.serialization.json.JsonObject
 
 import com.reco1l.verktex.Verktex
-import com.reco1l.verktex.input.InputEvent
-import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.data.Vec2
 
 import com.osudroid.math.Vector2
-import com.osudroid.resources.Res.string
 import com.osudroid.ui.v2.hud.elements.HUDAccuracyCounter
 import com.osudroid.ui.v2.hud.elements.HUDPieSongProgress
 import com.osudroid.ui.v2.hud.elements.HUDScoreCounter
 import com.reco1l.verktex.ui.container.ScalingContainer
-import com.osudroid.ui.v2.hud.editor.HUDElementSelector
-import com.reco1l.verktex.ui.dialog.MessageDialog
+import com.osudroid.ui.v2.hud.editor.HUDEditorOverlay
 import com.osudroid.utils.updateThread
 import com.reco1l.framework.forEachTolerant
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.reco1l.verktex.ui.toast.Toasts
-import ru.nsu.ccfit.zuev.osu.scoring.*
-import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.skinning.SkinConfigurationLoader
-import com.osudroid.ui.skinning.SkinJson
 import kotlin.reflect.*
-import com.reco1l.verktex.Platform
-import okio.Path.Companion.toPath
 
 /**
  * The HUD of a play. As upstream, it's laid out for a screen [REFERENCE_WIDTH] pixels wide and
- * scaled up to the real one, its height following the screen's aspect ratio.
+ * scaled up to the real one, its height following the screen's aspect ratio. The HUD editor ([editor]) is added over
+ * its elements while it's open.
  */
 class HUDOverlay(
     /**
@@ -45,36 +32,34 @@ class HUDOverlay(
 ) : ScalingContainer(), IGameplayEvents {
 
     /**
-     * The currently selected element.
+     * The HUD editor open over this HUD, null when it isn't edited.
      */
-    var selected: HUDElement? = null
+    var editor: HUDEditorOverlay? = null
         set(value) {
-            if (field != value) {
-                field = value
-                forEachElement { it.onSelectionStateChange(it == value) }
-
-                // Move to front
-                if (value != null) {
-                    bringToFront(value)
-
-                    // Preserve overlay on top of the element.
-                    value.editorOverlay?.let(::bringToFront)
-
-                    elementSelector?.collapse()
-                }
-            }
+            field?.removeSelf()
+            field = value
+            value?.let { +it }
         }
 
     /**
-     * The element selector used in edit mode.
+     * Whether the HUD is edited.
      */
-    var elementSelector: HUDElementSelector? = null
-        private set
+    val isEditing: Boolean
+        get() = editor != null
 
-
-    private var isInEditMode = false
+    /**
+     * The elements of the HUD, back to front.
+     */
+    val elements: List<HUDElement>
+        get() = children.filterIsInstance<HUDElement>()
 
     private var pendingDefaultLayout = false
+
+    /**
+     * Whether the default layout waits for the elements to be measured, applied on a later update.
+     */
+    val isLayoutPending: Boolean
+        get() = pendingDefaultLayout
 
 
     init {
@@ -98,9 +83,20 @@ class HUDOverlay(
     }
 
 
-    private fun bringToFront(component: Component) {
-        if (children.remove(component)) {
-            children.add(component)
+    /**
+     * Draws [element] over the others, below the editor.
+     */
+    fun bringToFront(element: HUDElement) {
+        if (children.remove(element)) {
+            children.add(element)
+        }
+        keepEditorInFront()
+    }
+
+    private fun keepEditorInFront() {
+        val editor = editor ?: return
+        if (children.remove(editor)) {
+            children.add(editor)
         }
     }
 
@@ -112,108 +108,41 @@ class HUDOverlay(
     }
 
     /**
-     * Adds an element to the HUD.
+     * Adds an element to the HUD, unless it's hidden ([HUDElement.shouldBeShown]) and [showsHidden] is false.
      */
-    fun addElement(data: HUDElementSkinData, inEditMode: Boolean = isInEditMode) {
+    fun addElement(data: HUDElementSkinData, showsHidden: Boolean = false) {
         // Skins may name element types this version doesn't have.
         val element = HUDElements[data.type]?.create?.invoke(game) ?: return
 
-        // In edit mode, all elements should be shown.
-        if (!inEditMode && !element.shouldBeShown) {
+        if (!showsHidden && !element.shouldBeShown) {
             return
         }
 
         +element
-        element.restoreData = data
         element.setSkinData(data)
-        element.setEditMode(inEditMode)
+        keepEditorInFront()
     }
-
-    /**
-     * Called when the back button is pressed.
-     */
-    fun onBackPress() {
-
-        if (elementSelector?.isExpanded == true) {
-            elementSelector?.collapse()
-            return
-        }
-
-        MessageDialog().apply {
-            title = string.hudEditor_modal_title
-
-            addButton {
-                text = string.hudEditor_modal_save
-                onActionUp = {
-                    hide()
-                    Toasts.showLong(string.hudEditor_saving)
-                    setEditMode(false)
-                    saveToSkinJSON()
-                    Toasts.showLong(string.hudEditor_saved)
-                }
-            }
-            addButton {
-                text = string.hudEditor_modal_discard
-                onActionUp = {
-                    hide()
-                    setSkinData(OsuSkin.current.hud)
-                    Toasts.showLong(string.hudEditor_discarded)
-                }
-            }
-            addButton {
-                text = string.hudEditor_modal_reset
-                onActionUp = {
-                    hide()
-                    setSkinData(HUDSkinData.Default)
-                    Toasts.showLong(string.hudEditor_reset)
-                }
-            }
-            addButton {
-                text = string.hudEditor_modal_cancel
-                onActionUp = { hide() }
-            }
-        }.show()
-    }
-
 
     //region Skinning
-
-    /**
-     * Saves the current HUD layout to the skin's skin.json, created when it has none. The rest of the
-     * file is kept as it is, what rimu! doesn't read included.
-     */
-    fun saveToSkinJSON() {
-
-        val data = getSkinData()
-
-        val jsonFile = SkinFolders.path.toPath() / SkinConfigurationLoader.JSON_FILE
-        val json = SkinConfigurationLoader.readJson(jsonFile) ?: JsonObject(emptyMap())
-        val saved = JsonObject(json + ("HUD" to SkinJson.encodeToJsonElement(HUDSkinData.serializer(), data)))
-
-        Platform.fileSystem.write(jsonFile) { writeUtf8(SkinJson.encodeToString(JsonObject.serializer(), saved)) }
-
-        OsuSkin.current = OsuSkin.current.copy(hud = data)
-    }
 
     /**
      * Obtains the skin data of the HUD.
      */
     fun getSkinData(): HUDSkinData {
         return HUDSkinData(
-            elements = children.filterIsInstance<HUDElement>().map { it.getSkinData() }
+            elements = elements.map { it.getSkinData() }
         )
     }
 
     /**
-     * Sets the skin data of the HUD.
+     * Lays the HUD out from [layoutData], its hidden elements included when [showsHidden] is true.
      */
-    fun setSkinData(layoutData: HUDSkinData) {
-        selected = null
-        children.filterIsInstance<HUDElement>().forEach { it.removeSelf() }
+    fun setSkinData(layoutData: HUDSkinData, showsHidden: Boolean = false) {
+        elements.forEach { it.removeSelf() }
 
         // First pass: We attach everything so that elements can reference between them when
         // applying default layout.
-        layoutData.elements.forEach { data -> addElement(data) }
+        layoutData.elements.forEach { data -> addElement(data, showsHidden) }
 
         // The elements need to be measured first as the layout depends on their size.
         pendingDefaultLayout = layoutData == HUDSkinData.Default
@@ -239,7 +168,6 @@ class HUDOverlay(
 
         if (accuracyCounter != null) {
             accuracyCounter.position += Vec2(0f, (scoreCounter?.position?.y ?: 0f) + (scoreCounter?.measuredSize?.y ?: 0f))
-            accuracyCounter.restoreData = accuracyCounter.getSkinData()
         }
 
         if (pieSongProgress != null) {
@@ -247,38 +175,7 @@ class HUDOverlay(
             val accuracySize = accuracyCounter?.transformedSize ?: Vec2.Zero
 
             pieSongProgress.position = Vec2(accuracyPosition.x - accuracySize.x - 18f, accuracyPosition.y + accuracySize.y / 2f)
-            pieSongProgress.restoreData = pieSongProgress.getSkinData()
         }
-    }
-
-    //endregion
-
-    //region Elements events
-
-    /**
-     * Sets the editor mode of the HUD.
-     */
-    fun setEditMode(value: Boolean) {
-        isInEditMode = value
-        game.isHUDEditorMode = value
-
-        if (value) {
-            elementSelector = HUDElementSelector(this)
-        } else {
-            elementSelector?.removeSelf()
-            elementSelector = null
-        }
-
-
-        // Cannot use forEachElement {} because we're modifying the list.
-        children.filterIsInstance<HUDElement>().forEach { it.setEditMode(value) }
-    }
-
-    override fun onAttached() {
-        if (isInEditMode) {
-            Verktex.addOverlay(elementSelector!!)
-        }
-        super.onAttached()
     }
 
     //endregion
@@ -307,65 +204,45 @@ class HUDOverlay(
 
     override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
         forEachElement { it.onGameplayUpdate(game, secondsElapsed) }
-        elementSelector?.onGameplayUpdate(game, secondsElapsed)
+        editor?.selector?.onGameplayUpdate(game, secondsElapsed)
     }
 
     override fun onGameplayTouchDown(time: Float) {
         forEachElement { it.onGameplayTouchDown(time) }
-        elementSelector?.onGameplayTouchDown(time)
+        editor?.selector?.onGameplayTouchDown(time)
     }
 
     override fun onHitObjectLifetimeStart(obj: HitObject) {
         forEachElement { it.onHitObjectLifetimeStart(obj) }
-        elementSelector?.onHitObjectLifetimeStart(obj)
+        editor?.selector?.onHitObjectLifetimeStart(obj)
     }
 
     override fun onNoteHit(statistics: Statistic) {
         forEachElement { it.onNoteHit(statistics) }
-        elementSelector?.onNoteHit(statistics)
+        editor?.selector?.onNoteHit(statistics)
     }
 
     override fun onBreakStateChange(isBreak: Boolean) {
         forEachElement { it.onBreakStateChange(isBreak) }
-        elementSelector?.onBreakStateChange(isBreak)
+        editor?.selector?.onBreakStateChange(isBreak)
     }
 
     override fun onAccuracyRegister(type: HitObjectType, accuracy: Float) {
         forEachElement { it.onAccuracyRegister(type, accuracy) }
-        elementSelector?.onAccuracyRegister(type, accuracy)
+        editor?.selector?.onAccuracyRegister(type, accuracy)
     }
 
     override fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {
         forEachElement { it.onAimJudgement(objectPosition, cursorPosition, objectRadius) }
-        elementSelector?.onAimJudgement(objectPosition, cursorPosition, objectRadius)
+        editor?.selector?.onAimJudgement(objectPosition, cursorPosition, objectRadius)
     }
 
     override fun onSeek() {
         forEachElement { it.onSeek() }
-        elementSelector?.onSeek()
+        editor?.selector?.onSeek()
     }
 
     //endregion
-
-    override fun onInputEvent(event: InputEvent): Boolean {
-
-        if (event !is PointerEvent) {
-            return super.onInputEvent(event)
-        }
-
-        // Ignoring touches on the element selector area when expanded.
-        if (elementSelector?.isExpanded == true && event.x <= HUDElementSelector.SELECTOR_WIDTH) {
-            return false
-        }
-
-        if (!super.onInputEvent(event)) {
-            if (event.action == PointerEvent.Action.Down) {
-                selected = null
-            }
-            return false
-        }
-        return true
-    }
 
     companion object {
         /**

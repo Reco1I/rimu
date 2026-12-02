@@ -21,13 +21,11 @@ import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
  * the difficulty of the beatmap up to the object judged, with the algorithm of the settings.
  *
  * @param timedDifficulty The difficulty at each object, which may still be calculated while playing.
- * @param isHUDEditor Whether the attempt is played in the HUD editor, which shows the pp counter to be placed.
  */
-class LivePerformance(private val timedDifficulty: TimedDifficulty, isHUDEditor: Boolean) {
+class LivePerformance(private val timedDifficulty: TimedDifficulty) {
 
-    // The performance at an object, null when the pp counter isn't shown: nothing is calculated then.
-    private val calculator: ((objectId: Int, stat: Statistic) -> Double)? =
-        if (isHUDEditor || isCounterInSkin) createCalculator() else null
+    // The performance at an object, made the first time the pp counter is shown: nothing is calculated before.
+    private val calculator by lazy { createCalculator() }
 
     private val isCounterInSkin: Boolean
         get() = OsuSkin.current.hud.hasElement(HUDElements.pp_counter.name)
@@ -35,14 +33,14 @@ class LivePerformance(private val timedDifficulty: TimedDifficulty, isHUDEditor:
     /**
      * Sets the pp of [stat] to the performance after the object [objectId], when the pp counter is shown.
      *
-     * @param isHUDEditor Whether the HUD editor is shown, which shows the pp counter.
+     * @param isEditingHUD Whether the HUD editor is open, which shows the pp counter.
      */
-    fun update(objectId: Int, stat: Statistic, isHUDEditor: Boolean) {
-        if (Settings[OsuSettings.HideInGameUI] || !isHUDEditor && !isCounterInSkin) {
+    fun update(objectId: Int, stat: Statistic, isEditingHUD: Boolean) {
+        if (Settings[OsuSettings.HideInGameUI] || !isEditingHUD && !isCounterInSkin) {
             return
         }
 
-        stat.pp = calculator?.invoke(objectId, stat) ?: 0.0
+        stat.pp = calculator(objectId, stat)
     }
 
     private fun createCalculator(): (Int, Statistic) -> Double = when (OsuSettings.difficultyAlgorithm) {

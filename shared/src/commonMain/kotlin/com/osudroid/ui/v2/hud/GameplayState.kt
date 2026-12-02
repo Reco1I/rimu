@@ -80,11 +80,6 @@ interface GameplayState {
     val hasLiveLeaderboard: Boolean
 
     /**
-     * Whether the HUD is being edited, as it's set by the HUD.
-     */
-    var isHUDEditorMode: Boolean
-
-    /**
      * The scene the play is shown in, null when it has none.
      */
     val scene: Scene?

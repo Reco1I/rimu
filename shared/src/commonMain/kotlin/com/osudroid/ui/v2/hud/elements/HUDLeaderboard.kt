@@ -1,5 +1,7 @@
 package com.osudroid.ui.v2.hud.elements
 
+import com.reco1l.verktex.settings.Settings
+import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.skinTexture
 import com.osudroid.scoring.Statistic
@@ -34,6 +36,9 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
     private val isReplaying = replayId != -1
 
     private val isGlobalLeaderboard = game.isLeaderboardOnline
+
+    // Only shown when the scoreboard is.
+    override val shouldBeShown = super.shouldBeShown && Settings[OsuSettings.ShowScoreboard]
 
 
     init {

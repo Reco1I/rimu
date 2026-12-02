@@ -15,6 +15,7 @@ import com.reco1l.verktex.ui.shape.Circle
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.math.FloatInterpolation
 import com.osudroid.ui.v2.hud.HUDElement
+import com.osudroid.ui.v2.hud.HUDOverlay
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.graphics.CompareFunction
@@ -90,8 +91,12 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
     }
 
 
+    // While the HUD is edited, the button is only placed.
+    private val isEditing: Boolean
+        get() = (parent as? HUDOverlay)?.isEditing == true
+
     override fun onUpdate(clock: FrameClock) {
-        if (!isInEditMode) {
+        if (!isEditing) {
             val realMsElapsed = clock.elapsedFrameTime * 1000
 
             if (isPressed) {
@@ -111,7 +116,7 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
 
     override fun onInputEvent(event: InputEvent): Boolean {
 
-        if (isInEditMode || event !is PointerEvent) {
+        if (isEditing || event !is PointerEvent) {
             return super.onInputEvent(event)
         }
 

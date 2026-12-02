@@ -15,7 +15,10 @@ import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.math.Vector2
+import com.reco1l.verktex.Verktex
 import com.osudroid.ui.v2.hud.HUDElement
+import com.osudroid.ui.v2.hud.HUDOverlay
+import com.osudroid.ui.v2.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.v2.hud.HUDElementSkinData
 import com.osudroid.ui.v2.hud.HUDElements
 import com.osudroid.ui.v2.hud.elements.HUDLeaderboard
@@ -207,6 +210,31 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             }
 
             FakeGameplayDriver(this, gameScene, elements)
+        }
+
+        test("HUD editor") {
+            useGameContext()
+
+            // A HUD over nothing, laid out from the skin and edited.
+            val gameScene = FakeGameplayState()
+            gameScene.scene = Verktex.scene
+
+            val hud = HUDOverlay(gameScene)
+            +hud
+
+            // Made first: it gives the play its hit window, which elements read as they're made.
+            FakeGameplayDriver(this, gameScene, listOf(hud))
+
+            val editor = HUDEditorOverlay(hud, onClosed = { log("Closed") })
+            editor.open()
+
+            var frames = 0
+            onEachFrame {
+                // The first element selected once the HUD was laid out.
+                if (++frames == 10) {
+                    editor.selected = hud.elements.firstOrNull()
+                }
+            }
         }
 
         test("Replay controls") {

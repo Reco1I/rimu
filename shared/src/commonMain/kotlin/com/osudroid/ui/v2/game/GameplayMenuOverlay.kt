@@ -14,7 +14,10 @@ import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
+import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Sprite
+import com.reco1l.verktex.ui.text.Text
+import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScalingContainer
@@ -68,6 +71,9 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
             SkinSounds["menuback"].play()
             player.loader.quit()
         }
+
+        @Suppress("LeakingThis")
+        addTrailingItems()
     }
 
 
@@ -77,10 +83,27 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
     protected abstract fun addLeadingItems()
 
     /**
+     * Adds the items of this menu shown below Retry and Back, with [addItem] or [addTextItem]. Called as the menu is
+     * made.
+     */
+    protected open fun addTrailingItems() = Unit
+
+    /**
      * Adds an item, the skin's [texture], calling [onClick] when pressed.
      */
     protected fun addItem(texture: String, onClick: () -> Unit) {
-        items += MenuItem(texture, onClick)
+        items += MenuItem(Sprite(SkinTextures[texture]), onClick)
+    }
+
+    /**
+     * Adds an item shown as [text], for what skins have no texture for, calling [onClick] when pressed.
+     */
+    protected fun addTextItem(text: CharSequence, onClick: () -> Unit) {
+        items += MenuItem(Text().apply {
+            this.text = text
+            fontSize = 36f.px
+            padding = Padding(top = 24f.px, bottom = 24f.px)
+        }, onClick)
     }
 
     fun show() {
@@ -110,7 +133,7 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
     }
 
 
-    private class MenuItem(texture: String, private val onClick: () -> Unit) : Sprite(SkinTextures[texture]) {
+    private class MenuItem(content: Component, private val onClick: () -> Unit) : Container() {
 
         private var isPressed = false
         private var pressX = 0f
@@ -120,6 +143,7 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
         init {
             anchor = Anchor.TopCenter
             origin = Anchor.TopCenter
+            +content
         }
 
 

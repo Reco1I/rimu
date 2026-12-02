@@ -405,6 +405,31 @@ Status: done
 - [x] Builds, tests, the results UI tests, Autoplay unchanged (a generated replay shows the solo results, as before)
 - [ ] Watching a replay from the results and a match's results, by hand
 
+## Phase 10 — the HUD editor as an overlay (item 12)
+
+Status: done
+
+- [x] `HUDEditorOverlay` (`ui/v2/hud/editor/`), as lazer's `SkinEditorOverlay`: added over the HUD's elements while
+  it's open (`HUDOverlay.editor`), on the engine's clock. It owns what the elements and the HUD held of the editor:
+  the selection, dragging and snapping to the closest anchor, each element's handle (`HUDElementOverlay`: the tint,
+  and while selected the outline, the line to the anchor, the toolbar and the resize tips), the restore data
+  (captured as an element is first selected), the selector (`HUDElementSelector`, an engine overlay while it's open),
+  its menu (save and close, discard and close, reset, cancel) and saving to the skin.json
+- [x] `HUDElement` only lays itself out (`setSkinData`/`getSkinData`); `HUDOverlay` adds elements (hidden ones only
+  for the editor, `showsHidden`; the leaderboard is hidden as the scoreboard is, `HUDLeaderboard.shouldBeShown`) and
+  forwards the gameplay events to the selector's previews
+- [x] `Player.openHUDEditor`: from the pause menu's new item (a text item, `addTextItem`, skins having no texture for
+  it), over the paused play, whose gameplay (`PlayerTree.gameplay`) stays frozen while the HUD and the editor update;
+  closing it shows the pause menu again, frozen once the HUD is laid out. Back and pausing are the editor's while it's
+  open
+- [x] `EndlessPlayer` is only the preview the settings start (`PlayRequest.hudEditor`): it opens the editor as it
+  starts, plays Autoplay's replay again and again, and leaves once the editor is closed
+- [x] `GameplayState.isHUDEditorMode` and the player's editor branches are gone; `LivePerformance` makes its
+  calculator the first time the pp counter is shown
+- [x] Builds, tests, the new "HUD editor" UI test, Autoplay unchanged; by hand (with a temporary hook): the editor
+  over a paused play, closed back to the pause menu, and over the preview, closed back to the menu
+- [ ] Dragging and saving by hand, on a device
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -451,7 +476,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
 11. **Replays record judgements.**
     - osu!droid's format records each object's result, so `ReplayRecorder` records them as well as the frames.
     - lazer's replays are frames alone.
-12. **HUD editor.**
+12. **HUD editor** (done in phase 10).
     - Here, `EndlessPlayer` is a mode of its own, toggled by `isHUDEditorMode`.
     - lazer's skin editor is an overlay over any player. It uses `EndlessPlayer` only for its gameplay preview.
 13. **The loader is split** (done in phase 6).

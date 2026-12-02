@@ -4,7 +4,6 @@ import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.skinTexture
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
-import com.osudroid.ui.v2.hud.HUDOverlay
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
@@ -18,6 +17,8 @@ import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.clearTransforms
+import com.reco1l.verktex.ui.fadeTo
+import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.scaleTo
@@ -25,7 +26,26 @@ import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.transformSequence
 
-class HUDElementOverlay(private val element: HUDElement) : Container() {
+/**
+ * The handle of an element in the [HUDEditorOverlay]: a tint over the element, and while it's selected its outline,
+ * its name, the line to its anchor, its toolbar (delete, restore) and the tips that resize it.
+ */
+class HUDElementOverlay(private val element: HUDElement, private val editor: HUDEditorOverlay) : Container() {
+
+    /**
+     * Whether the element is selected: only then is the handle's selection shown and does it take presses.
+     */
+    var isSelected = false
+        set(value) {
+            if (field == value) {
+                return
+            }
+            field = value
+
+            tint.alpha = if (value) 0.5f else 0.15f
+            selection.clearTransforms()
+            selection.fadeTo(if (value) 1f else 0f, 0.1f)
+        }
 
 
     /**
@@ -34,6 +54,16 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
     var outlinePosition = Vec2.Zero
         private set
 
+
+    private val tint = Box().apply {
+        color = Color3(0xF27272)
+        alpha = 0.15f
+    }
+
+    private val connectionLine = Line().apply {
+        color = Color3(0xF27272)
+        lineWidth = 10f.px
+    }
 
     private val outline = Container().apply {
         border = Border(8f.px, Color4(0xFFF27272))
@@ -48,12 +78,12 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
 
         +Button("delete", Color3(0x260000)) {
             updateThread {
-                element.remove()
+                editor.remove(element)
             }
         }
 
         +Button("restore") {
-            element.restore()
+            editor.restore(element)
         }
 
     }
@@ -73,16 +103,27 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
     )
 
 
-    init {
+    // What's shown while the element is selected.
+    private val selection = Container().apply {
         alpha = 0f
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
 
+        +connectionLine
         +outline
         +toolbar
         +nameText
 
         tips.forEach { +it }
+    }
+
+
+    init {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+
+        +tint
+        +selection
     }
 
 
@@ -99,11 +140,19 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
         outline.y = outlinePosition.y.px
         outline.width = size.x.px
         outline.height = size.y.px
+
+        tint.x = outline.x
+        tint.y = outline.y
+        tint.width = outline.width
+        tint.height = outline.height
+
+        connectionLine.fromPoint = element.anchoredPosition
+        connectionLine.toPoint = outlinePosition + size * element.origin
     }
 
 
     override fun onInputEvent(event: InputEvent): Boolean {
-        if (alpha == 1f) {
+        if (isSelected) {
             return super.onInputEvent(event)
         }
         return false
@@ -192,8 +241,7 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
                     }
 
                     // Pointers move in window pixels, the element is sized in the HUD's.
-                    val delta = (element.parent as? HUDOverlay)?.toLocalDelta(event.x - initialX, event.y - initialY)
-                        ?: Vec2(event.x - initialX, event.y - initialY)
+                    val delta = editor.hud.toLocalDelta(event.x - initialX, event.y - initialY)
 
                     var deltaX = delta.x
                     var deltaY = delta.y
@@ -215,7 +263,6 @@ class HUDElementOverlay(private val element: HUDElement) : Container() {
                     val scaleY = (element.scaleY + deltaY / size.y).coerceIn(0.5f, 5f)
 
                     element.scale = (scaleX + scaleY) / 2f
-                    element.updateConnectionLine()
                     return true
                 }
 

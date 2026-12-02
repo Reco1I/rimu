@@ -15,7 +15,6 @@ import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.data.Color4
-import com.osudroid.ui.v2.hud.HUDOverlay
 import com.osudroid.ui.v2.hud.HUDElements
 import com.osudroid.ui.v2.hud.IGameplayEvents
 import com.reco1l.verktex.data.Dimension
@@ -27,7 +26,10 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.osudroid.ui.v2.hud.GameplayState
 
-class HUDElementSelector(private val hud: HUDOverlay) : Container(), IGameplayEvents {
+/**
+ * The list of the elements the [editor] adds to the HUD, sliding out from the left.
+ */
+class HUDElementSelector(private val editor: HUDEditorOverlay) : Container(), IGameplayEvents {
 
 
     /**
@@ -37,7 +39,7 @@ class HUDElementSelector(private val hud: HUDOverlay) : Container(), IGameplayEv
         get() = translationX.resolve(0f) >= 0f
 
 
-    private val elements = HUDElements.entries.map { it.create(hud.game) }
+    private val elements = HUDElements.entries.map { it.create(editor.hud.game) }
 
     private val elementList = ScrollableContainer().apply {
 
@@ -53,7 +55,7 @@ class HUDElementSelector(private val hud: HUDOverlay) : Container(), IGameplayEv
             orientation = LinearContainer.Orientation.Vertical
 
             elements.forEach { element ->
-                +HUDElementPreview(element, hud)
+                +HUDElementPreview(element, editor)
             }
         }
 
@@ -105,7 +107,7 @@ class HUDElementSelector(private val hud: HUDOverlay) : Container(), IGameplayEv
             return
         }
 
-        hud.selected = null
+        editor.selected = null
 
         clearTransforms()
         elementList.isVisible = true

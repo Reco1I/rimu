@@ -4,41 +4,33 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 
 /**
- * The HUD editor's play, named after osu!lazer's `EndlessPlayer`, which its skin editor previews gameplay with:
- * Autoplay's replay played again in place while the HUD is edited ([isHUDEditorMode]), back opening the HUD's menu.
- * Once edit mode is left it plays to its end, then goes back to where it was started from, without results.
+ * The HUD editor's preview, named after osu!lazer's `EndlessPlayer`, which its skin editor previews gameplay with:
+ * Autoplay's replay played again and again under the HUD editor, opened as it starts. Once the editor is closed, it
+ * goes back to where it was started from.
  */
 class EndlessPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayRequest) :
     ReplayPlayer(loader, loaded, request, replayPath = null) {
 
-    init {
-        isHUDEditorMode = true
-    }
-
     override val showsReplayControls: Boolean
         get() = false
 
-    // While editing, back opens the HUD's menu.
-    internal override fun onBackPressed(): Boolean {
-        if (!isHUDEditorMode) {
-            return false
-        }
-
-        hud.onBackPress()
-        return true
+    override fun onStarted() {
+        super.onStarted()
+        openHUDEditor()
     }
 
-    // While editing, it plays again from its start.
+    // It plays again from its start.
     override fun onCompleted(): Boolean {
-        if (!isHUDEditorMode) {
-            return false
-        }
-
         restartInPlace()
         return true
     }
 
+    override fun onHUDEditorClosed() {
+        super.onHUDEditorClosed()
+        loader.quit()
+    }
+
     internal override fun showResults(replayPath: String?) {
-        PlayerLoader.returnToPreviousScene()
+        loader.quit()
     }
 }

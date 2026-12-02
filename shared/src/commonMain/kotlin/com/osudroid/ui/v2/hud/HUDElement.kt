@@ -1,29 +1,18 @@
 package com.osudroid.ui.v2.hud
 
-import com.reco1l.verktex.data.Color3
 import com.osudroid.scoring.Statistic
 import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.settings.Settings
-import com.reco1l.verktex.ui.clearTransforms
-import com.reco1l.verktex.ui.fadeTo
 
 import com.osudroid.math.Vector2
 import com.osudroid.ui.v2.hud.elements.*
 import com.reco1l.verktex.ui.container.Container
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.ui.v2.hud.editor.HUDElementOverlay
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.data.px
-import com.reco1l.verktex.input.InputEvent
-import com.reco1l.verktex.input.PointerEvent
-import kotlin.math.abs
 import kotlin.reflect.KClass
 
 
@@ -62,6 +51,10 @@ enum class HUDElements(val type: KClass<out HUDElement>, val create: (GameplaySt
 }
 
 
+/**
+ * An element of the [HUDOverlay], laid out from its [HUDElementSkinData]. The HUD editor ([com.osudroid.ui.v2.hud.editor.HUDEditorOverlay])
+ * moves and scales it.
+ */
 abstract class HUDElement : Container(), IGameplayEvents {
 
     /**
@@ -71,32 +64,9 @@ abstract class HUDElement : Container(), IGameplayEvents {
         get() = HUDElements[this::class].name.replace('_', ' ').replaceFirstChar { it.titlecase() }
 
     /**
-     * Indicates whether the element is selected.
-     */
-    val isSelected
-        get() = (parent as? HUDOverlay)?.selected == this
-
-    /**
-     * Whether this [HUDElement] should be shown.
+     * Whether this [HUDElement] should be shown. The HUD editor shows every element.
      */
     open val shouldBeShown = !Settings[OsuSettings.HideInGameUI]
-
-    /**
-     * The overlay for this element to be used in edit mode.
-     */
-    var editorOverlay: HUDElementOverlay? = null
-
-    /**
-     * The restore data of the element.
-     */
-    var restoreData: HUDElementSkinData? = null
-
-
-    protected var isInEditMode = false
-        private set
-
-
-    private var connectionLine: Line? = null
 
 
     /**
@@ -149,12 +119,6 @@ abstract class HUDElement : Container(), IGameplayEvents {
         origin = data.origin
         scale = data.scale
         scaleOrigin = data.origin
-
-        // When the element is restored it's usually selected so we need to update the connection line.
-        if (isSelected) {
-            editorOverlay?.updateOutline()
-            updateConnectionLine()
-        }
     }
 
     /**
@@ -167,58 +131,6 @@ abstract class HUDElement : Container(), IGameplayEvents {
         scale = scale,
         position = position
     )
-
-    /**
-     * Restores the element to its original state before any changes were made.
-     */
-    fun restore() {
-        setSkinData(restoreData)
-    }
-
-    //endregion
-
-    //region Element events
-
-    /**
-     * Sets the edit mode of the element.
-     */
-    open fun setEditMode(value: Boolean) {
-        isInEditMode = value
-
-        if (value) {
-            background = Background.Color(Color4(0x29F27272).alpha(0.15f))
-            editorOverlay = HUDElementOverlay(this)
-
-            parent!! += editorOverlay!!
-        } else {
-            connectionLine?.removeSelf()
-            editorOverlay?.removeSelf()
-
-            background = Background.Color(Color4.Transparent)
-            connectionLine = null
-            editorOverlay = null
-        }
-    }
-
-    /**
-     * Called when the selection state of the element changes.
-     */
-    open fun onSelectionStateChange(isSelected: Boolean) {
-
-        background = Background.Color(Color4(0x29F27272).alpha(if (isSelected) 0.5f else 0.15f))
-
-        editorOverlay?.clearTransforms()
-        editorOverlay?.fadeTo(if (isSelected) 1f else 0f, 0.1f)
-
-        if (isSelected) {
-            updateConnectionLine()
-        } else {
-            wasSelected = false
-        }
-
-        connectionLine?.clearTransforms()
-        connectionLine?.fadeTo(if (isSelected) 1f else 0f, 0.1f)
-    }
 
     //endregion
 
@@ -239,168 +151,6 @@ abstract class HUDElement : Container(), IGameplayEvents {
     override fun onAimJudgement(objectPosition: Vector2, cursorPosition: Vector2, objectRadius: Float) {}
 
     override fun onSeek() {}
-
-    //endregion
-
-    //region Entity events
-
-    private var initialX = 0f
-    private var initialY = 0f
-
-    private var isDragging = false
-    private var wasSelected = false
-    private var wasMoved = false
-
-
-    override fun onInputEvent(event: InputEvent): Boolean {
-
-        if (!isInEditMode) {
-            return super.onInputEvent(event)
-        }
-
-        if (event !is PointerEvent) {
-            return false
-        }
-
-        val hud = parent as HUDOverlay
-
-        when (event.action) {
-            PointerEvent.Action.Down -> {
-                if (!containsScenePoint(event.x, event.y)) {
-                    return false
-                }
-
-                initialX = event.x
-                initialY = event.y
-
-                isDragging = true
-                wasMoved = false
-                wasSelected = hud.selected == this
-
-                hud.selected = this
-                return true
-            }
-
-            PointerEvent.Action.Move -> {
-                // Preventing from moving the element if it's not selected.
-                if (isDragging && isSelected) {
-                    // Pointers move in window pixels, the element in the HUD's.
-                    val delta = hud.toLocalDelta(event.x - initialX, event.y - initialY)
-                    move(delta.x, delta.y)
-                    wasMoved = true
-
-                    initialX = event.x
-                    initialY = event.y
-                    return true
-                }
-            }
-
-            PointerEvent.Action.Up -> {
-                if (!isDragging) {
-                    return false
-                }
-                isDragging = false
-
-                if (wasSelected && isSelected && !wasMoved) {
-                    hud.forEachElement { element ->
-
-                        if (element != this && element.containsScenePoint(event.x, event.y)) {
-                            hud.selected = element
-                            return@forEachElement
-                        }
-                    }
-                }
-                return true
-            }
-
-            else -> isDragging = false
-        }
-
-        return false
-    }
-
-    //endregion
-
-    //region Edit mode
-
-    private fun applyClosestAnchorOrigin() {
-
-        val drawSize = transformedSize
-        val drawPosition = anchoredPosition + position - drawSize * origin
-        val parentDrawSize = parent?.measuredSize ?: return
-
-        val relativeTopLeft = drawPosition / parentDrawSize
-        val relativeTopRight = (drawPosition + Vec2(drawSize.x, 0f)) / parentDrawSize
-        val relativeBottomRight = (drawPosition + drawSize) / parentDrawSize
-        val relativeBottomLeft = (drawPosition + Vec2(0f, drawSize.y)) / parentDrawSize
-
-        val closest = Anchor.all.minBy {
-            minOf(
-                abs(relativeTopLeft.distance(it)),
-                abs(relativeTopRight.distance(it)),
-                abs(relativeBottomRight.distance(it)),
-                abs(relativeBottomLeft.distance(it))
-            )
-        }
-
-        if (anchor != closest) {
-            val previousAnchorOffset = anchoredPosition
-            anchor = closest
-            position -= anchoredPosition - previousAnchorOffset
-        }
-
-        if (origin != closest) {
-            val previousOriginOffset = -(transformedSize * origin)
-            val originOffset = -(transformedSize * closest)
-            origin = closest
-            scaleOrigin = closest
-            position -= originOffset - previousOriginOffset
-        }
-    }
-
-    /**
-     * Updates the line connecting this element with its anchor.
-     */
-    fun updateConnectionLine() {
-
-
-        if (connectionLine == null) {
-            connectionLine = Line().apply {
-                color = Color3(0xF27272)
-                lineWidth = 10f.px
-                alpha = 0f
-            }
-            parent!! += connectionLine!!
-        }
-
-        connectionLine!!.fromPoint = anchoredPosition
-        connectionLine!!.toPoint = (editorOverlay?.outlinePosition ?: Vec2.Zero) + transformedSize * origin
-    }
-
-
-    override fun onDetached() {
-        super.onDetached()
-
-        editorOverlay?.removeSelf()
-        connectionLine?.removeSelf()
-    }
-
-    /**
-     * Moves the element by the specified delta.
-     */
-    fun move(deltaX: Float, deltaY: Float) {
-        position += Vec2(deltaX, deltaY)
-        applyClosestAnchorOrigin()
-        updateConnectionLine()
-    }
-
-    /**
-     * Removes the element from the HUD.
-     */
-    fun remove() {
-        setEditMode(false)
-        removeSelf()
-    }
 
     //endregion
 }

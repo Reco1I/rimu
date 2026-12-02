@@ -1,7 +1,6 @@
 package com.osudroid.ui.v2.hud.editor
 
 import com.reco1l.verktex.data.Colors
-import com.osudroid.ui.v2.hud.HUDOverlay
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.ui.v2.hud.HUDElement
@@ -24,7 +23,7 @@ import com.reco1l.verktex.ui.transformSequence
 import kotlin.math.abs
 import kotlin.math.min
 
-class HUDElementPreview(private val element: HUDElement, val hud: HUDOverlay): Container() {
+class HUDElementPreview(private val element: HUDElement, private val editor: HUDEditorOverlay): Container() {
 
 
     private val label = Text().apply {
@@ -101,8 +100,7 @@ class HUDElementPreview(private val element: HUDElement, val hud: HUDOverlay): C
                     then()
                     scaleTo(1f, 0.1f)
                 }
-                hud.addElement(HUDElementSkinData(HUDElements[element::class].name))
-                hud.elementSelector?.collapse()
+                editor.addElement(HUDElementSkinData(HUDElements[element::class].name))
             }
         }
 

@@ -52,6 +52,7 @@ import com.osudroid.ui.v2.game.PauseOverlay
 import com.osudroid.ui.v2.game.SkipOverlay
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.ui.v2.hud.HUDOverlay
+import com.osudroid.ui.v2.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.v2.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
 import com.osudroid.utils.currentTimeMillis
@@ -154,11 +155,6 @@ abstract class Player(
     override val leaderboardItems = request.leaderboardItems
     override val isLeaderboardOnline = request.isLeaderboardOnline
 
-    /**
-     * Whether the HUD is being edited: only an [EndlessPlayer] starts so.
-     */
-    override var isHUDEditorMode = false
-
     override val hasLiveLeaderboard: Boolean
         get() = false
 
@@ -205,6 +201,15 @@ abstract class Player(
     }
 
     private lateinit var breakOverlay: BreakOverlay
+
+    /**
+     * The HUD editor, while it's open over the HUD ([openHUDEditor]).
+     */
+    protected var hudEditor: HUDEditorOverlay? = null
+        private set
+
+    // Whether the paused play freezes once its HUD is laid out, as the HUD editor was closed over it.
+    private var freezesOnceLaidOut = false
 
     /**
      * The controls of a replay watched, null otherwise. Made as the attempt is loaded.
@@ -371,7 +376,7 @@ abstract class Player(
      * @return Whether the attempt can be played.
      */
     fun load(scope: CoroutineScope, isNewBeatmap: Boolean): Boolean {
-        performance = LivePerformance(loaded.timedDifficulty, isHUDEditorMode)
+        performance = LivePerformance(loaded.timedDifficulty)
 
         // The difficulty at each object may be calculated while playing: the pp so far is shown then.
         loaded.timedDifficulty.onCalculated = {
@@ -689,7 +694,6 @@ abstract class Player(
         tree.root += input
         this.input = input
 
-        hud.setEditMode(isHUDEditorMode)
         hud.setSkinData(OsuSkin.current.hud)
 
         if (canSkip) {
@@ -770,14 +774,6 @@ abstract class Player(
 
         replayControls?.defaultBackgroundBrightness = OsuSettings.backgroundBrightness
 
-        if (!isHUDEditorMode && !Settings[OsuSettings.ShowScoreboard]) {
-            for (i in hud.childCount - 1 downTo 0) {
-                if (hud[i] is HUDLeaderboard) {
-                    hud[i].removeSelf()
-                }
-            }
-        }
-
         // Topmost first: the replay's bar and popups, the HUD, then the replay's gestures, which take every other press,
         // over the cursors' layer.
         val root = tree.root
@@ -786,10 +782,6 @@ abstract class Player(
         root += hudLayer
         replayControls?.let { root += it }
         PlayerLoader.replaceCurrentScene(this)
-
-        if (isHUDEditorMode) {
-            Toasts.show(Res.string.hudEditor_back_for_menu)
-        }
     }
 
     override fun onEnter() {
@@ -814,9 +806,17 @@ abstract class Player(
         }
 
         // Back and the menu key pause the play, or resume it, from the update thread, which owns the gameplay state.
+        // While the HUD is edited, they're the editor's.
         if (event is KeyboardEvent && (event.isBackPress ||
                 event.action == KeyboardEvent.Action.Down && event.key == KeyboardEvent.Key.Menu)) {
-            updateThread { if (isPaused) resume() else pause() }
+            updateThread {
+                val editor = hudEditor
+                when {
+                    editor != null -> editor.onBackPress()
+                    isPaused -> resume()
+                    else -> pause()
+                }
+            }
             return true
         }
         return false
@@ -834,6 +834,13 @@ abstract class Player(
         }
 
         failAnimation?.update(clock.elapsedFrameTime)
+
+        if (freezesOnceLaidOut && !hud.isLayoutPending) {
+            freezesOnceLaidOut = false
+            tree.gameplay.ignoreUpdate = false
+            freeze()
+        }
+
 
         updateProfile.start()
         super.onUpdate(clock)
@@ -1212,7 +1219,8 @@ abstract class Player(
      * over, it finishes the fail animation instead.
      */
     override fun pause() {
-        if (isPaused) {
+        // The HUD editor holds the play while it's open.
+        if (isPaused || hudEditor != null) {
             return
         }
 
@@ -1369,6 +1377,8 @@ abstract class Player(
      * Updates with the gameplay again, the menu shown gone.
      */
     private fun unfreeze() {
+        freezesOnceLaidOut = false
+        tree.gameplay.ignoreUpdate = false
         ignoreUpdate = false
         hud.ignoreUpdate = false
 
@@ -1389,6 +1399,51 @@ abstract class Player(
         shownMenu = menu
         menu.show()
     }
+
+    //endregion
+
+    //region HUD editor
+
+    /**
+     * Opens the HUD editor over the HUD, as osu!lazer's skin editor: from the pause menu, over the paused play, whose
+     * gameplay stays frozen while the HUD updates, or as an [EndlessPlayer] starts, which plays on below it.
+     */
+    fun openHUDEditor() {
+        if (hudEditor != null || isGameOver) {
+            return
+        }
+
+        shownMenu?.hide()
+        shownMenu = null
+
+        // Only the gameplay stays frozen while paused: the HUD and the editor update.
+        ignoreUpdate = false
+        hud.ignoreUpdate = false
+        tree.gameplay.ignoreUpdate = isPaused
+
+        val editor = HUDEditorOverlay(hud, onClosed = ::onHUDEditorClosed)
+        hudEditor = editor
+        editor.open()
+    }
+
+    /**
+     * Called once the HUD editor was closed: a paused play shows its pause menu again.
+     */
+    protected open fun onHUDEditorClosed() {
+        hudEditor = null
+        tree.gameplay.ignoreUpdate = false
+
+        if (isPaused) {
+            // Frozen once the HUD, laid out again, applied its default layout, which waits for its elements' sizes.
+            tree.gameplay.ignoreUpdate = true
+            freezesOnceLaidOut = true
+            showPauseMenu(isFail = false)
+        }
+    }
+
+    //endregion
+
+    //region Pausing and failing
 
     /**
      * Plays the fail animation, which calls [onFinished] once it ends.
@@ -1661,7 +1716,7 @@ abstract class Player(
      * cursors, without a mod aiming.
      */
     internal open val dispatchesHistoricalMoves: Boolean
-        get() = !isHUDEditorMode && context.aimAutomation == null
+        get() = context.aimAutomation == null
 
     /**
      * Whether the attempt goes on once its health ran out, as in multiplayer: it failed, its score isn't submitted.
@@ -1796,7 +1851,7 @@ abstract class Player(
     //region State for the HUD
 
     private fun updatePerformance(objectId: Int) {
-        performance.update(objectId, stat, isHUDEditorMode)
+        performance.update(objectId, stat, isEditingHUD = hudEditor != null)
     }
 
     /**
