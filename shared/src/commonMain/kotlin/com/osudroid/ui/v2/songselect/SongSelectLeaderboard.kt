@@ -375,6 +375,7 @@ class SongSelectLeaderboard : LinearContainer() {
                 height = wrap()
                 padding = Padding(16f.px, 8f.px)
                 onActionUp = { boundData?.let(onSelected) }
+                background = themed { Background.Color(palette.buttonBackgroundSurface.alpha(0.5f)) }
 
                 linearContainer {
                     width = fill()
