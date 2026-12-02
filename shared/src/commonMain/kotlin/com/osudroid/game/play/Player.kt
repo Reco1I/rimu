@@ -8,7 +8,23 @@ import com.osudroid.beatmaps.constants.BeatmapCountdown
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor
+import com.osudroid.beatmaps.constants.HitObjectType
+import com.osudroid.data.DatabaseManager
+import com.osudroid.data.toScoreInfo
 import com.osudroid.game.GameplayContext
+import com.osudroid.game.GameplayVibrations
+import com.osudroid.game.objects.GameObject
+import com.osudroid.game.objects.JudgementListener
+import com.osudroid.game.rules.HitEvent
+import com.osudroid.game.rules.HitJudging
+import com.osudroid.game.rules.JudgementResult
+import com.osudroid.game.rules.SliderPart
+import com.osudroid.math.Vector2
+import com.osudroid.mods.IModCreatesReplay
+import com.osudroid.mods.IModReflectsInput
+import com.osudroid.settings.GameFolders
+import com.osudroid.utils.BitSet
+import com.osudroid.utils.async
 import com.osudroid.game.Playfield
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
@@ -58,6 +74,7 @@ import com.reco1l.verktex.time.Stopwatch
 import com.reco1l.verktex.ui.Scene
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.toast.Toasts
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.time.measureTime
@@ -66,6 +83,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import ru.nsu.ccfit.zuev.audio.effect.Metronome
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 
 /**
@@ -77,10 +95,12 @@ import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
  * ([leave]) or retried ([release]). Its state starts afresh with it, apart from the HUD editor's loop, which plays the
  * attempt again in place.
  *
- * It drives the attempt through its parts: the [HitObjectLifetimeController] of its objects, the [SessionJudgements]
- * judging them, the cursors moved by the player or a [ReplayInputSource] and shown by the [CursorPresenter], the
- * [SessionReplay], the [ControlPointTracker], the [BreakTracker], the [LivePerformance], the [MultiplayerSync], the
- * [PauseController], the [FailController] and, for seeking a replay, the [ReplaySeeker].
+ * It drives the attempt through its parts: the [HitObjectLifetimeController] of its objects, which it judges as
+ * their [JudgementListener], each result going to the [ScoreProcessor], the [HealthProcessor] and the
+ * [ReplayRecorder] as osu!lazer's `NewResult`, the cursors moved by the player or a [ReplayInputSource] and shown by
+ * the [CursorPresenter], the [ControlPointTracker], the [BreakTracker], the [LivePerformance], the [MultiplayerSync],
+ * the [PauseController], the [FailController] and, for seeking a replay, the [ReplaySeeker]. It records a replay
+ * ([prepareReplay]), or plays one: one watched, or one a mod generates.
  *
  * It holds the [PlayerTree] with the playfield, the [GameplayBackground] and the video behind it, and its overlays:
  * the HUD, the intro, the countdown, the combo bursts, the break screen, the [SkipOverlay], the pause and fail menus
@@ -94,7 +114,7 @@ open class Player(
     val loader: PlayerLoader,
     internal val loaded: LoadedPlay,
     request: PlayRequest
-) : Scene(), GameplayState {
+) : Scene(), GameplayState, JudgementListener {
 
     //region Beatmap
 
@@ -239,12 +259,6 @@ open class Player(
         private set
 
     private val hitObjects = HitObjectLifetimeController(loaded)
-    private val judgements = SessionJudgements(
-        parsedBeatmap, playableBeatmap.hitWindow, hitObjects,
-        isGameOver = { isGameOver },
-        onFail = { fails.onFail(it) },
-        onObjectJudged = ::updatePerformance
-    )
 
     private lateinit var scoreProcessor: ScoreProcessor
     private lateinit var healthProcessor: HealthProcessor
@@ -283,30 +297,35 @@ open class Player(
 
     //region Replay
 
-    private val replays = SessionReplay(loaded)
+    // The replay played rather than the player's input, null when the player plays: one watched, or one a mod
+    // generated.
+    private var replay: Replay? = null
 
-    // The replay recorded, or the one watched when replaying.
-    private val replay: Replay?
-        get() = replays.replay
+    // Records the replay of the player's input, null when a replay is played.
+    private var recorder: ReplayRecorder? = null
 
     /**
      * Whether a replay is played rather than the player's input: a recorded one, or one a mod generated.
      */
     val isReplaying: Boolean
-        get() = replays.isReplaying
+        get() = replay != null
+
+    // Whether the replay played was generated for the play (see IModCreatesReplay).
+    private val isGenerated: Boolean
+        get() = replay?.isGenerated == true
 
     /**
      * Whether a recorded replay is watched, rather than one generated for the play (see
      * [com.osudroid.mods.IModCreatesReplay]): its results are the recording's.
      */
     internal val isWatchingRecording: Boolean
-        get() = isReplaying && !replays.isGenerated
+        get() = isReplaying && !isGenerated
 
     /**
-     * The replay recorded, null when one is played instead.
+     * Whether the replay of a failed attempt can be saved: when the player's input is recorded.
      */
-    internal val recording: Replay?
-        get() = replays.recording
+    val canSaveFailedReplay: Boolean
+        get() = recorder != null
 
     // The replay played back into the cursors, null unless one is played.
     private var replayInput: ReplayInputSource? = null
@@ -326,6 +345,9 @@ open class Player(
 
     // Whether the attempt ended, its results shown, or was left: nothing of it is updated anymore.
     private var isFinished = false
+
+    // The gameplay steps left after a seek, see isAfterSeek.
+    private var postSeekSteps = 0
 
     private val pauses: PauseController = PauseController(
         this, clock, hitObjects,
@@ -443,7 +465,7 @@ open class Player(
 
         scope?.ensureActive()
 
-        if (!replays.prepare(scope, replayPath)) {
+        if (!prepareReplay(scope, replayPath)) {
             return false
         }
 
@@ -465,7 +487,6 @@ open class Player(
 
         val context = createContext(initialSpeedMultiplier, comboColors, sliderBorderColor)
         this.context = context
-        judgements.context = context
 
         controlPoints = ControlPointTracker(
             loaded.timingControlPoints, loaded.effectControlPoints,
@@ -555,7 +576,7 @@ open class Player(
             increaseFirstObjectVisibility = Settings[OsuSettings.ShowFirstApproachCircle],
             playfieldOrNull = playfield,
             pools = pools,
-            judgements = judgements,
+            judgements = this,
             cursors = cursors
         )
 
@@ -580,8 +601,11 @@ open class Player(
         )
         this.stat = stat
 
-        scoreProcessor = ScoreProcessor(stat)
-        healthProcessor = HealthProcessor(stat, playableBeatmap.difficulty.hp, context.lives)
+        scoreProcessor = ScoreProcessor(stat, hitWindow)
+        healthProcessor = HealthProcessor(stat, playableBeatmap.difficulty.hp, context.lives).apply {
+            failConditions = { result, sliderPart -> context.failBehaviorOn(result, sliderPart) }
+            onFailed = fails::onFail
+        }
         scoreReconstruction = ScoreReconstruction(
             objects, loaded.timingControlPoints, loaded.breakPeriods, hitWindow, playableBeatmap.difficulty.od,
             context.replayVersion, stat, scoreProcessor, healthProcessor
@@ -632,10 +656,100 @@ open class Player(
             )
         }
 
-        judgements.attach(
-            stat, scoreProcessor, hud, cursorPresenter, recording,
-            watchedStat = if (isWatchingRecording) loader.results.replayStat else null
-        )
+        subscribeToJudgements(hud)
+    }
+
+    // The HUD follows the judgements, as lazer's does through the score processor, and the statistics of a recording
+    // watched take its hit offsets.
+    private fun subscribeToJudgements(hud: HUDOverlay) {
+        scoreProcessor.onNewJudgement { event ->
+            if (!event.isHit) {
+                return@onNewJudgement
+            }
+
+            event.cursorPosition?.let { hud.onAimJudgement(event.position, it, event.objectRadius) }
+
+            // A hit at the offset of the result, for the hit error meter.
+            if (event.type == HitObjectType.Spinner) {
+                val offset = when (event.result) {
+                    JudgementResult.Great -> 0.0
+                    JudgementResult.Ok -> hitWindow.greatWindow + 1
+                    else -> hitWindow.okWindow + 1
+                }.toFloat() / 1000
+
+                hud.onAccuracyRegister(HitObjectType.Spinner, offset)
+            }
+
+            hud.onNoteHit(stat)
+        }
+
+        scoreProcessor.onHitOffset { type, offset -> hud.onAccuracyRegister(type, offset.toFloat()) }
+
+        val watchedStat = if (isWatchingRecording) loader.results.replayStat else null
+
+        if (watchedStat != null) {
+            scoreProcessor.onHitOffset { _, offset ->
+                if (abs(offset) <= hitWindow.mehWindow / 1000) {
+                    watchedStat.addHitOffset(offset)
+                }
+            }
+        }
+    }
+
+    // Loads the replay to watch from replayPath, or the one a mod generates, otherwise records the player's, as
+    // osu!lazer's PrepareReplay. Returns whether the attempt can be played: not with a replay that can't be watched.
+    private fun prepareReplay(scope: CoroutineScope?, replayPath: String?): Boolean {
+        val beatmapInfo = loaded.beatmapInfo
+        replay = null
+        recorder = null
+
+        if (replayPath != null) {
+            val watched = Replay(true)
+            watched.setObjectCount(playableBeatmap.hitObjects.objects.size)
+            watched.setBeatmap(beatmapInfo.fullBeatmapsetName, beatmapInfo.fullBeatmapName, playableBeatmap.md5)
+
+            // Replay decoding may be dependent on the used mods, so we must do this.
+            watched.setStat(Statistic().also { it.mod = mods })
+
+            scope?.ensureActive()
+
+            if (!watched.load(replayPath, true) || !hasModsOf(watched)) {
+                Toasts.showLong(Res.string.replay_invalid)
+                return false
+            }
+
+            replay = watched
+            return true
+        }
+
+        // A mod playing the beatmap: the play is its replay, played as one.
+        val replayCreator = mods.values.firstNotNullOfOrNull { it as? IModCreatesReplay }
+
+        if (replayCreator != null) {
+            val generated = replayCreator.createReplay(objects.asList(), mods.values.any { it is IModReflectsInput })
+            generated.setBeatmap(beatmapInfo.fullBeatmapsetName, beatmapInfo.fullBeatmapName, playableBeatmap.md5)
+            generated.setStat(Statistic().also { it.mod = mods; it.playerName = GENERATED_REPLAY_PLAYER })
+            generated.replayVersion = Replay.ReplayFormatVersion
+
+            replay = generated
+            return true
+        }
+
+        recorder = ReplayRecorder(loaded)
+        return true
+    }
+
+    // Whether [replay] was played with the mods of the attempt.
+    //
+    // In older versions, replay uploads are separated from scores, which means that they may not be uploaded for
+    // reasons independent of score uploads (e.g., network failure). When this happens, replays may be very off such
+    // that it causes gameplay to appear very wrong (e.g., a score has Hard Rock/Mirror mod while its replay does not).
+    // While this can theoretically happen to any score data (not just mods), checking for mods for the time being is
+    // enough to dislodge major inconsistencies in gameplay. Checking for mod existence (not equality) is enough for
+    // this case since affected mods do not have customizations.
+    private fun hasModsOf(replay: Replay): Boolean {
+        val replayMods = replay.getStat()!!.mod
+        return mods.values.all { replayMods.containsKey(it::class) }
     }
 
     // The countdown of the beatmap, when it has one and the settings show it, which delays the skip.
@@ -692,7 +806,7 @@ open class Player(
             cursors, cursorPresenter, tree.objectPlayfield, clock,
             context = { context },
             isEnabled = { !isReplaying && !isGameOver },
-            recording = recording,
+            recorder = recorder,
             onTouchDown = hud::onGameplayTouchDown
         )
         tree.root += input
@@ -918,7 +1032,7 @@ open class Player(
 
         updateOverlays(dt)
         stepProfile.mark("overlays")
-        hitObjects.update(dt, time, Multiplayer.isRemoveSliderLock())
+        hitObjects.update(dt, time, isRemoveSliderLock())
         stepProfile.mark("judgement")
 
         video.update(time, context.timing.speedMultiplier)
@@ -939,7 +1053,10 @@ open class Player(
         }
         updateSkip()
 
-        judgements.onStep()
+        // Objects are spawned in the same step as a seek, but updated in the next one, so it lasts two steps.
+        if (postSeekSteps > 0) {
+            postSeekSteps--
+        }
         stepProfile.end("end")
     }
 
@@ -1111,11 +1228,11 @@ open class Player(
         stat.time = currentTimeMillis()
 
         // A generated replay's play is shown as its player's.
-        if (replays.isGenerated) {
+        if (isGenerated) {
             stat.playerName = replay!!.getStat()!!.playerName
         }
 
-        val replayPath = replays.saveRecording(stat)
+        val replayPath = saveReplay()
         tree.resetPlayfieldSize()
         loader.onPlayerFinished(this, replayPath)
     }
@@ -1176,11 +1293,60 @@ open class Player(
     }
 
     /**
-     * Saves the replay of a failed attempt, its objects not judged counted as misses, and its score when it has one.
+     * Saves the replay recorded with the statistics of the attempt, in the scores folder.
      *
-     * @return Whether it was saved: a replay watched isn't.
+     * @return The file it was saved to, null when nothing was recorded.
      */
-    fun saveFailedReplay(): Boolean = replays.saveFailed(stat, hitObjects::skipUnjudged)
+    fun saveReplay(): String? {
+        val recorder = recorder ?: return null
+        val path = GameFolders.scorePath + Replay.newFilename(loaded.beatmapInfo)
+
+        recorder.save(stat, path)
+        return path
+    }
+
+    /**
+     * Saves the replay of a failed attempt, as osu!lazer's `FailOverlay` does, its objects not judged counted as
+     * misses, and its score when it has one.
+     *
+     * @return Whether it was saved: only a recorded one is, see [canSaveFailedReplay].
+     */
+    fun saveFailedReplay(): Boolean {
+        stat.time = currentTimeMillis()
+
+        val recorder = recorder
+
+        if (recorder == null) {
+            Toasts.showLong(Res.string.message_save_replay_failed)
+            return false
+        }
+
+        hitObjects.skipUnjudged { id ->
+            stat.registerHit(0, false, false)
+            recorder.addObjectScore(id, ResultType.MISS)
+        }
+
+        val filename = Replay.newFilename(loaded.beatmapInfo)
+        recorder.save(stat, GameFolders.scorePath + filename)
+
+        if (stat.totalScoreWithMultiplier > 0) {
+            stat.replayFilename = filename
+            stat.beatmapMD5 = loaded.beatmapInfo.md5
+
+            val scoreInfo = stat.toScoreInfo()
+
+            async {
+                try {
+                    DatabaseManager.scoreInfoTable.insertScore(scoreInfo)
+                } catch (e: Exception) {
+                    Logger.e(TAG, "Failed to save score to database", e)
+                }
+            }
+        }
+
+        Toasts.showLong(Res.string.message_save_replay_successful)
+        return true
+    }
 
     //endregion
 
@@ -1298,8 +1464,181 @@ open class Player(
         clock.seek(clampedTime)
         video.seekTo(clampedTime)
 
-        // The samples of the sliders already passed at the target aren't played.
-        judgements.onSeek()
+        // The samples of the sliders already passed at the target aren't played, see isAfterSeek.
+        postSeekSteps = 2
+    }
+
+    //endregion
+
+    //region Judgements
+
+    override val combo: Int
+        get() = stat.combo
+
+    override fun isObjectHittable(`object`: GameObject?) = hitObjects.isHittable(`object`)
+
+    override fun isAfterSeek() = postSeekSteps > 0
+
+    /**
+     * Whether sliders and spinners count as judged once their start is hit, so the objects after them can be hit
+     * while they're still active.
+     */
+    override fun isRemoveSliderLock() = Multiplayer.isRemoveSliderLock()
+
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String? {
+        recorder?.addObjectResult(id, (hitOffset * 1000).toInt().toShort(), null)
+
+        val cursorId = if (isCursorTracked) cursorPresenter.nearestCursor(position.x, position.y) else -1
+
+        if (cursorId >= 0 && cursorPresenter.overlays.isNotEmpty()) {
+            cursorPresenter.followCursor(cursorId)
+        }
+        GameplayVibrations.circle()
+
+        val result = HitJudging.judge(hitOffset, hitWindow, forcedResult)
+        val event = hitEvent(id, HitObjectType.Normal, result, null, hitOffset, position, cursorId)
+
+        return applyResult(event, endCombo)
+    }
+
+    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2): String? {
+        val cursorId = followSliderCursor(position, isHeadHit = isHit && part == SliderPart.Head)
+
+        GameplayVibrations.slider()
+
+        val result = if (isHit) JudgementResult.Great else JudgementResult.Miss
+
+        // A missed part only breaks the combo.
+        if (!isHit) {
+            healthProcessor.applyResult(result, part)
+        }
+
+        val aimCursorId = if (part == SliderPart.Head) cursorId else -1
+        return scoreProcessor.applySliderPartResult(hitEvent(id, HitObjectType.Slider, result, part, 0f, position, aimCursorId))
+    }
+
+    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean): String? {
+        followSliderCursor(position, isHeadHit = false)
+
+        GameplayVibrations.slider()
+
+        val event = hitEvent(id, HitObjectType.Slider, result, null, 0f, position, -1)
+
+        // The whole slider was missed.
+        if (result == JudgementResult.Miss) {
+            return applyResult(event, endCombo)
+        }
+
+        // The slider end is registered before the pp is, which reads the count of slider ends hit.
+        return applyResult(event, endCombo, isTracked, sliderTail = true)
+    }
+
+    override fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?) {
+        onTrackingSliders(false)
+        recorder?.addObjectResult(id, accuracy.toShort(), tickSet!!.copy())
+    }
+
+    override fun onTrackingSliders(isTrackingSliders: Boolean) {
+        cursorPresenter.onTrackingSliders(isTrackingSliders)
+    }
+
+    override fun onSpinnerStart(id: Int) = Unit
+
+    override fun onSpinnerSpin(health: Float) {
+        scoreProcessor.applySpinnerRotation()
+        healthProcessor.applySpinnerHealth(health)
+    }
+
+    override fun onSpinnerBonus(health: Float) {
+        scoreProcessor.applySpinnerBonus()
+        healthProcessor.applySpinnerHealth(health)
+    }
+
+    override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
+        // The spins, and the result in the last two bits.
+        recorder?.addObjectResult(id, (spins * 4 + spinnerResultCode(result)).toShort(), null)
+
+        GameplayVibrations.spinner()
+
+        val position = playableBeatmap.hitObjects.objects[id].position
+        return applyResult(hitEvent(id, HitObjectType.Spinner, result, null, 0f, position, -1), endCombo)
+    }
+
+    override fun registerAccuracy(type: HitObjectType?, acc: Double) {
+        scoreProcessor.applyHitOffset(type!!, acc)
+    }
+
+    // Applies the result of an object judged as a whole: to the score, to the replay recorded and to the health,
+    // whose mods' fail conditions may fail the attempt. Once the game is over, nothing is judged anymore.
+    private fun applyResult(
+        event: HitEvent,
+        endCombo: Boolean,
+        incrementCombo: Boolean = true,
+        sliderTail: Boolean = false
+    ): String {
+        if (isGameOver) {
+            return "hit0"
+        }
+
+        val scoreName = scoreProcessor.applyResult(event, endCombo, incrementCombo, sliderTail)
+
+        recorder?.addObjectScore(event.objectId, event.result.resultType)
+        healthProcessor.applyResult(event.result, sliderPart = null)
+        updatePerformance(event.objectId)
+
+        return scoreName
+    }
+
+    // The judgement of object [id], whose aim is told when [cursorId] hit it (-1 for none): how far from its center
+    // the cursor was.
+    private fun hitEvent(
+        id: Int,
+        type: HitObjectType,
+        result: JudgementResult,
+        sliderPart: SliderPart?,
+        timeOffset: Float,
+        position: Vector2,
+        cursorId: Int
+    ): HitEvent {
+        val cursorPosition = if (cursorId >= 0 && result != JudgementResult.Miss) {
+            context.cursor(cursorId).getLatestNonUpEvent()?.playfieldPosition
+        } else {
+            null
+        }
+        val objectRadius = parsedBeatmap.hitObjects.objects[id].gameplayRadius.toFloat()
+
+        return HitEvent(id, type, result, sliderPart, timeOffset, position, cursorPosition, objectRadius)
+    }
+
+    // A mod aiming for the player moves its own cursor rather than using real touch input, so real touch events
+    // (e.g. a resting finger) must not be taken as the position of the cursor.
+    private val isCursorTracked: Boolean
+        get() = context.aimAutomation == null
+
+    // Makes the overlays (Flashlight's area) follow the cursor nearest to a part of a slider judged, returning it when
+    // it's needed for the aim of a slider head hit, -1 otherwise or for none.
+    private fun followSliderCursor(position: Vector2, isHeadHit: Boolean): Int {
+        val isCursorTracked = isCursorTracked
+        val isFollowingCursor = cursorPresenter.overlays.isNotEmpty() && isCursorTracked
+
+        if (!isFollowingCursor && !(isHeadHit && isCursorTracked)) {
+            return -1
+        }
+
+        val cursorId = cursorPresenter.nearestCursor(position.x, position.y)
+
+        if (isFollowingCursor && cursorId >= 0) {
+            cursorPresenter.followCursor(cursorId)
+        }
+
+        return if (isHeadHit) cursorId else -1
+    }
+
+    private fun spinnerResultCode(result: JudgementResult) = when (result) {
+        JudgementResult.Great -> 3
+        JudgementResult.Ok -> 2
+        JudgementResult.Meh -> 1
+        JudgementResult.Miss -> 0
     }
 
     //endregion
@@ -1328,6 +1667,9 @@ open class Player(
         const val CursorCount = Replay.CursorCount
 
         private const val TAG = "Player"
+
+        // The player of a generated replay, as osu! names Autoplay.
+        private const val GENERATED_REPLAY_PLAYER = "osu!"
 
         // The skip overlay's distance from the bottom right corner of the HUD.
         private const val SKIP_OVERLAY_MARGIN = 20f

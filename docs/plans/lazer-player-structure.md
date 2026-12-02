@@ -137,15 +137,33 @@ How it was done:
 
 ## Phase 3 — judgements as lazer's processors, recording as `ReplayRecorder`
 
-Status: pending
+Status: done (see the commit "Phase 3 of the lazer structure")
 
-- [ ] `HitEvent`
-- [ ] `ScoreProcessor` applies results, keeps hit offsets, plays combo breaks, tells listeners
-- [ ] `HealthProcessor` applies mods' fail conditions and spinner health
-- [ ] `ReplayRecorder`, fed by `PlayerInput` and the judgements
-- [ ] `Player.saveReplay` / `saveFailedReplay`, `Replay.newFilename`
-- [ ] `Player` is the `JudgementListener`; `SessionJudgements` and `SessionReplay` deleted
-- [ ] Builds, tests, QuickPlay results unchanged
+- [x] `HitEvent`
+- [x] `ScoreProcessor` applies results, keeps hit offsets, plays combo breaks, tells listeners
+- [x] `HealthProcessor` applies mods' fail conditions and spinner health
+- [x] `ReplayRecorder`, fed by `PlayerInput` and the judgements
+- [x] `Player.saveReplay` / `saveFailedReplay`, `Replay.newFilename`
+- [x] `Player` is the `JudgementListener`; `SessionJudgements` and `SessionReplay` deleted
+- [x] Builds, tests (`ScoreProcessorResultsTest`, `HealthProcessorResultsTest`)
+- [ ] QuickPlay results unchanged: to check where music plays, as phase 2's
+
+How it was done:
+- `HitEvent` also has the object's `type` and its `sliderPart`: the HUD's hit error of a spinner, and the parts of a
+  slider, come from them.
+- The rules (`applyObject`, `applySliderPart`...) keep no effects, as `ScoreReconstruction` replays them on a seek;
+  `applyResult`, `applySliderPartResult` and `applyHitOffset` are the live path over them.
+- The player forwards each result in the order the session did: a missed slider part reaches the health processor
+  (its fail conditions) before the score, an object judged as a whole after it.
+- The HUD is told nothing once the game is over, as nothing is applied then: the session told it of hits still.
+- `FailOverlay` asks `Player.canSaveFailedReplay` (a recorder exists) already, which phase 4 planned.
+- The recorder is given each object's result by the player's forwarding rather than subscribing: what it records
+  (a circle's offset, a slider's ticks, a spinner's spins) isn't in a `HitEvent`.
+- The watched stat's offsets are a `ScoreProcessor.onHitOffset` listener the player adds while a recording is
+  watched; phase 4 moves it to `ReplayPlayer`.
+- `isRemoveSliderLock()` stays the `JudgementListener` member the objects call, now on the player; phase 4 makes it
+  the hook `MultiplayerPlayer` overrides.
+
 - `HitEvent(objectId, result, timeOffset, position, cursorPosition?, objectRadius)`, in `game/rules/`, as lazer's
   `HitEvent`.
 - **`ScoreProcessor`** applies the results; this moves from `SessionJudgements`:

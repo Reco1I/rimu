@@ -1,15 +1,26 @@
 package com.osudroid.game.rules
 
+import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.scoring.Statistic
-
+import com.osudroid.ui.v2.SkinSounds
+import kotlin.math.abs
 
 /**
  * Applies judgements to the [statistic] of a play: its score, combo, counts and health.
  *
- * It's the one place the scoring rules live, for the play as it's played and as a seek reconstructs it. It has
- * no effects of its own: sounds, the HUD and failing are up to its caller.
+ * It's the one place the scoring rules live, for the play as it's played and as a seek reconstructs it. The rules
+ * themselves ([applyObject], [applySliderPart]...) have no effects of their own, a seek replaying them; as osu!lazer's,
+ * the results of the play as it's played go through [applyResult] and [applySliderPartResult], which also play the
+ * combo break and tell the listeners ([onNewJudgement]), and its hit offsets through [applyHitOffset], kept as
+ * lazer's `HitEvents` are ([onHitOffset]). Failing is up to the [HealthProcessor].
+ *
+ * @param hitWindow The hit window of the play, which the hit offsets kept are within, null when none are kept.
  */
-class ScoreProcessor(val statistic: Statistic) {
+class ScoreProcessor(val statistic: Statistic, private val hitWindow: HitWindow? = null) {
+
+    private val newJudgementListeners = mutableListOf<(HitEvent) -> Unit>()
+    private val hitOffsetListeners = mutableListOf<(type: HitObjectType, offset: Double) -> Unit>()
 
     /**
      * Whether an object of the current combo was missed, which gives the end of the combo no katu or geki.
@@ -22,6 +33,82 @@ class ScoreProcessor(val statistic: Statistic) {
      */
     var comboWas100 = false
         private set
+
+    /**
+     * Calls [listener] with each judgement applied through [applyResult] and [applySliderPartResult], as osu!lazer's
+     * `NewJudgement`.
+     */
+    fun onNewJudgement(listener: (HitEvent) -> Unit) {
+        newJudgementListeners += listener
+    }
+
+    /**
+     * Calls [listener] with each hit offset given to [applyHitOffset], in seconds.
+     */
+    fun onHitOffset(listener: (type: HitObjectType, offset: Double) -> Unit) {
+        hitOffsetListeners += listener
+    }
+
+    /**
+     * Applies the result of an object judged as a whole as it's played: [applyObject], or [applySliderTail] for the
+     * end of a slider, playing the combo break of a miss first, then tells the listeners.
+     *
+     * @return The texture of the judgement the object shows.
+     */
+    fun applyResult(event: HitEvent, endCombo: Boolean, incrementCombo: Boolean = true, sliderTail: Boolean = false): String {
+        if (!event.isHit) {
+            playComboBreak()
+        }
+
+        val name = if (sliderTail) {
+            applySliderTail(event.result, endCombo, incrementCombo)
+        } else {
+            applyObject(event.result, endCombo, incrementCombo)
+        }
+
+        newJudgementListeners.forEach { it(event) }
+        return name
+    }
+
+    /**
+     * Applies a head, repeat or tick of a slider as it's played, hit or missed ([applySliderPart],
+     * [applySliderPartMiss]), playing the combo break of a miss, then tells the listeners.
+     *
+     * @return The texture of the judgement the part shows, null for a miss.
+     */
+    fun applySliderPartResult(event: HitEvent): String? {
+        val name = if (event.isHit) {
+            applySliderPart(event.sliderPart!!)
+        } else {
+            playComboBreak()
+            applySliderPartMiss()
+            null
+        }
+
+        newJudgementListeners.forEach { it(event) }
+        return name
+    }
+
+    /**
+     * Keeps the offset of a hit, in seconds, within the meh window, as osu!lazer's `HitEvents`: a spinner's are
+     * only told. Tells the listeners of every offset.
+     */
+    fun applyHitOffset(type: HitObjectType, offset: Double) {
+        val hitWindow = hitWindow
+
+        if (hitWindow != null && type != HitObjectType.Spinner && abs(offset) <= hitWindow.mehWindow / 1000) {
+            statistic.addHitOffset(offset)
+        }
+
+        hitOffsetListeners.forEach { it(type, offset) }
+    }
+
+    // A combo above 30 broken plays the beatmap's, or the skin's, combo break.
+    private fun playComboBreak() {
+        if (statistic.combo > 30) {
+            SkinSounds.getBeatmap("combobreak", 1)?.play()
+        }
+    }
 
     /**
      * Applies the [result] of an object judged as a whole: a circle, the end of a slider or a spinner.

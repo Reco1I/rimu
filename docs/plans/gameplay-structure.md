@@ -15,7 +15,7 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | `GameScene.prepareScene`, what's shown over the gameplay | `Player`'s overlays, each owning its behaviour: `HUDOverlay`, `PlayIntro`, `Countdown`, `BreakOverlay`, `SkipOverlay`, the pause and fail menus (`GameplayMenuOverlay`, `PauseOverlay`, `FailOverlay`) and the `FailAnimationContainer` |
 | The scene's layers, the playfield size | `PlayerTree` |
 | The background, its dimming, the video and the playfield border | `GameplayBackground` |
-| The judgement callbacks | `SessionJudgements`, the player's `JudgementListener` |
+| The judgement callbacks | `Player`, the objects' `JudgementListener`, forwarding each result to `ScoreProcessor`, `HealthProcessor` and `ReplayRecorder` |
 | The player's touches | `PlayerInput` |
 | The pp counter | `LivePerformance` |
 | Pausing | `PauseController` |
@@ -38,7 +38,8 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 
 What's left:
 
-- `Player` is the largest class (about 1,300 lines): it builds the attempt from its parts, drives them and wires its
-  overlays. Phase 3 of the lazer plan moves the judgements and the recording out of it.
+- `Player` is the largest class (about 1,700 lines): it builds the attempt from its parts, drives them, wires its
+  overlays and forwards the judgements to the processors and the recorder. Phase 4 of the lazer plan moves what's
+  only a replay's (loading or generating it, the watched stat) into `ReplayPlayer`.
 - The package `game/play/` holds the loader, the player and its parts, as lazer's `Screens.Play`.
 - The gameplay objects (`GameplaySlider` is about 1,500 lines) were moved, not restructured.

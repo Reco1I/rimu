@@ -1,12 +1,14 @@
 package com.osudroid.game.rules
 
 import com.osudroid.beatmaps.timings.BreakPeriod
+import com.osudroid.mods.IModHasFailCondition
 import com.osudroid.scoring.Statistic
 import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Drains the health of a play over time and decides when it fails.
+ * Drains the health of a play over time and decides when it fails: as its health runs out ([checkFailed]), or as a
+ * judgement meets a mod's fail condition ([applyResult], told to [onFailed]), as osu!lazer's.
  *
  * @param statistic The statistic whose health is drained.
  * @param drainRate The HP of the beatmap, its health drain.
@@ -23,6 +25,32 @@ class HealthProcessor(
      */
     var usedLives = 0
         private set
+
+    /**
+     * What the mods fail the play on, see [IModHasFailCondition]: how a judgement fails it, null when it doesn't.
+     */
+    var failConditions: ((JudgementResult, SliderPart?) -> IModHasFailCondition.FailBehavior?)? = null
+
+    /**
+     * Called as a judgement meets a mod's fail condition, with how it fails the play.
+     */
+    var onFailed: ((IModHasFailCondition.FailBehavior) -> Unit)? = null
+
+    /**
+     * Applies the result of a judgement as it's played: the play fails when it meets a mod's fail condition.
+     *
+     * @param sliderPart The part of a slider judged, null for an object judged as a whole.
+     */
+    fun applyResult(result: JudgementResult, sliderPart: SliderPart?) {
+        failConditions?.invoke(result, sliderPart)?.let { onFailed?.invoke(it) }
+    }
+
+    /**
+     * Gives the [health] a spin of a spinner gives.
+     */
+    fun applySpinnerHealth(health: Float) {
+        statistic.changeHp(health)
+    }
 
     /**
      * The health drained per second, in hundredths, between objects [distanceToNextObject] seconds apart.

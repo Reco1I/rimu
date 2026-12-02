@@ -11,7 +11,6 @@ import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.Clock
 import com.reco1l.verktex.ui.Component
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
  * The layer taking the player's touches, filling the scene below the HUD and the replay's controls: through the
@@ -25,7 +24,7 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
  * @param clock The gameplay clock, which the events are placed on.
  * @param context The context of the attempt, made again as the HUD editor plays it again.
  * @param isEnabled Whether the cursors take touches: not while a replay plays nor once the game is over.
- * @param recording The replay being recorded, null for none.
+ * @param recorder Records the replay of the player's input, null when none is recorded.
  * @param onTouchDown Called with the time of each press, in seconds, for the HUD.
  */
 class PlayerInput(
@@ -35,7 +34,7 @@ class PlayerInput(
     private val clock: Clock,
     private val context: () -> GameplayContext,
     private val isEnabled: () -> Boolean,
-    private val recording: Replay?,
+    private val recorder: ReplayRecorder?,
     private val onTouchDown: (time: Float) -> Unit
 ) : Component() {
 
@@ -89,19 +88,19 @@ class PlayerInput(
                 sprite?.setShowing(true)
                 onTouchDown(eventTime / 1000f)
                 cursor.addEvent(cursorEvent)
-                recording?.addPress(eventTime, cursorEvent.trackPosition, id)
+                recorder?.addPress(eventTime, cursorEvent.trackPosition, id)
             }
 
             cursor.mouseDown && action == PointerEvent.Action.Move -> {
                 sprite?.setShowing(true)
                 cursor.addEvent(cursorEvent)
-                recording?.addMove(eventTime, cursorEvent.trackPosition, id)
+                recorder?.addMove(eventTime, cursorEvent.trackPosition, id)
             }
 
             cursor.mouseDown && action == PointerEvent.Action.Up -> {
                 sprite?.setShowing(false)
                 cursor.addEvent(cursorEvent)
-                recording?.addUp(eventTime, id)
+                recorder?.addUp(eventTime, id)
             }
 
             action == PointerEvent.Action.Cancel -> releaseAll()
@@ -130,7 +129,7 @@ class PlayerInput(
 
                 cursor.addEvent(upEvent)
 
-                recording?.addUp(trackTime.toInt(), i)
+                recorder?.addUp(trackTime.toInt(), i)
             }
 
             cursorPresenter.sprite(i)?.setShowing(false)

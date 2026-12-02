@@ -2,6 +2,9 @@ package ru.nsu.ccfit.zuev.osu.scoring
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.DroidHitWindow
+import com.osudroid.data.BeatmapInfo
+import com.osudroid.utils.currentTimeMillis
+import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
 import com.osudroid.beatmaps.IBeatmap
 import com.osudroid.beatmaps.PreciseDroidHitWindow
 import com.osudroid.beatmaps.hitobjects.Slider
@@ -568,6 +571,16 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         @JvmStatic
         fun isReplayFilename(filename: String) =
             filename.endsWith(FILE_EXTENSION, ignoreCase = true) || filename.endsWith(LEGACY_FILE_EXTENSION, ignoreCase = true)
+
+        /**
+         * The file name of a replay of [beatmapInfo] saved now, in the scores folder.
+         */
+        @JvmStatic
+        fun newFilename(beatmapInfo: BeatmapInfo): String {
+            val time = currentTimeMillis().toString()
+            return MD5Calculator.getStringMD5(beatmapInfo.filename + time) +
+                time.substring(0, min(3, time.length)) + FILE_EXTENSION
+        }
 
         // The first bytes of gzip's streams.
         private val GzipSignature = byteArrayOf(0x1f, 0x8b.toByte()).toByteString()
