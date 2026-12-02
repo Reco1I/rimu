@@ -369,6 +369,26 @@ Status: done
 
 This overrides the earlier decision to keep `PauseController` and `FailController` separate.
 
+## Phase 8 — the gameplay clock as a container (item 5)
+
+Status: done
+
+- [x] Verktex's `FrameStabilityContainer` (`ui/container/`, with `FrameStabilityContainerTest`): the timing source
+  of its children, it processes a frame of its `FrameStableClock` and calls `onFrame` before updating them with that
+  clock, again while it catches up, up to `maxCatchUpTime` (10 ms)
+- [x] `PlayerTree.gameplay` holds the background and the gameplay space; the player steps the gameplay in its
+  `onFrame`, and its own `onUpdate` lost the catch-up loop
+- [x] Builds, tests, Autoplay unchanged
+
+How it was done:
+- One container rather than lazer's two (`GameplayClockContainer` and `FrameStabilityContainer`): the
+  `FrameStableClock` already follows the music (`SongClock`) and limits the steps.
+- The cursors' layer, the HUD and the replay's controls stay outside it, updated once a frame with the engine's clock
+  after the gameplay: their running animations follow the screen, not the gameplay's rate. They still read the
+  gameplay clock's time (`PlayerTree.root`'s timing) for their kept transforms.
+- What's inside now gets the gameplay clock's frame time in its `onUpdate`, and its running transforms advance with
+  it: Flashlight follows the cursor at the gameplay's pace, and a catch-up no longer runs them several times a frame.
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -393,7 +413,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
    - Input:
      - `PlayerInput` feeds the cursors directly. lazer goes through key bindings.
      - `ReplayInputSource` moves the cursors, where lazer's `ReplayInputHandler` feeds frames into the input manager.
-5. **Clock.**
+5. **Clock** (done in phase 8).
    - Here, `FrameStableClock` is stepped by the player's `onUpdate`.
    - In lazer, `GameplayClockContainer` and `FrameStabilityContainer` are drawables wrapping the ruleset.
 6. **Pause and fail** (done in phase 7).

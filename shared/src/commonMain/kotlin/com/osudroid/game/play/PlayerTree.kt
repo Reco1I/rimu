@@ -10,8 +10,9 @@ import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
-import com.reco1l.verktex.time.Clock
+import com.reco1l.verktex.time.FrameStableClock
 import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.container.FrameStabilityContainer
 import com.reco1l.verktex.ui.container.ScalingContainer
 
 /**
@@ -30,9 +31,18 @@ import com.reco1l.verktex.ui.container.ScalingContainer
  *
  * @param clock The gameplay clock, which the timelines of the hit objects and the HUD are on.
  */
-class PlayerTree(clock: Clock) {
+class PlayerTree(clock: FrameStableClock) {
 
     val root = fillingLayer()
+
+    /**
+     * What lives on the gameplay clock, the background and the gameplay space, updated with it a frame-stable step at a
+     * time, as osu!lazer's `GameplayClockContainer`. The player steps the gameplay in its [FrameStabilityContainer.onFrame].
+     */
+    val gameplay = FrameStabilityContainer(clock).apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+    }
 
     val backgroundLayer: Container = object : Container() {
         override fun onInputEvent(event: InputEvent) = false
@@ -71,8 +81,9 @@ class PlayerTree(clock: Clock) {
 
         gameplaySpace += playfield
 
-        root += backgroundLayer
-        root += gameplaySpace
+        gameplay += backgroundLayer
+        gameplay += gameplaySpace
+        root += gameplay
 
         root.timing.source = clock
     }

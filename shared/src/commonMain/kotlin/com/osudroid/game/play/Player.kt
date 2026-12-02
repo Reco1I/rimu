@@ -66,7 +66,6 @@ import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.time.FrameStableClock
 import com.reco1l.verktex.time.SongClock
-import com.reco1l.verktex.time.Stopwatch
 import com.reco1l.verktex.ui.Scene
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.toast.Toasts
@@ -218,7 +217,6 @@ abstract class Player(
     private var shownMenu: GameplayMenuOverlay? = null
     private var failAnimation: FailAnimationContainer? = null
 
-    private val stopwatch = Stopwatch()
     private var lastRootWidth = 0f
     private var lastRootHeight = 0f
 
@@ -357,6 +355,7 @@ abstract class Player(
         // The root covers the whole scene instead of keeping its safe area.
         padding = Padding.Zero
         timing.source = clock
+        tree.gameplay.onFrame = ::onGameplayFrame
         this += tree.root
     }
 
@@ -824,7 +823,6 @@ abstract class Player(
 
     override fun onUpdate(clock: FrameClock) {
         val root = tree.root
-        val gameplayClock = this.clock
 
         // The playfield follows the size of the window, which is only known after the first layout.
         if (root.bounds.width != lastRootWidth || root.bounds.height != lastRootHeight) {
@@ -836,31 +834,23 @@ abstract class Player(
 
         failAnimation?.update(clock.elapsedFrameTime)
 
-        stopwatch.restart()
         updateProfile.start()
-
-        do {
-            // The scene's clock only paces the animations, it must be advanced here. Each step moves it at most a
-            // frame-stable amount, more steps are taken while it is catching up.
-            gameplayClock.processFrame()
-
-            if (isRunning) {
-                input.lastStepTime = Platform.uptimeMillis
-            }
-            step(gameplayClock.elapsedFrameTime)
-            updateProfile.mark("gameplay steps")
-
-            val cursors = cursors
-            for (i in cursors.indices) {
-                cursors[i]!!.reset(input.lastStepTime, gameplayClock.time * 1000)
-            }
-
-            super.onUpdate(clock)
-            updateProfile.mark("components")
-            // 10ms of allowance when catching up.
-        } while (gameplayClock.requiresCatchUp && stopwatch.elapsedSeconds < 0.01f)
-
+        super.onUpdate(clock)
         updateProfile.end("end")
+    }
+
+    // A frame of the gameplay clock, before what lives on it is updated with it (PlayerTree.gameplay): the gameplay
+    // steps by the frame-stable amount the clock moved. More frames are processed in an update while it catches up.
+    private fun onGameplayFrame(gameplayClock: FrameStableClock) {
+        if (isRunning) {
+            input.lastStepTime = Platform.uptimeMillis
+        }
+        step(gameplayClock.elapsedFrameTime)
+
+        val cursors = cursors
+        for (i in cursors.indices) {
+            cursors[i]!!.reset(input.lastStepTime, gameplayClock.time * 1000)
+        }
     }
 
     // One step of the gameplay, by dt seconds of its frame-stable clock.
