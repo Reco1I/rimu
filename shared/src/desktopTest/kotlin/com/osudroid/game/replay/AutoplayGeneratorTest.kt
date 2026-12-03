@@ -2,16 +2,13 @@ package com.osudroid.game.replay
 
 import TestResourceManager
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.game.Playfield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 import ru.nsu.ccfit.zuev.osu.scoring.TouchType
 
 class AutoplayGeneratorTest {
@@ -19,37 +16,6 @@ class AutoplayGeneratorTest {
     private val objects: List<HitObject> by lazy {
         val file = TestResourceManager.getBeatmapFile("Kenji Ninuma - DISCOPRINCE (peppy) [Normal]")!!
         BeatmapParser(file.path).parse(true)!!.createDroidPlayableBeatmap().hitObjects.objects
-    }
-
-    @Test
-    fun `Every object is a perfect hit`() {
-        val objectData = AutoplayGenerator(objects, reflectsInput = false).generate().objectData!!
-
-        assertEquals(objects.size, objectData.size)
-
-        for (i in objects.indices) {
-            val obj = objects[i]
-            val data = objectData[i]!!
-
-            assertEquals(ResultType.HIT300.id, data.result)
-
-            when (obj) {
-                // The spins of five a second, and the result of a 300 in the last two bits.
-                is Spinner -> {
-                    assertEquals(3, data.accuracy % 4)
-                    assertEquals((5 * obj.duration / 1000).toInt(), data.accuracy / 4)
-                }
-
-                is Slider -> {
-                    assertEquals(0, data.accuracy.toInt())
-                    for (j in 0 until obj.nestedHitObjects.size - 1) {
-                        assertTrue(data.tickSet!![j])
-                    }
-                }
-
-                else -> assertEquals(0, data.accuracy.toInt())
-            }
-        }
     }
 
     @Test
@@ -107,10 +73,9 @@ class AutoplayGeneratorTest {
     }
 
     @Test
-    fun `The aim path alone has no results`() {
-        val replay = AutoplayGenerator(objects, reflectsInput = false).generateMovements()
+    fun `The replay is a single cursor's frames`() {
+        val replay = AutoplayGenerator(objects, reflectsInput = false).generate()
 
-        assertNull(replay.objectData)
         assertNotNull(replay.cursorMoves.singleOrNull())
         assertTrue(replay.isGenerated)
     }

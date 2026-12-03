@@ -47,7 +47,6 @@ import com.osudroid.game.objects.JudgementListener
 import com.osudroid.ui.v2.SkinTextures
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 import com.osudroid.ui.skinning.OsuSkin
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 
 /**
  * Plays gameplay objects (circles, sliders, spinners) on a playfield of their own, the way the
@@ -173,12 +172,11 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
     /**
      * An object of the loop: its [hitObject], how its gameplay object is made, with what the objects share, and its
-     * lifetime entry, with its id and the result the replay of the loop gives it, if any.
+     * lifetime entry, with its id.
      */
     class Spawn(
         val hitObject: HitObject,
-        val createEntry: (id: Int, replayData: Replay.ReplayObjectData?) -> HitObjectLifetimeEntry =
-            { id, replayData -> HitObjectLifetimeEntry(hitObject, id, replayData) },
+        val createEntry: (id: Int) -> HitObjectLifetimeEntry = { id -> HitObjectLifetimeEntry(hitObject, id) },
         val create: (context: GameplayContext) -> GameObject
     )
 
@@ -295,7 +293,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
         current = spawns.mapIndexed { id, spawned ->
             val gameObject = spawned.create(context)
-            gameObject.apply(spawned.createEntry(id, replay?.objectData?.get(id)))
+            gameObject.apply(spawned.createEntry(id))
             gameObject.addToPlayfield()
             Spawned(spawned.hitObject, gameObject)
         }
@@ -393,10 +391,10 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
     //region JudgementListener
 
-    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String? {
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean): String? {
         // The objects of a loop share their difficulty, and so their hit window.
         val hitWindow = current.firstOrNull()?.hitObject?.hitWindow ?: return null
-        val score = HitJudging.judge(hitOffset, hitWindow, forcedResult).score
+        val score = HitJudging.judge(hitOffset, hitWindow).score
 
         stage.log(if (score == 0) "Circle missed" else "Circle hit $score, offset ${(hitOffset * 1000).toInt()}ms")
         return scoreName(score)
@@ -420,7 +418,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         return scoreName(result.score)
     }
 
-    override fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?) = Unit
+    override fun onSliderEnd(id: Int) = Unit
 
     override fun onSpinnerStart(id: Int) = stage.log("Spinner started")
 
@@ -442,7 +440,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
     override fun onTrackingSliders(isTrackingSliders: Boolean) = Unit
 
-    override fun isAfterSeek() = false
+    override val isFastForwarding = false
 
 
     //endregion

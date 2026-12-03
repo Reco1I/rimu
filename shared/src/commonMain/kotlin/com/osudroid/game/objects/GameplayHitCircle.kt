@@ -14,7 +14,6 @@ import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs
 import kotlin.math.min
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.game.GameplayHitSampleInfo
 import com.reco1l.verktex.data.Color4
@@ -186,23 +185,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
 
         val mehWindow = hitObject.hitWindow!!.mehWindow / 1000
 
-        // If we have clicked circle
-        val replayObjectData = replayObjectData
-        if (replayObjectData != null) {
-            if (passedTime + dt / 2 > replayObjectData.accuracy / 1000f) {
-                hitOffset = replayObjectData.accuracy / 1000f
-                judgements.registerAccuracy(HitObjectType.Normal, hitOffset.toDouble())
-                startHit = true
-                successfulHit = abs(hitOffset).toDouble() <= mehWindow
-                // Remove circle and register hit in update thread
-                judgement = judgements.onCircleJudged(id, hitOffset, position, endsCombo, ResultType.fromId(replayObjectData.result))
-                if (successfulHit && !judgements.isAfterSeek()) {
-                    playHitSamples()
-                }
-                removeFromScene()
-                return
-            }
-        } else if (context.hitPolicy.isHittable(this)) {
+        if (context.hitPolicy.isHittable(this)) {
             val hittingCursor = getHittingCursor(hitObject, passedTime.toDouble())
 
             if (hittingCursor != null) {
@@ -211,7 +194,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
                 startHit = true
                 successfulHit = abs(hitOffset).toDouble() <= mehWindow
                 // Remove circle and register hit in update thread
-                judgement = judgements.onCircleJudged(id, hitOffset, position, endsCombo, null)
+                judgement = judgements.onCircleJudged(id, hitOffset, position, endsCombo)
                 if (successfulHit) {
                     playHitSamples()
                 }
@@ -241,10 +224,9 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         // If passed too much time, counting it as miss
         if (passedTime > mehWindow) {
             startHit = true
-            val forcedResult = replayObjectData?.let { ResultType.fromId(it.result) }
 
             judgements.registerAccuracy(HitObjectType.Normal, mehWindow + 1)
-            judgement = judgements.onCircleJudged(id, 10f, position, false, forcedResult)
+            judgement = judgements.onCircleJudged(id, 10f, position, false)
             removeFromScene()
         }
     }

@@ -5,7 +5,6 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.game.SliderPath
 import com.reco1l.verktex.math.Path
 import com.reco1l.verktex.ui.lifetime.LifetimeEntry
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
  * The lifetime of a hit object of the beatmap, as osu!lazer's `HitObjectLifetimeEntry`: it starts as the object
@@ -17,12 +16,10 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
  *
  * @param hitObject The hit object of the beatmap.
  * @param id The index of [hitObject] in the beatmap, which the judgements are given.
- * @param replayObjectData The result a replay recorded for the object, null unless one is watched.
  */
 open class HitObjectLifetimeEntry(
     val hitObject: HitObject,
-    val id: Int,
-    val replayObjectData: Replay.ReplayObjectData?
+    val id: Int
 ) : LifetimeEntry() {
 
     /**
@@ -57,7 +54,6 @@ open class HitObjectLifetimeEntry(
 class SliderLifetimeEntry(
     hitObject: Slider,
     id: Int,
-    replayObjectData: Replay.ReplayObjectData?,
     val path: SliderPath,
     val renderPath: Path
-) : HitObjectLifetimeEntry(hitObject, id, replayObjectData)
+) : HitObjectLifetimeEntry(hitObject, id)

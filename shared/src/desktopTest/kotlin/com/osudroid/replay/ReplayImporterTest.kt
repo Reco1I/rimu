@@ -58,7 +58,6 @@ class ReplayImporterTest {
     private fun savedReplay(name: String): File {
         val replay = Replay(true)
         replay.setBeatmap("Artist - Title", "Hard", MD5)
-        replay.setObjectCount(1)
         replay.addPress(100, Vector2(10f, 20f), 0)
         replay.addUp(200, 0)
         replay.score = ScoreInfo(

@@ -4,6 +4,9 @@ import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.BeatmapCache
 import com.osudroid.data.BeatmapInfo
+import com.osudroid.game.replay.ReplaySimulator
+import com.osudroid.game.replay.populateSliderHits
+import com.osudroid.mods.IModReflectsInput
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
 import com.osudroid.difficulty.attributes.DifficultyAttributes
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
@@ -33,7 +36,8 @@ class ResultsPerformance(
 /**
  * Calculates the difficulty and performance of [score] on [beatmapInfo] with the algorithm of the
  * settings, from the replay at [replayPath] when it's a replay file opened from the results of
- * [beatmapToReplay], whose slider parts hit it counts when [score] lacks them. Null when the beatmap can't
+ * [beatmapToReplay], whose frames are judged again ([ReplaySimulator]) for the pp's checks and the slider parts hit
+ * [score] lacks. Null when the beatmap can't
  * be parsed.
  *
  * Slow: called away from the update thread.
@@ -69,10 +73,24 @@ fun calculateResultsPerformance(
     // Don't try to load online replay
     if (replayPath != null && beatmapToReplay != null && !replayPath.startsWith("https://")) {
         val replay = Replay()
-        replay.setObjectCount(beatmapToReplay.totalHitObjectCount)
         replay.setBeatmap(beatmapToReplay.fullBeatmapsetName, beatmapToReplay.fullBeatmapName, mapMD5 ?: beatmapToReplay.md5)
 
         if (replay.load(replayPath, true)) {
+            var copiedMods = mods
+
+            if (ModNightCore::class in mods && replay.replayVersion <= 3) {
+                copiedMods = mods.deepCopy()
+                copiedMods.removeOfType(ModNightCore::class)
+                copiedMods.put(ModOldNightCore::class)
+            }
+
+            // The replay is frames alone: how each object was hit is judged from them, on the beatmap as it was
+            // played, in osu!droid's mode.
+            val playedBeatmap = if (algorithm == DifficultyAlgorithm.droid) beatmapData else
+                BeatmapCache.getBeatmap(beatmapInfo, true, GameMode.Droid)
+            val simulatedBeatmap = playedBeatmap.createDroidPlayableBeatmap(copiedMods.values)
+            val results = ReplaySimulator(simulatedBeatmap, copiedMods.values.any { it is IModReflectsInput }).simulate(replay)
+
             // If statistics information is not complete, we populate it with information from replay.
             if (
                 stat.sliderHeadHits == -1 ||
@@ -80,15 +98,7 @@ fun calculateResultsPerformance(
                 stat.sliderRepeatHits == -1 ||
                 stat.sliderEndHits == -1
             ) {
-                stat = replay.populateSliderHits(beatmapData, stat)
-            }
-
-            var copiedMods = mods
-
-            if (ModNightCore::class in mods && replay.replayVersion <= 3) {
-                copiedMods = mods.deepCopy()
-                copiedMods.removeOfType(ModNightCore::class)
-                copiedMods.put(ModOldNightCore::class)
+                stat = results.populateSliderHits(simulatedBeatmap, stat)
             }
 
             when (algorithm) {
@@ -98,7 +108,7 @@ fun calculateResultsPerformance(
                     val attributes = BeatmapDifficultyCalculator.calculateDroidDifficultyForReplay(beatmapData, playableBeatmap)
                     difficultyAttributes = attributes
                     performanceAttributes = BeatmapDifficultyCalculator.calculateDroidPerformance(
-                        playableBeatmap, attributes, replay, stat
+                        playableBeatmap, attributes, replay, results, stat
                     )
                 }
 
@@ -108,10 +118,8 @@ fun calculateResultsPerformance(
                     val attributes = BeatmapDifficultyCalculator.calculateStandardDifficulty(beatmapData, playableBeatmap)
                     difficultyAttributes = attributes
 
-                    @Suppress("UNCHECKED_CAST")
                     performanceAttributes = BeatmapDifficultyCalculator.calculateStandardPerformance(
-                        playableBeatmap, attributes,
-                        replay.objectData as Array<Replay.ReplayObjectData>, stat
+                        playableBeatmap, attributes, results, stat
                     )
                 }
             }

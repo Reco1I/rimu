@@ -179,24 +179,7 @@ class GameplaySpinner(
         isRemoved = true
         endLifetime(hitTime + duration)
 
-        val replayObjectData = replayObjectData
-
         var score = 0
-        if (replayObjectData != null) {
-            //int bonusRot = (int) (replayData.accuracy / 4 - needRotations + 1);
-            //while (bonusRot < 0) {
-            //    bonusRot++;
-            //    judgements.onSpinnerBonus();
-            //}
-
-            //if (rotations count < the rotations in replay), let rotations count = the rotations in replay
-            while (fullRotations + this.bonusScoreCounter < replayObjectData.accuracy / 4 + 1) {
-                fullRotations++
-                judgements.onSpinnerBonus(0f)
-            }
-            if (fullRotations >= needRotations)
-                clear = true
-        }
         var percentfill = (abs(rotations) + fullRotations) / needRotations
         if (needRotations <= 0.1f) {
             clear = true
@@ -210,15 +193,6 @@ class GameplaySpinner(
         }
         if (clear) {
             score = 300
-        }
-        if (replayObjectData != null) {
-            score = when (replayObjectData.accuracy % 4) {
-                0 -> 0
-                1 -> 50
-                2 -> 100
-                3 -> 300
-                else -> score
-            }
         }
         stopLoopingSamples()
         applyState(if (score > 0) ArmedState.Hit else ArmedState.Miss)
@@ -318,7 +292,9 @@ class GameplaySpinner(
 
             if (dfill != 0f) {
                 updateSpinSampleFrequency(percentfill)
-                spinnerSpinSample.play()
+                if (!judgements.isFastForwarding) {
+                    spinnerSpinSample.play()
+                }
             } else {
                 spinnerSpinSample.stopAll()
             }
@@ -341,15 +317,14 @@ class GameplaySpinner(
                     showOnTop(piece.playBonus(bonusScoreCounter * 1000, animate = true))
                     judgements.onSpinnerBonus(spinHealth(bonus = true))
                     bonusScoreCounter++
-                    spinnerBonusSample.play()
+                    if (!judgements.isFastForwarding) {
+                        spinnerBonusSample.play()
+                    }
                 }
             } else if (abs(rotations) > 1) {
                 rotations -= 1 * sign(rotations)
-                val replayObjectData = replayObjectData
-                if (replayObjectData == null || replayObjectData.accuracy / 4 > fullRotations) {
-                    fullRotations++
-                    judgements.onSpinnerSpin(spinHealth(bonus = false))
-                }
+                fullRotations++
+                judgements.onSpinnerSpin(spinHealth(bonus = false))
             }
 
             piece.update(rotation, min(1f, abs(percentfill)))

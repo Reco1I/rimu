@@ -14,7 +14,7 @@ import com.osudroid.replay.createCursorGroups
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.LRUCache
 import com.osudroid.utils.ModHashMap
-import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayObjectData
+import com.osudroid.game.replay.HitObjectResult
 import kotlinx.coroutines.CoroutineScope
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import kotlin.jvm.JvmName
@@ -248,7 +248,9 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [Beatmap] to calculate.
      * @param attributes The [DroidDifficultyAttributes] of the [Beatmap].
-     * @param replay The [Replay] to calculate for.
+     * @param replay The [Replay] to calculate for, whose frames the penalties check.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [DroidPerformanceAttributes] relating to the [ScoreInfo].
@@ -260,10 +262,11 @@ object BeatmapDifficultyCalculator {
         beatmap: Beatmap,
         attributes: DroidDifficultyAttributes,
         replay: Replay,
+        results: Array<HitObjectResult>,
         stat: ScoreInfo? = null,
         perfAttributes: DroidPerformanceAttributes? = null
     ) = calculateDroidPerformance(
-        beatmap, attributes, replay, constructDroidPerformanceParameters(beatmap, stat), perfAttributes
+        beatmap, attributes, replay, results, constructDroidPerformanceParameters(beatmap, stat), perfAttributes
     )
 
     /**
@@ -272,7 +275,9 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [Beatmap] to calculate.
      * @param attributes The [DroidDifficultyAttributes] of the [Beatmap].
-     * @param replay The [Replay] to calculate for.
+     * @param replay The [Replay] to calculate for, whose frames the penalties check.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param parameters The parameters of the calculation. Can be `null`.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [DroidPerformanceAttributes] relating to the calculation parameters.
@@ -284,11 +289,12 @@ object BeatmapDifficultyCalculator {
         beatmap: Beatmap,
         attributes: DroidDifficultyAttributes,
         replay: Replay,
+        results: Array<HitObjectResult>,
         parameters: DroidPerformanceCalculationParameters? = null,
         perfAttributes: DroidPerformanceAttributes? = null
     ) = calculateDroidPerformance(
             beatmap.createDroidPlayableBeatmap(attributes.mods),
-            attributes, replay, parameters, perfAttributes
+            attributes, replay, results, parameters, perfAttributes
         )
 
     /**
@@ -297,7 +303,9 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [DroidPlayableBeatmap] to calculate.
      * @param attributes The [DroidDifficultyAttributes] of the [DroidPlayableBeatmap].
-     * @param replay The [Replay] to calculate for.
+     * @param replay The [Replay] to calculate for, whose frames the penalties check.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [DroidPerformanceAttributes] relating to the [ScoreInfo].
@@ -309,9 +317,10 @@ object BeatmapDifficultyCalculator {
         beatmap: DroidPlayableBeatmap,
         attributes: DroidDifficultyAttributes,
         replay: Replay,
+        results: Array<HitObjectResult>,
         stat: ScoreInfo? = null,
         perfAttributes: DroidPerformanceAttributes? = null
-    ) = calculateDroidPerformance(beatmap, attributes, replay, constructDroidPerformanceParameters(beatmap, stat))
+    ) = calculateDroidPerformance(beatmap, attributes, replay, results, constructDroidPerformanceParameters(beatmap, stat), perfAttributes)
 
     /**
      * Calculates the performance of a [DroidDifficultyAttributes] and applies necessary adjustments to
@@ -319,7 +328,9 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [DroidPlayableBeatmap] to calculate.
      * @param attributes The [DroidDifficultyAttributes] of the [DroidPlayableBeatmap].
-     * @param replay The [Replay] to calculate for.
+     * @param replay The [Replay] to calculate for, whose frames the penalties check.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param parameters The parameters of the calculation. Can be `null`.
      * @param perfAttributes The [DroidPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [DroidPerformanceAttributes] relating to the calculation parameters.
@@ -331,6 +342,7 @@ object BeatmapDifficultyCalculator {
         beatmap: DroidPlayableBeatmap,
         attributes: DroidDifficultyAttributes,
         replay: Replay,
+        results: Array<HitObjectResult>,
         parameters: DroidPerformanceCalculationParameters? = null,
         perfAttributes: DroidPerformanceAttributes? = null
     ): DroidPerformanceAttributes {
@@ -338,15 +350,9 @@ object BeatmapDifficultyCalculator {
             (parameters ?: DroidPerformanceCalculationParameters()).also {
                 val cursorGroups = createCursorGroups(replay.cursorMoves)
 
-                it.tapPenalty = ThreeFingerChecker(
-                    beatmap, attributes, replay.replayVersion, cursorGroups, replay.replayObjectData()
-                ).calculatePenalty()
-
-                it.sliderCheesePenalty = SliderCheeseChecker(
-                    beatmap, attributes, replay.replayVersion, cursorGroups, replay.replayObjectData()
-                ).calculatePenalty()
-
-                it.populateNestedSliderObjectParameters(beatmap, replay.replayObjectData())
+                it.tapPenalty = ThreeFingerChecker(beatmap, attributes, cursorGroups, results).calculatePenalty()
+                it.sliderCheesePenalty = SliderCheeseChecker(beatmap, attributes, cursorGroups, results).calculatePenalty()
+                it.populateNestedSliderObjectParameters(beatmap, results)
             }
 
         val calculator = droidPerformanceCalculator ?: DroidPerformanceCalculator(attributes).also {
@@ -403,7 +409,8 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [StandardPlayableBeatmap] to calculate.
      * @param attributes The [StandardDifficultyAttributes] of the [Beatmap].
-     * @param replayObjectData The replay object data of the player.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param stat The [ScoreInfo] to calculate for.
      * @param perfAttributes The [StandardPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [StandardPerformanceAttributes] relating to the [ScoreInfo].
@@ -414,11 +421,11 @@ object BeatmapDifficultyCalculator {
     fun calculateStandardPerformance(
         beatmap: StandardPlayableBeatmap,
         attributes: StandardDifficultyAttributes,
-        replayObjectData: Array<ReplayObjectData>,
+        results: Array<HitObjectResult>,
         stat: ScoreInfo? = null,
         perfAttributes: StandardPerformanceAttributes? = null
     ) = calculateStandardPerformance(
-        beatmap, attributes, replayObjectData, constructStandardPerformanceParameters(beatmap, stat), perfAttributes
+        beatmap, attributes, results, constructStandardPerformanceParameters(beatmap, stat), perfAttributes
     )
 
     /**
@@ -427,7 +434,8 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [Beatmap] to calculate.
      * @param attributes The [StandardDifficultyAttributes] of the [Beatmap].
-     * @param replayObjectData The replay object data of the player.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param parameters The parameters of the calculation. Can be `null`.
      * @param perfAttributes The [StandardPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [StandardPerformanceAttributes] relating to the calculation parameters.
@@ -438,12 +446,12 @@ object BeatmapDifficultyCalculator {
     fun calculateStandardPerformance(
         beatmap: Beatmap,
         attributes: StandardDifficultyAttributes,
-        replayObjectData: Array<ReplayObjectData>,
+        results: Array<HitObjectResult>,
         parameters: StandardPerformanceCalculationParameters? = null,
         perfAttributes: StandardPerformanceAttributes? = null
     ) = calculateStandardPerformance(
             beatmap.createStandardPlayableBeatmap(attributes.mods),
-            attributes, replayObjectData, parameters, perfAttributes
+            attributes, results, parameters, perfAttributes
         )
 
     /**
@@ -452,7 +460,8 @@ object BeatmapDifficultyCalculator {
      *
      * @param beatmap The [StandardPlayableBeatmap] to calculate.
      * @param attributes The [StandardDifficultyAttributes] of the [StandardPlayableBeatmap].
-     * @param replayObjectData The replay object data of the player.
+     * @param results How each object was hit: the play's own judgements, or its replay's, simulated (see
+     * [com.osudroid.game.replay.ReplaySimulator]).
      * @param parameters The parameters of the calculation. Can be `null`.
      * @param perfAttributes The [StandardPerformanceAttributes] to populate. This can be used to avoid extra allocations.
      * @return A [StandardPerformanceAttributes] relating to the calculation parameters.
@@ -463,13 +472,13 @@ object BeatmapDifficultyCalculator {
     fun calculateStandardPerformance(
         beatmap: StandardPlayableBeatmap,
         attributes: StandardDifficultyAttributes,
-        replayObjectData: Array<ReplayObjectData>,
+        results: Array<HitObjectResult>,
         parameters: StandardPerformanceCalculationParameters? = null,
         perfAttributes: StandardPerformanceAttributes? = null
     ): StandardPerformanceAttributes {
         val actualParameters =
             (parameters ?: StandardPerformanceCalculationParameters()).also {
-                it.populateNestedSliderObjectParameters(beatmap, replayObjectData)
+                it.populateNestedSliderObjectParameters(beatmap, results)
             }
 
         val calculator = standardPerformanceCalculator ?: StandardPerformanceCalculator(attributes).also {
@@ -704,9 +713,3 @@ operator fun <K : Any, V : Any> MutableMap<K, V>.get(
     key: K,
     fallback: () -> V
 ) = this[key] ?: fallback().also { this[key] = it }
-
-/**
- * The [Replay.objectData] of a [Replay] that was loaded with its gameplay data.
- */
-@Suppress("UNCHECKED_CAST")
-private fun Replay.replayObjectData() = objectData!! as Array<ReplayObjectData>

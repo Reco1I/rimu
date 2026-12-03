@@ -35,10 +35,8 @@ internal class ReplayFile(
      * The movements of each cursor, in the order the game tracks them.
      */
     val cursors: List<ReplayCursor> = emptyList(),
-    /**
-     * The result of each hit object of the beatmap, in its order.
-     */
-    val objects: List<ReplayObject> = emptyList(),
+    // The result of each hit object, which replays recorded up to version 10, is ignored: the objects are judged
+    // again from the frames.
 )
 
 /**
@@ -76,23 +74,4 @@ internal class ReplayCursor(
     val x: FloatArray,
     val y: FloatArray,
     val type: ByteArray,
-)
-
-/**
- * The result of a hit object.
- */
-@Serializable
-internal class ReplayObject(
-    /**
-     * The offset of the hit, in milliseconds.
-     */
-    val accuracy: Short = 0,
-    /**
-     * The indices of the slider's nested objects that were hit, if any.
-     */
-    val ticks: List<Int>? = null,
-    /**
-     * The [ResultType.id] of the object.
-     */
-    val result: Byte = 0,
 )

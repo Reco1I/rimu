@@ -18,7 +18,7 @@ class ModAutopilot : Mod(), IModPreventsFail, IModAutomatesAim {
 
     // The cursor moves as Autoplay's does.
     override fun createAimPath(objects: List<HitObject>, reflectsInput: Boolean) =
-        AutoplayGenerator(objects, reflectsInput).generateMovements()
+        AutoplayGenerator(objects, reflectsInput).generate()
 
     // Within the window of a 50, at least 200 milliseconds, at most the miss window.
     override fun hittableRange(hitWindow: HitWindow) =

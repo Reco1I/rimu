@@ -1,5 +1,6 @@
 package com.osudroid.replay
 
+import com.osudroid.game.replay.HitObjectResult
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
@@ -32,11 +33,6 @@ class SliderCheeseChecker(
     val difficultyAttributes: DroidDifficultyAttributes,
 
     /**
-     * The version of the replay.
-     */
-    private val replayVersion: Int,
-
-    /**
      * Cursors that are grouped together in the form of [CursorGroup]s.
      *
      * Each index represents a cursor index.
@@ -44,9 +40,9 @@ class SliderCheeseChecker(
     private val cursorGroups: List<List<CursorGroup>>,
 
     /**
-     * Data regarding [HitObject] information.
+     * How each [HitObject] was hit: the play's judgements, or its replay's, simulated.
      */
-    private val objectData: Array<Replay.ReplayObjectData>
+    private val objectData: Array<HitObjectResult>
 ) {
     private val mehWindow = beatmap.hitWindow.mehWindow
     private val isHardRock = difficultyAttributes.mods.any { it is ModHardRock }
@@ -88,7 +84,7 @@ class SliderCheeseChecker(
             val slider = objects[difficultSlider.index] as Slider
             val objData = objectData[difficultSlider.index]
 
-            val lateHitThreshold = if (replayVersion >= 8) mehWindow else min(mehWindow, slider.duration)
+            val lateHitThreshold = mehWindow
 
             // If a miss or slider break occurs, we disregard the check for that slider.
             if (objData.tickSet == null || objData.result == ResultType.MISS.id ||

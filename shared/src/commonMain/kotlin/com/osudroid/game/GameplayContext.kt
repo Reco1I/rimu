@@ -60,11 +60,6 @@ class GameplayContext(
     val samplesMatchPlaybackRate: Boolean = false,
 
     /**
-     * The version of the replay being watched, which changed how some objects are judged. 0 when not watching one.
-     */
-    val replayVersion: Int = 0,
-
-    /**
      * The control points of the beatmap, which sliders take their samples from.
      */
     val controlPoints: BeatmapControlPoints = BeatmapControlPoints(),
@@ -254,7 +249,7 @@ class GameplayContext(
      * Plays the hit [samples] of an object, at the volume the mods give the combo.
      */
     fun playHitSamples(samples: List<GameplayHitSampleInfo>) {
-        if (!playsHitSamples) {
+        if (!playsHitSamples || judgements.isFastForwarding) {
             return
         }
 

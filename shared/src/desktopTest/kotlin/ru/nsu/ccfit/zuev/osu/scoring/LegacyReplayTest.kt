@@ -147,9 +147,8 @@ class LegacyReplayTest {
         return bytes.toByteArray()
     }
 
-    private fun load(bytes: ByteArray, withGameplayData: Boolean = true, objectCount: Int = 2): Replay? {
+    private fun load(bytes: ByteArray, withGameplayData: Boolean = true): Replay? {
         val replay = Replay()
-        replay.setObjectCount(objectCount)
         return replay.takeIf { it.load(Buffer().write(bytes), "legacy.odr", withGameplayData) }
     }
 
@@ -181,16 +180,7 @@ class LegacyReplayTest {
             }
         }
 
-        val objects = replay.objectData!!
-        assertEquals(12.toShort(), objects[0]!!.accuracy)
-        assertNull(objects[0]!!.tickSet)
-        assertEquals((-34).toShort(), objects[1]!!.accuracy)
-        assertEquals(ticks, objects[1]!!.tickSet)
-
-        if (version >= 1) {
-            assertEquals(ResultType.HIT300.id, objects[0]!!.result)
-            assertEquals(ResultType.HIT100.id, objects[1]!!.result)
-        }
+        // The results of the objects that follow are judged again from the frames: they're not read.
     }
 
     private fun assertStatistics(replay: Replay) {
@@ -323,7 +313,6 @@ class LegacyReplayTest {
         file.writeBytes(legacyReplay(9))
 
         val replay = Replay()
-        replay.setObjectCount(2)
         assertTrue(replay.load(file.path, true))
         assertEquals(file.name, replay.score!!.replayFilename)
         assertGameplay(replay, 9)
@@ -331,8 +320,6 @@ class LegacyReplayTest {
 
     @Test
     fun testRejectsBrokenReplays() {
-        // Fewer objects than the beatmap has.
-        assertNull(load(legacyReplay(9), objectCount = 3))
         // A mod upstream never had.
         assertNull(load(legacyReplay(6, EnumSet.of(GameMod.MOD_UNKNOWN))))
         // Cut short.

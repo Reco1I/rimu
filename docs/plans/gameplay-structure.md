@@ -29,7 +29,7 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | Breaks | `BreakTracker` |
 | Video | `VideoController` |
 | Live score, skip request, leaving a match | `MultiplayerSync` |
-| `reconstructStatAtTime`, `apply*Result` (seeking a replay) | `ScoreReconstruction` |
+| `reconstructStatAtTime`, `apply*Result` (seeking a replay) | Nothing: a replay is seeked by playing it forward (`Player.seekTo`, the `FrameStabilityContainer` fast-forwarding), as lazer's |
 | `registerHit`, the hit windows, HP drain and Easy's lives | `ScoreProcessor`, `HitJudging`, `HealthProcessor` (`game/rules/`) |
 | `GameHelper` (mods, OD/HP, rate, beat, kiai, replay version) | `GameplayContext` and its `GameplayTiming` (`game/`), one per play, given to the objects by their listener |
 | `GameHelper.createRenderPath`, `convertSliderPath`, `SliderPath` | `createSliderRenderPath`, `convertSliderPath`, `SliderPath` (`game/SliderPaths.kt`) |

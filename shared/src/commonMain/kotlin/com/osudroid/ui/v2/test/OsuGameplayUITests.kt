@@ -140,8 +140,8 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                     MutableList(shape.repeats + 2) { mutableListOf() }
                 ), colorIndex = index++)
 
-                GameplayObjectHarness.Spawn(slider, createEntry = { id, replayData ->
-                    SliderLifetimeEntry(slider, id, replayData, convertSliderPath(slider, null), createSliderRenderPath(slider, null))
+                GameplayObjectHarness.Spawn(slider, createEntry = { id ->
+                    SliderLifetimeEntry(slider, id, convertSliderPath(slider, null), createSliderRenderPath(slider, null))
                 }) { context -> GameplaySlider(context) }
             }
         }

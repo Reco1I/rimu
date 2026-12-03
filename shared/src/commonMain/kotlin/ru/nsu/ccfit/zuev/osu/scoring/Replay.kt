@@ -1,24 +1,13 @@
 package ru.nsu.ccfit.zuev.osu.scoring
 
-import com.osudroid.GameMode
-import com.osudroid.beatmaps.DroidHitWindow
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.utils.currentTimeMillis
 import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
-import com.osudroid.beatmaps.IBeatmap
-import com.osudroid.beatmaps.PreciseDroidHitWindow
-import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.beatmaps.hitobjects.sliderobject.SliderHead
-import com.osudroid.beatmaps.hitobjects.sliderobject.SliderRepeat
-import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.math.Vector2
-import com.osudroid.mods.ModPrecise
 import com.osudroid.resources.Res
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.BitSet
 import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Platform
-import com.osudroid.utils.applyMods
 import com.osudroid.utils.deserializeMods
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmOverloads
@@ -44,8 +33,6 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
     var cursorIndex: IntArray
     @JvmField
     var lastMoveIndex: IntArray
-    @JvmField
-    var objectData: Array<ReplayObjectData?>? = null
     @JvmField
     var replayVersion = 0
     /**
@@ -89,32 +76,6 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         this.beatmapName = beatmapName
     }
 
-    fun setObjectCount(count: Int) {
-        objectData = arrayOfNulls(count)
-    }
-
-    fun addObjectResult(id: Int, accuracy: Short, ticks: BitSet?) {
-        val objectData = objectData
-        if (id < 0 || objectData == null || id >= objectData.size)
-            return
-
-        val data = objectData[id] ?: ReplayObjectData()
-        data.accuracy = accuracy
-        data.tickSet = ticks
-        objectData[id] = data
-    }
-
-    fun addObjectScore(id: Int, score: ResultType) {
-        val objectData = objectData
-        if (id < 0 || objectData == null || id >= objectData.size)
-            return
-
-        if (objectData[id] == null)
-            objectData[id] = ReplayObjectData()
-
-        objectData[id]!!.result = score.id
-    }
-
     fun addPress(timeMs: Int, pos: Vector2, pid: Int) {
         if (pid > cursorMoves.size || isSaving) return
         cursorMoves[pid].pushBack(this, timeMs, pos.x, pos.y, TouchType.DOWN)
@@ -136,7 +97,6 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         for (i in cursorMoves.indices)
             Debug.i("Replay contains " + cursorMoves[i].size + " moves for finger " + i)
         Debug.i("Skipped " + pointsSkipped + " points")
-        Debug.i("Replay contains " + objectData!!.size + " objects")
 
         try {
             val stat = score
@@ -161,14 +121,6 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
                     )
                 },
                 cursors = cursorMoves.map { it.toCursor() },
-                objects = objectData!!.map { data ->
-                    val tickSet = data?.tickSet
-                    ReplayObject(
-                        accuracy = data?.accuracy ?: 0,
-                        ticks = if (tickSet == null || tickSet.isEmpty()) null else (0 until tickSet.length()).filter { tickSet[it] },
-                        result = data?.result ?: 0,
-                    )
-                },
             )
 
             Platform.fileSystem.sink(filename.toPath()).gzip().buffer().use {
@@ -213,7 +165,6 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         if (withGameplayData) {
             for (i in cursorMoves.indices)
                 Debug.i("Loaded " + cursorMoves[i].size + " moves for finger " + i)
-            Debug.i("Loaded " + objectData!!.size + " objects")
         }
 
         return true
@@ -256,143 +207,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
                 cursorIndex[i] = 0
                 lastMoveIndex[i] = -1
             }
-
-            val objectData = objectData!!
-            require(file.objects.size >= objectData.size) {
-                "The replay has ${file.objects.size} objects, the beatmap ${objectData.size}"
-            }
-
-            for (i in objectData.indices) {
-                val fileObject = file.objects[i]
-                val data = ReplayObjectData()
-                data.accuracy = fileObject.accuracy
-                data.tickSet = fileObject.ticks?.let { ticks -> BitSet().also { set -> ticks.forEach { set.set(it) } } }
-                data.result = fileObject.result
-                objectData[i] = data
-            }
         }
-    }
-
-    /**
-     * [score] with the slider parts hit, from the results this [Replay] recorded for each object: unchanged when they
-     * don't match the beatmap.
-     *
-     * @param beatmap The [IBeatmap] that this [Replay] was played on.
-     */
-    fun populateSliderHits(beatmap: IBeatmap, score: ScoreInfo): ScoreInfo {
-        val objectData = objectData
-
-        // Check for a replay that is potentially malformed or failed to be loaded.
-        if (objectData == null || beatmap.hitObjects.objects.size != objectData.size) {
-            return score
-        }
-
-        val stat = SliderHits()
-
-        val difficulty = beatmap.difficulty.clone()
-        difficulty.applyMods(GameMode.Droid, score.mods.values)
-
-        val hitWindow = if (ModPrecise::class in score.mods)
-            PreciseDroidHitWindow(difficulty.od)
-        else
-            DroidHitWindow(difficulty.od)
-        val mehWindow = hitWindow.mehWindow
-
-        val objects = beatmap.hitObjects.objects
-
-        for (i in objects.indices) {
-            val obj = objects[i]
-
-            if (obj !is Slider) {
-                continue
-            }
-            val slider = obj
-
-            val objReplayData = objectData[i]!!
-
-            // Miss result means all slider nested hit objects were missed.
-            if (objReplayData.result == ResultType.MISS.id) {
-                continue
-            }
-
-            // Great result means all slider nested hit objects were hit.
-            if (objReplayData.result == ResultType.HIT300.id) {
-                stat.addSliderHeadHit()
-                stat.addSliderEndHit()
-
-                for (j in 1 until slider.nestedHitObjects.size - 1) {
-                    val nestedObject = slider.nestedHitObjects[j]
-
-                    if (nestedObject is SliderHead) {
-                        stat.addSliderHeadHit()
-                    } else if (nestedObject is SliderTick) {
-                        stat.addSliderTickHit()
-                    } else if (nestedObject is SliderRepeat) {
-                        stat.addSliderRepeatHit()
-                    } else {
-                        stat.addSliderEndHit()
-                    }
-                }
-
-                continue
-            }
-
-            // For other results, we need to individually check judgement for each nested object.
-            // Slider head is unique in that the result is not stored in tickSet, but in the form of hit offset.
-            // Logic borrowed from GameplaySlider.onSliderHeadHit().
-            val accuracy = objReplayData.accuracy
-            val sliderDuration = slider.duration
-
-            if (replayVersion >= 6 || mehWindow <= sliderDuration) {
-                if (-mehWindow <= accuracy && accuracy <= min(mehWindow, sliderDuration)) {
-                    stat.addSliderHeadHit()
-                }
-            } else if (accuracy <= sliderDuration) {
-                // In replays older than version 6, when the 50 hit window is longer than the duration of the slider,
-                // the slider head is considered to *not* exist if it was not hit until the slider is over.
-                // It is a very weird behavior, but that's what it actually was...
-                stat.addSliderHeadHit()
-            }
-
-            val tickSet = objReplayData.tickSet
-            if (tickSet != null) {
-                for (j in 1 until slider.nestedHitObjects.size) {
-                    if (!tickSet[j - 1]) {
-                        continue
-                    }
-
-                    val nestedObject = slider.nestedHitObjects[j]
-
-                    if (nestedObject is SliderTick) {
-                        stat.addSliderHeadHit()
-                    } else if (nestedObject is SliderRepeat) {
-                        stat.addSliderRepeatHit()
-                    } else {
-                        stat.addSliderEndHit()
-                    }
-                }
-            }
-        }
-
-        return score.copy(
-            sliderHeadHits = stat.head,
-            sliderTickHits = stat.tick,
-            sliderRepeatHits = stat.repeat,
-            sliderEndHits = stat.end
-        )
-    }
-
-    // The slider parts hit, as populateSliderHits counts them.
-    private class SliderHits {
-        var head = 0
-        var tick = 0
-        var repeat = 0
-        var end = 0
-
-        fun addSliderHeadHit() { head++ }
-        fun addSliderTickHit() { tick++ }
-        fun addSliderRepeatHit() { repeat++ }
-        fun addSliderEndHit() { end++ }
     }
 
     /*
@@ -407,16 +222,9 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         Version 9: score stored as long
         Version 10: stored as JSON (see ReplayFile) instead of Java's object serialization; older replays are still
                     read (see LegacyReplay), but never written
+        Version 11: frames alone, as osu!lazer's: the results of the objects aren't recorded anymore, they're judged
+                    again from the frames as the replay is watched; older replays' are ignored
      */
-
-    class ReplayObjectData {
-        @JvmField
-        var accuracy: Short = 0
-        @JvmField
-        var tickSet: BitSet? = null
-        @JvmField
-        var result: Byte = 0
-    }
 
     class ReplayMovement {
         var time = 0
@@ -563,7 +371,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         /**
          * The version replays are written in, see the versions above.
          */
-        const val ReplayFormatVersion = 10
+        const val ReplayFormatVersion = 11
 
         /**
          * The extension of the replays rimu! writes: their JSON, compressed with gzip. osu!droid's

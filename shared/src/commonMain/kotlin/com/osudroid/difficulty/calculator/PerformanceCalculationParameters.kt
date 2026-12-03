@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.scoring.ScoreInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
-import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayObjectData
+import com.osudroid.game.replay.HitObjectResult
 import kotlin.jvm.JvmField
 
 /**
@@ -84,15 +84,15 @@ open class PerformanceCalculationParameters(
     }
 
     /**
-     * Populates parameters related to slider nested object misses using the given [IBeatmap] and [ReplayObjectData]s.
+     * Populates parameters related to slider nested object misses using the given [IBeatmap] and [HitObjectResult]s.
      *
      * @param beatmap The [IBeatmap] to populate this [PerformanceCalculationParameters] with.
-     * @param replayObjectData The array of [ReplayObjectData]s to populate this [PerformanceCalculationParameters] with.
+     * @param results How each object was hit, to populate this [PerformanceCalculationParameters] with.
      * @param scope The [CoroutineScope] to use for coroutines.
      */
     fun populateNestedSliderObjectParameters(
         beatmap: IBeatmap,
-        replayObjectData: Array<ReplayObjectData>,
+        results: Array<HitObjectResult>,
         scope: CoroutineScope? = null
     ) {
         nonComboBreakingSliderNestedMisses = 0
@@ -104,7 +104,7 @@ open class PerformanceCalculationParameters(
             scope?.ensureActive()
 
             val obj = objects[i] as? Slider ?: continue
-            val objData = replayObjectData.getOrNull(i)
+            val objData = results.getOrNull(i)
 
             if (objData?.tickSet == null) {
                 // No object data - assume all slider ticks and the end were dropped.

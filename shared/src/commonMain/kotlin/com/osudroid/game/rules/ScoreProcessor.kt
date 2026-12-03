@@ -370,9 +370,14 @@ class ScoreProcessor(
         averageHitOffset.value = sum / count
     }
 
+    /**
+     * Whether the combo break isn't heard, as while a seek fast-forwards the play.
+     */
+    var isMuted = false
+
     // A combo above 30 broken plays the beatmap's, or the skin's, combo break.
     private fun playComboBreak() {
-        if (combo.value > 30) {
+        if (combo.value > 30 && !isMuted) {
             SkinSounds.getBeatmap("combobreak", 1)?.play()
         }
     }

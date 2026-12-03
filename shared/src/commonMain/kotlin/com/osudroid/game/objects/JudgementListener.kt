@@ -4,8 +4,6 @@ import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.osudroid.math.Vector2
-import com.osudroid.utils.BitSet
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 
 /**
  * Judges the gameplay objects of a play: what they tell the play, see [com.osudroid.game.GameplayContext.judgements]. The play's session implements
@@ -19,11 +17,8 @@ interface JudgementListener {
 
     /**
      * Judges a hit circle hit [hitOffset] seconds from its start, early or late (above the hit window for a miss).
-     *
-     * @param forcedResult The result a replay recorded for the circle, which is its result whatever the offset, null
-     * to judge the offset.
      */
-    fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String?
+    fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean): String?
 
     /**
      * Judges the head, a repeat or a tick of a slider, hit or missed. A missed part only breaks the combo.
@@ -38,9 +33,9 @@ interface JudgementListener {
     fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean): String?
 
     /**
-     * Called once a slider ended, with the accuracy of its head and the parts hit, as replays record them.
+     * Called once a slider ended.
      */
-    fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?)
+    fun onSliderEnd(id: Int)
 
     fun onSpinnerStart(id: Int)
 
@@ -70,10 +65,9 @@ interface JudgementListener {
     val isJudging: Boolean
 
     /**
-     * Whether the game has recently seeked and active objects are still in the catch-up frames.
-     * Used to suppress hitsounds for slider objects (head, ticks, repeats) that were already passed at the seek target.
+     * Whether the play is fast-forwarded to the target of a seek: what's judged meanwhile isn't heard.
      */
-    fun isAfterSeek(): Boolean
+    val isFastForwarding: Boolean
 
     fun onTrackingSliders(isTrackingSliders: Boolean)
 
@@ -88,17 +82,17 @@ interface JudgementListener {
          * Judges nothing, for contexts without objects (the HUD's tests).
          */
         val None: JudgementListener = object : JudgementListener {
-            override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?) = null
+            override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean) = null
             override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2) = null
             override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean) = null
-            override fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?) = Unit
+            override fun onSliderEnd(id: Int) = Unit
             override fun onSpinnerStart(id: Int) = Unit
             override fun onSpinnerSpin(health: Float) = Unit
             override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int) = null
             override fun onSpinnerBonus(health: Float) = Unit
             override fun registerAccuracy(type: HitObjectType?, acc: Double) = Unit
             override val isJudging = false
-            override fun isAfterSeek() = false
+            override val isFastForwarding = false
             override fun onTrackingSliders(isTrackingSliders: Boolean) = Unit
             override val combo = 0
         }

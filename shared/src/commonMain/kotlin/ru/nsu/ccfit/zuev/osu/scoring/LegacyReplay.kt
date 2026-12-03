@@ -5,7 +5,6 @@ import com.osudroid.mods.LegacyModConverter
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModReplayV6
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.BitSet
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.deserializeMods
 import com.reco1l.javaserialization.JavaObject
@@ -173,35 +172,7 @@ internal fun Replay.loadLegacy(source: BufferedSource, replayFilename: String, w
             cursorMoves.add(input.readLegacyCursor(version, mods))
         }
 
-        val objectData = objectData!!
-        val objectCount = input.readInt()
-        if (objectCount < objectData.size) {
-            throw JavaSerializationException("The replay has $objectCount objects, the beatmap ${objectData.size}")
-        }
-
-        for (i in objectData.indices) {
-            val data = Replay.ReplayObjectData()
-            data.accuracy = input.readShort()
-
-            // The bits of the slider's nested objects, the first in the lowest bit of the last byte.
-            val length = input.readUnsignedByte()
-            if (length > 0) {
-                val bytes = input.readFully(length)
-                val tickSet = BitSet()
-
-                for (j in 0 until length * 8) {
-                    tickSet.set(j, (bytes[length - j / 8 - 1].toInt() and (1 shl (j % 8))) != 0)
-                }
-
-                data.tickSet = tickSet
-            }
-
-            if (version >= 1) {
-                data.result = input.readByte()
-            }
-
-            objectData[i] = data
-        }
+        // The results of the objects follow, which are judged again from the frames: they're not read.
     }
 }
 

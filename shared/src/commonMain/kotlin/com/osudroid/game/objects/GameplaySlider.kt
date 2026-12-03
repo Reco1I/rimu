@@ -30,7 +30,6 @@ import com.osudroid.ui.v2.skin.SliderBodyStyle
 import com.osudroid.ui.v2.skin.SliderBallPiece
 import com.osudroid.ui.v2.game.SliderTickContainer
 import com.osudroid.ui.v2.game.GameplaySliderTick
-import com.osudroid.utils.BitSet
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Component
@@ -43,7 +42,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import ru.nsu.ccfit.zuev.osu.Utils
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 import com.osudroid.ui.skinning.OsuSkin
 
 /**
@@ -97,10 +95,8 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     private var circleColor = comboColor
     private var bodyColor = comboColor
 
-    //for replay
+    // The offset of its head, in milliseconds, which the mods can judge the slider by.
     private var firstHitAccuracy = 0
-    private val tickSet = BitSet()
-    private var replayTickIndex = 0
 
     /**
      * The path the body of the slider is drawn along.
@@ -199,8 +195,6 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         bodyColor = if (OsuSkin.current.slider.followComboColor) comboColor else OsuSkin.current.slider.bodyColor ?: comboColor
 
         firstHitAccuracy = 0
-        tickSet.clear()
-        replayTickIndex = 0
 
         superPathMaxLength = 0f
         preStageFinish = false
@@ -564,7 +558,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         val totalSpanCount = beatmapSlider.spanCount
         val remainingSpans = totalSpanCount - completedSpanCount
         val stillHasSpan = remainingSpans > 0
-        val isTracking = isTracking()
+        val isTracking = this.isTracking
 
         // If slider was in reverse mode, we should swap start and end points
         val spanEndJudgementPosition = if (reverse) position else pathEndPosition
@@ -574,9 +568,6 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             if (isTracking) {
                 playCurrentNestedObjectHitSound()
                 ticksGot++
-                tickSet.set(replayTickIndex++, true)
-            } else {
-                tickSet.set(replayTickIndex++, false)
             }
 
             if (stillHasSpan) {
@@ -641,35 +632,21 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
 
         // Calculating score
-        var score = 0
-        val replayObjectData = replayObjectData
-
-        if (replayObjectData == null) {
-            // The head, as the mods can count it: in milliseconds, as it's recorded.
-            val headAccuracy = abs(firstHitAccuracy).toDouble()
-            val headResult = when {
-                headAccuracy <= hitWindow.greatWindow -> JudgementResult.Great
-                headAccuracy <= hitWindow.okWindow -> JudgementResult.Ok
-                headAccuracy <= hitWindow.mehWindow -> JudgementResult.Meh
-                else -> JudgementResult.Miss
-            }
-
-            val result = HitJudging.judgeSlider(ticksGot, beatmapSlider.nestedHitObjects.size)
-            score = context.applyToSliderResult(result, headResult).score
-        } else if (replayObjectData.result == ResultType.HIT300.id) {
-            score = 300
-        } else if (replayObjectData.result == ResultType.HIT100.id) {
-            score = 100
-        } else if (replayObjectData.result == ResultType.HIT50.id) {
-            score = 50
+        // The head, as the mods can count it: in milliseconds, as it's recorded.
+        val headAccuracy = abs(firstHitAccuracy).toDouble()
+        val headResult = when {
+            headAccuracy <= hitWindow.greatWindow -> JudgementResult.Great
+            headAccuracy <= hitWindow.okWindow -> JudgementResult.Ok
+            headAccuracy <= hitWindow.mehWindow -> JudgementResult.Meh
+            else -> JudgementResult.Miss
         }
 
-        // In replays older than version 6, slider ends always give combo even when not being tracked.
-        val awardCombo = isTracking || (replayObjectData != null && context.replayVersion < 6)
+        val result = HitJudging.judgeSlider(ticksGot, beatmapSlider.nestedHitObjects.size)
+        val score = context.applyToSliderResult(result, headResult).score
 
-        judgeSlider(score, spanEndJudgementPosition, awardCombo)
+        judgeSlider(score, spanEndJudgementPosition, isTracking)
 
-        judgements.onSliderEnd(id, firstHitAccuracy, tickSet)
+        judgements.onSliderEnd(id)
 
         removeFromScene(if (score > 0) ArmedState.Hit else ArmedState.Miss)
     }
@@ -683,34 +660,29 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             return
         }
 
-        if (replayObjectData != null) {
-            trackingCursorId = 0
-            isTracking = true
-        } else {
-            if (trackingCursorId != -1) {
-                // If the slider is being tracked, we only want to check if the tracking cursor is still tracking it.
-                val trackingCursor = context.cursor(trackingCursorId)
-                val latestEvent = trackingCursor.latestEvent
+        if (trackingCursorId != -1) {
+            // If the slider is being tracked, we only want to check if the tracking cursor is still tracking it.
+            val trackingCursor = context.cursor(trackingCursorId)
+            val latestEvent = trackingCursor.latestEvent
 
-                if (latestEvent != null && !latestEvent.isActionUp) {
-                    isTracking = isCursorTracking(position, latestEvent)
-                } else {
-                    trackingCursorId = -1
-                    isTracking = false
-                }
+            if (latestEvent != null && !latestEvent.isActionUp) {
+                isTracking = isCursorTracking(position, latestEvent)
+            } else {
+                trackingCursorId = -1
+                isTracking = false
             }
+        }
 
-            if (trackingCursorId == -1) {
-                // Check if any cursor is tracking the slider.
-                for (i in 0 until context.cursors.size) {
-                    val cursor = context.cursor(i)
-                    val latestEvent = cursor.latestEvent
+        if (trackingCursorId == -1) {
+            // Check if any cursor is tracking the slider.
+            for (i in 0 until context.cursors.size) {
+                val cursor = context.cursor(i)
+                val latestEvent = cursor.latestEvent
 
-                    if (latestEvent != null && isCursorTracking(position, latestEvent)) {
-                        trackingCursorId = i
-                        isTracking = true
-                        break
-                    }
+                if (latestEvent != null && isCursorTracking(position, latestEvent)) {
+                    trackingCursorId = i
+                    isTracking = true
+                    break
                 }
             }
         }
@@ -728,19 +700,13 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             return true
         }
 
-        val trackingDistanceThresholdSquared = getTrackingDistanceThresholdSquared(isTracking())
+        val trackingDistanceThresholdSquared = getTrackingDistanceThresholdSquared(this.isTracking)
         return Utils.squaredDistance(trackingPosition, cursorEvent.playfieldPosition) <= trackingDistanceThresholdSquared
-    }
-
-    private fun isTracking(): Boolean {
-        val replayObjectData = replayObjectData
-        return isTracking && replayObjectData == null ||
-            replayObjectData != null && replayObjectData.tickSet!![replayTickIndex]
     }
 
     private fun updateFollowCircleTrackingState() {
         val scale = hitObject.gameplayScale
-        val isTracking = isTracking()
+        val isTracking = this.isTracking
 
         if (isTracking && !isInRadius) {
             playSlidingSamples()
@@ -778,26 +744,17 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
         // If the slider head is not judged yet
         if (!startHit) {
-            val replayObjectData = replayObjectData
-            if (replayObjectData == null) {
-                if (elapsedTime <= getLateHitThreshold()) {
-                    if (context.hitPolicy.isHittable(this)) {
-                        val hittingCursor = getHittingCursor(beatmapSlider.head, elapsedTime)
+            if (elapsedTime <= getLateHitThreshold()) {
+                if (context.hitPolicy.isHittable(this)) {
+                    val hittingCursor = getHittingCursor(beatmapSlider.head, elapsedTime)
 
-                        if (hittingCursor != null) {
-                            onSliderHeadHit((hittingCursor.hitTime - beatmapSlider.startTime) / 1000)
-                        }
+                    if (hittingCursor != null) {
+                        onSliderHeadHit((hittingCursor.hitTime - beatmapSlider.startTime) / 1000)
                     }
-                } else {
-                    // If it's too late, mark this hit missing.
-                    onSliderHeadHit(getLateHitOffset())
                 }
             } else {
-                val accuracy = replayObjectData.accuracy / 1000.0
-
-                if (elapsedTime + dt / 2 > accuracy) {
-                    onSliderHeadHit(accuracy)
-                }
+                // If it's too late, mark this hit missing.
+                onSliderHeadHit(getLateHitOffset())
             }
         }
 
@@ -908,7 +865,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         // Ball position
         val ballPos = getPositionAt(bodyProgress, true, false)
         updateTracking(ballPos)
-        judgements.onTrackingSliders(isTracking())
+        judgements.onTrackingSliders(this.isTracking)
 
         judgeSliderTicks()
         updateSlidingSamplesVolume()
@@ -954,40 +911,22 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
 
         val beatmapSlider = hitObject
-        val replayObjectData = replayObjectData
 
         startHit = true
 
-        // Override hit offset with replay data when available.
-        firstHitAccuracy = replayObjectData?.accuracy?.toInt() ?: (hitOffset * 1000).toInt()
+        firstHitAccuracy = (hitOffset * 1000).toInt()
         val mehWindow = hitWindow.mehWindow / 1000
 
-        if (replayObjectData == null || context.replayVersion >= 6 || mehWindow <= duration) {
-            judgements.registerAccuracy(HitObjectType.Slider, hitOffset)
-            headWasHit = -mehWindow <= hitOffset && hitOffset <= getLateHitThreshold()
+        judgements.registerAccuracy(HitObjectType.Slider, hitOffset)
+        headWasHit = -mehWindow <= hitOffset && hitOffset <= getLateHitThreshold()
 
-            if (headWasHit) {
-                if (!judgements.isAfterSeek()) {
-                    playCurrentNestedObjectHitSound()
-                }
-                ticksGot++
-                shouldSnakeOut = true
-                judgePart(SliderPart.Head, true, position)
-            } else {
-                judgePart(SliderPart.Head, false, position)
-            }
-        } else if (hitOffset <= duration) {
-            // In replays older than version 6, when the 50 hit window is longer than the duration of the slider,
-            // the slider head is considered to *not* exist if it was not hit until the slider is over.
-            // It is a very weird behavior, but that's what it actually was...
-            judgements.registerAccuracy(HitObjectType.Slider, hitOffset)
-            headWasHit = true
-            if (!judgements.isAfterSeek()) {
-                playCurrentNestedObjectHitSound()
-            }
+        if (headWasHit) {
+            playCurrentNestedObjectHitSound()
             ticksGot++
             shouldSnakeOut = true
             judgePart(SliderPart.Head, true, position)
+        } else {
+            judgePart(SliderPart.Head, false, position)
         }
 
         updateSlidingSamplesVolume()
@@ -1011,8 +950,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
         val nestedObjects = beatmapSlider.nestedHitObjects
 
-        // Replays force their hit results per nested object, so we do not need to check for tracking here.
-        if (isTracking() && replayObjectData == null) {
+        if (this.isTracking) {
             allTicksInRange = true
 
             // Do not judge the slider end as it will be judged in onSpanFinish.
@@ -1053,18 +991,14 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             tmpPoint.set(nestedPosition.x, nestedPosition.y)
 
             val isSliderTick = nestedObject is SliderTick
-            val isHit = allTicksInRange || (replayObjectData != null && replayObjectData.tickSet!![replayTickIndex])
+            val isHit = allTicksInRange
             val part = if (isSliderTick) SliderPart.Tick else SliderPart.Repeat
 
             if (isHit) {
-                if (!judgements.isAfterSeek()) {
-                    playCurrentNestedObjectHitSound()
-                }
+                playCurrentNestedObjectHitSound()
                 ticksGot++
-                tickSet.set(replayTickIndex++, true)
                 judgePart(part, true, tmpPoint)
             } else {
-                tickSet.set(replayTickIndex++, false)
                 judgePart(part, false, tmpPoint)
             }
 
@@ -1104,14 +1038,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     }
 
     private fun getLateHitThreshold(): Double {
-        val mehWindow = hitWindow!!.mehWindow / 1000
-
-        // In replays older than version 7, the slider head's hit window is capped to the slider's duration.
-        if (replayObjectData != null && context.replayVersion <= 7) {
-            return min(mehWindow, duration)
-        }
-
-        return mehWindow
+        return hitWindow!!.mehWindow / 1000
     }
 
     private fun getLateHitOffset(): Double {
@@ -1138,7 +1065,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         val currentTime = getGameplayPassedTimeMilliseconds()
 
         while (nestedObjectToJudge is SliderTick && currentTime >= nestedObjectToJudge.startTime) {
-            val isTracking = isTracking()
+            val isTracking = this.isTracking
 
             if (isTracking) {
                 if (Settings[OsuSettings.AnimateFollowCircle]) {
@@ -1147,9 +1074,6 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
                 playCurrentNestedObjectHitSound()
                 ticksGot++
-                tickSet.set(replayTickIndex++, true)
-            } else {
-                tickSet.set(replayTickIndex++, false)
             }
 
             val tickPosition = nestedObjectToJudge.gameplayStackedPosition

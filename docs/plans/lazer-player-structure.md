@@ -535,6 +535,29 @@ Status: done
   still keeps the samples of the objects passed out of the first two steps
 - [x] Builds, tests, the gameplay UI tests, Autoplay unchanged (SS, 948,867), a play without input failing on health
 
+## Phase 15 — replays are frames only (item 11)
+
+Status: done
+
+- [x] `.rmr` version 11 has no `objects`: `ReplayRecorder` records the frames alone, `AutoplayGenerator` generates
+  frames alone (which score SS as they're judged: each object is held until a moment after its end, as circles
+  were), and older replays' objects (`.rmr` 10 and the legacy `.odr`) are read past and ignored, their frames and
+  score kept. Old replays may not reproduce their recorded score exactly
+- [x] The objects' replay branches are gone (forced results, `replayVersion` special cases, the version 7 late hit
+  cap): a watched replay is judged from its frames, as a play is
+- [x] `ScoreReconstruction` and `ReplaySeeker` are gone: `Player.seekTo` fast-forwards the frame-stable clock to the
+  time (Verktex's `FrameStabilityContainer.fastForward`, steps of a 60th of a second times the rate through
+  `FrameStableClock.processFrameAt`, a bounded time per update), after starting the play over when the time is
+  behind (`resetToStart`); hit samples, spinner sounds, combo breaks, vibrations and the metronome are silent
+  meanwhile (`JudgementListener.isFastForwarding`, `ScoreProcessor.isMuted`)
+- [x] The results the pp's checks (`SliderCheeseChecker`, `ThreeFingerChecker`) and the nested slider parameters need
+  of a replay loaded from a file are judged from its frames by a headless `ReplaySimulator` (`game/replay/`, into
+  `HitObjectResult`s), for `ResultsPerformance`
+- [x] Tests: `ReplayTest`, `LegacyReplayTest`, `AutoplayGeneratorTest` and `HitJudgingTest` rewritten,
+  `ScoreReconstructionTest` dropped, `ReplaySimulatorTest` (Autoplay's frames judged all 300s)
+- [x] Builds, tests, the gameplay UI tests (all 300s under Autoplay), Autoplay SS from its frames alone (194×300,
+  45 geki, 314×; 945,867, 3,000 less than before: the spinner's bonus is counted from the frames' spins)
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -544,8 +567,9 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
    - lazer's framework manages the lifetime: `HitObjectLifetimeEntry`s in a `LifetimeEntryManager`, with the
      `DrawableHitObject`s themselves pooled (`DrawablePool`).
    - Matching it needs that lifetime system in Verktex.
-2. **Seeking.**
-   - Here, `ReplaySeeker` rebuilds the state with `ScoreReconstruction`, then expires and spawns again.
+2. **Seeking** (partly done in phase 15).
+   - Here, a seek forward fast-forwards the frame-stable clock to the time; a seek back starts the play over and
+     fast-forwards from its beginning, as nothing is reverted.
    - lazer rewinds the clock and reverts the results (`ScoreProcessor.RevertResult`), the entries coming back as their
      lifetime does.
 3. **Who judges** (done in phase 14).
@@ -578,7 +602,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
     - Here, through pushed events (`IGameplayEvents`, the `ScoreProcessor` listeners) and the mutable `Statistic`.
     - In lazer, through bindables on `ScoreProcessor` and `HealthProcessor` and through dependency injection
       (`GameplayState`), over an immutable `ScoreInfo`.
-11. **Replays record judgements.**
+11. **Replays record judgements** (done in phase 15).
     - osu!droid's format records each object's result, so `ReplayRecorder` records them as well as the frames.
     - lazer's replays are frames alone.
 12. **HUD editor** (done in phase 10).

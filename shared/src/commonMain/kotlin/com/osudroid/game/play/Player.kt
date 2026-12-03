@@ -24,7 +24,6 @@ import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.osudroid.math.Vector2
 import com.osudroid.settings.GameFolders
-import com.osudroid.utils.BitSet
 import com.osudroid.utils.async
 import com.osudroid.game.Playfield
 import com.osudroid.game.loading.LoadedPlay
@@ -80,7 +79,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import ru.nsu.ccfit.zuev.audio.effect.Metronome
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
 
 /**
@@ -94,8 +92,9 @@ import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
  *
  * It drives the attempt through its parts: the [HitObjectLifetimeController] of its objects, which it judges as
  * their [JudgementListener], each result going to the [ScoreProcessor], the [HealthProcessor] and the
- * [ReplayRecorder] as osu!lazer's `NewResult`, the cursors moved by the player or a [ReplayInputSource] and shown by
- * the [CursorPresenter], the [ControlPointTracker], the [BreakTracker], the [LivePerformance] and, for seeking a replay, the [ReplaySeeker]. It pauses, resumes and fails as lazer's
+ * results of the objects as osu!lazer's `NewResult`, the cursors moved by the player or a [ReplayInputSource] and shown by
+ * the [CursorPresenter], the [ControlPointTracker], the [BreakTracker] and the [LivePerformance]. A replay watched is
+ * seeked by playing it forward ([seekTo]). It pauses, resumes and fails as lazer's
  * `Player` does ([pause], [resume], [onFail]). It records a replay
  * ([prepareReplay]), or plays one: one watched, or one a mod generates.
  *
@@ -272,7 +271,6 @@ abstract class Player(
         private set
     final override lateinit var healthProcessor: HealthProcessor
         private set
-    private lateinit var scoreReconstruction: ScoreReconstruction
     private lateinit var performance: LivePerformance
     private lateinit var controlPoints: ControlPointTracker
     private lateinit var breaks: BreakTracker
@@ -318,9 +316,6 @@ abstract class Player(
     // The replay played back into the cursors, null unless one is played.
     private var replayInput: ReplayInputSource? = null
 
-    // Seeks the replay watched, made with its controls.
-    private var seeker: ReplaySeeker? = null
-
     override val replayId: Int = request.replayId
 
     //endregion
@@ -333,9 +328,8 @@ abstract class Player(
     // Whether the attempt ended, its results shown, or was left: nothing of it is updated anymore.
     private var isFinished = false
 
-    // The gameplay steps left after a seek, see isAfterSeek: the samples of the objects already passed at the target
-    // aren't played in the first two.
-    private var postSeekSteps = 0
+    // Whether the music plays again once a seek's fast-forward ends, as it did before it.
+    private var playsAfterSeek = false
 
     /**
      * Whether the game is over: failed, or a mod's fail condition restarts it.
@@ -558,7 +552,6 @@ abstract class Player(
                 difficulty.ar.toDouble(), HitObject.PREEMPT_MAX, HitObject.PREEMPT_MID, HitObject.PREEMPT_MIN
             ).toFloat(),
             samplesMatchPlaybackRate = playableBeatmap.general.samplesMatchPlaybackRate,
-            replayVersion = replay?.replayVersion ?: 0,
             controlPoints = playableBeatmap.controlPoints,
             comboColor = GameplayContext.comboColorsByIndex(comboColors),
             sliderBorderColor = sliderBorderColor,
@@ -593,10 +586,6 @@ abstract class Player(
         scoreProcessor = ScoreProcessor(
             ScoreInfo.migratedMods(mods, parsedBeatmap.difficulty), parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, hitWindow, healthProcessor
         )
-        scoreReconstruction = ScoreReconstruction(
-            objects, loaded.timingControlPoints, loaded.breakPeriods, hitWindow, playableBeatmap.difficulty.od,
-            context.replayVersion, scoreProcessor, healthProcessor
-        )
 
         metronome = if (context.enablesMetronome(OsuSettings.metronomeSwitch)) Metronome() else null
 
@@ -612,7 +601,7 @@ abstract class Player(
         val hud = hud
 
         val replay = replay
-        hitObjects.attach(context, events = hud, replayObjectData = replay?.objectData)
+        hitObjects.attach(context, events = hud)
 
         if (replay != null) {
             replayInput = ReplayInputSource(replay, cursors, context.reflectsInput, hud::onGameplayTouchDown)
@@ -632,13 +621,6 @@ abstract class Player(
                 cursorPresenter.onBreak(false)
             }
         )
-
-        if (replayControls != null) {
-            seeker = ReplaySeeker(
-                hitObjects, playfield, scoreProcessor, healthProcessor, cursors, controlPoints,
-                scoreReconstruction, breaks, hud, replayInput, cursorPresenter, replay!!.objectData
-            )
-        }
     }
 
     /**
@@ -920,9 +902,6 @@ abstract class Player(
         }
         updateSkip()
 
-        if (postSeekSteps > 0) {
-            postSeekSteps--
-        }
         stepProfile.end("end")
     }
 
@@ -967,7 +946,7 @@ abstract class Player(
     private fun updateMetronomeAndMuted() {
         val musicVolume = context.musicVolumeAt(scoreProcessor.combo.value)
 
-        metronome?.let {
+        metronome?.takeUnless { isFastForwarding }?.let {
             it.update(clock.time, controlPoints.timingPoint)
 
             // The metronome is heard as the music isn't.
@@ -1192,7 +1171,6 @@ abstract class Player(
 
         hitObjects.skipUnjudged { id ->
             scoreProcessor.applyObject(JudgementResult.Miss, endCombo = false)
-            recorder.addObjectScore(id, ResultType.MISS)
         }
 
         val filename = Replay.newFilename(loaded.beatmapInfo)
@@ -1486,38 +1464,91 @@ abstract class Player(
     //region Seeking
 
     /**
-     * Seeks the replay watched to [targetTimeSeconds], from its controls.
+     * Seeks the replay watched to [targetTimeSeconds], from its controls, as osu!lazer's replays seek: the attempt is
+     * played forward to the target, a frame-stable step at a time and without being heard, from where it is or, for a
+     * target behind it, from its start, every part of it reset. What it shows at the target is what it would show
+     * had it been watched there, the objects having judged the replay's frames on the way.
      */
     internal fun seekTo(targetTimeSeconds: Float) {
-        val seeker = seeker ?: return
-
-        if (isFinished) {
+        if (replayControls == null || isFinished) {
             return
         }
 
-        val clampedTime = MathUtils.clamp(targetTimeSeconds, firstObjectStartTime, lastObjectEndTime)
+        val target = MathUtils.clamp(targetTimeSeconds, firstObjectStartTime, lastObjectEndTime)
+        val gameplay = tree.gameplay
+
+        if (!gameplay.isFastForwarding) {
+            playsAfterSeek = clock.isRunning
+            clock.pause()
+            video.pause()
+            hitObjects.stopLoopingSamples()
+        }
+        gameplay.cancelFastForward()
+
+        if (target < clock.time) {
+            resetToStart()
+        }
+
+        scoreProcessor.isMuted = true
+        gameplay.fastForward(target) { onSeekEnded(target) }
+    }
+
+    // Puts every part of the attempt back where it starts, as a seek behind it does before playing it forward.
+    private fun resetToStart() {
+        clock.seek(startTime)
+
+        scoreProcessor.reset()
+        healthProcessor.reset()
+        performancePoints.value = 0.0
 
         resetFailure()
         leadOut = 0f
-        isDrainingHealth = seeker.seekTo(clampedTime)
-        updatePerformance(hitObjects.objectIndex - 1)
+        isDrainingHealth = false
+
+        // Every object is taken out, back to its pool, and shown again from the first as its lifetime starts.
+        hitObjects.restart()
+        playfield.particles.clear()
+
+        for (cursor in cursors) {
+            if (cursor != null) {
+                cursor.reset(Platform.uptimeMillis, 0f)
+                cursor.latestProcessedDownEventIndex = 0
+                cursor.latestProcessedEventIndex = 0
+            }
+        }
+
+        controlPoints.seekTo(startTime * 1000)
+        breaks.reset()
+        hud.onBreakStateChange(false)
+        cursorPresenter.onBreak(false)
+        hud.onSeek()
+
+        replayInput?.seekTo(startTime)
+        cursorPresenter.seekTo(startTime)
+    }
+
+    // The play is at the target of a seek: the music and the video follow from there.
+    private fun onSeekEnded(target: Float) {
+        scoreProcessor.isMuted = false
 
         // The rate of the mods at the target may differ from the current one, and FrameStableClock.seek() subtracts
         // (userGlobalOffset * rate) from the position of the music, so the rate is updated first.
         if (rateAdjustingMods.isNotEmpty()) {
-            val speedMultiplier = rateAdjustingMods.calculateRate(clampedTime * 1000.0) * (replayControls?.rate ?: 1f)
+            val speedMultiplier = rateAdjustingMods.calculateRate(target * 1000.0) * (replayControls?.rate ?: 1f)
 
             if (speedMultiplier != context.timing.speedMultiplier) {
                 setSpeedMultiplier(speedMultiplier)
             }
         }
 
-        // Seeks the music with the clock.
-        clock.seek(clampedTime)
-        video.seekTo(clampedTime)
+        clock.seek(target)
+        video.seekTo(target)
 
-        // The samples of the sliders already passed at the target aren't played, see isAfterSeek.
-        postSeekSteps = 2
+        if (playsAfterSeek && replayControls?.isPlaybackPaused != true && !isPaused) {
+            clock.start()
+            video.resume()
+            hitObjects.playLoopingSamples()
+        }
     }
 
     //endregion
@@ -1530,7 +1561,8 @@ abstract class Player(
     override val isJudging: Boolean
         get() = isRunning
 
-    override fun isAfterSeek() = postSeekSteps > 0
+    override val isFastForwarding: Boolean
+        get() = tree.gameplay.isFastForwarding
 
     /**
      * Whether sliders and spinners count as judged once their start is hit, so the objects after them can be hit
@@ -1538,17 +1570,17 @@ abstract class Player(
      */
     protected open fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
 
-    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String? {
-        recorder?.addObjectResult(id, (hitOffset * 1000).toInt().toShort(), null)
-
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean): String? {
         val cursorId = if (isCursorTracked) cursorPresenter.nearestCursor(position.x, position.y) else -1
 
         if (cursorId >= 0 && cursorPresenter.overlays.isNotEmpty()) {
             cursorPresenter.followCursor(cursorId)
         }
-        GameplayVibrations.circle()
+        if (!isFastForwarding) {
+            GameplayVibrations.circle()
+        }
 
-        val result = HitJudging.judge(hitOffset, hitWindow, forcedResult)
+        val result = HitJudging.judge(hitOffset, hitWindow)
         val event = hitEvent(id, HitObjectType.Normal, result, null, hitOffset, position, cursorId)
 
         return applyResult(event, endCombo)
@@ -1557,7 +1589,9 @@ abstract class Player(
     override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2): String? {
         val cursorId = followSliderCursor(position, isHeadHit = isHit && part == SliderPart.Head)
 
-        GameplayVibrations.slider()
+        if (!isFastForwarding) {
+            GameplayVibrations.slider()
+        }
 
         val result = if (isHit) JudgementResult.Great else JudgementResult.Miss
 
@@ -1573,7 +1607,9 @@ abstract class Player(
     override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean): String? {
         followSliderCursor(position, isHeadHit = false)
 
-        GameplayVibrations.slider()
+        if (!isFastForwarding) {
+            GameplayVibrations.slider()
+        }
 
         val event = hitEvent(id, HitObjectType.Slider, result, null, 0f, position, -1)
 
@@ -1586,9 +1622,8 @@ abstract class Player(
         return applyResult(event, endCombo, isTracked, sliderTail = true)
     }
 
-    override fun onSliderEnd(id: Int, accuracy: Int, tickSet: BitSet?) {
+    override fun onSliderEnd(id: Int) {
         onTrackingSliders(false)
-        recorder?.addObjectResult(id, accuracy.toShort(), tickSet!!.copy())
     }
 
     override fun onTrackingSliders(isTrackingSliders: Boolean) {
@@ -1608,10 +1643,9 @@ abstract class Player(
     }
 
     override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
-        // The spins, and the result in the last two bits.
-        recorder?.addObjectResult(id, (spins * 4 + spinnerResultCode(result)).toShort(), null)
-
-        GameplayVibrations.spinner()
+        if (!isFastForwarding) {
+            GameplayVibrations.spinner()
+        }
 
         val position = playableBeatmap.hitObjects.objects[id].position
         return applyResult(hitEvent(id, HitObjectType.Spinner, result, null, 0f, position, -1), endCombo)
@@ -1621,7 +1655,7 @@ abstract class Player(
         scoreProcessor.applyHitOffset(type!!, acc)
     }
 
-    // Applies the result of an object judged as a whole: to the score, to the replay recorded and to the health,
+    // Applies the result of an object judged as a whole: to the score and to the health,
     // whose mods' fail conditions may fail the attempt. Once the game is over, nothing is judged anymore.
     private fun applyResult(
         event: HitEvent,
@@ -1635,7 +1669,6 @@ abstract class Player(
 
         val scoreName = scoreProcessor.applyResult(event, endCombo, incrementCombo, sliderTail)
 
-        recorder?.addObjectScore(event.objectId, event.result.resultType)
         healthProcessor.applyResult(event.result, sliderPart = null)
         updatePerformance(event.objectId)
 
@@ -1685,13 +1718,6 @@ abstract class Player(
         }
 
         return if (isHeadHit) cursorId else -1
-    }
-
-    private fun spinnerResultCode(result: JudgementResult) = when (result) {
-        JudgementResult.Great -> 3
-        JudgementResult.Ok -> 2
-        JudgementResult.Meh -> 1
-        JudgementResult.Miss -> 0
     }
 
     //endregion

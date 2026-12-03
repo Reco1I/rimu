@@ -27,7 +27,6 @@ import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.PoolableContainerWithLifetime
 import kotlin.math.max
 import ru.nsu.ccfit.zuev.osu.Utils
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
  * A hit object of gameplay, as osu!lazer's `DrawableHitObject`: a container filling the layer it's added to, at its
@@ -64,12 +63,6 @@ abstract class GameObject(
      * The index of [hitObject] in the beatmap, which the judgements are given.
      */
     var id = -1
-        private set
-
-    /**
-     * The result a replay recorded for this object, null unless one is watched.
-     */
-    protected var replayObjectData: Replay.ReplayObjectData? = null
         private set
 
     /**
@@ -119,7 +112,6 @@ abstract class GameObject(
 
         val hitObject = entry.hitObject
         id = entry.id
-        replayObjectData = entry.replayObjectData
         hitTime = hitObject.startTime.toFloat() / 1000
         position.set(hitObject.gameplayStackedPosition.x, hitObject.gameplayStackedPosition.y)
         appearance = context.appearanceOf(hitObject)

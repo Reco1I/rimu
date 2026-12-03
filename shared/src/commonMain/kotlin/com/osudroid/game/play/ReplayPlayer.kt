@@ -68,7 +68,6 @@ open class ReplayPlayer(
 
         if (replayPath != null) {
             val watched = Replay(true)
-            watched.setObjectCount(playableBeatmap.hitObjects.objects.size)
             watched.setBeatmap(beatmapInfo.fullBeatmapsetName, beatmapInfo.fullBeatmapName, playableBeatmap.md5)
 
             // Replay decoding may be dependent on the used mods, so we must do this.

@@ -17,11 +17,9 @@ import com.osudroid.game.objects.SliderLifetimeEntry
 import com.osudroid.game.objects.StartTimeOrderedHitPolicy
 import com.osudroid.ui.v2.game.FollowPointRenderer
 import com.osudroid.ui.v2.hud.IGameplayEvents
-import com.osudroid.utils.BitSet
 import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.LifetimeEntryManager
 import kotlin.math.max
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
  * The hit objects of an attempt, as osu!lazer's `HitObjectContainer`: a [HitObjectLifetimeEntry] for each hit object
@@ -126,9 +124,8 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay, removesSliderL
      *
      * @param context What the objects depend on and share.
      * @param events Told of each object whose lifetime starts.
-     * @param replayObjectData The results a replay recorded for each object, null unless one is played.
      */
-    fun attach(context: GameplayContext, events: IGameplayEvents, replayObjectData: Array<Replay.ReplayObjectData?>?) {
+    fun attach(context: GameplayContext, events: IGameplayEvents) {
         this.context = context
         this.events = events
 
@@ -140,17 +137,12 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay, removesSliderL
         var sliderIndex = 0
         entries = Array(beatmapObjects.size) { id ->
             val obj = beatmapObjects[id]
-            val replayData = replayObjectData?.get(id)
 
             if (obj is Slider) {
-                if (replayData != null && replayData.tickSet == null) {
-                    replayData.tickSet = BitSet()
-                }
-
                 val index = sliderIndex++
-                SliderLifetimeEntry(obj, id, replayData, loaded.sliderPaths[index], loaded.sliderRenderPaths[index])
+                SliderLifetimeEntry(obj, id, loaded.sliderPaths[index], loaded.sliderRenderPaths[index])
             } else {
-                HitObjectLifetimeEntry(obj, id, replayData)
+                HitObjectLifetimeEntry(obj, id)
             }
         }
 
@@ -291,11 +283,11 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay, removesSliderL
     //region Seeking and ending
 
     /**
-     * Moves past the first [objectCount] objects, judged before a seek: every object shown is taken out, and the next
-     * ones are shown as their lifetime starts.
+     * Goes back to the first object, as a seek behind the play does: every object shown is taken out, and they're all
+     * shown again as their lifetime starts.
      */
-    fun seekTo(objectCount: Int) {
-        addEntriesFrom(objectCount)
+    fun restart() {
+        addEntriesFrom(0)
     }
 
     /**

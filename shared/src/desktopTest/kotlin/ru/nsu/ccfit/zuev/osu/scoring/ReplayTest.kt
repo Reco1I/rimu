@@ -6,7 +6,6 @@ import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModHidden
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.BitSet
 import java.io.File
 import java.util.zip.GZIPInputStream
 import okio.Buffer
@@ -21,19 +20,12 @@ class ReplayTest {
     private fun recordedReplay(): Replay {
         val replay = Replay(true)
         replay.setBeatmap("Artist - Title", "Hard", "0123456789abcdef0123456789abcdef")
-        replay.setObjectCount(3)
 
         replay.addPress(100, Vector2(10f, 20f), 0)
         replay.addMove(150, Vector2(110f, 220f), 0)
         replay.addUp(200, 0)
         replay.addPress(300, Vector2(400f, 300f), 1)
         replay.addUp(350, 1)
-
-        replay.addObjectResult(0, 12, null)
-        replay.addObjectScore(0, ResultType.HIT300)
-        replay.addObjectResult(1, -34, BitSet().also { it.set(0); it.set(3); it.set(64) })
-        replay.addObjectScore(1, ResultType.HIT100)
-        replay.addObjectScore(2, ResultType.MISS)
 
         replay.score = ScoreInfo(
             time = 1_700_000_000_123L,
@@ -69,7 +61,6 @@ class ReplayTest {
         val file = saved(recorded)
 
         val loaded = Replay()
-        loaded.setObjectCount(3)
         assertTrue(loaded.load(file.path, true))
 
         assertEquals(Replay.ReplayFormatVersion, loaded.replayVersion)
@@ -110,15 +101,6 @@ class ReplayTest {
                 }
             }
         }
-
-        val objects = loaded.objectData!!
-        assertEquals(12.toShort(), objects[0]!!.accuracy)
-        assertNull(objects[0]!!.tickSet)
-        assertEquals(ResultType.HIT300.id, objects[0]!!.result)
-        assertEquals((-34).toShort(), objects[1]!!.accuracy)
-        assertEquals(BitSet().also { it.set(0); it.set(3); it.set(64) }, objects[1]!!.tickSet)
-        assertEquals(ResultType.HIT100.id, objects[1]!!.result)
-        assertEquals(ResultType.MISS.id, objects[2]!!.result)
     }
 
     @Test
@@ -139,19 +121,23 @@ class ReplayTest {
         val file = saved(recorded)
 
         val loaded = Replay()
-        loaded.setObjectCount(3)
         assertTrue(loaded.load(file.path, true))
         assertNull(loaded.score)
         assertEquals(recorded.cursorMoves.size, loaded.cursorMoves.size)
     }
 
     @Test
-    fun testFewerObjectsThanTheBeatmap() {
-        val file = saved(recordedReplay())
+    fun testObjectsOfOlderVersionsAreIgnored() {
+        // Version 10 recorded the result of each object, which are judged again from the frames now.
+        val recorded = recordedReplay()
+        val text = GZIPInputStream(saved(recorded).inputStream()).reader().readText()
+            .replace("\"version\":11,", "\"version\":10,")
+            .removeSuffix("}") + ",\"objects\":[{\"accuracy\":12,\"result\":3},{\"accuracy\":-34,\"ticks\":[0,3]}]}"
 
         val loaded = Replay()
-        loaded.setObjectCount(4)
-        assertFalse(loaded.load(file.path, true))
+        assertTrue(loaded.load(Buffer().writeUtf8(text), "old.odr", true))
+        assertEquals(10, loaded.replayVersion)
+        assertEquals(recorded.cursorMoves.size, loaded.cursorMoves.size)
     }
 
     @Test
@@ -170,20 +156,20 @@ class ReplayTest {
         assertEquals(0x8b.toByte(), bytes[1])
 
         val text = GZIPInputStream(bytes.inputStream()).reader().readText()
-        assertTrue(text.startsWith("{\"version\":10,"))
+        assertTrue(text.startsWith("{\"version\":11,"))
+        assertFalse(text.contains("\"objects\""))
     }
 
     @Test
     fun testLoadsUncompressedJson() {
         // The replays written before they were compressed.
-        val text = GZIPInputStream(saved(recordedReplay()).inputStream()).reader().readText()
+        val recorded = recordedReplay()
+        val text = GZIPInputStream(saved(recorded).inputStream()).reader().readText()
 
         val loaded = Replay()
-        loaded.setObjectCount(3)
         assertTrue(loaded.load(Buffer().writeUtf8(text), "old.odr", true))
         assertEquals("Artist - Title", loaded.beatmapsetName)
         assertEquals(789, loaded.score!!.maxCombo)
-        assertEquals(3, loaded.objectData!!.size)
     }
 
     @Test

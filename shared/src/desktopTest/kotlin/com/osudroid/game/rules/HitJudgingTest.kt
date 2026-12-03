@@ -24,19 +24,6 @@ class HitJudgingTest {
     }
 
     @Test
-    fun `A recorded result is the result whatever the timing, within the window`() {
-        assertEquals(JudgementResult.Great, HitJudging.judge(0.15f, hitWindow, ResultType.HIT300))
-        assertEquals(JudgementResult.Ok, HitJudging.judge(0f, hitWindow, ResultType.HIT100))
-        assertEquals(JudgementResult.Meh, HitJudging.judge(0f, hitWindow, ResultType.HIT50))
-        assertEquals(JudgementResult.Miss, HitJudging.judge(0f, hitWindow, ResultType.MISS))
-    }
-
-    @Test
-    fun `Hits outside the window miss even when a replay recorded a hit`() {
-        assertEquals(JudgementResult.Miss, HitJudging.judge(0.25f, hitWindow, ResultType.HIT300))
-    }
-
-    @Test
     fun `Results convert from scores and replay results`() {
         for (result in JudgementResult.entries) {
             assertEquals(result, JudgementResult.fromScore(result.score))

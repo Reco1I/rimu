@@ -1,5 +1,6 @@
 package com.osudroid.replay
 
+import com.osudroid.game.replay.HitObjectResult
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.HitObject
@@ -13,7 +14,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayMovement
-import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayObjectData
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
 import ru.nsu.ccfit.zuev.osu.scoring.TouchType
 import kotlin.jvm.JvmField
@@ -35,11 +35,6 @@ class ThreeFingerChecker(
     val difficultyAttributes: DroidDifficultyAttributes,
 
     /**
-     * The version of the replay.
-     */
-    private val replayVersion: Int,
-
-    /**
      * Cursors that are grouped together in the form of [CursorGroup]s.
      *
      * Each index represents a cursor index.
@@ -47,9 +42,9 @@ class ThreeFingerChecker(
     private val cursorGroups: List<List<CursorGroup>>,
 
     /**
-     * Data regarding [HitObject] information.
+     * How each [HitObject] was hit: the play's judgements, or its replay's, simulated.
      */
-    private val objectData: Array<ReplayObjectData>
+    private val objectData: Array<HitObjectResult>
 ) {
     private val isHardRock = difficultyAttributes.mods.any { it is ModHardRock }
 
@@ -280,7 +275,7 @@ class ThreeFingerChecker(
      */
     private fun getObjectAimIndex(
         obj: HitObject,
-        objData: ReplayObjectData,
+        objData: HitObjectResult,
         cursorGroupIndices: IntArray,
         cursorIndices: IntArray
     ): Int {
@@ -291,7 +286,7 @@ class ThreeFingerChecker(
         // Check for slider breaks and treat them as misses.
         if (obj is Slider) {
             val mehWindow = beatmap.hitWindow.mehWindow
-            val lateHitThreshold = if (replayVersion >= 8) mehWindow else min(mehWindow, obj.duration)
+            val lateHitThreshold = mehWindow
 
             if (-beatmap.hitWindow.mehWindow > objData.accuracy || objData.accuracy > lateHitThreshold) {
                 return -1
@@ -389,7 +384,7 @@ class ThreeFingerChecker(
      */
     private fun getObjectPressIndex(
         obj: HitObject,
-        objData: ReplayObjectData,
+        objData: HitObjectResult,
         cursorLookupIndices: IntArray
     ): Int {
         if (obj is Spinner || objData.result == ResultType.MISS.id) {
