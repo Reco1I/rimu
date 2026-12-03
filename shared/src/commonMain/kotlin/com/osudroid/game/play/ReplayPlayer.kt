@@ -1,7 +1,7 @@
 package com.osudroid.game.play
 
-import com.osudroid.ui.v2.results.ReplayResultsScene
-import com.osudroid.ui.v2.results.ResultsScene
+import com.osudroid.ui.results.ReplayResultsScene
+import com.osudroid.ui.results.ResultsScene
 
 import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay

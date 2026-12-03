@@ -1,7 +1,7 @@
 package com.osudroid.game.play
 
 import com.osudroid.beatmaps.timings.BreakPeriod
-import com.osudroid.ui.v2.game.BreakOverlay
+import com.osudroid.ui.game.BreakOverlay
 
 /**
  * Starts and ends the breaks of a play as it goes on, shown by [animator].

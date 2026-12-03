@@ -1,9 +1,9 @@
 package com.osudroid.game.objects
 
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.game.SpinnerRpmCounter
-import com.osudroid.ui.v2.skin.SkinComponent
-import com.osudroid.ui.v2.skin.SkinPieces
+import com.osudroid.ui.game.SpinnerRpmCounter
+import com.osudroid.ui.skin.SkinComponent
+import com.osudroid.ui.skin.SkinPieces
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.resetAnimatedState

@@ -10,7 +10,7 @@ import com.osudroid.math.Vector2
  * it, and so does the harness of the UI tests.
  *
  * Positions are in the playfield, in osu!pixels, as hit objects are placed (see
- * [com.osudroid.ui.v2.game.GameplayPlayfield]). The judgements return the texture of the judgement the object shows
+ * [com.osudroid.ui.game.GameplayPlayfield]). The judgements return the texture of the judgement the object shows
  * (`hit300g`, `sliderpoint30`, `hit0`…), null for none.
  */
 interface JudgementListener {

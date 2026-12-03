@@ -15,8 +15,8 @@ import com.osudroid.game.objects.HitObjectLifetimeEntry
 import com.osudroid.game.objects.PoolSizes
 import com.osudroid.game.objects.SliderLifetimeEntry
 import com.osudroid.game.objects.StartTimeOrderedHitPolicy
-import com.osudroid.ui.v2.game.FollowPointRenderer
-import com.osudroid.ui.v2.hud.IGameplayEvents
+import com.osudroid.ui.game.FollowPointRenderer
+import com.osudroid.ui.hud.IGameplayEvents
 import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.LifetimeEntryManager
 import kotlin.math.max

@@ -11,10 +11,10 @@ import com.osudroid.game.CursorEvent
 import com.osudroid.math.Vector2
 import com.osudroid.game.HitResult
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.skin.MainCirclePiece
-import com.osudroid.ui.v2.skin.SkinComponent
-import com.osudroid.ui.v2.skin.HitLightingPiece
-import com.osudroid.ui.v2.skin.legacy.LegacySkin
+import com.osudroid.ui.skin.MainCirclePiece
+import com.osudroid.ui.skin.SkinComponent
+import com.osudroid.ui.skin.HitLightingPiece
+import com.osudroid.ui.skin.legacy.LegacySkin
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Dimension

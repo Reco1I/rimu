@@ -2,8 +2,8 @@ package com.osudroid.game.play
 
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
-import com.osudroid.ui.v2.results.ResultsScene
-import com.osudroid.ui.v2.results.SoloResultsScene
+import com.osudroid.ui.results.ResultsScene
+import com.osudroid.ui.results.SoloResultsScene
 import com.osudroid.mods.hooks.IModHasFailCondition
 import com.osudroid.library.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock
@@ -30,7 +30,7 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.objects.PoolSizes
-import com.osudroid.ui.v2.game.ReplayControls
+import com.osudroid.ui.game.ReplayControls
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.math.MathUtils
@@ -43,16 +43,16 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.ui.v2.game.BreakOverlay
-import com.osudroid.ui.v2.game.FailOverlay
-import com.osudroid.ui.v2.game.GameplayMenuOverlay
-import com.osudroid.ui.v2.game.GameplayPlayfield
-import com.osudroid.ui.v2.game.PauseOverlay
-import com.osudroid.ui.v2.game.SkipOverlay
-import com.osudroid.ui.v2.hud.GameplayState
-import com.osudroid.ui.v2.hud.HUDOverlay
-import com.osudroid.ui.v2.hud.editor.HUDEditorOverlay
-import com.osudroid.ui.v2.hud.elements.HUDLeaderboard
+import com.osudroid.ui.game.BreakOverlay
+import com.osudroid.ui.game.FailOverlay
+import com.osudroid.ui.game.GameplayMenuOverlay
+import com.osudroid.ui.game.GameplayPlayfield
+import com.osudroid.ui.game.PauseOverlay
+import com.osudroid.ui.game.SkipOverlay
+import com.osudroid.ui.hud.GameplayState
+import com.osudroid.ui.hud.HUDOverlay
+import com.osudroid.ui.hud.editor.HUDEditorOverlay
+import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
 import com.osudroid.utils.currentTimeMillis
 import com.osudroid.utils.updateThread

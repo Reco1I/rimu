@@ -1,6 +1,6 @@
 package com.osudroid.desktop
 
-import com.osudroid.beatmaps.LibraryImport
+import com.osudroid.library.LibraryImport
 import com.osudroid.utils.async
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost

@@ -21,7 +21,7 @@ import com.osudroid.multiplayer.api.data.parseBeatmap
 import com.osudroid.multiplayer.api.data.parseGameplaySettings
 import com.osudroid.multiplayer.api.data.parsePlayer
 import com.osudroid.multiplayer.api.data.parsePlayers
-import com.osudroid.ui.v2.multi.RoomScene
+import com.osudroid.ui.multi.RoomScene
 import com.osudroid.utils.updateThread
 import com.osudroid.online.SecurityUtils
 import kotlinx.serialization.json.buildJsonObject

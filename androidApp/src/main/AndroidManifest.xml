@@ -30,7 +30,7 @@
         <!-- The UI test browser, only enabled in debug builds. It runs in its own process since the
              engine is a singleton shared with the game. -->
         <activity
-            android:name="com.osudroid.ui.v2.test.OsuUITestActivity"
+            android:name="com.osudroid.ui.test.OsuUITestActivity"
             android:theme="@style/AppTheme"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:screenOrientation="sensorLandscape"

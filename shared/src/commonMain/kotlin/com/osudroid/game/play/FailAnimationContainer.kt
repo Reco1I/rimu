@@ -3,7 +3,7 @@ package com.osudroid.game.play
 import com.osudroid.audio.MusicService
 import com.osudroid.game.objects.GameObject
 import com.osudroid.math.MathUtils
-import com.osudroid.ui.v2.game.GameplayPlayfield
+import com.osudroid.ui.game.GameplayPlayfield
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
 import kotlin.math.max

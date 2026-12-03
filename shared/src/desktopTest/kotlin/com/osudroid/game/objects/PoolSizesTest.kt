@@ -4,7 +4,7 @@ import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.math.Vector2
-import com.osudroid.ui.v2.game.FollowPointConnection
+import com.osudroid.ui.game.FollowPointConnection
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

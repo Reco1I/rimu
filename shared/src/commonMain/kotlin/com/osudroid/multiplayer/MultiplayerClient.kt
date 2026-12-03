@@ -1,6 +1,6 @@
 package com.osudroid.multiplayer
 
-import com.osudroid.ui.v2.results.MultiplayerResultsScene
+import com.osudroid.ui.results.MultiplayerResultsScene
 
 import com.osudroid.library.LibraryImport
 import com.osudroid.OsuGame
@@ -12,14 +12,13 @@ import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
 
 import com.reco1l.verktex.Verktex
-import com.osudroid.ui.v2.songselect.SongSelect
+import com.osudroid.ui.songselect.SongSelect
 import com.reco1l.verktex.Logger
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.Room
 import com.osudroid.multiplayer.api.data.RoomPlayer
-import com.osudroid.ui.v2.LoaderScene
-import com.osudroid.ui.v2.hud.elements.HUDLeaderboard
-import com.osudroid.ui.v2.multi.*
+import com.osudroid.ui.LoaderScene
+import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.reco1l.verktex.*
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
@@ -37,6 +36,8 @@ import com.osudroid.utils.currentTimeMillis
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
+import com.osudroid.ui.multi.LobbyScene
+import com.osudroid.ui.multi.RoomScene
 
 /**
  * The multiplayer client, as osu!lazer's `MultiplayerClient`: the state of multiplayer from the lobby on, the room

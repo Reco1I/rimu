@@ -1,6 +1,6 @@
 package com.osudroid.beatmaplisting
 
-import com.osudroid.ui.v2.beatmaplisting.BeatmapListingScene
+import com.osudroid.ui.beatmaplisting.BeatmapListingScene
 import com.reco1l.verktex.Verktex
 
 /**

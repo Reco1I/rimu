@@ -3,7 +3,7 @@ package com.osudroid.game.play
 import com.osudroid.game.Playfield
 import com.osudroid.math.Interpolation
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.game.GameplayPlayfield
+import com.osudroid.ui.game.GameplayPlayfield
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension

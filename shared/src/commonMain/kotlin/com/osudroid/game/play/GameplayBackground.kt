@@ -3,8 +3,8 @@ package com.osudroid.game.play
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Interpolation
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.BeatmapBackground
-import com.osudroid.ui.v2.game.BreakOverlay
+import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.game.BreakOverlay
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Color4

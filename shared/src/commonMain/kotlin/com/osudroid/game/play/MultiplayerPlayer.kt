@@ -4,15 +4,15 @@ import com.osudroid.multiplayer.MultiplayerClient
 
 import com.osudroid.multiplayer.logMultiplayer
 
-import com.osudroid.ui.v2.results.MultiplayerResultsScene
-import com.osudroid.ui.v2.results.ResultsScene
+import com.osudroid.ui.results.MultiplayerResultsScene
+import com.osudroid.ui.results.ResultsScene
 
 import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.v2.multi.LobbyScene
+import com.osudroid.ui.multi.LobbyScene
 import com.osudroid.utils.async
 import com.osudroid.utils.runSafe
 import com.reco1l.verktex.Verktex

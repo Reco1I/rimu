@@ -5,8 +5,8 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
-import com.osudroid.ui.v2.game.FollowPointConnection
-import com.osudroid.ui.v2.skin.JudgementPiece
+import com.osudroid.ui.game.FollowPointConnection
+import com.osudroid.ui.skin.JudgementPiece
 import kotlin.math.max
 
 /**

@@ -3,7 +3,7 @@ package com.osudroid.game.play
 import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
-import com.osudroid.ui.v2.game.GameplayPlayfield
+import com.osudroid.ui.game.GameplayPlayfield
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.graphics.Renderer

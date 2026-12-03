@@ -5,11 +5,11 @@ import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.game.play.PlayerLoader
-import com.osudroid.ui.v2.LoaderScene
-import com.osudroid.ui.v2.SplashScene
-import com.osudroid.ui.v2.settings.SettingsMenu
-import com.osudroid.ui.v2.settings.SettingsSection
-import com.osudroid.ui.v2.settings.minResolutionScale
+import com.osudroid.ui.LoaderScene
+import com.osudroid.ui.SplashScene
+import com.osudroid.ui.settings.SettingsMenu
+import com.osudroid.ui.settings.SettingsSection
+import com.osudroid.ui.settings.minResolutionScale
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger

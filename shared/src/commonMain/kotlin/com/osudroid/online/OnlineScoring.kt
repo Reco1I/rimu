@@ -4,7 +4,7 @@ import com.osudroid.scoring.ScoreInfo
 import kotlin.time.Duration.Companion.seconds
 import com.reco1l.verktex.Platform
 import com.osudroid.data.BeatmapInfo
-import com.osudroid.ui.v2.results.ScoreSubmissionCard
+import com.osudroid.ui.results.ScoreSubmissionCard
 import com.osudroid.utils.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay

@@ -17,9 +17,9 @@ import com.osudroid.utils.calculateRate
 import com.osudroid.utils.delayed
 import com.osudroid.skinning.SkinFolders
 import com.osudroid.skinning.Skin
-import com.osudroid.ui.v2.BeatmapBackground
-import com.osudroid.ui.v2.SplashScene
-import com.osudroid.ui.v2.mainmenu.MainScene
+import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.SplashScene
+import com.osudroid.ui.mainmenu.MainScene
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.PerformanceStats
 import com.reco1l.verktex.Platform

@@ -11,7 +11,7 @@ import com.osudroid.mods.hooks.IModCreatesReplay
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.v2.multi.LobbyScene
+import com.osudroid.ui.multi.LobbyScene
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.async
 import com.osudroid.utils.stopAsync
@@ -33,7 +33,7 @@ import com.osudroid.game.objects.GameplayPools
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.online.OnlineFileOperator
-import com.osudroid.ui.v2.results.ResultsScene
+import com.osudroid.ui.results.ResultsScene
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.skinning.BeatmapSkinManager
 import com.osudroid.settings.OsuSettings
@@ -43,8 +43,8 @@ import com.osudroid.data.*
 import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
-import com.osudroid.ui.v2.settings.FloatPreferenceSlider
-import com.osudroid.ui.v2.settings.PreferenceCheckbox
+import com.osudroid.ui.settings.FloatPreferenceSlider
+import com.osudroid.ui.settings.PreferenceCheckbox
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Padding
@@ -86,8 +86,8 @@ import com.reco1l.verktex.ui.animate
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.audio.AudioStream
-import com.osudroid.ui.v2.BeatmapBackground
-import com.osudroid.ui.v2.ModsIndicator
+import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.ModsIndicator
 
 /**
  * A play of one beatmap, as osu!lazer's `PlayerLoader`: the screen shown while it loads (the beatmap, its mods, the

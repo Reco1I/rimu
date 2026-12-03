@@ -14,7 +14,7 @@ import kotlinx.atomicfu.locks.synchronized
  *
  * Each message pops up as a [toast][Toasts], and so does a task when it starts and when it ends,
  * its progress showing in the
- * [notification center][com.osudroid.ui.v2.notifications.NotificationCenter], which lists them all
+ * [notification center][com.osudroid.ui.notifications.NotificationCenter], which lists them all
  * until they're cleared. It can be posted and changed from any thread, and works without the engine (e.g.
  * in tests), where nothing is shown.
  */

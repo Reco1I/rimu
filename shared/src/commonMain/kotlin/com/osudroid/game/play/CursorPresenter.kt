@@ -6,7 +6,7 @@ import com.osudroid.game.GameplayContext
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.Platform
 import com.osudroid.replay.Replay
-import com.osudroid.ui.v2.game.CursorEntity
+import com.osudroid.ui.game.CursorEntity
 import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.ui.container.Container
 import com.osudroid.utils.Utils

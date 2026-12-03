@@ -1,7 +1,7 @@
 package com.osudroid.game.objects
 
-import com.osudroid.ui.v2.game.FollowPointPool
-import com.osudroid.ui.v2.game.SliderTickPool
+import com.osudroid.ui.game.FollowPointPool
+import com.osudroid.ui.game.SliderTickPool
 
 /**
  * What the objects of a play are made of, reused from one object to the next and from one attempt to the next: the

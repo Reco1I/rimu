@@ -4,10 +4,10 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.OsuGameHost
 import com.osudroid.skinning.SkinFolders
 import com.osudroid.skinning.Skin
-import com.osudroid.ui.v2.test.OsuGameplayUITests
-import com.osudroid.ui.v2.test.OsuSceneUITests
-import com.osudroid.ui.v2.test.OsuUITests
-import com.osudroid.ui.v2.test.TestGameContext
+import com.osudroid.ui.test.OsuGameplayUITests
+import com.osudroid.ui.test.OsuSceneUITests
+import com.osudroid.ui.test.OsuUITests
+import com.osudroid.ui.test.TestGameContext
 import com.reco1l.verktex.desktop.testing.UITestApplication
 import com.reco1l.verktex.testing.SimulatedSafeArea
 import com.reco1l.verktex.testing.VerktexUITests

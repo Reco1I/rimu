@@ -1,6 +1,6 @@
 package com.osudroid.skinning.config
 
-import com.osudroid.ui.v2.hud.HUDSkinData
+import com.osudroid.ui.hud.HUDSkinData
 import com.reco1l.verktex.data.Color4
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

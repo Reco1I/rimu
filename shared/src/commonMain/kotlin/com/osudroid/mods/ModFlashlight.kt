@@ -3,7 +3,7 @@ package com.osudroid.mods
 import com.osudroid.math.roundBy
 import com.osudroid.mods.hooks.IModCreatesGameplayOverlay
 import com.osudroid.mods.settings.*
-import com.osudroid.ui.v2.game.FlashLightEntity
+import com.osudroid.ui.game.FlashLightEntity
 import kotlin.jvm.JvmName
 import kotlin.math.round
 

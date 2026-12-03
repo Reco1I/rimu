@@ -14,7 +14,7 @@ import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.bindables.BindableDouble
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.config.OsuSkin
-import com.osudroid.ui.v2.hud.HUDElements
+import com.osudroid.ui.hud.HUDElements
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.difficulty.DifficultyAlgorithm
 

@@ -12,7 +12,7 @@ import com.osudroid.game.convertSliderPath
 import com.osudroid.game.createSliderRenderPath
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.hud.HUDElements
+import com.osudroid.ui.hud.HUDElements
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger

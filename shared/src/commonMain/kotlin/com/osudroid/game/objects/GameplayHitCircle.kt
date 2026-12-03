@@ -8,8 +8,8 @@ import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.math.MathUtils
-import com.osudroid.ui.v2.skin.MainCirclePiece
-import com.osudroid.ui.v2.skin.SkinComponent
+import com.osudroid.ui.skin.MainCirclePiece
+import com.osudroid.ui.skin.SkinComponent
 import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs

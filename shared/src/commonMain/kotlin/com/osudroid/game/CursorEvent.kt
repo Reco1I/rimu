@@ -151,7 +151,7 @@ class CursorEvent : IPoolable {
          * @param x The horizontal position of the event in the playfield, in osu!pixels.
          * @param y The vertical position of the event in the playfield, in osu!pixels.
          * @param visibleArea The part of the playfield that's shown, see
-         * [com.osudroid.ui.v2.game.GameplayPlayfield.visibleArea]: the cursor is kept within it.
+         * [com.osudroid.ui.game.GameplayPlayfield.visibleArea]: the cursor is kept within it.
          * @param isFlipped Whether the playfield is flipped vertically, as Hard Rock flips it.
          * @return An instance of [CursorEvent].
          */
