@@ -485,10 +485,37 @@ Status: done
   `Statistic` left
 - A seek still rebuilds the score from the start (`ScoreReconstruction`), through the processors, which are reset
 
+## Phase 13 — lifetime entries and pooled objects (item 1)
+
+Status: done
+
+- [x] Verktex has lifetimes (`com/reco1l/verktex/ui/lifetime/`): `LifetimeEntry` (alive from
+  its start, included, to its end, excluded, which can change while it's alive), `LifetimeEntryManager` (the entries
+  waiting sorted by start and those ended by end, telling which become alive or dead and which bounds the time
+  crosses, either way, so seeking back brings entries back; entries starting together live in the order they were
+  added), `ComponentPool`/`PoolableContainer` (`get`, `prepare`, `free`, as `DrawablePool`),
+  `PoolableContainerWithLifetime` (`apply`, `onApply`, `onFree`) and `PooledContainerWithLifetime` (the components
+  of its entries while they live, as `PooledDrawableWithLifetimeContainer`). Tested in `LifetimeEntryManagerTest`
+- [x] Each hit object of the beatmap has a `HitObjectLifetimeEntry` (a slider's a `SliderLifetimeEntry`, with its
+  paths), from its preempt to the end the object sets once judged and done playing, which keeps the object's
+  `armedState`
+- [x] `HitObjectLifetimeController` holds them in a `LifetimeEntryManager`, as lazer's `HitObjectContainer`, instead
+  of spawning by index and keeping alive and expired lists; the objects alive are still judged in the order of the
+  beatmap by the player (phase 14)
+- [x] `GameObject` is a `PoolableContainerWithLifetime`: made once with the attempt's `GameplayContext`, set up from
+  an entry in `onApply` (what was the constructor), and giving its pieces and samples back in `onFree` (what was
+  `onExpire`). Circles, sliders and spinners are pooled per kind, sized from `PoolSizes`, with the attempt (as lazer's
+  playfield pools are), as the context is the attempt's
+- [x] Follow points are `FollowPointLifetimeEntry`s shown by a `FollowPointRenderer`, as lazer's; their points still
+  come from the play's `FollowPointPool`
+- [x] A seek takes every object out and adds the entries again from the first object not judged
+  (`HitObjectLifetimeController.seekTo`); the follow points follow the time by themselves
+- [x] Builds, tests, the gameplay UI tests, Autoplay unchanged (SS, 948,867), nothing made while playing
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
-1. **Hit object lifetime.**
+1. **Hit object lifetime** (done in phase 13).
    - Here, `HitObjectLifetimeController` spawns objects by index and makes a new `GameObject` for each, which borrows
      pooled pieces.
    - lazer's framework manages the lifetime: `HitObjectLifetimeEntry`s in a `LifetimeEntryManager`, with the

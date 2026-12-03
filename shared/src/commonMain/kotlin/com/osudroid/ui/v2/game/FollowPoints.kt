@@ -11,16 +11,19 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.utils.IPoolable
 import com.osudroid.utils.SynchronizedPool
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.time.FrameClock
-import com.reco1l.verktex.ui.OnTransformFinished
 import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.ui.lifetime.ComponentPool
+import com.reco1l.verktex.ui.lifetime.LifetimeEntry
+import com.reco1l.verktex.ui.lifetime.PoolableContainerWithLifetime
+import com.reco1l.verktex.ui.lifetime.PooledContainerWithLifetime
 import ru.nsu.ccfit.zuev.osu.*
 import kotlin.math.*
 import kotlin.jvm.JvmStatic
@@ -86,21 +89,6 @@ class FollowPointPool {
         return fp
     }
 
-    private val expire = OnTransformFinished { fp ->
-        updateThread {
-            val poolable = fp as IPoolable
-
-            // `clearAll` may have already recycled this follow point, so we need to check if it's already recycled
-            // before releasing it again.
-            if (poolable.isRecycled) {
-                return@updateThread
-            }
-
-            fp.removeSelf()
-            pool.release(poolable)
-        }
-    }
-
     /**
      * Takes the follow points out of [scene], back to the pool.
      */
@@ -129,7 +117,8 @@ class FollowPointPool {
     }
 
     /**
-     * Adds to [scene] the follow points from [start] to [end], the object after it.
+     * Adds to [scene] the follow points from [start] to [end], the object after it. They're faded out once [end]
+     * starts, and stay until they're given back ([clearAll]), as their [FollowPointLifetimeEntry] dies.
      */
     fun addConnection(scene: Container, start: HitObject, end: HitObject) {
 
@@ -191,8 +180,6 @@ class FollowPointPool {
 
                 delay(fadeOutTime - fadeInTime)
                 fadeOut(endFadeInTime)
-                then()
-                after(expire)
             }
 
             d += FollowPointConnection.SPACING
@@ -214,5 +201,79 @@ class FollowPointPool {
         init {
             +piece
         }
+    }
+}
+
+
+/**
+ * The lifetime of the follow points from [start] to [end], the object after it, as osu!lazer's
+ * `FollowPointLifetimeEntry`: from the time the first starts to fade in to the time the last has faded out.
+ */
+class FollowPointLifetimeEntry(val start: HitObject, val end: HitObject) : LifetimeEntry() {
+    init {
+        setLifetime(
+            FollowPointConnection.fadeInStartTime(start).toDouble(),
+            (end.startTime.toFloat() / 1000 + FollowPointConnection.FADE_DURATION).toDouble()
+        )
+    }
+}
+
+/**
+ * The follow points between two objects, shown while their [FollowPointLifetimeEntry] is alive, as osu!lazer's
+ * `FollowPointConnection`. It fills its layer, so its points keep the layer's positions.
+ */
+class FollowPointConnectionPiece(private val points: FollowPointPool) : PoolableContainerWithLifetime<FollowPointLifetimeEntry>() {
+
+    init {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+    }
+
+    override fun onApply(entry: FollowPointLifetimeEntry) {
+        super.onApply(entry)
+        points.addConnection(this, entry.start, entry.end)
+    }
+
+    override fun onFree(entry: FollowPointLifetimeEntry) {
+        super.onFree(entry)
+        points.clearAll(this)
+    }
+}
+
+/**
+ * The follow points of a play, as osu!lazer's `FollowPointRenderer`: a connection between each two objects that
+ * follow points join, shown while its lifetime lasts, whichever way the time goes. The newer connections are below
+ * the older ones. The time is given to [updateLifetimes] by the play.
+ */
+class FollowPointRenderer(points: FollowPointPool) : PooledContainerWithLifetime<FollowPointLifetimeEntry, FollowPointConnectionPiece>() {
+
+    private val connections = ComponentPool { FollowPointConnectionPiece(points) }
+
+    init {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+        updatesWithClock = false
+    }
+
+    /**
+     * Shows the follow points between the [objects] of a play, in the order they start, instead of the ones shown.
+     */
+    fun setObjects(objects: Array<HitObject>) {
+        clearEntries()
+
+        for (i in 0 until objects.size - 1) {
+            val start = objects[i]
+            val end = objects[i + 1]
+
+            if (FollowPointConnection.connects(start, end)) {
+                addEntry(FollowPointLifetimeEntry(start, end))
+            }
+        }
+    }
+
+    override fun getComponent(entry: FollowPointLifetimeEntry) = connections.get { it.apply(entry) }
+
+    override fun addComponent(entry: FollowPointLifetimeEntry, component: FollowPointConnectionPiece) {
+        add(0, component)
     }
 }

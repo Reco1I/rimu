@@ -38,6 +38,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import com.osudroid.game.objects.GameObject
+import com.osudroid.game.objects.HitObjectLifetimeEntry
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.play.ReplayInputSource
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
@@ -160,12 +161,14 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     private var spawn: ((Double) -> List<Spawn>)? = null
 
     /**
-     * An object of the loop: its [hitObject], and how its gameplay object is made, with what the objects share, its
-     * id and the result the replay of the loop gives it, if any.
+     * An object of the loop: its [hitObject], how its gameplay object is made, with what the objects share, and its
+     * lifetime entry, with its id and the result the replay of the loop gives it, if any.
      */
     class Spawn(
         val hitObject: HitObject,
-        val create: (context: GameplayContext, id: Int, replayData: Replay.ReplayObjectData?) -> GameObject
+        val createEntry: (id: Int, replayData: Replay.ReplayObjectData?) -> HitObjectLifetimeEntry =
+            { id, replayData -> HitObjectLifetimeEntry(hitObject, id, replayData) },
+        val create: (context: GameplayContext) -> GameObject
     )
 
 
@@ -284,7 +287,8 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         replayInput = replay?.let { ReplayInputSource(it, cursors, context.reflectsInput) {} }
 
         current = spawns.mapIndexed { id, spawned ->
-            val gameObject = spawned.create(context, id, replay?.objectData?.get(id))
+            val gameObject = spawned.create(context)
+            gameObject.apply(spawned.createEntry(id, replay?.objectData?.get(id)))
             gameObject.addToPlayfield()
             Spawned(spawned.hitObject, gameObject)
         }
@@ -368,7 +372,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         }
         spawned.isExpired = true
 
-        spawned.gameObject.onExpire()
+        spawned.gameObject.free()
     }
 
     private fun scoreName(score: Int) = when (score) {

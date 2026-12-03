@@ -15,30 +15,33 @@ import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs
 import kotlin.math.min
 import ru.nsu.ccfit.zuev.osu.scoring.ResultType
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.game.GameplayHitSampleInfo
+import com.reco1l.verktex.data.Color4
+import com.reco1l.verktex.ui.Component
 
 /**
- * A hit circle. Each hit circle of a beatmap gets its own, which borrows its pieces from the [PiecePool].
+ * A hit circle, pooled: it's applied to the entry of each hit circle it shows, and borrows its pieces from the
+ * [PiecePool] while it does.
  */
-class GameplayHitCircle(
-    context: GameplayContext,
-    override val hitObject: HitCircle,
-    id: Int,
-    replayObjectData: Replay.ReplayObjectData?
-) : GameObject(context, hitObject, id, replayObjectData) {
+class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
 
-    private val comboColor = context.comboColorOf(hitObject)
-    private val objectScale = hitObject.gameplayScale
-    private val timePreempt = hitObject.timePreempt.toFloat() / 1000
-    private val mehWindow = hitObject.hitWindow!!.mehWindow.toFloat() / 1000
+    override val hitObject: HitCircle
+        get() = circle
 
-    private var passedTime = -timePreempt
-    private var hitOffset = mehWindow
-    private var kiai = context.timing.isKiai && !OsuSkin.current.utils.disableKiai
+    private lateinit var circle: HitCircle
+
+    private var comboColor = Color4(1f, 1f, 1f, 1f)
+    private var objectScale = 1f
+    private var timePreempt = 0f
+    private var mehWindow = 0f
+
+    private var passedTime = 0f
+    private var hitOffset = 0f
+    private var kiai = false
     private var successfulHit = false
     private var isRemoved = false
-    private val hitSamples = createHitSamples(hitObject.samples)
+    private val hitSamples = ArrayList<GameplayHitSampleInfo>()
 
     // The texture of the judgement the game gave the circle, shown once it's removed. Null for none.
     private var judgement: String? = null
@@ -46,11 +49,31 @@ class GameplayHitCircle(
     /**
      * The circle piece that represents the circle body and overlay.
      */
-    private val circlePiece = obtain(SkinComponent.HitCircle)
+    private lateinit var circlePiece: MainCirclePiece
 
-    private val approachCircle = obtainApproachCircle()
+    private lateinit var approachCircle: Component
 
-    init {
+    override fun onApply(entry: HitObjectLifetimeEntry) {
+        circle = entry.hitObject as HitCircle
+        super.onApply(entry)
+
+        val circle = circle
+        comboColor = context.comboColorOf(circle)
+        objectScale = circle.gameplayScale
+        timePreempt = circle.timePreempt.toFloat() / 1000
+        mehWindow = circle.hitWindow!!.mehWindow.toFloat() / 1000
+
+        passedTime = -timePreempt
+        hitOffset = mehWindow
+        kiai = context.timing.isKiai && !OsuSkin.current.utils.disableKiai
+        successfulHit = false
+        isRemoved = false
+        judgement = null
+        addHitSamples(hitSamples, circle.samples)
+
+        circlePiece = obtain(SkinComponent.HitCircle)
+        approachCircle = obtainApproachCircle()
+
         setUpCircle()
         setUpApproachCircle()
 
@@ -226,11 +249,9 @@ class GameplayHitCircle(
         }
     }
 
-    override fun onExpire() {
-        releasePieces()
-        removeSelf()
-
+    override fun onFree(entry: HitObjectLifetimeEntry) {
         releaseHitSamples(hitSamples)
+        super.onFree(entry)
     }
 
     override fun isJudged(): Boolean {

@@ -436,7 +436,7 @@ abstract class Player(
             breaks.reset()
         }
         video.reset(offset = playableBeatmap.events.videoStartTime / 1000f)
-        hitObjects.reset(capacity = max(10, poolSizes.activeObjects))
+        hitObjects.reset(poolSizes)
 
         prepareClockStart()
 
@@ -633,7 +633,7 @@ abstract class Player(
 
         if (replayControls != null) {
             seeker = ReplaySeeker(
-                hitObjects, playfield, pools, scoreProcessor, healthProcessor, cursors, controlPoints,
+                hitObjects, playfield, scoreProcessor, healthProcessor, cursors, controlPoints,
                 scoreReconstruction, breaks, hud, replayInput, cursorPresenter, replay!!.objectData
             )
         }
@@ -874,9 +874,6 @@ abstract class Player(
         }
         stepProfile.mark("breaks and health")
 
-        hitObjects.removeExpired()
-        stepProfile.mark("expiry")
-
         updateOverlays(dt)
         stepProfile.mark("overlays")
         hitObjects.update(dt, time, isRemoveSliderLock())
@@ -885,7 +882,7 @@ abstract class Player(
         video.update(time, context.timing.speedMultiplier)
         stepProfile.mark("video")
 
-        hitObjects.spawnFollowPoints(time)
+        hitObjects.updateFollowPoints(time)
         stepProfile.mark("follow points")
 
         val isPastMusic = hitObjects.spawn(time, controlPoints.timingPoint, totalLength, ::onObjectLifetimeStart)
@@ -1131,7 +1128,7 @@ abstract class Player(
         SkinTextures.stopPlayTracking()
 
         if (::pools.isInitialized) {
-            Logger.i(TAG, "Created while playing: " + pools.missSummary() + ", textures: " + SkinTextures.loadsWhilePlaying)
+            Logger.i(TAG, "Created while playing: " + pools.missSummary() + ", " + hitObjects.missSummary() + ", textures: " + SkinTextures.loadsWhilePlaying)
         }
     }
 

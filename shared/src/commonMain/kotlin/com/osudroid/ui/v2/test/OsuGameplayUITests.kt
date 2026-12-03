@@ -40,6 +40,9 @@ import com.reco1l.verktex.math.toFixed
 import com.osudroid.ui.v2.test.GameplayObjectHarness.Play
 import com.osudroid.game.objects.GameplayHitCircle
 import com.osudroid.game.objects.GameplaySlider
+import com.osudroid.game.objects.SliderLifetimeEntry
+import com.osudroid.ui.v2.game.FollowPointLifetimeEntry
+import com.osudroid.ui.v2.game.FollowPointRenderer
 import com.osudroid.game.objects.GameplaySpinner
 import com.osudroid.ui.v2.skin.DefaultSpinnerPiece
 import com.osudroid.ui.v2.skin.SkinComponent
@@ -65,7 +68,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 val position = CIRCLE_POSITIONS[index % CIRCLE_POSITIONS.size]
                 val circle = harness.prepare(HitCircle(startTime, position, true, 0), colorIndex = index++)
 
-                GameplayObjectHarness.Spawn(circle) { context, id, replayData -> GameplayHitCircle(context, circle, id, replayData) }
+                GameplayObjectHarness.Spawn(circle) { context -> GameplayHitCircle(context) }
             }
         }
 
@@ -76,11 +79,15 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             // The connections still to add, each when the time to add it comes.
             val pending = mutableListOf<Pair<HitObject, HitObject>>()
 
+            // As the game shows them: each connection while its lifetime lasts.
+            val renderer = FollowPointRenderer(harness.pools.followPoints)
+            harness.playfield.underlay.add(0, renderer)
+
             harness.onRestart = {
                 pending.clear()
-                harness.pools.followPoints.clearAll(harness.playfield.underlay)
+                renderer.clearEntries()
             }
-            onDispose { harness.pools.followPoints.clearAll(harness.playfield.underlay) }
+            onDispose { renderer.clearEntries() }
 
             harness.loopAll { startTime ->
                 var previous: HitObject? = null
@@ -95,7 +102,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
                 pending += circles.zipWithNext()
                 circles.map { circle ->
-                    GameplayObjectHarness.Spawn(circle) { context, id, replayData -> GameplayHitCircle(context, circle, id, replayData) }
+                    GameplayObjectHarness.Spawn(circle) { context -> GameplayHitCircle(context) }
                 }
             }
 
@@ -107,9 +114,10 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                     if (harness.elapsedTime < FollowPointConnection.fadeInStartTime(start)) continue
 
                     log("Follow points from ${start.indexInCurrentCombo + 1} to ${end.indexInCurrentCombo + 1}")
-                    harness.pools.followPoints.addConnection(harness.playfield.underlay, start, end)
+                    renderer.addEntry(FollowPointLifetimeEntry(start, end))
                     iterator.remove()
                 }
+                renderer.updateLifetimes(harness.elapsedTime.toDouble())
             }
         }
 
@@ -132,9 +140,9 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                     MutableList(shape.repeats + 2) { mutableListOf() }
                 ), colorIndex = index++)
 
-                GameplayObjectHarness.Spawn(slider) { context, id, replayData ->
-                    GameplaySlider(context, slider, id, replayData, convertSliderPath(slider, null), createSliderRenderPath(slider, null))
-                }
+                GameplayObjectHarness.Spawn(slider, createEntry = { id, replayData ->
+                    SliderLifetimeEntry(slider, id, replayData, convertSliderPath(slider, null), createSliderRenderPath(slider, null))
+                }) { context -> GameplaySlider(context) }
             }
         }
 
@@ -146,7 +154,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             fun play() = harness.loop { startTime ->
                 val spinner = harness.prepare(Spinner(startTime, startTime + 3000, true))
                 val piece = spinnerStyles[style].second()
-                GameplayObjectHarness.Spawn(spinner) { context, id, replayData -> GameplaySpinner(context, spinner, id, replayData, piece) }
+                GameplayObjectHarness.Spawn(spinner) { context -> GameplaySpinner(context, piece) }
             }
 
             harness.playButton(Play.Autoplay, Play.Spin, Play.Miss)

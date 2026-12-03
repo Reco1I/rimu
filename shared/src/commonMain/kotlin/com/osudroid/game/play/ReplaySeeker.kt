@@ -1,7 +1,6 @@
 package com.osudroid.game.play
 
 import com.osudroid.game.Cursor
-import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.ui.v2.game.GameplayPlayfield
@@ -16,7 +15,6 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
 class ReplaySeeker(
     private val hitObjects: HitObjectLifetimeController,
     private val playfield: GameplayPlayfield,
-    private val pools: GameplayPools,
     private val scoreProcessor: ScoreProcessor,
     private val healthProcessor: HealthProcessor,
     private val cursors: Array<Cursor?>,
@@ -37,14 +35,8 @@ class ReplaySeeker(
     fun seekTo(time: Float): Boolean {
         val targetMs = time * 1000
 
-        // Every object is taken out of the playfield, given back to the pools.
-        hitObjects.expireAll()
-
-        // The judgements went with their objects, their particles are the playfield's.
+        // The judgements go with their objects, their particles are the playfield's.
         playfield.particles.clear()
-
-        // Remove follow points spawned for objects before the seek point.
-        pools.followPoints.clearAll(playfield.underlay)
 
         // The score and health are rebuilt from the start by the reconstruction.
 
@@ -59,7 +51,8 @@ class ReplaySeeker(
 
         controlPoints.seekTo(targetMs)
 
-        // Objects are spawned again from the first one not judged at the target.
+        // Every object is taken out of the playfield, back to its pool, and they're shown again from the first one not
+        // judged at the target, the follow points as their lifetime says.
         val reconstruction = scoreReconstruction.reconstruct(targetMs, objectData)
         hitObjects.seekTo(reconstruction.objectCount)
 

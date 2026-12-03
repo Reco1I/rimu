@@ -32,49 +32,52 @@ import kotlin.math.sign
 import com.osudroid.audio.MusicService
 import ru.nsu.ccfit.zuev.osu.Constants
 import ru.nsu.ccfit.zuev.osu.Utils
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.game.GameplayHitSampleInfo
+import com.osudroid.ui.v2.game.SpinnerRpmCounter
 import com.reco1l.verktex.data.fill
 import kotlin.random.Random
 
 /**
- * A spinner: it judges the spins, and its skin's [piece] shows them. Each spinner of a beatmap gets its own, which
- * borrows its pieces from the [PiecePool].
+ * A spinner: it judges the spins, and its skin's [piece] shows them. It's pooled: it's applied to the entry of each
+ * spinner it shows, and borrows its pieces from the [PiecePool] while it does.
  */
 class GameplaySpinner(
     context: GameplayContext,
-    override val hitObject: Spinner,
-    id: Int,
-    replayObjectData: Replay.ReplayObjectData?,
 
     /**
      * How the spinner looks, the skin's piece from the pool when null.
      */
-    style: SpinnerPiece? = null
+    private val style: SpinnerPiece? = null
 
-) : GameObject(context, hitObject, id, replayObjectData) {
+) : GameObject(context) {
 
-    private val piece = style ?: obtain(SkinComponent.Spinner)
-    private val rpmCounter = context.pools.pieces.obtainRpmCounter()
+    override val hitObject: Spinner
+        get() = spinner
+
+    private lateinit var spinner: Spinner
+
+    private lateinit var piece: SpinnerPiece
+    private lateinit var rpmCounter: SpinnerRpmCounter
 
     // The layer of the playfield the spinner is in.
     private val scene = context.playfield.spinners
 
-    private val duration = max(hitObject.duration.toFloat() / 1000f, 0f)
-    private val needRotations = if (duration < 0.05f) 0.1f else context.spinnerRotationsPerSecond * duration
+    private var duration = 0f
+    private var needRotations = 0f
 
     private var oldMouse: Vector2? = null
     private var fullRotations = 0
     private var rotations = 0f
-    private var clear = duration <= 0f
+    private var clear = false
     private var bonusScoreCounter = 1
-    private var passedTime = -hitObject.timePreempt.toFloat() / 1000f
+    private var passedTime = 0f
 
     // Whether the spinner was judged, and taken out of its layer's judgement.
     private var isRemoved = false
 
-    private val isSpinnerFrequencyModulate = OsuSkin.current.utils.spinnerFrequencyModulate
-    private val hitSamples = createHitSamples(hitObject.samples)
+    private var isSpinnerFrequencyModulate = false
+    private val hitSamples = ArrayList<GameplayHitSampleInfo>()
     private val spinnerSpinSample = GameplaySequenceHitSampleInfo()
     private val spinnerBonusSample = GameplaySequenceHitSampleInfo()
 
@@ -90,14 +93,35 @@ class GameplaySpinner(
     // Whether the spinner spins by itself, as it does when the aim is automated.
     private val spinsByItself = context.aimAutomation != null
 
-    init {
+    override fun onApply(entry: HitObjectLifetimeEntry) {
+        spinner = entry.hitObject as Spinner
+        super.onApply(entry)
+
+        val spinner = spinner
+        piece = style ?: obtain(SkinComponent.Spinner)
+        rpmCounter = context.pools.pieces.obtainRpmCounter()
+
+        duration = max(spinner.duration.toFloat() / 1000f, 0f)
+        needRotations = if (duration < 0.05f) 0.1f else context.spinnerRotationsPerSecond * duration
+
+        oldMouse = null
+        fullRotations = 0
+        rotations = 0f
+        clear = duration <= 0f
+        bonusScoreCounter = 1
+        passedTime = -spinner.timePreempt.toFloat() / 1000f
+        isRemoved = false
+        isSpinnerFrequencyModulate = OsuSkin.current.utils.spinnerFrequencyModulate
+        addHitSamples(hitSamples, spinner.samples)
+        laidOutArea = null
+
         // The center of the playfield, where the cursor goes in autoplay.
         position.set(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
 
         this += piece
         loadSequenceSamples()
 
-        val timePreempt = hitObject.timePreempt.toFloat() / 1000f
+        val timePreempt = spinner.timePreempt.toFloat() / 1000f
         piece.start(
             hitTime, duration, timePreempt,
             isBackgroundVisible = appearance.isCircleVisible,
@@ -342,7 +366,7 @@ class GameplaySpinner(
         STATES.play(this, state, time)
     }
 
-    override fun onExpire() {
+    override fun onFree(entry: HitObjectLifetimeEntry) {
         // Not judged, when a seek expires it.
         if (!isRemoved) {
             piece.end()
@@ -350,10 +374,17 @@ class GameplaySpinner(
         }
 
         context.pools.pieces.releaseRpmCounter(rpmCounter)
-        releasePieces()
-        removeSelf()
         stopLoopingSamples()
         releaseHitSamples(hitSamples)
+        spinnerSpinSample.reset()
+        spinnerBonusSample.reset()
+
+        // The style given isn't the pool's: it's only taken out.
+        if (style != null) {
+            piece.removeSelf()
+        }
+
+        super.onFree(entry)
     }
 
     // Detached once it's judged.

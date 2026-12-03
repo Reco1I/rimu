@@ -22,7 +22,7 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | Pausing | `Player.pause`, `resume` (phase 7 of lazer-player-structure.md) |
 | Running out of health, mods' fail conditions, the game over | `Player.onFail`, `gameOver` |
 | The fail animation | `FailAnimationContainer` |
-| The spawning and follow points of `update`, the objects alive, their expiry and the one that can be hit | `HitObjectLifetimeController` |
+| The spawning and follow points of `update`, the objects alive, their expiry and the one that can be hit | `HitObjectLifetimeController`, over the objects' `HitObjectLifetimeEntry`s in a Verktex `LifetimeEntryManager`; the follow points are a `FollowPointRenderer`'s |
 | The replay playback of `update` | `ReplayInputSource` |
 | Cursor sprites, autoplay's cursor, Flashlight | `CursorPresenter` |
 | Timing and effect points | `ControlPointTracker` |
@@ -33,7 +33,7 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | `registerHit`, the hit windows, HP drain and Easy's lives | `ScoreProcessor`, `HitJudging`, `HealthProcessor` (`game/rules/`) |
 | `GameHelper` (mods, OD/HP, rate, beat, kiai, replay version) | `GameplayContext` and its `GameplayTiming` (`game/`), one per play, given to the objects by their listener |
 | `GameHelper.createRenderPath`, `convertSliderPath`, `SliderPath` | `createSliderRenderPath`, `convertSliderPath`, `SliderPath` (`game/SliderPaths.kt`) |
-| `GameObject`, `GameplayHitCircle`, `GameplaySlider`, `GameplaySpinner`, `GameObjectPool`, `GameObjectListener` (`ru/nsu/ccfit/zuev/osu/game/`) | The same classes in `com/osudroid/game/objects/`, `GameObjectPool` being `PiecePool`, which pools the pieces rather than the objects, one of a play's `GameplayPools`; the listener is `JudgementListener`, with typed judgements (`JudgementResult`, `SliderPart`), and what else the objects were given (the cursors, the samples, the playfield) is in the `GameplayContext` they're made with; their clock is their own (`timing.time`) |
+| `GameObject`, `GameplayHitCircle`, `GameplaySlider`, `GameplaySpinner`, `GameObjectPool`, `GameObjectListener` (`ru/nsu/ccfit/zuev/osu/game/`) | The same classes in `com/osudroid/game/objects/`, `GameObjectPool` being `PiecePool`, which pools the pieces, one of a play's `GameplayPools`, the objects themselves being pooled per kind in Verktex `ComponentPool`s and applied to lifetime entries; the listener is `JudgementListener`, with typed judgements (`JudgementResult`, `SliderPart`), and what else the objects were given (the cursors, the samples, the playfield) is in the `GameplayContext` they're made with; their clock is their own (`timing.time`) |
 | `StatisticV2` (`ru/nsu/ccfit/zuev/osu/scoring/`) | `ScoreInfo` (`com/osudroid/scoring/`), a play's made by the `ScoreProcessor` (`game/rules/`) |
 | The HUD reading `GameScene` | `GameplayState` (`ui/v2/hud/`), which the `Player` implements |
 

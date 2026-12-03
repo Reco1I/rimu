@@ -22,6 +22,8 @@ import com.reco1l.verktex.ui.latestTransformEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Proxy
 import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.lifetime.ComponentPool
+import com.reco1l.verktex.ui.lifetime.PoolableContainerWithLifetime
 import kotlin.math.max
 import ru.nsu.ccfit.zuev.osu.Utils
 import ru.nsu.ccfit.zuev.osu.scoring.Replay
@@ -32,6 +34,11 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
  * layer than the object's (approach circles above every object, for example) are drawn there through a [Proxy], see
  * [drawIn].
  *
+ * It's pooled, as lazer's: one is made for each hit object alive at once, kept in a [ComponentPool] of its kind, and
+ * applied to the [HitObjectLifetimeEntry] of each hit object it shows as its lifetime starts ([apply]), setting
+ * itself up from it ([onApply]); it gives its pieces back and goes back to its pool as the lifetime ends ([free],
+ * [onFree]).
+ *
  * The game drives its judgement with [updateJudgement], in its own order. Its pieces are updated, animated and
  * drawn as the children of any container.
  */
@@ -41,22 +48,9 @@ abstract class GameObject(
      * What the objects of the attempt depend on and share: the mods, the playfield, the pools, the cursors and the
      * judgement.
      */
-    protected val context: GameplayContext,
+    protected val context: GameplayContext
 
-    // The hit object of the beatmap this object plays, read as the object is made, see the property below.
-    hitObject: HitObject,
-
-    /**
-     * The index of [hitObject] in the beatmap, which the judgements are given.
-     */
-    val id: Int,
-
-    /**
-     * The result a replay recorded for this object, null unless one is watched.
-     */
-    protected val replayObjectData: Replay.ReplayObjectData?
-
-) : Container() {
+) : PoolableContainerWithLifetime<HitObjectLifetimeEntry>() {
 
     /**
      * The hit object of the beatmap this object plays, of the type of its subclass.
@@ -64,19 +58,33 @@ abstract class GameObject(
     abstract val hitObject: HitObject
 
     /**
+     * The index of [hitObject] in the beatmap, which the judgements are given.
+     */
+    var id = -1
+        private set
+
+    /**
+     * The result a replay recorded for this object, null unless one is watched.
+     */
+    protected var replayObjectData: Replay.ReplayObjectData? = null
+        private set
+
+    /**
      * The time the object is hit at, in seconds since the start of the beatmap.
      */
-    val hitTime = hitObject.startTime.toFloat() / 1000
+    var hitTime = 0f
+        private set
 
     /**
      * The position of this object in the playfield, in osu!pixels.
      */
-    val position = Vector2(hitObject.gameplayStackedPosition.x, hitObject.gameplayStackedPosition.y)
+    val position = Vector2(0f)
 
     /**
      * How this object looks under the mods of the play.
      */
-    protected val appearance = context.appearanceOf(hitObject)
+    protected lateinit var appearance: ObjectAppearance
+        private set
 
     /**
      * Judges this object.
@@ -101,6 +109,36 @@ abstract class GameObject(
     }
 
     /**
+     * Sets the object up to show the hit object of [entry]: subclasses set up their own state and pieces after this.
+     */
+    override fun onApply(entry: HitObjectLifetimeEntry) {
+        super.onApply(entry)
+
+        val hitObject = entry.hitObject
+        id = entry.id
+        replayObjectData = entry.replayObjectData
+        hitTime = hitObject.startTime.toFloat() / 1000
+        position.set(hitObject.gameplayStackedPosition.x, hitObject.gameplayStackedPosition.y)
+        appearance = context.appearanceOf(hitObject)
+
+        startHit = false
+        judgedLifetimeEnd = Float.NaN
+        isLightingLookedUp = false
+        lighting = null
+        alpha = 1f
+    }
+
+    /**
+     * Gives back the pieces the object borrowed, as it's freed: subclasses give back the rest of what they hold
+     * first.
+     */
+    override fun onFree(entry: HitObjectLifetimeEntry) {
+        super.onFree(entry)
+        releasePieces()
+        clearTransforms()
+    }
+
+    /**
      * Adds this object to the playfield, in the layer it's drawn in, as its lifetime starts. Newer objects are below
      * older ones.
      */
@@ -118,11 +156,10 @@ abstract class GameObject(
     open fun stopLoopingSamples() {}
 
     /**
-     * The samples of gameplay that play [samples], at the rate of the music when the beatmap asks it. They're given
-     * back with [releaseHitSamples].
+     * The samples of gameplay that play [samples], at the rate of the music when the beatmap asks it, added to
+     * [created]. They're given back with [releaseHitSamples].
      */
-    protected fun createHitSamples(samples: List<HitSampleInfo>): ArrayList<GameplayHitSampleInfo> {
-        val created = ArrayList<GameplayHitSampleInfo>(samples.size)
+    protected fun addHitSamples(created: MutableList<GameplayHitSampleInfo>, samples: List<HitSampleInfo>) {
 
         for (i in samples.indices) {
             val sample = GameplayHitSampleInfo.obtain()
@@ -134,12 +171,10 @@ abstract class GameObject(
 
             created.add(sample)
         }
-
-        return created
     }
 
     /**
-     * Gives back the samples [createHitSamples] made, emptying [samples].
+     * Gives back the samples [addHitSamples] made, emptying [samples].
      */
     protected fun releaseHitSamples(samples: MutableList<GameplayHitSampleInfo>) {
         for (i in samples.size - 1 downTo 0) {
@@ -371,10 +406,10 @@ abstract class GameObject(
     }
 
     /**
-     * Gives back every piece this object borrowed, its judgements' included, and the proxies drawing them. Called
-     * as it expires, once: the object isn't used afterwards.
+     * Gives back every piece this object borrowed, its judgements' included, and the proxies drawing them, as it's
+     * freed.
      */
-    protected fun releasePieces() {
+    private fun releasePieces() {
         removeProxies()
 
         val pool = context.pools.pieces
@@ -494,10 +529,10 @@ abstract class GameObject(
     }
 
     /**
-     * The state of this object, set as it's judged, see [applyState].
+     * The state of this object, set as it's judged, see [applyState]. It's kept on the [entry].
      */
-    var state = ArmedState.Idle
-        private set
+    val state: ArmedState
+        get() = entry?.armedState ?: ArmedState.Idle
 
     /**
      * Plays what this object shows in [state] from [time], see [TimedStates]. Called by [applyState].
@@ -508,7 +543,7 @@ abstract class GameObject(
      * Sets the [state] of this object and plays it from [time], now by default.
      */
     protected fun applyState(state: ArmedState, time: Float = timing.time) {
-        this.state = state
+        entry!!.armedState = state
         playState(state, time)
     }
 
@@ -531,11 +566,6 @@ abstract class GameObject(
     open fun hasFinalJudgement(): Boolean {
         return isJudged()
     }
-
-    /**
-     * Called when this [GameObject]'s lifetime expires, once: it gives back its pieces and isn't used afterwards.
-     */
-    open fun onExpire() {}
 
     // The least time the lifetime ends at, set once the object is judged. NaN before.
     private var judgedLifetimeEnd = Float.NaN
