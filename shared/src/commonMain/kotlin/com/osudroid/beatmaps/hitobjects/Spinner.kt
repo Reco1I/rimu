@@ -1,7 +1,7 @@
 package com.osudroid.beatmaps.hitobjects
 
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.EmptyHitWindow
+import com.osudroid.beatmaps.hitwindows.EmptyHitWindow
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.math.Vector2
 import kotlinx.coroutines.CoroutineScope

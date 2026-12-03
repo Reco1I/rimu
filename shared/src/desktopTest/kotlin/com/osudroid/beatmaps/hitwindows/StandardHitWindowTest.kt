@@ -1,4 +1,4 @@
-package com.osudroid.beatmaps
+package com.osudroid.beatmaps.hitwindows
 
 import org.junit.Test
 import org.junit.runner.RunWith

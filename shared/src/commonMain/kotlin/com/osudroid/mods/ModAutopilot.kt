@@ -3,7 +3,7 @@ package com.osudroid.mods
 import com.osudroid.math.MathUtils
 import com.osudroid.game.replay.AutoplayGenerator
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.utils.isInstanceOfAny
 
 /**

@@ -5,10 +5,10 @@ import com.osudroid.OsuGame
 import com.osudroid.ui.v2.results.ResultsScene
 import com.osudroid.ui.v2.results.SoloResultsScene
 import com.osudroid.mods.IModHasFailCondition
-import com.osudroid.beatmaps.DifficultyCalculationManager
+import com.osudroid.library.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock
 import com.osudroid.beatmaps.DroidPlayableBeatmap
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.game.Cursor

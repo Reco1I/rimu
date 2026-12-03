@@ -1,7 +1,5 @@
-package com.osudroid.beatmaps.hitobject
+package com.osudroid.beatmaps.hitobjects
 
-import com.osudroid.beatmaps.hitobjects.HitCircle
-import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.GameMode
 import com.osudroid.math.Vector2
 import org.junit.Assert

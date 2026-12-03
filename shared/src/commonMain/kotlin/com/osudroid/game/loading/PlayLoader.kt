@@ -3,7 +3,7 @@ package com.osudroid.game.loading
 import com.osudroid.GameMode
 import com.osudroid.OsuGameHost
 import com.osudroid.beatmaps.Beatmap
-import com.osudroid.beatmaps.BeatmapCache
+import com.osudroid.library.BeatmapCache
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.difficulty.BeatmapDifficultyCalculator

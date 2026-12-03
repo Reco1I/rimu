@@ -2,7 +2,7 @@ package com.osudroid
 
 import kotlinx.coroutines.CompletableDeferred
 import com.osudroid.game.FrameRateMonitor
-import com.osudroid.beatmaps.LibraryImport
+import com.osudroid.library.LibraryImport
 import com.osudroid.audio.MusicService
 import com.osudroid.multiplayer.MultiplayerClient
 import kotlin.concurrent.Volatile

@@ -8,8 +8,6 @@ import com.osudroid.audio.MusicService
 
 import com.reco1l.verktex.ui.toast.Toasts
 import com.reco1l.verktex.Platform
-import com.osudroid.beatmaps.BeatmapCache
-import com.osudroid.beatmaps.DifficultyCalculationManager
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetInfo
@@ -87,7 +85,7 @@ object LibraryManager : MusicService.Playlist {
 
     /**
      * Loads the library from the database alone, as the game starts: the beatmaps folder is
-     * scanned afterwards, in the background (see [com.osudroid.beatmaps.LibraryImport.refresh]).
+     * scanned afterwards, in the background (see [com.osudroid.library.LibraryImport.refresh]).
      *
      * @return Whether it was loaded, false headless or without the game's folders.
      */

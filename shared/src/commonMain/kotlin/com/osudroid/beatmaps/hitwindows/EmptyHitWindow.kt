@@ -1,4 +1,4 @@
-package com.osudroid.beatmaps
+package com.osudroid.beatmaps.hitwindows
 
 /**
  * An empty [HitWindow] that does not have any hit windows.

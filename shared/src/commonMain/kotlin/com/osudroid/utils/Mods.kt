@@ -3,8 +3,8 @@
 package com.osudroid.utils
 
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.DroidHitWindow
-import com.osudroid.beatmaps.PreciseDroidHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.*

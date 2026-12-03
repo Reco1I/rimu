@@ -1,7 +1,5 @@
-package com.osudroid.beatmaps.hitobject
+package com.osudroid.beatmaps.hitobjects
 
-import com.osudroid.beatmaps.hitobjects.SliderPath
-import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.math.Vector2
 import kotlin.math.max
 import org.junit.Assert

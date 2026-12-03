@@ -2,7 +2,7 @@ package com.osudroid.ui.v2
 
 import com.osudroid.OsuGame
 import com.osudroid.audio.Status
-import com.osudroid.beatmaps.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.math.Interpolation
 import com.osudroid.resources.Res.string
 import com.osudroid.settings.OsuSettings

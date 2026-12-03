@@ -1,6 +1,6 @@
 package com.osudroid.game.rules
 
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.ModScoreV2

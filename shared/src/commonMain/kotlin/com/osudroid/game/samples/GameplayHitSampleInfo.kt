@@ -1,4 +1,4 @@
-package com.osudroid.game
+package com.osudroid.game.samples
 
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.HitSampleInfo

@@ -3,10 +3,10 @@ package com.osudroid.game.objects
 import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.HitSampleInfo
-import com.osudroid.game.GameplayHitSampleInfo
+import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.game.CursorEvent
 import com.osudroid.math.Vector2
 import com.osudroid.game.HitResult

@@ -1,4 +1,4 @@
-package com.osudroid.beatmaps
+package com.osudroid.library
 
 import com.osudroid.data.DatabaseManager
 import com.osudroid.notifications.Notification
@@ -21,7 +21,6 @@ import org.junit.Test
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import com.osudroid.library.LibraryManager
 
 /**
  * Without a platform the settings are only kept in memory, and the folders are temporary ones.

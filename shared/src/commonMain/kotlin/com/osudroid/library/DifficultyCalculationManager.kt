@@ -1,4 +1,4 @@
-package com.osudroid.beatmaps
+package com.osudroid.library
 
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.Platform
@@ -27,7 +27,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import com.osudroid.library.LibraryManager
 import kotlin.math.ceil
 import kotlin.math.max
 

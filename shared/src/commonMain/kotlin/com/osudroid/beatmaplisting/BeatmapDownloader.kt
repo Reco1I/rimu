@@ -2,7 +2,7 @@ package com.osudroid.beatmaplisting
 
 import com.osudroid.OsuGame
 
-import com.osudroid.beatmaps.LibraryImport
+import com.osudroid.library.LibraryImport
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.online.DownloadProgress

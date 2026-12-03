@@ -1,6 +1,7 @@
 package com.osudroid.beatmaps
 
 import com.osudroid.GameMode
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.mods.Mod
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.calculateRate

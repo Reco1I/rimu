@@ -11,7 +11,7 @@ import com.osudroid.game.play.PlayerLoader
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.beatmaplisting.BeatmapListing
-import com.osudroid.beatmaps.LibraryImport
+import com.osudroid.library.LibraryImport
 import com.osudroid.BeatmapSelection
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts

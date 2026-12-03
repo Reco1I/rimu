@@ -1,4 +1,4 @@
-package com.osudroid.beatmaps
+package com.osudroid.beatmaps.hitwindows
 
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmOverloads

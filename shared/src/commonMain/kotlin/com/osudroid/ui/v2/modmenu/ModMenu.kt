@@ -6,7 +6,7 @@ import com.reco1l.verktex.data.Background
 import com.osudroid.BeatmapSelection
 import com.osudroid.settings.OsuSettings
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.BeatmapCache
+import com.osudroid.library.BeatmapCache
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.difficulty.BeatmapDifficultyCalculator.calculateDroidDifficulty

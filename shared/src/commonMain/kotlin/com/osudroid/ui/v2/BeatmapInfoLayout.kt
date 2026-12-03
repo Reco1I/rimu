@@ -4,7 +4,7 @@ import com.osudroid.utils.ModHashMap
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Logger
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.BeatmapCache
+import com.osudroid.library.BeatmapCache
 import com.osudroid.data.*
 import com.osudroid.multiplayer.api.data.*
 import com.osudroid.ui.v2.modmenu.*

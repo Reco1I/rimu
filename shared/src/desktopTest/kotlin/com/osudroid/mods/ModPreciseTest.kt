@@ -1,8 +1,8 @@
 package com.osudroid.mods
 
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.EmptyHitWindow
-import com.osudroid.beatmaps.PreciseDroidHitWindow
+import com.osudroid.beatmaps.hitwindows.EmptyHitWindow
+import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPath

@@ -1,7 +1,7 @@
 package com.osudroid.difficulty
 
-import com.osudroid.beatmaps.DroidHitWindow
-import com.osudroid.beatmaps.PreciseDroidHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Spinner

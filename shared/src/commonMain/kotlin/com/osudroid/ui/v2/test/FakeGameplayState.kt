@@ -1,10 +1,10 @@
 package com.osudroid.ui.v2.test
 
 import com.osudroid.beatmaps.DroidPlayableBeatmap
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.game.GameplayContext
 import com.osudroid.ui.v2.game.ReplayControls
-import com.osudroid.beatmaps.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.reco1l.verktex.bindables.BindableDouble

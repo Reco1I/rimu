@@ -1,19 +1,20 @@
-package com.osudroid.beatmaps
+package com.osudroid.library
 
+import com.osudroid.GameMode
+import com.osudroid.beatmaps.Beatmap
+import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetInfo
-import com.osudroid.beatmaps.parser.BeatmapParser
-import com.osudroid.GameMode
 import com.osudroid.utils.LRUCache
-import com.reco1l.verktex.Platform
 import com.osudroid.utils.md5Checksum
-import kotlin.jvm.JvmOverloads
-import kotlin.jvm.JvmStatic
+import com.reco1l.verktex.Platform
 import kotlinx.atomicfu.locks.reentrantLock
 import kotlinx.atomicfu.locks.withLock
+import kotlinx.coroutines.CoroutineScope
 import okio.IOException
 import okio.Path.Companion.toPath
-import kotlinx.coroutines.CoroutineScope
+import kotlin.jvm.JvmOverloads
+import kotlin.jvm.JvmStatic
 
 /**
  * A cache for caching [Beatmap]s that have been parsed. Supports [Beatmap]s that have been parsed with or without hit

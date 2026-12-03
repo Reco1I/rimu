@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.hud.elements
 
 import com.reco1l.verktex.data.Color3
 import com.osudroid.ui.v2.hud.GameplayState
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.ui.v2.hud.HUDElement
 import kotlin.math.abs

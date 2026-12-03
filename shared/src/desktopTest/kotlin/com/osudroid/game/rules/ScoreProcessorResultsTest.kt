@@ -1,6 +1,6 @@
 package com.osudroid.game.rules
 
-import com.osudroid.beatmaps.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.math.Vector2
 import org.junit.Assert.assertEquals

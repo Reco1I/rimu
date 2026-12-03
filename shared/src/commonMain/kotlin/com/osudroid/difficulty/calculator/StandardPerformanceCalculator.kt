@@ -1,7 +1,7 @@
 package com.osudroid.difficulty.calculator
 
 import kotlin.math.PI
-import com.osudroid.beatmaps.StandardHitWindow
+import com.osudroid.beatmaps.hitwindows.StandardHitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.difficulty.attributes.StandardDifficultyAttributes

@@ -1,6 +1,6 @@
 package com.osudroid.game.rules
 
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import kotlin.math.abs
 
 /**

@@ -1,4 +1,4 @@
-package com.osudroid.beatmaps
+package com.osudroid.library
 
 import com.osudroid.OsuGame
 
@@ -31,7 +31,6 @@ import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.openZip
-import com.osudroid.library.LibraryManager
 
 /**
  * Imports beatmap set (`.osz`) and skin (`.osk`) archives: each is extracted into a folder of its

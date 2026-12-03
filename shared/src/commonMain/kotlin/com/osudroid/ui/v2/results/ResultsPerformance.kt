@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.results
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
-import com.osudroid.beatmaps.BeatmapCache
+import com.osudroid.library.BeatmapCache
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.replay.ReplaySimulator
 import com.osudroid.game.replay.populateSliderHits

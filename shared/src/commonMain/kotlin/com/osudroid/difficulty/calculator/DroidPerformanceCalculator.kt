@@ -1,9 +1,9 @@
 package com.osudroid.difficulty.calculator
 
 import kotlin.math.PI
-import com.osudroid.beatmaps.DroidHitWindow
-import com.osudroid.beatmaps.HitWindow
-import com.osudroid.beatmaps.PreciseDroidHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
+import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.difficulty.attributes.DroidPerformanceAttributes
 import com.osudroid.difficulty.skills.DroidFlashlight

@@ -1,6 +1,7 @@
 package com.osudroid.beatmaps
 
 import com.osudroid.GameMode
+import com.osudroid.beatmaps.hitwindows.StandardHitWindow
 import com.osudroid.mods.Mod
 import kotlin.jvm.JvmOverloads
 

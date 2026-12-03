@@ -2,7 +2,7 @@ package com.osudroid.game.play
 
 import kotlin.time.TimeSource
 import com.osudroid.OsuGame
-import com.osudroid.beatmaps.DifficultyCalculationManager
+import com.osudroid.library.DifficultyCalculationManager
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader

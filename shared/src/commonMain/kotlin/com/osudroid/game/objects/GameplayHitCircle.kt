@@ -4,7 +4,7 @@ import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.math.MathUtils
@@ -15,7 +15,7 @@ import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs
 import kotlin.math.min
 import com.osudroid.skinning.config.OsuSkin
-import com.osudroid.game.GameplayHitSampleInfo
+import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.Component
 

@@ -11,8 +11,8 @@ import android.provider.OpenableColumns
 import android.view.KeyEvent
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
-import com.osudroid.beatmaps.BeatmapCache
-import com.osudroid.beatmaps.LibraryImport
+import com.osudroid.library.BeatmapCache
+import com.osudroid.library.LibraryImport
 import com.osudroid.debug.QuickPlay
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
 import com.osudroid.multiplayer.MultiplayerClient

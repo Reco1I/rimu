@@ -1,9 +1,9 @@
 package com.osudroid.beatmaps.hitobjects
 
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.DroidHitWindow
-import com.osudroid.beatmaps.HitWindow
-import com.osudroid.beatmaps.StandardHitWindow
+import com.osudroid.beatmaps.hitwindows.DroidHitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
+import com.osudroid.beatmaps.hitwindows.StandardHitWindow
 import com.osudroid.beatmaps.constants.SampleBank
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty

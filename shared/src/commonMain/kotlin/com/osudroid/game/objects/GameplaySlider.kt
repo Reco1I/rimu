@@ -5,14 +5,14 @@ import com.reco1l.verktex.ui.clearTransforms
 
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
-import com.osudroid.beatmaps.HitWindow
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.game.CursorEvent
-import com.osudroid.game.GameplayHitSampleInfo
-import com.osudroid.game.GameplaySequenceHitSampleInfo
+import com.osudroid.game.samples.GameplayHitSampleInfo
+import com.osudroid.game.samples.GameplaySequenceHitSampleInfo
 import com.osudroid.game.Playfield
 import com.osudroid.game.SliderPath
 import com.osudroid.game.rules.HitJudging
