@@ -48,7 +48,7 @@
         </activity>
 
         <activity
-            android:name="ru.nsu.ccfit.zuev.osu.PermissionActivity"
+            android:name="com.osudroid.android.PermissionActivity"
             android:theme="@style/Theme.AppCompat.NoActionBar"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:launchMode="singleInstance"
@@ -58,7 +58,7 @@
             tools:ignore="LockedOrientationActivity"/>
 
         <activity
-            android:name="ru.nsu.ccfit.zuev.osu.MainActivity"
+            android:name="com.osudroid.android.MainActivity"
             android:theme="@style/AppTheme"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
             android:launchMode="singleInstance"

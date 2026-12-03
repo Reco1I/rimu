@@ -1,8 +1,6 @@
-package ru.nsu.ccfit.zuev.osu;
+package com.osudroid.android;
 
 import android.content.Intent;
-
-import com.osudroid.android.AndroidOsuGameHost;
 
 import ru.nsu.ccfit.zuev.osuplus.app.BuildConfig;
 

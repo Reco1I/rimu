@@ -1,4 +1,4 @@
-package ru.nsu.ccfit.zuev.osu;
+package com.osudroid.android;
 
 import static android.widget.LinearLayout.LayoutParams.*;
 

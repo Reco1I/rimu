@@ -325,7 +325,7 @@ kotlin {
         }
         minSdk = 24
 
-        // MainActivity and other legacy classes are Java.
+        // Java sources are allowed in androidMain/java.
         withJava()
 
         androidResources {

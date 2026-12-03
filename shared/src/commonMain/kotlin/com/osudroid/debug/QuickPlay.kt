@@ -17,7 +17,7 @@ import com.osudroid.library.LibraryManager
  * Each host passes it what it was started with:
  *
  * ```
- * adb shell am start -S -n com.reco1l.rimu.debug/ru.nsu.ccfit.zuev.osu.MainActivity \
+ * adb shell am start -S -n com.reco1l.rimu.debug/com.osudroid.android.MainActivity \
  *     --es quickplay "abracadabra normal" [--ez autoplay false]
  *
  * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay]"
