@@ -1,7 +1,6 @@
 package com.osudroid.replay
 
-import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayMovement
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.Replay.ReplayMovement
 import kotlin.jvm.JvmField
 
 /**

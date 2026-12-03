@@ -23,10 +23,10 @@ import com.osudroid.multiplayer.api.data.parsePlayer
 import com.osudroid.multiplayer.api.data.parsePlayers
 import com.osudroid.ui.v2.multi.RoomScene
 import com.osudroid.utils.updateThread
-import ru.nsu.ccfit.zuev.osu.SecurityUtils
+import com.osudroid.online.SecurityUtils
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.online.OnlineManager
 import kotlin.concurrent.Volatile
 
 object RoomAPI {

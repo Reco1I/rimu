@@ -3,7 +3,7 @@ package com.osudroid.game.play
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Vector2
 import com.osudroid.scoring.ScoreInfo
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 
 /**
  * Records the replay of an attempt as it's played, as osu!lazer's `ReplayRecorder`: the player's presses, moves and

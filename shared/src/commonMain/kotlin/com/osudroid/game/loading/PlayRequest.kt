@@ -5,7 +5,7 @@ import com.osudroid.scoring.ScoreInfo
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.utils.ModHashMap
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 
 /**
  * What to play: a beatmap with mods, played or watched.

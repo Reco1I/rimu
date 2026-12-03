@@ -24,7 +24,6 @@ import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.spans
 import com.reco1l.verktex.ui.text.text
-import ru.nsu.ccfit.zuev.osu.*
 
 
 class ModMenuToggle(var mod: Mod, private val selectedMods: ModHashMap) : Button() {

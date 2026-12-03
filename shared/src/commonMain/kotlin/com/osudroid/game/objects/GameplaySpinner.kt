@@ -30,8 +30,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
 import com.osudroid.audio.MusicService
-import ru.nsu.ccfit.zuev.osu.Constants
-import ru.nsu.ccfit.zuev.osu.Utils
+import com.osudroid.game.Constants
+import com.osudroid.utils.Utils
 import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.ui.v2.game.SpinnerRpmCounter

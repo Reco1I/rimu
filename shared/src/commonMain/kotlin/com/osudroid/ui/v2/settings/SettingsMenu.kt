@@ -6,8 +6,8 @@ import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.settings.SettingKey
 import com.osudroid.settings.OsuSettings
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
-import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
+import com.osudroid.online.OnlineManager
+import com.osudroid.online.OnlineScoring
 import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex

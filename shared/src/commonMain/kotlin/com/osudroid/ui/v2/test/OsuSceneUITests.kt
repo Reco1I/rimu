@@ -42,8 +42,8 @@ import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.osudroid.ui.v2.mainmenu.RythimManager
 import com.reco1l.verktex.ui.text.text
-import ru.nsu.ccfit.zuev.osu.LibraryManager
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.library.LibraryManager
+import com.osudroid.online.OnlineManager
 
 /**
  * Tests for the scenes of the game and the components that need the game around them, which runs

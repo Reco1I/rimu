@@ -42,10 +42,10 @@ import com.osudroid.game.objects.GameObject
 import com.osudroid.game.objects.HitObjectLifetimeEntry
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.play.ReplayInputSource
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.ui.v2.SkinTextures
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.skinning.BeatmapSkinManager
 import com.osudroid.ui.skinning.OsuSkin
 
 /**

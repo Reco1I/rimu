@@ -24,7 +24,7 @@ import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.Titl
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.TotalLength
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 
 // API reference: https://dev.catboy.best/docs
 

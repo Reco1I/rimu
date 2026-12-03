@@ -15,8 +15,8 @@ import com.reco1l.verktex.texture.TextureStore
 import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
-import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.utils.MD5Calculator
+import com.osudroid.skinning.BeatmapSkinManager
 import com.osudroid.ui.skinning.OsuSkin
 import kotlin.jvm.JvmStatic
 import okio.Path.Companion.toPath

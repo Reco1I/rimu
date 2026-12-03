@@ -56,11 +56,11 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.container.scrollableContainer
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.textButton
-import com.rian.framework.RollingFloatCounter
+import com.osudroid.utils.RollingFloatCounter
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm.droid
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm.standard
+import com.osudroid.difficulty.DifficultyAlgorithm.droid
+import com.osudroid.difficulty.DifficultyAlgorithm.standard
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt

@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.songselect
 
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetInfo
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
+import com.osudroid.difficulty.DifficultyAlgorithm
 
 /**
  * The order of the beatmaps in the song select.

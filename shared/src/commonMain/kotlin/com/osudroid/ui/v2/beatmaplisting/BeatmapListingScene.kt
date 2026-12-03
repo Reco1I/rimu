@@ -42,7 +42,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 
 /**
  * The beatmap listing: searches beatmap sets on the selected [BeatmapMirror], or on [source], a page at a

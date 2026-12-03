@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.hud.elements
 
 import com.reco1l.verktex.time.FrameClock
 
-import com.rian.framework.RollingIntCounter
+import com.osudroid.utils.RollingIntCounter
 import kotlin.math.roundToInt
 import com.osudroid.ui.v2.hud.GameplayState
 

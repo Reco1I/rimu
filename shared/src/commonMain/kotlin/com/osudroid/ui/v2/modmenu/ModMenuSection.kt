@@ -1,6 +1,6 @@
 package com.osudroid.ui.v2.modmenu
 
-import com.reco1l.framework.forEachTolerant
+import com.osudroid.utils.forEachTolerant
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode

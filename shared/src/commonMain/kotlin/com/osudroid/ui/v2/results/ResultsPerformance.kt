@@ -17,8 +17,8 @@ import com.osudroid.mods.ModOldNightCore
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Logger
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.difficulty.DifficultyAlgorithm
+import com.osudroid.replay.Replay
 
 /**
  * The difficulty and performance of a score, as the results show them.

@@ -3,8 +3,8 @@ package com.osudroid.game.play
 import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.reco1l.verktex.input.PointerEvent
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.Replay
+import com.osudroid.replay.TouchType
 
 /**
  * Plays the cursor movements of a [replay] back into the [cursors] of a play, as the player made them.

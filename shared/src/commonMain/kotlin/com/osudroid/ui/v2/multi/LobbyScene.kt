@@ -21,8 +21,8 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.coroutines.*
-import ru.nsu.ccfit.zuev.osu.SecurityUtils
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.online.SecurityUtils
+import com.osudroid.online.OnlineManager
 import kotlin.coroutines.cancellation.CancellationException
 import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.input.InputEvent

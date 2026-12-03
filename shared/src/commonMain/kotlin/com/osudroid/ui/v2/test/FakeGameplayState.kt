@@ -10,7 +10,7 @@ import com.osudroid.game.rules.ScoreProcessor
 import com.reco1l.verktex.bindables.BindableDouble
 import com.osudroid.ui.v2.hud.GameplayState
 import com.reco1l.verktex.ui.Scene
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 
 /**
  * A play that isn't playing, for HUD elements to be tried without one: [FakeGameplayDriver] makes it up.

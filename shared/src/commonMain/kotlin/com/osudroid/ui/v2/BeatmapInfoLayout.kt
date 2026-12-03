@@ -24,11 +24,10 @@ import com.reco1l.verktex.ui.labeledBadge
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
-import com.reco1l.framework.math.roundBy
+import com.osudroid.math.roundBy
 import com.osudroid.utils.applyMods
 import com.osudroid.utils.calculateRate
 import kotlinx.coroutines.Job
-import ru.nsu.ccfit.zuev.osu.*
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive

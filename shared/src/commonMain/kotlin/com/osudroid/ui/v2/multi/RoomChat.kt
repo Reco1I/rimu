@@ -48,7 +48,6 @@ import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
-import ru.nsu.ccfit.zuev.osu.*
 import com.reco1l.verktex.ui.themed
 import com.osudroid.utils.currentTimeMillis
 import com.osudroid.utils.formatTimeOfDay

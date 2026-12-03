@@ -26,7 +26,7 @@ import kotlinx.coroutines.ensureActive
 import okio.FileNotFoundException
 import okio.IOException
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
+import com.osudroid.difficulty.DifficultyAlgorithm
 import com.osudroid.ui.skinning.OsuSkin
 
 /**

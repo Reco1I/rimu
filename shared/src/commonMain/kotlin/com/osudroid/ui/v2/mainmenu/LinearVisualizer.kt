@@ -1,7 +1,7 @@
 package com.osudroid.ui.v2.mainmenu
 
 import com.osudroid.OsuGame
-import com.reco1l.framework.forEachIndexedTolerant
+import com.osudroid.utils.forEachIndexedTolerant
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.graphics.Renderer

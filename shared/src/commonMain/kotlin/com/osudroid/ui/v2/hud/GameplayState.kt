@@ -8,7 +8,7 @@ import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.reco1l.verktex.bindables.BindableDouble
 import com.reco1l.verktex.ui.Scene
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 
 /**
  * What the HUD shows of a play, and the little it does to it.

@@ -1,6 +1,6 @@
 package com.osudroid.game.rules
 
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
+import com.osudroid.scoring.ResultType
 
 /**
  * The result of judging a hit object as a whole: a circle, the end of a slider or a spinner.

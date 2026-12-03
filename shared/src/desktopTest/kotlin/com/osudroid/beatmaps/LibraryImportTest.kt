@@ -21,7 +21,7 @@ import org.junit.Test
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import ru.nsu.ccfit.zuev.osu.LibraryManager
+import com.osudroid.library.LibraryManager
 
 /**
  * Without a platform the settings are only kept in memory, and the folders are temporary ones.

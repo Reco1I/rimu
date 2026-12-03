@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.parser.BeatmapParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
+import com.osudroid.scoring.ResultType
 
 class ReplaySimulatorTest {
 
@@ -58,7 +58,7 @@ class ReplaySimulatorTest {
 
     @Test
     fun `No frames miss every object`() {
-        val results = ReplaySimulator(beatmap, reflectsInput = false).simulate(ru.nsu.ccfit.zuev.osu.scoring.Replay())
+        val results = ReplaySimulator(beatmap, reflectsInput = false).simulate(com.osudroid.replay.Replay())
         assertTrue(results.all { it.result == ResultType.MISS.id || it.result == 0.toByte() })
     }
 }

@@ -9,7 +9,6 @@ import okio.FileNotFoundException
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
 
 /**
  * Imports replay files into the local scores: the score it records goes into the database, and the

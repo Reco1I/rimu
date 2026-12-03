@@ -14,7 +14,7 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 
 /**
  * A play of a replay rather than of the player's input, as osu!lazer's `ReplayPlayer`: one watched, from

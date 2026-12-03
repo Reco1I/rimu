@@ -12,9 +12,9 @@ import com.osudroid.game.rules.JudgementResult
 import com.osudroid.utils.BitSet
 import kotlin.math.abs
 import kotlin.math.sqrt
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.Replay
+import com.osudroid.scoring.ResultType
+import com.osudroid.replay.TouchType
 
 /**
  * Judges the frames of a [Replay] without playing it, as the pp's checks need the result of each object of a replay

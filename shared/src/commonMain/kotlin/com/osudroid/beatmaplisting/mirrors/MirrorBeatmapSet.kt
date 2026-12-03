@@ -4,7 +4,7 @@ import com.osudroid.beatmaplisting.BeatmapModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 
 /**
  * A beatmap set of a mirror's search, in the shape of the osu! API v2 that the mirrors answer in.

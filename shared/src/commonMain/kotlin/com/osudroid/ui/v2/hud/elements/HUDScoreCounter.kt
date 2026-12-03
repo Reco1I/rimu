@@ -5,7 +5,7 @@ import com.reco1l.verktex.time.FrameClock
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
-import com.rian.framework.RollingLongCounter
+import com.osudroid.utils.RollingLongCounter
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.ui.skinning.OsuSkin
 import com.reco1l.verktex.localization.formatString

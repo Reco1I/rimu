@@ -7,7 +7,6 @@ import io.ktor.client.request.parameter
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.online.model.*
 import com.osudroid.scoring.ScoreInfo
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
 
 /**
  * Interface for Bancho API requests.

@@ -19,7 +19,6 @@ import com.osudroid.multiplayer.MultiplayerClient
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.mainmenu.MainScene
-import com.osudroid.AccessibilityDetector
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
@@ -34,9 +33,8 @@ import java.io.IOException
 import okio.buffer
 import okio.sink
 import okio.source
-import com.osudroid.AndroidSecurityUtils
 import com.osudroid.game.play.Player
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 
 /**
  * The game's host on Android: the activity running the engine, which starts the game

@@ -38,8 +38,7 @@ import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import kotlinx.coroutines.*
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
-import ru.nsu.ccfit.zuev.osu.online.*
+import com.osudroid.online.ScoreBoardItem
 import kotlin.coroutines.cancellation.CancellationException
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
@@ -57,6 +56,7 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.ui.toast.Toasts
 import okio.Path.Companion.toPath
+import com.osudroid.online.OnlineManager
 
 class SongSelectLeaderboard : LinearContainer() {
 

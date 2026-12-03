@@ -85,8 +85,8 @@ import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
-import ru.nsu.ccfit.zuev.audio.Status
-import ru.nsu.ccfit.zuev.osu.LibraryManager
+import com.osudroid.audio.Status
+import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.ui.toast.Toasts
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.input.InputEvent

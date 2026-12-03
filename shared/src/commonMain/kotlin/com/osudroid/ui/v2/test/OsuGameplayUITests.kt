@@ -50,7 +50,7 @@ import com.osudroid.ui.v2.skin.SkinPieces
 import com.osudroid.ui.v2.skin.SpinnerPiece
 import com.osudroid.ui.v2.skin.legacy.LegacyClassicSpinnerPiece
 import com.osudroid.ui.v2.skin.legacy.LegacyModernSpinnerPiece
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 
 /**
  * Tests for the gameplay objects and the HUD, played by autoplay and a made up play instead of a

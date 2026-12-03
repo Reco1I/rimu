@@ -11,7 +11,7 @@ import com.osudroid.mods.*
 import com.osudroid.ui.v2.StarRatingBadge
 import com.osudroid.utils.applyMods
 import com.osudroid.utils.calculateRate
-import com.reco1l.framework.math.roundBy
+import com.osudroid.math.roundBy
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.ClipMode

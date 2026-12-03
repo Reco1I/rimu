@@ -27,7 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
-import ru.nsu.ccfit.zuev.osu.LibraryManager
+import com.osudroid.library.LibraryManager
 import kotlin.math.ceil
 import kotlin.math.max
 

@@ -4,7 +4,7 @@ import com.osudroid.resources.Res
 import com.reco1l.verktex.localization.LocalizedString
 import io.ktor.client.statement.HttpResponse
 
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 
 
 // Request

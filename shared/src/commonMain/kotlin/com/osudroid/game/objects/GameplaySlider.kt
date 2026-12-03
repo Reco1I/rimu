@@ -41,7 +41,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import ru.nsu.ccfit.zuev.osu.Utils
+import com.osudroid.utils.Utils
 import com.osudroid.ui.skinning.OsuSkin
 
 /**

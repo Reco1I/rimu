@@ -45,7 +45,7 @@ import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.online.OnlineManager
 import com.reco1l.verktex.ui.themed
 
 class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() {

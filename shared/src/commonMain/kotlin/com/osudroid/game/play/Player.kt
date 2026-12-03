@@ -77,9 +77,9 @@ import kotlin.time.measureTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import ru.nsu.ccfit.zuev.audio.effect.Metronome
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.audio.Metronome
+import com.osudroid.replay.Replay
+import com.osudroid.skinning.BeatmapSkinManager
 
 /**
  * One attempt at a [LoadedPlay], as osu!lazer's `Player`: the scene the play is shown in, and the simulation of its

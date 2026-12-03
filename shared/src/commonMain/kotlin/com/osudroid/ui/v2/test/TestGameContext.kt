@@ -8,8 +8,8 @@ import com.osudroid.data.DatabaseManager
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.testing.UITestStage
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.osu.LibraryManager
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.library.LibraryManager
+import com.osudroid.online.OnlineManager
 
 /**
  * Sets up what the game would, for the scenes and components shown in the UI test browser, which

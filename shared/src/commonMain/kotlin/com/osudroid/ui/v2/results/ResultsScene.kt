@@ -15,8 +15,8 @@ import com.osudroid.resources.Res
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.toast.Toasts
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
-import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
+import com.osudroid.online.OnlineManager
+import com.osudroid.online.OnlineScoring
 import com.osudroid.resources.Res.string
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.ui.ScaffoldScene
@@ -73,7 +73,7 @@ import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.localization.formatString
-import com.rian.framework.RollingLongCounter
+import com.osudroid.utils.RollingLongCounter
 import kotlin.math.abs
 import kotlin.math.max
 

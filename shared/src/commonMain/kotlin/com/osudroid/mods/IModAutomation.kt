@@ -2,7 +2,7 @@ package com.osudroid.mods
 
 import com.osudroid.beatmaps.HitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 
 /**
  * An interface for [Mod]s that play the beatmap themselves: the play is the replay they make, played as one.

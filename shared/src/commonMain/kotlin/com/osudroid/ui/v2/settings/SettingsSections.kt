@@ -43,10 +43,10 @@ import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.control.Select
 import kotlinx.coroutines.Job
-import ru.nsu.ccfit.zuev.osu.LibraryManager
+import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.ui.toast.Toasts
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.online.OnlineManager
+import com.osudroid.skinning.BeatmapSkinManager
 import com.reco1l.verktex.localization.formatString
 import okio.IOException
 import okio.Path.Companion.toPath

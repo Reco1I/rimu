@@ -26,7 +26,7 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.PoolableContainerWithLifetime
 import kotlin.math.max
-import ru.nsu.ccfit.zuev.osu.Utils
+import com.osudroid.utils.Utils
 
 /**
  * A hit object of gameplay, as osu!lazer's `DrawableHitObject`: a container filling the layer it's added to, at its

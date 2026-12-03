@@ -17,7 +17,7 @@ import com.reco1l.verktex.data.Color4
 import com.osudroid.ui.v2.hud.HUDElements
 import com.osudroid.ui.v2.hud.IGameplayEvents
 import com.reco1l.verktex.data.Dimension
-import com.reco1l.framework.forEachTolerant
+import com.osudroid.utils.forEachTolerant
 import com.osudroid.math.Vector2
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject

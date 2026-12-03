@@ -16,7 +16,6 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.math.pow
 import kotlin.time.TimeSource
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.audio.Status
 
 /**
  * Plays the music of the game, and knows which beatmap it belongs to.

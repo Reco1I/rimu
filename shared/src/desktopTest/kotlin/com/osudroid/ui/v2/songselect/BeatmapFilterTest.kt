@@ -4,7 +4,7 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetInfo
 import org.junit.Assert
 import org.junit.Test
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
+import com.osudroid.difficulty.DifficultyAlgorithm
 
 class BeatmapFilterTest {
 

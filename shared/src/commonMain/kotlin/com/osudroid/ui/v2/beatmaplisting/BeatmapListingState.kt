@@ -15,8 +15,8 @@ import com.reco1l.verktex.texture.Textures
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
-import ru.nsu.ccfit.zuev.osu.online.OnlineFileOperator
+import com.osudroid.utils.MD5Calculator
+import com.osudroid.online.OnlineFileOperator
 
 /**
  * What the cards and the details of the listing show besides their set, and what they do. It is read and

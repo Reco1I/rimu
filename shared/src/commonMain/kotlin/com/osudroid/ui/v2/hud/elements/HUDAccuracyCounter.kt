@@ -7,7 +7,7 @@ import com.osudroid.ui.v2.hud.HUDElementSkinData
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
 import com.reco1l.verktex.ui.text.TextAlign
-import com.rian.framework.RollingFloatCounter
+import com.osudroid.utils.RollingFloatCounter
 import com.osudroid.ui.v2.hud.GameplayState
 import com.reco1l.verktex.localization.formatString
 import kotlin.math.roundToInt

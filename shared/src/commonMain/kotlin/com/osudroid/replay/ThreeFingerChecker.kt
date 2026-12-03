@@ -13,9 +13,8 @@ import com.osudroid.mods.ModHardRock
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import ru.nsu.ccfit.zuev.osu.scoring.Replay.ReplayMovement
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.Replay.ReplayMovement
+import com.osudroid.scoring.ResultType
 import kotlin.jvm.JvmField
 
 /**

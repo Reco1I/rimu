@@ -1,11 +1,13 @@
 package com.osudroid.ui.v2.multi
 
 import com.osudroid.BeatmapSelection
-import com.reco1l.verktex.ui.toast.Toasts
-import com.osudroid.resources.Res.string
 import com.osudroid.multiplayer.api.*
 import com.osudroid.multiplayer.api.data.*
+import com.osudroid.online.OnlineManager
+import com.osudroid.online.SecurityUtils
+import com.osudroid.resources.Res.string
 import com.osudroid.ui.v2.LoaderScene
+import com.osudroid.utils.async
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
@@ -19,10 +21,7 @@ import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.dialog.Dialog
 import com.reco1l.verktex.ui.form.*
-import com.osudroid.utils.async
-import ru.nsu.ccfit.zuev.osu.*
-import ru.nsu.ccfit.zuev.osu.helper.*
-import ru.nsu.ccfit.zuev.osu.online.*
+import com.reco1l.verktex.ui.toast.Toasts
 
 class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
     ScrollableContainer().apply {

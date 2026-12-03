@@ -7,8 +7,8 @@ import kotlin.jvm.JvmStatic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.audio.BassSoundProvider
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.audio.BassSoundProvider
+import com.osudroid.skinning.BeatmapSkinManager
 
 /**
  * Looks up skin sounds, preferring the custom skin folder and falling back to the default skin's assets. Sounds of

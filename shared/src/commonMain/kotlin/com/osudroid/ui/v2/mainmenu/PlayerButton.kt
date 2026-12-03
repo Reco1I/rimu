@@ -17,8 +17,8 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.sprite
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
-import ru.nsu.ccfit.zuev.osu.online.OnlineScoring
+import com.osudroid.online.OnlineManager
+import com.osudroid.online.OnlineScoring
 import com.reco1l.verktex.Platform
 import com.osudroid.resources.Res
 import com.reco1l.verktex.ui.dialog.ConfirmDialog

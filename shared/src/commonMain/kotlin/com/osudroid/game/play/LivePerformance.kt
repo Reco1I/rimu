@@ -16,7 +16,7 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skinning.OsuSkin
 import com.osudroid.ui.v2.hud.HUDElements
 import com.reco1l.verktex.settings.Settings
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
+import com.osudroid.difficulty.DifficultyAlgorithm
 
 /**
  * The performance of an attempt as it's played, shown by the HUD's pp counter: calculated after each judgement from

@@ -1,7 +1,7 @@
 package com.osudroid.mods
 
 import com.osudroid.ui.v2.game.FlashLightEntity
-import com.reco1l.framework.math.roundBy
+import com.osudroid.math.roundBy
 import com.osudroid.mods.settings.*
 import kotlin.math.round
 import kotlin.jvm.JvmName

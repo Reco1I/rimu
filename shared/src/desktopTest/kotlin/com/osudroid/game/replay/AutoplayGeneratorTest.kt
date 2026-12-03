@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.TouchType
 
 class AutoplayGeneratorTest {
 

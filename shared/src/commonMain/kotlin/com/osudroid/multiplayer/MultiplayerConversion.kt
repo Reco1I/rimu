@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonObject
 import com.osudroid.multiplayer.api.data.RoomTeam
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.utils.deserializeMods
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 import com.osudroid.utils.currentTimeMillis
 
 

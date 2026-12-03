@@ -12,7 +12,7 @@ import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType.*
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.*
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 
 
 class OsuDirectSearchRequestModel : BeatmapMirrorSearchRequestModel {

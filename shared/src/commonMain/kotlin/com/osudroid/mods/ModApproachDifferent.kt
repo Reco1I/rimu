@@ -3,7 +3,7 @@ package com.osudroid.mods
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.game.objects.ObjectAppearance
 import com.reco1l.verktex.math.Easing
-import com.reco1l.framework.math.roundBy
+import com.osudroid.math.roundBy
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.isInstanceOfAny
 

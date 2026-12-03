@@ -12,7 +12,7 @@ import com.osudroid.utils.runSafe
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.math.max
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 
 /**
  * What an attempt tells the multiplayer room, and asks of it: its live score, skipping, leaving and its final score.

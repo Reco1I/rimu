@@ -6,8 +6,8 @@ import com.reco1l.verktex.time.FrameClock
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
-import com.rian.framework.RollingDoubleCounter
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
+import com.osudroid.utils.RollingDoubleCounter
+import com.osudroid.difficulty.DifficultyAlgorithm
 import com.osudroid.ui.v2.hud.GameplayState
 import kotlin.math.roundToInt
 

@@ -10,7 +10,7 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.Badge
 import com.reco1l.verktex.ui.text.faSolidIcon
-import com.rian.framework.RollingDoubleCounter
+import com.osudroid.utils.RollingDoubleCounter
 import kotlin.math.abs
 import com.reco1l.verktex.ui.themed
 

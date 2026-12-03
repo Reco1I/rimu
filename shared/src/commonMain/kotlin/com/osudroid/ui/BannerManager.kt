@@ -21,7 +21,7 @@ import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.ui.scaleTo
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.online.OnlineManager
 import okio.Path.Companion.toPath
 
 object BannerManager {

@@ -3,7 +3,7 @@ package com.osudroid.ui
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.ColorInterpolation
-import com.reco1l.framework.math.roundBy
+import com.osudroid.math.roundBy
 import kotlin.math.ceil
 
 /**

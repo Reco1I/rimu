@@ -1,7 +1,7 @@
 package com.osudroid.mods
 
 import com.reco1l.verktex.math.toFixed
-import com.reco1l.framework.math.roundBy
+import com.osudroid.math.roundBy
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider

@@ -31,11 +31,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.ui.v2.SkinTextures
-import ru.nsu.ccfit.zuev.osu.helper.MD5Calculator
-import ru.nsu.ccfit.zuev.osu.online.OnlineFileOperator
+import com.osudroid.utils.MD5Calculator
+import com.osudroid.online.OnlineFileOperator
 import com.osudroid.ui.v2.results.ResultsScene
 import com.osudroid.scoring.ScoreInfo
-import ru.nsu.ccfit.zuev.skins.BeatmapSkinManager
+import com.osudroid.skinning.BeatmapSkinManager
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.text.spans

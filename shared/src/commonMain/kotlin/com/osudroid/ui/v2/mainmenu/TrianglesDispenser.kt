@@ -1,6 +1,6 @@
 package com.osudroid.ui.v2.mainmenu
 
-import com.reco1l.framework.forEachTolerant
+import com.osudroid.utils.forEachTolerant
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.px

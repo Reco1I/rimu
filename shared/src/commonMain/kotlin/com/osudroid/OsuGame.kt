@@ -30,8 +30,8 @@ import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.jvm.JvmStatic
 import okio.IOException
 import okio.Path.Companion.toPath
-import ru.nsu.ccfit.zuev.osu.LibraryManager
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.library.LibraryManager
+import com.osudroid.online.OnlineManager
 
 /**
  * The game: its startup and the services every scene shares.

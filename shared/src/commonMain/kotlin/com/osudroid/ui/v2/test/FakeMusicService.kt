@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.test
 import com.osudroid.audio.MusicService
 import kotlin.math.abs
 import kotlin.math.sin
-import ru.nsu.ccfit.zuev.audio.Status
+import com.osudroid.audio.Status
 import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 

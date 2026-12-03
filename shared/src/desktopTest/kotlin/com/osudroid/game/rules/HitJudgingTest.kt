@@ -3,7 +3,7 @@ package com.osudroid.game.rules
 import com.osudroid.beatmaps.DroidHitWindow
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
+import com.osudroid.scoring.ResultType
 
 class HitJudgingTest {
 

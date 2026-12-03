@@ -6,7 +6,7 @@ import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.utils.IPoolable
 import com.osudroid.utils.SynchronizedPool
 import kotlin.math.max
-import ru.nsu.ccfit.zuev.audio.BassSoundProvider
+import com.osudroid.audio.BassSoundProvider
 import com.osudroid.ui.skinning.OsuSkin
 import kotlin.jvm.JvmStatic
 

@@ -8,7 +8,7 @@ import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmStatic
-import ru.nsu.ccfit.zuev.osu.LibraryManager
+import com.osudroid.library.LibraryManager
 
 /**
  * TEMPORARY: starts a beatmap right after the game loads, skipping the menus, to test gameplay

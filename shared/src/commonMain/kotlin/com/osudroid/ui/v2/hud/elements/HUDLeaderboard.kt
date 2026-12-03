@@ -15,7 +15,7 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.text.Text
-import ru.nsu.ccfit.zuev.osu.menu.ScoreBoardItem
+import com.osudroid.online.ScoreBoardItem
 import com.osudroid.utils.currentTimeMillis
 
 class HUDLeaderboard(private val game: GameplayState) : HUDElement() {

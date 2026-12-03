@@ -10,12 +10,10 @@ import com.reco1l.verktex.time.FrameClock
 
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
-import com.reco1l.framework.*
 import com.osudroid.ui.v2.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.ui.text.Text
 import com.osudroid.ui.v2.hud.GameplayState
-import ru.nsu.ccfit.zuev.skins.*
 
 @Suppress("LeakingThis")
 sealed class HUDStatisticCounter(label: String) : HUDElement() {

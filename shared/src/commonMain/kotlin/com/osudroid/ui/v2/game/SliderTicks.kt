@@ -17,7 +17,6 @@ import com.osudroid.utils.SynchronizedPool
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.ui.container.Container
 import kotlin.math.min
-import ru.nsu.ccfit.zuev.osu.*
 
 /**
  * The ticks of a slider, which it borrows from [pool].

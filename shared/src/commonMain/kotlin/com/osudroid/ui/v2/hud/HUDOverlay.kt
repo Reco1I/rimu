@@ -12,7 +12,7 @@ import com.osudroid.ui.v2.hud.elements.HUDScoreCounter
 import com.reco1l.verktex.ui.container.ScalingContainer
 import com.osudroid.ui.v2.hud.editor.HUDEditorOverlay
 import com.osudroid.utils.updateThread
-import com.reco1l.framework.forEachTolerant
+import com.osudroid.utils.forEachTolerant
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
 import kotlin.reflect.*

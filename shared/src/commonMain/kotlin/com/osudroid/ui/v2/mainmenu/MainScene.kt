@@ -16,9 +16,9 @@ import com.osudroid.BeatmapSelection
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts
 import com.reco1l.verktex.ui.text.spans
-import com.acivev.ui.addSnowfallWithPeriod
-import com.acivev.ui.addFireworksWithPeriod
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.ui.addSnowfallWithPeriod
+import com.osudroid.ui.addFireworksWithPeriod
+import com.osudroid.replay.Replay
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.osudroid.ui.v2.SkinSounds
 import com.osudroid.*
@@ -85,14 +85,14 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.transformSequence
-import ru.nsu.ccfit.zuev.osu.*
-import ru.nsu.ccfit.zuev.osu.helper.*
-import ru.nsu.ccfit.zuev.osu.online.*
 import kotlin.math.*
 import com.reco1l.verktex.ui.themed
 import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import com.osudroid.library.LibraryManager
+import com.osudroid.online.OnlineManager
+import com.osudroid.online.OnlineScoring
 
 
 /**

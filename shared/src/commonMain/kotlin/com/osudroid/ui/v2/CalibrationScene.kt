@@ -51,7 +51,7 @@ import com.reco1l.verktex.ui.textButton
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.roundToInt
-import ru.nsu.ccfit.zuev.audio.Status
+import com.osudroid.audio.Status
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.input.KeyboardEvent
 

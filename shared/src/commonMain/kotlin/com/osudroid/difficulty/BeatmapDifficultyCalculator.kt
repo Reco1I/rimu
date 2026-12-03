@@ -16,7 +16,7 @@ import com.osudroid.utils.LRUCache
 import com.osudroid.utils.ModHashMap
 import com.osudroid.game.replay.HitObjectResult
 import kotlinx.coroutines.CoroutineScope
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic

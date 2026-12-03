@@ -10,9 +10,9 @@ import kotlin.jvm.JvmStatic
 import kotlin.uuid.Uuid
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
-import ru.nsu.ccfit.zuev.osu.BuildType
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
-import ru.nsu.ccfit.zuev.osu.scoring.BeatmapLeaderboardScoringMode
+import com.osudroid.BuildType
+import com.osudroid.difficulty.DifficultyAlgorithm
+import com.osudroid.scoring.BeatmapLeaderboardScoringMode
 
 /**
  * A setting of the game, see [OsuSettings].

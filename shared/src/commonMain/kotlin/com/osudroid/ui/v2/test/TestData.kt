@@ -17,7 +17,7 @@ import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.Platform
 import kotlin.random.Random
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
 

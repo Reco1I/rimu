@@ -23,7 +23,7 @@ import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.text.spans
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.toast.Toasts
-import ru.nsu.ccfit.zuev.osu.online.OnlineManager
+import com.osudroid.online.OnlineManager
 
 class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
 

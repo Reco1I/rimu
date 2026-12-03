@@ -1,7 +1,6 @@
 package com.osudroid.audio
 
 import com.reco1l.verktex.time.AdjustableClock
-import ru.nsu.ccfit.zuev.audio.Status
 
 /**
  * A clock following the song being played by a [MusicService].

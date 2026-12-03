@@ -6,8 +6,8 @@ import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Logger
 import androidx.room.*
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm
-import ru.nsu.ccfit.zuev.osu.DifficultyAlgorithm.*
+import com.osudroid.difficulty.DifficultyAlgorithm
+import com.osudroid.difficulty.DifficultyAlgorithm.*
 import kotlin.math.max
 import kotlin.math.min
 import com.osudroid.beatmaps.Beatmap

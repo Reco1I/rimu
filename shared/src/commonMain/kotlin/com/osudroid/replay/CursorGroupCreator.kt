@@ -1,8 +1,6 @@
 package com.osudroid.replay
 
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import ru.nsu.ccfit.zuev.osu.scoring.Replay.MoveArray
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.Replay.MoveArray
 
 /**
  * Creates a list of [CursorGroup]s from a list of [MoveArray]s.

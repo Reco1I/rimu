@@ -5,11 +5,11 @@ import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.Platform
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
+import com.osudroid.replay.Replay
 import com.osudroid.ui.v2.game.CursorEntity
 import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.ui.container.Container
-import ru.nsu.ccfit.zuev.osu.Utils
+import com.osudroid.utils.Utils
 
 /**
  * What a play shows of its [cursors]: their sprites, the cursor of a mod aiming for the player, and what the mods show

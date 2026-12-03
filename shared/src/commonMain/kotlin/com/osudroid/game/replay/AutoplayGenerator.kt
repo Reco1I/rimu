@@ -12,8 +12,8 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
-import ru.nsu.ccfit.zuev.osu.scoring.Replay
-import ru.nsu.ccfit.zuev.osu.scoring.TouchType
+import com.osudroid.replay.Replay
+import com.osudroid.replay.TouchType
 
 /**
  * Generates the replay of a perfect play of [objects], as osu!lazer's `OsuAutoGenerator`: one cursor moving to each

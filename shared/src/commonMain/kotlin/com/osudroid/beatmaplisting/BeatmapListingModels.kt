@@ -1,6 +1,6 @@
 package com.osudroid.beatmaplisting
 
-import ru.nsu.ccfit.zuev.osu.RankedStatus
+import com.osudroid.online.RankedStatus
 
 /**
  * Beatmap set response model for beatmaps mirrors.

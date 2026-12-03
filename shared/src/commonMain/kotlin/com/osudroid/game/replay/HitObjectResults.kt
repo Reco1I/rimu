@@ -7,7 +7,7 @@ import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.BitSet
 import kotlin.math.abs
-import ru.nsu.ccfit.zuev.osu.scoring.ResultType
+import com.osudroid.scoring.ResultType
 
 /**
  * How an object of a play was hit, as the pp's checks read it (see `com.osudroid.replay`): the offset of a circle or
