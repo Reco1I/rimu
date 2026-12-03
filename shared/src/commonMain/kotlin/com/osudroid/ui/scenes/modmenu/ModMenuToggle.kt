@@ -73,10 +73,10 @@ class ModMenuToggle(var mod: Mod, private val selectedMods: ModHashMap) : Button
         onActionUp = {
             if (isSelected) {
                 selectedMods.remove(mod::class)
-                SkinSounds["check-off"].play()
+                SkinSounds["check-off"]?.play()
             } else {
                 selectedMods.put(mod)
-                SkinSounds["check-on"].play()
+                SkinSounds["check-on"]?.play()
             }
         }
 

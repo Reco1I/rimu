@@ -159,10 +159,10 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
                         text = "Back"
                         leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
                         onActionUp = {
-                            SkinSounds["click-short-confirm"].play()
+                            SkinSounds["click-short-confirm"]?.play()
                             onBack()
                         }
-                        onActionCancel = { SkinSounds["click-short"].play() }
+                        onActionCancel = { SkinSounds["click-short"]?.play() }
                     }
 
                     tabs = TabSelector().apply {
@@ -171,7 +171,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
                         origin = Anchor.CenterLeft
 
                         addButton("Mods") {
-                            SkinSounds["click-short-confirm"].play()
+                            SkinSounds["click-short-confirm"]?.play()
                             showTab(Tab.Mods)
                         }.apply {
                             leadingIcon = faSolidIcon(FAIcon.PuzzlePiece)
@@ -179,7 +179,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
                         }
 
                         customizeTab = addButton("Customize") {
-                            SkinSounds["click-short-confirm"].play()
+                            SkinSounds["click-short-confirm"]?.play()
                             showTab(Tab.Customize)
                         }.apply {
                             leadingIcon = faSolidIcon(FAIcon.Wrench)
@@ -197,10 +197,10 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
                         background = Background.Color(Color4(0xFF342121))
                         leadingIcon = faSolidIcon(FAIcon.DeleteLeft)
                         onActionUp = {
-                            SkinSounds["click-short-confirm"].play()
+                            SkinSounds["click-short-confirm"]?.play()
                             mods.clearPlayerMods(OsuGame.multiplayer)
                         }
-                        onActionCancel = { SkinSounds["click-short"].play() }
+                        onActionCancel = { SkinSounds["click-short"]?.play() }
                     }
 
                     scrollableContainer {

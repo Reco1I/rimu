@@ -253,10 +253,10 @@ class ModCustomizationView(
             }
 
             onActionUp = {
-                SkinSounds["click-short-confirm"].play()
+                SkinSounds["click-short-confirm"]?.play()
                 select(mod)
             }
-            onActionCancel = { SkinSounds["click-short"].play() }
+            onActionCancel = { SkinSounds["click-short"]?.play() }
         }
 
     }

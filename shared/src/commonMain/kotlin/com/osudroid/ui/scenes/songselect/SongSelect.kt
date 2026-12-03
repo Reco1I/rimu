@@ -302,7 +302,7 @@ class SongSelect : Scene() {
      * Starts playing the given beatmap, or sets it as the beatmap of the room in multiplayer.
      */
     fun onBeatmapConfirmed(beatmapInfo: BeatmapInfo) {
-        SkinSounds["menuhit"].play()
+        SkinSounds["menuhit"]?.play()
         cancelJobs()
 
         if (OsuGame.multiplayer != null) {

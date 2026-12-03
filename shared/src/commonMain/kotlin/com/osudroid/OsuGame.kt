@@ -24,6 +24,7 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.PerformanceStats
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.audio.Sounds
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.settings.VerktexSettings
 import com.reco1l.verktex.ui.toast.Toasts
@@ -99,6 +100,10 @@ object OsuGame {
 
         OsuSettings.load()
         createGameFolders()
+
+        // Sound effects follow the sound volume setting.
+        Sounds.sampleVolume = OsuSettings.soundVolume
+        Settings.observe(OsuSettings.SoundVolume) { Sounds.sampleVolume = OsuSettings.soundVolume }
 
         // Debug builds log the frames that stall, with what they spent their time on. Setting
         // PerformanceStats.slowComponentThreshold too logs the component that took long, at a cost on every frame.

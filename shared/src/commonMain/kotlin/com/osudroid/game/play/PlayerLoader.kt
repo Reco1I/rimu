@@ -180,7 +180,7 @@ class PlayerLoader : Scene() {
             }
         }
 
-        SkinSounds.get("failsound").stop()
+        SkinSounds.get("failsound")?.stop()
 
         // A play loading while another starts is stopped first.
         val previousLoader = lastStarted?.takeIf { it !== this }
@@ -424,7 +424,7 @@ class PlayerLoader : Scene() {
             return
         }
 
-        SkinSounds.get("failsound").stop()
+        SkinSounds.get("failsound")?.stop()
         returnToPreviousScene()
 
         // Resume difficulty calculation.
@@ -601,10 +601,10 @@ class PlayerLoader : Scene() {
                         text = "Back"
                         leadingIcon = faSolidIcon(FAIcon.ArrowLeft)
                         onActionUp = {
-                            SkinSounds["click-short-confirm"].play()
+                            SkinSounds["click-short-confirm"]?.play()
                             cancel()
                         }
-                        onActionCancel = { SkinSounds["click-short"].play() }
+                        onActionCancel = { SkinSounds["click-short"]?.play() }
                     }
                 }
             }

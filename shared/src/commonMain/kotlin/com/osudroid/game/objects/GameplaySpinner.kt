@@ -468,7 +468,7 @@ class GameplaySpinner(
         val applyTrackRate = context.samplesMatchPlaybackRate
 
         if (isSpinnerFrequencyModulate) {
-            // Note that osu!stable sets the frequency directly at BassSoundProvider level.
+            // Note that osu!stable sets the frequency directly on the sample's channel.
             // This implementation tries to closely follow that behavior with the default frequency in mind.
             var frequency = min(100000f, 20000 + 40000 * progress) / MusicService.DEFAULT_FREQUENCY
 

@@ -209,7 +209,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
     private fun appendMessage(message: Message) {
 
         if (Verktex.scene !is Player) {
-            SkinSounds["heartbeat"].play(0.75f)
+            SkinSounds["heartbeat"]?.getChannel()?.apply { volume = 0.75f; play() }
         }
 
         // The sender is shown unless the previous message is from the same player.

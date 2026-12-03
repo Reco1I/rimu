@@ -514,7 +514,7 @@ class RoomScene(
             }
         }
 
-        SkinSounds["menuhit"].play()
+        SkinSounds["menuhit"]?.play()
         RoomAPI.notifyMatchPlay()
     }
 
@@ -525,7 +525,7 @@ class RoomScene(
             return
         }
 
-        SkinSounds["menuclick"].play()
+        SkinSounds["menuclick"]?.play()
 
         // Guard: if back() nulled player between the isWaitingForStatusChange check and here,
         // reset the flag and exit instead of crashing.

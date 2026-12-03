@@ -1,13 +1,13 @@
 package com.osudroid.skinning
 
 import com.reco1l.verktex.Platform
+import com.reco1l.verktex.audio.Sample
 import com.reco1l.verktex.audio.SoundStore
 import com.reco1l.verktex.audio.Sounds
 import kotlin.jvm.JvmStatic
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import okio.Path.Companion.toPath
-import com.osudroid.audio.BassSoundProvider
 
 /**
  * Looks up skin sounds, preferring the custom skin folder and falling back to the default skin's assets. Sounds of
@@ -17,9 +17,9 @@ object SkinSounds {
 
     private val extensions = arrayOf("wav", "mp3", "ogg")
 
-    private val sounds = HashMap<String, BassSoundProvider>()
-    private val defaultSounds = HashMap<String, BassSoundProvider>()
-    private val beatmapSounds = HashMap<String, BassSoundProvider>()
+    private val sounds = HashMap<String, Sample>()
+    private val defaultSounds = HashMap<String, Sample>()
+    private val beatmapSounds = HashMap<String, Sample>()
     private val missingSounds = HashSet<String>()
 
     private val beatmapFrameRegex = Regex("[^\\d.]+")
@@ -34,16 +34,16 @@ object SkinSounds {
 
 
     /**
-     * Gets a skin sound by name, a silent one if it doesn't exist.
+     * Gets a skin sound by name, null if it doesn't exist.
      */
     @JvmStatic
-    operator fun get(name: String) = getOrNull(name) ?: BassSoundProvider.EMPTY
+    operator fun get(name: String) = getOrNull(name)
 
     /**
      * Gets a skin sound by name, null if it doesn't exist.
      */
     @JvmStatic
-    fun getOrNull(name: String): BassSoundProvider? {
+    fun getOrNull(name: String): Sample? {
         return synchronized(lock) {
             sounds[name]?.let { return it }
 
@@ -67,9 +67,9 @@ object SkinSounds {
      * Gets a sound of the default skin, which a custom skin can't replace or silence.
      */
     @JvmStatic
-    fun getDefault(name: String): BassSoundProvider {
+    fun getDefault(name: String): Sample? {
         return synchronized(lock) {
-            return defaultSounds.getOrPut(name) { loadFromAssets(name, defaultStore) ?: BassSoundProvider.EMPTY }
+            defaultSounds[name] ?: loadFromAssets(name, defaultStore)?.also { defaultSounds[name] = it }
         }
     }
 
@@ -77,7 +77,7 @@ object SkinSounds {
      * Gets a sound preferring the one of the beatmap skin, null if it doesn't exist.
      */
     @JvmStatic
-    fun getBeatmapOrNull(name: String): BassSoundProvider? {
+    fun getBeatmapOrNull(name: String): Sample? {
         return synchronized(lock) {
             if (BeatmapSkinManager.isSkinEnabled()) {
                 beatmapSounds[name]?.let { return it }
@@ -122,8 +122,8 @@ object SkinSounds {
     @JvmStatic
     fun onSkinChanged() {
         synchronized(lock) {
-            // Whoever still holds one plays nothing rather than a released sample.
-            sounds.values.forEach { it.free() }
+            // Whoever still holds one plays nothing once the store releases its sample.
+            sounds.values.forEach { it.stop() }
             sounds.clear()
             missingSounds.clear()
             skinStore.unloadAll()
@@ -148,7 +148,7 @@ object SkinSounds {
                 return
             }
 
-            beatmapStore.loadSampleResource(name, path)?.let { beatmapSounds[name] = BassSoundProvider(it) }
+            beatmapStore.loadSampleResource(name, path)?.let { beatmapSounds[name] = Sample(it) }
         }
     }
 
@@ -158,33 +158,33 @@ object SkinSounds {
     @JvmStatic
     fun clearBeatmapSounds() {
         synchronized(lock) {
-            beatmapSounds.values.forEach { it.free() }
+            beatmapSounds.values.forEach { it.stop() }
             beatmapSounds.clear()
             beatmapStore.unloadAll()
         }
     }
 
 
-    private fun loadFromSkin(name: String): BassSoundProvider? {
+    private fun loadFromSkin(name: String): Sample? {
         for (extension in extensions) {
             val file = SkinFolders.path.toPath() / "$name.$extension"
             val metadata = Platform.fileSystem.metadataOrNull(file)
 
             if (metadata != null && metadata.isRegularFile && (metadata.size ?: 0L) > 0) {
-                skinStore.loadSampleResource(name, file.toString())?.let { return BassSoundProvider(it) }
+                skinStore.loadSampleResource(name, file.toString())?.let { return Sample(it) }
             }
         }
 
         return null
     }
 
-    private fun loadFromAssets(name: String, store: SoundStore): BassSoundProvider? {
+    private fun loadFromAssets(name: String, store: SoundStore): Sample? {
         for (extension in extensions) {
             if (!Platform.provider.exists("sfx/$name.$extension", false)) {
                 continue
             }
 
-            store.loadSampleResource(name, "sfx/$name.$extension", isExternal = false)?.let { return BassSoundProvider(it) }
+            store.loadSampleResource(name, "sfx/$name.$extension", isExternal = false)?.let { return Sample(it) }
         }
 
         return null

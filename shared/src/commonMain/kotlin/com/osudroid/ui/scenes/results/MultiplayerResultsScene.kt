@@ -57,7 +57,7 @@ class MultiplayerResultsScene(
         showMatchScores()
 
         if (beatmapInfo.md5 == mapMD5) {
-            SkinSounds["applause"].play()
+            SkinSounds["applause"]?.play()
 
             if (client.room?.isTeamVersus != true && !hasFailed) {
                 saveAndSubmit(

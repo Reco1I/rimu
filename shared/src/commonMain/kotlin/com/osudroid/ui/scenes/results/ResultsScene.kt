@@ -201,7 +201,7 @@ abstract class ResultsScene(
         leadingIcon = faSolidIcon(FAIcon.RotateRight)
         text = string.results_retry
         onActionUp = {
-            SkinSounds["menuback"].play()
+            SkinSounds["menuback"]?.play()
             onRetry()
         }
     }
@@ -215,7 +215,7 @@ abstract class ResultsScene(
         leadingIcon = faSolidIcon(FAIcon.Play)
         text = string.results_watch_replay
         onActionUp = {
-            SkinSounds["menuback"].play()
+            SkinSounds["menuback"]?.play()
             onWatch()
         }
     }
@@ -224,7 +224,7 @@ abstract class ResultsScene(
      * Leaves the results, the applause stopped, then runs [action].
      */
     protected fun leaveAndRun(action: () -> Unit) {
-        SkinSounds["applause"].stop()
+        SkinSounds["applause"]?.stop()
 
         Verktex.withTreeLock {
             Verktex.popScene()
@@ -312,7 +312,7 @@ abstract class ResultsScene(
                 origin = Anchor.CenterLeft
                 icon = FAIcon.ArrowLeft
                 onActionUp = {
-                    SkinSounds["menuback"].play()
+                    SkinSounds["menuback"]?.play()
                     back()
                 }
             }

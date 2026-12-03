@@ -812,7 +812,7 @@ val audioSection = listOfNotNull(
                 onChange = {
                     // Use the sound when the osu! cookie is clicked since it is guaranteed to be available and not
                     // skinnable (which means the player cannot silence it via skins).
-                    SkinSounds.getDefault("menuhit").play()
+                    SkinSounds.getDefault("menuhit")?.play()
                 }
             )
         )

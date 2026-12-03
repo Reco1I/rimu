@@ -1047,7 +1047,7 @@ abstract class Player(
             return
         }
 
-        SkinSounds.get("menuhit").play()
+        SkinSounds.get("menuhit")?.play()
 
         val difference = skipTime - clock.time
         clock.seek(skipTime)
@@ -1330,7 +1330,7 @@ abstract class Player(
             return
         }
 
-        SkinSounds.get("failsound").play()
+        SkinSounds.get("failsound")?.play()
         isDrainingHealth = false
 
         playFailAnimation {
@@ -1861,7 +1861,7 @@ abstract class Player(
      */
     internal open fun performExit() {
         resumePreview()
-        SkinSounds.get("failsound").stop()
+        SkinSounds.get("failsound")?.stop()
         PlayerLoader.returnToPreviousScene()
         dispose()
 

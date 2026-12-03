@@ -36,7 +36,7 @@ class SoloResultsScene(
 
     init {
         if (beatmapInfo.md5 == mapMD5) {
-            SkinSounds["applause"].play()
+            SkinSounds["applause"]?.play()
             saveAndSubmit(beatmapInfo, canSubmit = true, isRemoveSliderLock = Settings[OsuSettings.RemoveSliderLock])
         }
     }

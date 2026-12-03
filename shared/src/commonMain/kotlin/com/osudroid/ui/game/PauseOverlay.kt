@@ -12,14 +12,14 @@ class PauseOverlay(player: Player) : GameplayMenuOverlay(player, "pause-overlay"
 
     override fun addLeadingItems() {
         addItem("pause-continue") {
-            SkinSounds["menuback"].play()
+            SkinSounds["menuback"]?.play()
             player.resume()
         }
     }
 
     override fun addTrailingItems() {
         addTextItem(Res.string.hudEditor_modal_title) {
-            SkinSounds["menuhit"].play()
+            SkinSounds["menuhit"]?.play()
             player.openHUDEditor()
         }
     }

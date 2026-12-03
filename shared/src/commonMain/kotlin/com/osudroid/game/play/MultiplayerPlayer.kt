@@ -93,7 +93,7 @@ class MultiplayerPlayer(
         }
 
         sync.requestSkip {
-            SkinSounds.get("menuhit").play()
+            SkinSounds.get("menuhit")?.play()
             hideSkipOverlay()
         }
     }

@@ -445,7 +445,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         topBar.fadeOut(0.3f, Easing.OutQuint)
 
         OsuGame.music.stop()
-        SkinSounds["seeya"].play()
+        SkinSounds["seeya"]?.play()
 
         // The scene's own background (the gradient, the spectrum and the particles) fades with the
         // beatmap's, leaving black behind the logo.
@@ -685,7 +685,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     private fun menuButton(icon: Int, title: String, action: () -> Unit) =
         MenuButton(icon, title).apply {
             onActionUp = {
-                SkinSounds["menuhit"].play()
+                SkinSounds["menuhit"]?.play()
                 action()
             }
         }

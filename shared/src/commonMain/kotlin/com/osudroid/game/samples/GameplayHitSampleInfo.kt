@@ -5,8 +5,9 @@ import com.osudroid.beatmaps.hitobjects.HitSampleInfo
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.utils.IPoolable
 import com.osudroid.utils.SynchronizedPool
+import com.reco1l.verktex.audio.Sample
+import com.reco1l.verktex.audio.SampleChannel
 import kotlin.math.max
-import com.osudroid.audio.BassSoundProvider
 import com.osudroid.skinning.config.OsuSkin
 import kotlin.jvm.JvmStatic
 
@@ -27,25 +28,28 @@ class GameplayHitSampleInfo : IGameplayHitSampleInfo, IPoolable {
         set(value) {
             field = value
 
-            soundProvider?.setFrequency(value)
+            channel?.pitch = value
         }
 
     override var isLooping = false
         set(value) {
             field = value
 
-            soundProvider?.setLooping(value)
+            channel?.looping = value
         }
 
     override var volume = 1f
         set(value) {
             field = value
 
-            soundProvider?.setVolume(getFinalVolume(value))
+            channel?.volume = getFinalVolume(value)
         }
 
     private var sampleInfo: HitSampleInfo? = null
-    private var soundProvider: BassSoundProvider? = null
+    private var sample: Sample? = null
+
+    // The play of the sample, which follows the frequency, volume and looping set while it plays.
+    private var channel: SampleChannel? = null
 
     override val isInitialized
         get() = sampleInfo != null
@@ -62,14 +66,12 @@ class GameplayHitSampleInfo : IGameplayHitSampleInfo, IPoolable {
 
         for (i in sampleInfo.lookupNames.indices) {
             val name = sampleInfo.lookupNames[i]
-            val soundProvider =
+            val sample =
                 if (sampleInfo.useBeatmapSample) SkinSounds.getBeatmapOrNull(name)
                 else SkinSounds.getOrNull(name)
 
-            if (soundProvider != null) {
-                soundProvider.setFrequency(frequency)
-                soundProvider.setLooping(isLooping)
-                this.soundProvider = soundProvider
+            if (sample != null) {
+                this.sample = sample
                 break
             }
         }
@@ -80,20 +82,38 @@ class GameplayHitSampleInfo : IGameplayHitSampleInfo, IPoolable {
             return
         }
 
-        soundProvider?.play(getFinalVolume(volume))
+        val sample = sample ?: return
+
+        // A loop never plays twice at once.
+        if (isLooping) {
+            channel?.stop()
+        }
+
+        channel = sample.getChannel().also {
+            it.pitch = frequency
+            it.looping = isLooping
+            it.volume = getFinalVolume(volume)
+            it.play()
+        }
     }
 
     override fun stop() {
-        soundProvider?.stop()
+        channel?.stop()
     }
 
     override fun reset() {
+        // Nothing stops a loop once it's let go.
+        if (isLooping) {
+            channel?.stop()
+        }
+        channel = null
+        sample = null
+
         time = 0.0
         frequency = 1f
         volume = 1f
         isLooping = false
         sampleInfo = null
-        soundProvider = null
     }
 
     /**

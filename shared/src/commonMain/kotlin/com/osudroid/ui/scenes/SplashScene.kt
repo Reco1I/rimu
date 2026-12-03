@@ -49,8 +49,8 @@ class SplashScene : Scene() {
     fun playWelcomeAnimation() = Verktex.withTreeLock {
         loading.fadeOut(0.2f)
 
-        SkinSounds["welcome"].play()
-        SkinSounds["welcome_piano"].play()
+        SkinSounds["welcome"]?.play()
+        SkinSounds["welcome_piano"]?.play()
 
         // Where the menu's logo is when it shows: in the center, with the menu folded.
         +RimuLogo().apply {

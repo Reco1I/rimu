@@ -62,13 +62,13 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
         addLeadingItems()
 
         addItem("pause-retry") {
-            SkinSounds["failsound"].stop()
-            SkinSounds["menuhit"].play()
+            SkinSounds["failsound"]?.stop()
+            SkinSounds["menuhit"]?.play()
             player.loader.retry()
         }
 
         addItem("pause-back") {
-            SkinSounds["menuback"].play()
+            SkinSounds["menuback"]?.play()
             player.loader.quit()
         }
 

@@ -488,7 +488,7 @@ class CalibrationScene(
     // -------------------------------------------------------------------------
 
     private fun onBeat() {
-        SkinSounds["drum-hitclap"].play()
+        SkinSounds["drum-hitclap"]?.play()
 
         hitCircleFill.apply {
             clearTransforms()
@@ -735,11 +735,11 @@ class CalibrationScene(
     }
 
     private fun playShortClickSound() {
-        SkinSounds["click-short"].play()
+        SkinSounds["click-short"]?.play()
     }
 
     private fun playShortClickConfirmSound() {
-        SkinSounds["click-short-confirm"].play()
+        SkinSounds["click-short-confirm"]?.play()
     }
 
     private fun applyOffset() {

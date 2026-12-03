@@ -87,7 +87,7 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
             if (beatmapSetPanel.selectedPanel == this) {
                 beatmapSetPanel.beatmapCarrousel.onBeatmapConfirmed?.invoke(beatmapInfo)
             } else {
-                SkinSounds["menuclick"].play()
+                SkinSounds["menuclick"]?.play()
             }
 
             beatmapSetPanel.selectedPanel = this

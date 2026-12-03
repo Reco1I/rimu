@@ -1,16 +1,18 @@
 package com.osudroid.audio
 
 import com.osudroid.beatmaps.timings.TimingControlPoint
+import com.reco1l.verktex.audio.Sample
 
 import com.osudroid.skinning.SkinSounds
 
 class Metronome {
 
+    private val kickSound: Sample? = SkinSounds["nightcore-kick"]
+    private val finishSound: Sample? = SkinSounds["nightcore-finish"]
+    private val clapSound: Sample? = SkinSounds["nightcore-clap"]
+    private val hatSound: Sample? = SkinSounds["nightcore-hat"]
 
-    private val kickSound: BassSoundProvider = SkinSounds["nightcore-kick"]
-    private val finishSound: BassSoundProvider = SkinSounds["nightcore-finish"]
-    private val clapSound: BassSoundProvider = SkinSounds["nightcore-clap"]
-    private val hatSound: BassSoundProvider = SkinSounds["nightcore-hat"]
+    private var volume = 1f
 
     private var lastBeatIndex = -1
 
@@ -36,30 +38,34 @@ class Metronome {
 
         // 每隔8小节在第4拍kick+finish
         if (beatIndex % (8 * activeTimingPoint.timeSignature) == 0) {
-            kickSound.play()
+            play(kickSound)
             if (beatIndex > 0) {
-                finishSound.play()
+                play(finishSound)
             }
             return
         }
         // 每小节第4拍kick
         if (beatInBar % 4 == 0) {
-            kickSound.play()
+            play(kickSound)
             return
         }
         // 每小节第2拍clap
         if (beatInBar % 4 == 2) {
-            clapSound.play()
+            play(clapSound)
             return
         }
         // 每小节奇数拍hat
-        hatSound.play()
+        play(hatSound)
     }
 
     fun setVolume(volume: Float) {
-        kickSound.setVolume(volume)
-        finishSound.setVolume(volume)
-        clapSound.setVolume(volume)
-        hatSound.setVolume(volume)
+        this.volume = volume
+    }
+
+    private fun play(sound: Sample?) {
+        sound?.getChannel()?.apply {
+            volume = this@Metronome.volume
+            play()
+        }
     }
 }
