@@ -23,7 +23,7 @@ import java.util.Collections;
 
 import pub.devrel.easypermissions.AppSettingsDialog;
 import pub.devrel.easypermissions.EasyPermissions;
-import ru.nsu.ccfit.zuev.osuplus.R;
+import com.osudroid.R;
 
 public class PermissionActivity extends AppCompatActivity {
 

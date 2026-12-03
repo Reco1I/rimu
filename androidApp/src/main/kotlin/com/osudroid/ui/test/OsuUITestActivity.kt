@@ -6,7 +6,7 @@ import com.osudroid.OsuGameHost
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.PlatformApplication
-import ru.nsu.ccfit.zuev.osuplus.app.BuildConfig
+import com.osudroid.app.BuildConfig
 import java.io.File
 import com.osudroid.skinning.Skin
 import com.reco1l.verktex.android.UITestActivity

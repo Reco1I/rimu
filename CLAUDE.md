@@ -41,7 +41,7 @@ The game follows the structure Kotlin recommends for multiplatform projects (htt
 
 ### Package Structure
 
-The game's code is under one package root, `com.osudroid`, in `shared/src/commonMain/kotlin/` and, for its Android parts, in `shared/src/androidMain/kotlin/` (`com/osudroid/android/`) and `androidApp/src/main/{kotlin,java}/`. `:androidApp`'s activities are in `com.osudroid.android` too (`MainActivity` and `PermissionActivity`, in Java), but for `OsuUITestActivity` (`com.osudroid.ui.test`); only the Android namespaces (`ru.nsu.ccfit.zuev.osuplus`, for `R` and `BuildConfig`) keep upstream's name. One package per concern, under `com/osudroid/`:
+The game's code is under one package root, `com.osudroid`, in `shared/src/commonMain/kotlin/` and, for its Android parts, in `shared/src/androidMain/kotlin/` (`com/osudroid/android/`) and `androidApp/src/main/{kotlin,java}/`. `:androidApp`'s activities are in `com.osudroid.android` too (`MainActivity` and `PermissionActivity`, in Java), but for `OsuUITestActivity` (`com.osudroid.ui.test`). The Android namespaces are `com.osudroid` for `:shared`'s resources (`R`) and `com.osudroid.app` for `:androidApp` (its `BuildConfig`). One package per concern, under `com/osudroid/`:
 
 - **root** — `OsuGame`, `OsuGameHost`, `BeatmapSelection`, `GameMode`, `BuildSettings`, `BuildType`.
 - **`audio/`** — `MusicService`, its clock, `BassSoundProvider` (sound effects) and the `Metronome`.

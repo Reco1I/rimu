@@ -317,9 +317,8 @@ val roomVersion = "2.7.2"
 
 kotlin {
     android {
-        // The namespace of the resources (R), the one the application had before the game moved
-        // here. The application keeps its id.
-        namespace = "ru.nsu.ccfit.zuev.osuplus"
+        // The namespace of the resources (R). The application has its own, and its id.
+        namespace = "com.osudroid"
         compileSdk {
             version = release(36) { minorApiLevel = 1 }
         }

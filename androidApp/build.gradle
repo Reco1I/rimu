@@ -25,9 +25,9 @@ if (localPropertiesFile.exists()) {
 apply plugin: 'com.android.application'
 
 android {
-    // :shared has the namespace the application had (ru.nsu.ccfit.zuev.osuplus), for its resources,
-    // so the application takes another one and sets its id itself.
-    namespace = 'ru.nsu.ccfit.zuev.osuplus.app'
+    // :shared has the namespace com.osudroid, for its resources, so the application takes another
+    // one (its BuildConfig's) and sets its id itself.
+    namespace = 'com.osudroid.app'
     compileSdk {
         version = release(36) { minorApiLevel = 1 }
     }

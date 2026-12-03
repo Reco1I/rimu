@@ -2,7 +2,7 @@ package com.osudroid.android;
 
 import android.content.Intent;
 
-import ru.nsu.ccfit.zuev.osuplus.app.BuildConfig;
+import com.osudroid.app.BuildConfig;
 
 /**
  * The game's activity, which launches it: the game and its host are {@link AndroidOsuGameHost}'s.
