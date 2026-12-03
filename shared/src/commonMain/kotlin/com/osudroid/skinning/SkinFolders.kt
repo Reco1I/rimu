@@ -1,4 +1,4 @@
-package com.osudroid.ui.v2
+package com.osudroid.skinning
 
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings

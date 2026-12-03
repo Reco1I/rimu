@@ -1,7 +1,7 @@
 package com.osudroid.settings
 
 import com.osudroid.resources.Languages
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.SkinFolders
 import com.reco1l.verktex.settings.VerktexSettings
 import com.reco1l.verktex.settings.SettingKey
 import com.reco1l.verktex.settings.Settings

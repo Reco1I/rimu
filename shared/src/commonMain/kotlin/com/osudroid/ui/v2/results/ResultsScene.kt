@@ -22,7 +22,7 @@ import com.osudroid.scoring.ScoreInfo
 import com.osudroid.ui.ScaffoldScene
 import com.osudroid.ui.v2.BeatmapBackground
 import com.osudroid.ui.v2.ModsIndicator
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.StarRatingBadge
 import com.osudroid.ui.v2.skin.DefaultJudgementPiece
 import com.osudroid.utils.async

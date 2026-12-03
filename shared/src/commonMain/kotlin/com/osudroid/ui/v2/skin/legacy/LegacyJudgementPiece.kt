@@ -2,8 +2,8 @@ package com.osudroid.ui.v2.skin.legacy
 
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.game.HitResult
-import com.osudroid.ui.v2.SkinTextures
-import com.osudroid.ui.v2.skinFrames
+import com.osudroid.skinning.SkinTextures
+import com.osudroid.skinning.skinFrames
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.texture.FramesReference
@@ -12,7 +12,7 @@ import com.osudroid.ui.v2.skin.JudgementPiece
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.TransformSequence
 import com.reco1l.verktex.ui.timedTransitions
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import kotlin.random.Random
 
 /**

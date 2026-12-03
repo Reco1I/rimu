@@ -7,7 +7,7 @@ import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
 import com.osudroid.utils.RollingLongCounter
 import com.osudroid.ui.v2.hud.GameplayState
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import com.reco1l.verktex.localization.formatString
 
 class HUDScoreCounter : HUDElement() {

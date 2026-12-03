@@ -42,7 +42,7 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import com.osudroid.utils.Utils
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 /**
  * A slider, pooled: it's applied to the entry of each slider it shows, and borrows its pieces from the [PiecePool]

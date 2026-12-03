@@ -17,6 +17,7 @@ import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.online.ScoreBoardItem
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.*
 import com.osudroid.ui.v2.modmenu.*
 import com.osudroid.utils.*

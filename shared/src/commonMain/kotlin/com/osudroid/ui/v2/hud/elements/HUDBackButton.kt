@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.hud.elements
 
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.osudroid.ui.v2.hud.GameplayState
 import com.osudroid.OsuGame
 import com.osudroid.settings.OsuSettings

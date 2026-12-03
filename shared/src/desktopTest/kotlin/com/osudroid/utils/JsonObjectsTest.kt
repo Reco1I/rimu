@@ -1,6 +1,6 @@
 package com.osudroid.utils
 
-import com.osudroid.ui.skinning.mergeMissing
+import com.osudroid.skinning.config.mergeMissing
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals

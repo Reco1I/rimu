@@ -24,8 +24,8 @@ import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModHidden
 import com.osudroid.mods.ModNoFail
 import com.osudroid.mods.ModRelax
-import com.osudroid.ui.v2.SkinTextures
-import com.osudroid.ui.v2.SpriteFont
+import com.osudroid.skinning.SkinTextures
+import com.osudroid.skinning.SpriteFont
 import com.osudroid.ui.v2.StarRatingBadge
 import com.reco1l.verktex.ui.Badge
 import com.osudroid.ui.v2.game.CursorEntity
@@ -76,7 +76,7 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.seekBar
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
-import com.osudroid.ui.skinning.SkinFont
+import com.osudroid.skinning.config.SkinFont
 import okio.Path.Companion.toPath
 
 /**

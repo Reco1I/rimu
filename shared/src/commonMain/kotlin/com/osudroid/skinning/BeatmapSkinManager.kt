@@ -8,8 +8,6 @@ import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmStatic
 import okio.Path.Companion.toPath
 
-import com.osudroid.ui.v2.SkinSounds
-import com.osudroid.ui.v2.SkinTextures
 
 class BeatmapSkinManager private constructor() {
 

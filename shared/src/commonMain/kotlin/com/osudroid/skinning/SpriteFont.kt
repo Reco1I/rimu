@@ -1,6 +1,6 @@
-package com.osudroid.ui.v2
+package com.osudroid.skinning
 
-import com.osudroid.ui.skinning.SkinFont
+import com.osudroid.skinning.config.SkinFont
 import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.ui.text.TextureText
 

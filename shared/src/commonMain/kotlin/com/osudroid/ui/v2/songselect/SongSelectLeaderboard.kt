@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.songselect
 import com.osudroid.ui.v2.results.ReplayResultsScene
 
 import com.reco1l.verktex.texture.reference
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.osudroid.BeatmapSelection
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -57,6 +57,7 @@ import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.ui.toast.Toasts
 import okio.Path.Companion.toPath
 import com.osudroid.online.OnlineManager
+import com.osudroid.skinning.CachedTextures
 
 class SongSelectLeaderboard : LinearContainer() {
 

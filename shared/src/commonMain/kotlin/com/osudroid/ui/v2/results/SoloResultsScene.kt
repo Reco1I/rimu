@@ -5,7 +5,7 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.container.LinearContainer
 

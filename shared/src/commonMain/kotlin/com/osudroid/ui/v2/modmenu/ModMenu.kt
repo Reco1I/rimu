@@ -16,7 +16,7 @@ import com.osudroid.mods.Mod
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.ScoreMultiplierCalculator
 import com.osudroid.ui.v2.ModsIndicator
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.StarRatingBadge
 import com.osudroid.multiplayer.clearPlayerMods
 import com.osudroid.ui.ScaffoldScene

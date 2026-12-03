@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.skin.legacy
 
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.v2.skin.HealthBarPiece
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
@@ -17,7 +17,7 @@ import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.container.ClipContainer
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 /**
  * The health bar of a texture skin (`scorebar-bg`, `-colour`, and `-marker` for the new style or `-ki`… for the old

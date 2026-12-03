@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.skin
 
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.graphics.BlendFactor

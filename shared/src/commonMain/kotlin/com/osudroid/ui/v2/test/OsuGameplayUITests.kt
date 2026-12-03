@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.test
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.game.convertSliderPath
 import com.osudroid.game.createSliderRenderPath
 import com.reco1l.verktex.settings.Settings

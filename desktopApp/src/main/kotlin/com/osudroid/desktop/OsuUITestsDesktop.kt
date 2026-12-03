@@ -2,8 +2,8 @@ package com.osudroid.desktop
 
 import com.osudroid.settings.OsuSettings
 import com.osudroid.OsuGameHost
-import com.osudroid.ui.v2.SkinFolders
-import com.osudroid.ui.v2.Skin
+import com.osudroid.skinning.SkinFolders
+import com.osudroid.skinning.Skin
 import com.osudroid.ui.v2.test.OsuGameplayUITests
 import com.osudroid.ui.v2.test.OsuSceneUITests
 import com.osudroid.ui.v2.test.OsuUITests

@@ -3,8 +3,8 @@ package com.osudroid.ui.v2.game
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Vec4
-import com.osudroid.ui.v2.SkinTextures
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.SkinTextures
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing

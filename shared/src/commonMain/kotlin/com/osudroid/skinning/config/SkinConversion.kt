@@ -1,4 +1,4 @@
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import kotlinx.serialization.json.JsonObject
 

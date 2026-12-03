@@ -6,7 +6,7 @@ import com.reco1l.verktex.ui.Component
 
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.Playfield
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.ScaleType
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.Spinner
@@ -32,7 +32,7 @@ import kotlin.math.sign
 import com.osudroid.audio.MusicService
 import com.osudroid.game.Constants
 import com.osudroid.utils.Utils
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.game.GameplayHitSampleInfo
 import com.osudroid.ui.v2.game.SpinnerRpmCounter
 import com.reco1l.verktex.data.fill

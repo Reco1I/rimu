@@ -1,6 +1,6 @@
 package com.osudroid.ui.v2.game
 
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.ui.ParticleSystem
 import com.reco1l.verktex.ui.container.Container

@@ -11,7 +11,7 @@ import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.multiplayer.api.RoomAPI
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.multi.LobbyScene
 import com.osudroid.utils.async
 import com.osudroid.utils.runSafe

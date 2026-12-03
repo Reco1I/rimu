@@ -10,7 +10,7 @@ import com.osudroid.game.loading.PlayRequest
 import com.osudroid.mods.IModCreatesReplay
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.multi.LobbyScene
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.async
@@ -30,7 +30,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
 import com.osudroid.game.objects.GameplayPools
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.online.OnlineFileOperator
 import com.osudroid.ui.v2.results.ResultsScene

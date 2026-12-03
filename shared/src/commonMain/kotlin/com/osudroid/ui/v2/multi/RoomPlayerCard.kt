@@ -47,6 +47,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import com.osudroid.online.OnlineManager
 import com.reco1l.verktex.ui.themed
+import com.osudroid.skinning.CachedTextures
 
 class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() {
     private val teamColorBar: Button

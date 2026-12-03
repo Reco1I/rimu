@@ -1,7 +1,7 @@
 package com.osudroid.ui.v2.hud.editor
 
 import com.reco1l.verktex.data.Color3
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.ui.v2.hud.HUDElement

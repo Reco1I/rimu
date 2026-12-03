@@ -5,7 +5,7 @@ import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Colors
 import com.osudroid.mods.*
 import com.osudroid.mods.settings.*
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.utils.forEachTolerant
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis

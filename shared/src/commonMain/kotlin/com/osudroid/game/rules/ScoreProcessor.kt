@@ -6,7 +6,7 @@ import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.ModScoreV2
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.scoring.ScoreMultiplierCalculator
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.bindables.Bindable
 import com.reco1l.verktex.bindables.BindableDouble

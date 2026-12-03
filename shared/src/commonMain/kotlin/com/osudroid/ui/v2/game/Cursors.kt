@@ -5,7 +5,7 @@ import com.reco1l.verktex.settings.Settings
 import com.osudroid.ui.v2.skin.CursorTrailStyle
 import com.osudroid.ui.v2.skin.SkinComponent
 import com.osudroid.ui.v2.skin.SkinPieces
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.Verktex
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
@@ -18,7 +18,7 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.rotateTo
 import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.transitionSlot
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import kotlin.math.sqrt
 import com.reco1l.verktex.graphics.BlendMode
 

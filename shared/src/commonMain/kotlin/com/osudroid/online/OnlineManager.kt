@@ -32,7 +32,7 @@ import kotlin.jvm.JvmName
 import kotlin.jvm.JvmStatic
 import okio.Path.Companion.toPath
 
-import com.osudroid.ui.v2.CachedTextures
+import com.osudroid.skinning.CachedTextures
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.scoring.BeatmapLeaderboardScoringMode
 

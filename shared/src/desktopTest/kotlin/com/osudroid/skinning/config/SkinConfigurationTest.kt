@@ -1,4 +1,4 @@
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import com.osudroid.ui.v2.hud.HUDElementSkinData
 import com.osudroid.ui.v2.hud.HUDSkinData

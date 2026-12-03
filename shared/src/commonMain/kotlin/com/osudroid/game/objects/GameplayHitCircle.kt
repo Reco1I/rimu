@@ -14,7 +14,7 @@ import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs
 import kotlin.math.min
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.game.GameplayHitSampleInfo
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.Component

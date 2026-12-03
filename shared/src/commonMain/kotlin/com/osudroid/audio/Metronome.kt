@@ -2,7 +2,7 @@ package com.osudroid.audio
 
 import com.osudroid.beatmaps.timings.TimingControlPoint
 
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 
 class Metronome {
 

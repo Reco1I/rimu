@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.modmenu
 import com.osudroid.OsuGame
 
 import com.osudroid.utils.ModHashMap
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.mods.*
 import com.osudroid.multiplayer.*
 import com.osudroid.utils.searchContiguously

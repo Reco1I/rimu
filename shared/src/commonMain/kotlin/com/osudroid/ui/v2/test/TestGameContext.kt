@@ -2,7 +2,7 @@ package com.osudroid.ui.v2.test
 
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.SkinFolders
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.reco1l.verktex.Platform

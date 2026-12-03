@@ -19,7 +19,7 @@ import com.reco1l.verktex.settings.Settings
 import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
 
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.BuildSettings
 import kotlin.concurrent.atomics.AtomicBoolean
 import com.osudroid.multiplayer.api.IPlayerEventListener

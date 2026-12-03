@@ -10,7 +10,7 @@ import com.osudroid.game.play.Player
 import com.reco1l.verktex.data.Background
 import com.osudroid.OsuGame
 import com.reco1l.verktex.ui.text.spans
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.*
 import com.osudroid.multiplayer.api.data.*

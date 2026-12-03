@@ -1,11 +1,10 @@
-package com.osudroid.ui.v2
+package com.osudroid.skinning
 
 import com.reco1l.verktex.Logger
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import com.osudroid.settings.GameFolders
-import com.osudroid.ui.ISkinnable
-import com.osudroid.ui.skinning.SkinFont
+import com.osudroid.skinning.config.SkinFont
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.graphics.Texture
@@ -16,8 +15,7 @@ import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
 import com.osudroid.utils.MD5Calculator
-import com.osudroid.skinning.BeatmapSkinManager
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import kotlin.jvm.JvmStatic
 import okio.Path.Companion.toPath
 

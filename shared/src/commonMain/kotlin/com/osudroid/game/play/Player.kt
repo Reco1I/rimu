@@ -40,9 +40,9 @@ import com.osudroid.resources.Res
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.bindables.BindableDouble
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.v2.SkinSounds
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.config.OsuSkin
+import com.osudroid.skinning.SkinSounds
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.v2.game.BreakOverlay
 import com.osudroid.ui.v2.game.FailOverlay
 import com.osudroid.ui.v2.game.GameplayMenuOverlay

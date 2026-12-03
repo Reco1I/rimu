@@ -15,8 +15,8 @@ import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.async
 import com.osudroid.utils.calculateRate
 import com.osudroid.utils.delayed
-import com.osudroid.ui.v2.SkinFolders
-import com.osudroid.ui.v2.Skin
+import com.osudroid.skinning.SkinFolders
+import com.osudroid.skinning.Skin
 import com.osudroid.ui.v2.BeatmapBackground
 import com.osudroid.ui.v2.SplashScene
 import com.osudroid.ui.v2.mainmenu.MainScene

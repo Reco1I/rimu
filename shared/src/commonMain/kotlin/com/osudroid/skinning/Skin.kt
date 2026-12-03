@@ -1,7 +1,7 @@
-package com.osudroid.ui.v2
+package com.osudroid.skinning
 
-import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.skinning.SkinConfigurationLoader
+import com.osudroid.skinning.config.OsuSkin
+import com.osudroid.skinning.config.SkinConfigurationLoader
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.Theme

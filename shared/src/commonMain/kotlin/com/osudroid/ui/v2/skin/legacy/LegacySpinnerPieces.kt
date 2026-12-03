@@ -3,7 +3,7 @@ package com.osudroid.ui.v2.skin.legacy
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.ui.v2.game.ScoreNumber
 import com.osudroid.ui.v2.skin.SpinnerPiece
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.fill
@@ -19,7 +19,7 @@ import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.scaleTo
 import kotlin.math.min
 import kotlin.random.Random
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 private fun centeredSprite(texture: String) = Sprite().apply {
     origin = Anchor.Center

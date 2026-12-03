@@ -1,14 +1,14 @@
 package com.osudroid.ui.v2.test
 
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.SkinFolders
 import com.osudroid.OsuGameHost
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.PlatformApplication
 import ru.nsu.ccfit.zuev.osuplus.app.BuildConfig
 import java.io.File
-import com.osudroid.ui.v2.Skin
+import com.osudroid.skinning.Skin
 import com.reco1l.verktex.android.UITestActivity
 import com.reco1l.verktex.testing.VerktexUITests
 import kotlinx.coroutines.runBlocking

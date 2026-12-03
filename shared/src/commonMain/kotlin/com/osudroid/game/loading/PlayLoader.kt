@@ -27,7 +27,7 @@ import okio.FileNotFoundException
 import okio.IOException
 import okio.Path.Companion.toPath
 import com.osudroid.difficulty.DifficultyAlgorithm
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 /**
  * Loads the beatmap of a [PlayRequest], reusing what it can of the play loaded before it.

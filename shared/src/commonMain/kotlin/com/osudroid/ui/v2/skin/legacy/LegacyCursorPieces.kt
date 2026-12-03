@@ -1,12 +1,12 @@
 package com.osudroid.ui.v2.skin.legacy
 
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.v2.skin.CursorPiece
 import com.osudroid.ui.v2.skin.CursorTrailStyle
 import com.osudroid.ui.v2.skin.FollowPointPiece
-import com.osudroid.ui.v2.skinFrames
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinFrames
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.ScaleType
@@ -17,7 +17,7 @@ import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.Sprite
 import kotlin.math.max
 import kotlin.math.min
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 /**
  * The follow point of a texture skin, `followpoint`, animated or not depending on the skin, which may change while

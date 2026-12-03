@@ -5,7 +5,7 @@ import com.osudroid.beatmaplisting.BeatmapMirror
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.CachedTextures
+import com.osudroid.skinning.CachedTextures
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Platform

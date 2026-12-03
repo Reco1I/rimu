@@ -1,13 +1,13 @@
 package com.osudroid.ui.v2.skin.legacy
 
-import com.osudroid.ui.v2.SpriteFont
+import com.osudroid.skinning.SpriteFont
 import com.osudroid.ui.v2.skin.MainCirclePiece
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.Sprite
-import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.skinning.SkinFont
+import com.osudroid.skinning.config.OsuSkin
+import com.osudroid.skinning.config.SkinFont
 
 /**
  * The circle of a texture skin, as osu!lazer's `LegacyMainCirclePiece`: the circle texture tinted with the combo

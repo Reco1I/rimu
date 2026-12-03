@@ -7,7 +7,7 @@ import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.SkinFolders
 import com.osudroid.ui.v2.mainmenu.MainScene
 import com.osudroid.ui.v2.songselect.SongSelect
 import com.osudroid.utils.async

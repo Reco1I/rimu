@@ -1,10 +1,10 @@
 package com.osudroid.ui.v2.hud.editor
 
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.skinning.OsuSkin
-import com.osudroid.ui.skinning.SkinConfigurationLoader
-import com.osudroid.ui.skinning.SkinJson
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.config.OsuSkin
+import com.osudroid.skinning.config.SkinConfigurationLoader
+import com.osudroid.skinning.config.SkinJson
+import com.osudroid.skinning.SkinFolders
 import com.osudroid.ui.v2.hud.HUDElement
 import com.osudroid.ui.v2.hud.HUDElementSkinData
 import com.osudroid.ui.v2.hud.HUDOverlay

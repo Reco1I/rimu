@@ -44,9 +44,9 @@ import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.play.ReplayInputSource
 import com.osudroid.replay.Replay
 import com.osudroid.game.objects.JudgementListener
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.BeatmapSkinManager
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 /**
  * Plays gameplay objects (circles, sliders, spinners) on a playfield of their own, the way the

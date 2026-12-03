@@ -1,14 +1,15 @@
 package com.osudroid.ui.v2
 
-import com.reco1l.verktex.data.Color3
-import com.reco1l.verktex.data.Colors
 import com.osudroid.BeatmapSelection
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.settings.OsuSettings
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.async
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Background
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.graphics.Texture

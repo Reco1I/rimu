@@ -1,4 +1,4 @@
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import com.osudroid.utils.LenientJson
 import com.reco1l.verktex.Logger

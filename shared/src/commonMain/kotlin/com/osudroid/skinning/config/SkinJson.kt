@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalSerializationApi::class)
 
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import com.osudroid.utils.LenientJson
 import com.reco1l.verktex.data.Color4
@@ -47,7 +47,7 @@ fun decodeSkinConfiguration(json: JsonObject): SkinConfiguration {
  */
 object HexColorSerializer : KSerializer<Color4> {
 
-    override val descriptor = PrimitiveSerialDescriptor("com.osudroid.ui.skinning.HexColor", PrimitiveKind.STRING)
+    override val descriptor = PrimitiveSerialDescriptor("com.osudroid.skinning.config.HexColor", PrimitiveKind.STRING)
 
     override fun deserialize(decoder: Decoder) = Color4(decoder.decodeString())
 

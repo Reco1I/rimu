@@ -1,11 +1,11 @@
 package com.osudroid.ui.v2.mainmenu
 
 import com.reco1l.verktex.texture.reference
-import com.osudroid.ui.v2.CachedTextures
+import com.osudroid.skinning.CachedTextures
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.CornerRadius
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip

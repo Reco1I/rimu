@@ -1,4 +1,4 @@
-package com.osudroid.ui.v2
+package com.osudroid.skinning
 
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.audio.SoundStore
@@ -8,7 +8,6 @@ import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import okio.Path.Companion.toPath
 import com.osudroid.audio.BassSoundProvider
-import com.osudroid.skinning.BeatmapSkinManager
 
 /**
  * Looks up skin sounds, preferring the custom skin folder and falling back to the default skin's assets. Sounds of

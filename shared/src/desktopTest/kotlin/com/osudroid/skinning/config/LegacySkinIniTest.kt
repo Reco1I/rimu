@@ -1,4 +1,4 @@
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import com.reco1l.verktex.data.Color4
 import org.junit.Assert.assertEquals

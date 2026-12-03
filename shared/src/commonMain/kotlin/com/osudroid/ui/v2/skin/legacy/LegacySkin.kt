@@ -1,17 +1,17 @@
 package com.osudroid.ui.v2.skin.legacy
 
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.v2.skin.GameplaySkin
 import com.osudroid.ui.v2.skin.HitLightingPiece
 import com.osudroid.ui.v2.skin.SkinComponent
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.transformsAt
-import com.osudroid.ui.skinning.SkinFont
+import com.osudroid.skinning.config.SkinFont
 
 /**
  * The pieces of a texture skin (osu!stable's skins), from the custom skin's and the beatmap skin's textures. It

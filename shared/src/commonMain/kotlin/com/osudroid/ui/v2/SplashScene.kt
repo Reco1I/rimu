@@ -1,17 +1,18 @@
 package com.osudroid.ui.v2
 
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.mainmenu.MainScene
 import com.osudroid.ui.v2.mainmenu.RimuLogo
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.dip
-import com.reco1l.verktex.math.Easing
-import com.reco1l.verktex.ui.Scene
-import com.reco1l.verktex.ui.fadeOut
-import com.reco1l.verktex.ui.LoadingIndicator
-import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.ui.LoadingIndicator
+import com.reco1l.verktex.ui.Scene
+import com.reco1l.verktex.ui.fadeOut
+import com.reco1l.verktex.ui.transformSequence
 
 /**
  * The scene shown while the game starts: a loading indicator until the database and the skin are

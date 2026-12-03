@@ -6,8 +6,8 @@ import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.mods.ModFlashlight
-import com.osudroid.ui.v2.SkinSounds
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinSounds
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints

@@ -1,4 +1,4 @@
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import com.osudroid.ui.v2.hud.HUDSkinData
 import com.reco1l.verktex.data.Color4
@@ -180,7 +180,7 @@ data class ThemeConfiguration(
 )
 
 /**
- * The configuration of the current skin, which [com.osudroid.ui.v2.Skin.load] loads.
+ * The configuration of the current skin, which [com.osudroid.skinning.Skin.load] loads.
  */
 object OsuSkin {
 

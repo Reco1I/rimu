@@ -4,8 +4,8 @@ import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
 import com.reco1l.verktex.data.ScaleType
 import com.osudroid.game.Playfield
-import com.osudroid.ui.v2.SkinSounds
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinSounds
+import com.osudroid.skinning.SkinTextures
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension

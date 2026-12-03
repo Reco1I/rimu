@@ -2,12 +2,12 @@ package com.osudroid.game
 
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.HitSampleInfo
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.utils.IPoolable
 import com.osudroid.utils.SynchronizedPool
 import kotlin.math.max
 import com.osudroid.audio.BassSoundProvider
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import kotlin.jvm.JvmStatic
 
 /**

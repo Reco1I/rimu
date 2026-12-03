@@ -1,30 +1,31 @@
 package com.osudroid.ui.v2.songselect
 
-import com.reco1l.verktex.data.Border
-import com.reco1l.verktex.data.Background
-import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.data.*
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.v2.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.Background
+import com.reco1l.verktex.data.Border
+import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Dimension
-import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.time.FrameClock
+import com.reco1l.verktex.ui.Badge
 import com.reco1l.verktex.ui.animatableColor
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.animate
 import com.reco1l.verktex.ui.animateColor
-import com.reco1l.verktex.ui.transitionSlot
-import com.reco1l.verktex.time.FrameClock
-import com.reco1l.verktex.ui.Badge
 import com.reco1l.verktex.ui.container.ClickableContainer
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.themed
+import com.reco1l.verktex.ui.transitionSlot
 
 @Suppress("LeakingThis")
 open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: BeatmapInfo) : ClickableContainer() {

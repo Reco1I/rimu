@@ -2,12 +2,12 @@ package com.osudroid.ui.v2.skin.legacy
 
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.v2.skin.FollowCirclePiece
 import com.osudroid.ui.v2.skin.SliderBallPiece
 import com.osudroid.ui.v2.skin.SliderBodyStyle
-import com.osudroid.ui.v2.skinFrames
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinFrames
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.graphics.BlendMode
@@ -22,7 +22,7 @@ import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.shape.PathShape
 import kotlin.math.max
 import kotlin.math.min
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 
 /**
  * The ball of a texture skin: `sliderb`, animated as it rolls, with the default skin's layers under (`sliderb-nd`)

@@ -20,13 +20,13 @@ import com.osudroid.ui.addSnowfallWithPeriod
 import com.osudroid.ui.addFireworksWithPeriod
 import com.osudroid.replay.Replay
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.*
 import com.osudroid.multiplayer.*
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.BeatmapBackground
 import com.osudroid.ui.v2.LoaderScene
-import com.osudroid.ui.v2.skinTexture
+import com.osudroid.skinning.skinTexture
 import com.osudroid.ui.v2.multi.*
 import com.osudroid.ui.v2.settings.SettingsMenu
 import com.osudroid.ui.v2.songselect.SongSelect

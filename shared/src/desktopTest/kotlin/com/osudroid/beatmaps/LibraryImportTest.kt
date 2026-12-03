@@ -4,7 +4,7 @@ import com.osudroid.data.DatabaseManager
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.SkinFolders
 import com.reco1l.verktex.settings.Settings
 import java.io.File
 import java.nio.file.Files

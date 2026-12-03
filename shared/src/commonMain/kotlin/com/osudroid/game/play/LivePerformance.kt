@@ -13,7 +13,7 @@ import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.bindables.BindableDouble
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.skinning.OsuSkin
+import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.ui.v2.hud.HUDElements
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.difficulty.DifficultyAlgorithm

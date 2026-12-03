@@ -1,4 +1,4 @@
-package com.osudroid.ui.skinning
+package com.osudroid.skinning.config
 
 import com.reco1l.iniserialization.Ini
 import com.reco1l.iniserialization.IniNames

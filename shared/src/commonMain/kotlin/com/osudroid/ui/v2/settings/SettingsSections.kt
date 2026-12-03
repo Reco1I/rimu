@@ -7,7 +7,7 @@ import com.osudroid.game.GameplayVibrations
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.settings.SettingsBackup
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.v2.SkinFolders
+import com.osudroid.skinning.SkinFolders
 import com.osudroid.resources.Languages
 import com.reco1l.verktex.Platform
 import com.osudroid.ui.v2.BeatmapBackground
@@ -30,12 +30,12 @@ import com.osudroid.multiplayer.api.data.RoomTeam
 import com.osudroid.multiplayer.api.data.TeamMode
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.multiplayer.api.RoomAPI
-import com.osudroid.ui.v2.SkinSounds
+import com.osudroid.skinning.SkinSounds
 import com.osudroid.data.DatabaseManager
 import com.osudroid.resources.Res
 import com.osudroid.ui.v2.CalibrationScene
-import com.osudroid.ui.v2.Skin
-import com.osudroid.ui.v2.SkinTextures
+import com.osudroid.skinning.Skin
+import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.async
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.ui.v2.settings.SettingsOption.Type
