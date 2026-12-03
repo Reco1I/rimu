@@ -35,7 +35,7 @@ import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.textButton
-import com.osudroid.game.replay.ReplayControls
+import com.osudroid.ui.v2.game.ReplayControls
 import com.reco1l.verktex.math.toFixed
 import com.osudroid.ui.v2.test.GameplayObjectHarness.Play
 import com.osudroid.game.objects.GameplayHitCircle

@@ -1,4 +1,4 @@
-package com.osudroid.game.replay
+package com.osudroid.ui.v2.game
 
 import com.reco1l.verktex.data.Colors
 import com.osudroid.resources.Res

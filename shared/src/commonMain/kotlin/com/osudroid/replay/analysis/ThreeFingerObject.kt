@@ -1,4 +1,4 @@
-package com.osudroid.replay
+package com.osudroid.replay.analysis
 
 import com.osudroid.beatmaps.hitobjects.HitObject
 import kotlin.jvm.JvmField

@@ -30,7 +30,7 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.objects.PoolSizes
-import com.osudroid.game.replay.ReplayControls
+import com.osudroid.ui.v2.game.ReplayControls
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.math.MathUtils

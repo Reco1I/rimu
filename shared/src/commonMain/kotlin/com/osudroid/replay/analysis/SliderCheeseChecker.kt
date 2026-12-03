@@ -1,18 +1,19 @@
-package com.osudroid.replay
+package com.osudroid.replay.analysis
 
-import com.osudroid.game.replay.HitObjectResult
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
+import com.osudroid.game.replay.HitObjectResult
 import com.osudroid.math.Vector2
 import com.osudroid.mods.ModHardRock
+import com.osudroid.replay.Replay.ReplayMovement
+import com.osudroid.replay.TouchType
+import com.osudroid.scoring.ResultType
+import kotlin.jvm.JvmField
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import com.osudroid.replay.Replay.ReplayMovement
-import com.osudroid.scoring.ResultType
-import kotlin.jvm.JvmField
 
 /**
  * Utility to check whether relevant [Slider]s in a [DroidPlayableBeatmap] are cheesed.

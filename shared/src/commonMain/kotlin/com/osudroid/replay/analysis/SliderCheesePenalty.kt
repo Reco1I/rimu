@@ -1,4 +1,4 @@
-package com.osudroid.replay
+package com.osudroid.replay.analysis
 
 import com.osudroid.difficulty.calculator.DroidPerformanceCalculationParameters
 import com.osudroid.difficulty.calculator.DroidPerformanceCalculator

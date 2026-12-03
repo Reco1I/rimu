@@ -8,9 +8,9 @@ import com.osudroid.beatmaps.StandardPlayableBeatmap
 import com.osudroid.difficulty.attributes.*
 import com.osudroid.difficulty.calculator.*
 import com.osudroid.mods.Mod
-import com.osudroid.replay.SliderCheeseChecker
-import com.osudroid.replay.ThreeFingerChecker
-import com.osudroid.replay.createCursorGroups
+import com.osudroid.replay.analysis.SliderCheeseChecker
+import com.osudroid.replay.analysis.ThreeFingerChecker
+import com.osudroid.replay.analysis.createCursorGroups
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.LRUCache
 import com.osudroid.utils.ModHashMap

@@ -1,6 +1,7 @@
-package com.osudroid.replay
+package com.osudroid.replay.analysis
 
 import com.osudroid.replay.Replay.ReplayMovement
+import com.osudroid.replay.TouchType
 import kotlin.jvm.JvmField
 
 /**

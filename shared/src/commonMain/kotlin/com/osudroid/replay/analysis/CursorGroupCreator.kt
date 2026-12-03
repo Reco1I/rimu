@@ -1,6 +1,8 @@
-package com.osudroid.replay
+package com.osudroid.replay.analysis
 
+import com.osudroid.replay.Replay
 import com.osudroid.replay.Replay.MoveArray
+import com.osudroid.replay.TouchType
 
 /**
  * Creates a list of [CursorGroup]s from a list of [MoveArray]s.

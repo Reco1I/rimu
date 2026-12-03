@@ -18,7 +18,7 @@ import com.osudroid.mods.ModNoFail
 import com.osudroid.mods.ModPrecise
 import com.osudroid.mods.ModRelax
 import com.osudroid.mods.ModScoreV2
-import com.osudroid.replay.SliderCheesePenalty
+import com.osudroid.replay.analysis.SliderCheesePenalty
 import kotlin.math.E
 import kotlin.math.exp
 import kotlin.math.ln
