@@ -3,6 +3,7 @@ package com.osudroid.game
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.game.objects.GameplayPools
+import com.osudroid.game.objects.IHitPolicy
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.game.objects.ObjectAppearance
 import com.osudroid.ui.v2.game.GameplayPlayfield
@@ -28,7 +29,8 @@ import com.reco1l.verktex.data.Color4
 /**
  * What the gameplay of one attempt depends on: its mods and the parts of its beatmap the objects read, fixed once
  * it's loaded, its [timing], which follows the music, and what its hit objects share: the [playfield] they're shown
- * in, the [pools] they borrow their pieces from, the [cursors] that hit them and the [judgements] that judge them.
+ * in, the [pools] they borrow their pieces from, the [cursors] that hit them, the [judgements] that judge them and the
+ * [hitPolicy] telling which can be hit.
  * Each object is made with it, with its hit object; the objects' time is their own ([com.reco1l.verktex.ui.Timing]),
  * the gameplay clock.
  *
@@ -101,6 +103,11 @@ class GameplayContext(
      * Judges the objects.
      */
     val judgements: JudgementListener = JudgementListener.None,
+
+    /**
+     * Which objects can be hit, asked by each object as it judges itself.
+     */
+    val hitPolicy: IHitPolicy = IHitPolicy.Always,
 
     /**
      * The cursors that hit the objects.

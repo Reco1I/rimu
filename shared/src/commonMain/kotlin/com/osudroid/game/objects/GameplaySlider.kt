@@ -781,7 +781,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             val replayObjectData = replayObjectData
             if (replayObjectData == null) {
                 if (elapsedTime <= getLateHitThreshold()) {
-                    if (judgements.isObjectHittable(this)) {
+                    if (context.hitPolicy.isHittable(this)) {
                         val hittingCursor = getHittingCursor(beatmapSlider.head, elapsedTime)
 
                         if (hittingCursor != null) {
@@ -930,10 +930,8 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     }
 
     override fun isJudged(): Boolean {
-        return if (judgements.isRemoveSliderLock()) startHit else isOver
+        return isOver
     }
-
-    override fun hasFinalJudgement() = isOver
 
     private fun getTrackingDistanceThresholdSquared(isTracking: Boolean): Float {
         val radius = hitObject.gameplayRadius.toFloat()

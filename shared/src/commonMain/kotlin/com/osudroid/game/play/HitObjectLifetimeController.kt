@@ -14,6 +14,7 @@ import com.osudroid.game.objects.GameplaySpinner
 import com.osudroid.game.objects.HitObjectLifetimeEntry
 import com.osudroid.game.objects.PoolSizes
 import com.osudroid.game.objects.SliderLifetimeEntry
+import com.osudroid.game.objects.StartTimeOrderedHitPolicy
 import com.osudroid.ui.v2.game.FollowPointRenderer
 import com.osudroid.ui.v2.hud.IGameplayEvents
 import com.osudroid.utils.BitSet
@@ -25,14 +26,15 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
 /**
  * The hit objects of an attempt, as osu!lazer's `HitObjectContainer`: a [HitObjectLifetimeEntry] for each hit object
  * of the beatmap, in a [LifetimeEntryManager], and the pooled [GameObject]s showing those alive, applied to their
- * entry as its lifetime starts and freed as it ends. The objects alive are judged in the order of the beatmap, the
- * one that can be hit being the first not yet judged, and the follow points between them are a
- * [FollowPointRenderer]'s.
+ * entry as its lifetime starts and freed as it ends. The objects judge themselves; which can be hit is told by its
+ * [hitPolicy], from the objects alive. The follow points between them are a [FollowPointRenderer]'s.
  *
- * It's made with the attempt, as the judgements ask it which object can be hit, and shows objects once given what
+ * It's made with the attempt, as the objects are made with its [hitPolicy], and shows objects once given what
  * they're made with ([attach]).
+ *
+ * @param removesSliderLock Whether sliders and spinners stop locking the objects after them once their start is hit.
  */
-class HitObjectLifetimeController(private val loaded: LoadedPlay) {
+class HitObjectLifetimeController(private val loaded: LoadedPlay, removesSliderLock: () -> Boolean) {
 
     private val beatmapObjects = loaded.objects
 
@@ -93,8 +95,10 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
     // The object showing each entry alive, freed as it dies, even once the attempt forgot it (clear()).
     private val shown = HashMap<HitObjectLifetimeEntry, GameObject>()
 
-    // The object that can be hit, the first not yet judged.
-    private var judgeable: GameObject? = null
+    /**
+     * Which objects can be hit: those alive are hit in the order they start.
+     */
+    val hitPolicy = StartTimeOrderedHitPolicy(alive, removesSliderLock)
 
     //endregion
 
@@ -183,7 +187,6 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
     private fun addEntriesFrom(index: Int) {
         manager.clearEntries()
         alive.clear()
-        judgeable = null
 
         objectIndex = index
 
@@ -206,8 +209,8 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
     }
 
     /**
-     * Adds the objects whose lifetime starts by [time], in seconds, each judged at once for the time since, and takes
-     * out those whose lifetime ended.
+     * Adds the objects whose lifetime starts by [time], in seconds, each judging itself for the time since in its next
+     * update, and takes out those whose lifetime ended.
      *
      * @param timingPoint The timing point the play is in, which sets the least time health drains over.
      * @param musicLength The length of the music, in milliseconds.
@@ -264,16 +267,13 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
         shown[entry] = gameObject
         insertAlive(gameObject)
 
-        gameObject.updateJudgement(spawnTime - entry.lifetimeStart.toFloat())
+        gameObject.judgeFirstOver(spawnTime - entry.lifetimeStart.toFloat())
     }
 
     private fun onEntryBecameDead(entry: HitObjectLifetimeEntry) {
         val obj = shown.remove(entry) ?: return
 
         alive.remove(obj)
-        if (judgeable === obj) {
-            judgeable = null
-        }
         obj.free()
     }
 
@@ -284,38 +284,6 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
             index--
         }
         alive.add(index, obj)
-    }
-
-    //endregion
-
-    //region Judging
-
-    /**
-     * Whether [obj] is the object that can be hit.
-     */
-    fun isHittable(obj: GameObject?): Boolean = obj === judgeable
-
-    /**
-     * Updates the judgement of the objects alive at [time], in seconds, and the end of their lifetime, which the next
-     * [spawn] follows.
-     *
-     * @param removeSliderLock Whether the next object can be hit as soon as the one before is, as multiplayer allows.
-     */
-    fun update(deltaTime: Float, time: Float, removeSliderLock: Boolean) {
-        judgeable = findJudgeable(0)
-
-        for (i in 0 until alive.size) {
-            val obj = alive[i]
-            obj.updateJudgement(deltaTime)
-
-            // The next object can be hit once this one is judged, or hit in remove slider lock mode.
-            if (isHittable(obj) && (obj.isJudged() || (removeSliderLock && obj.startHit))) {
-                judgeable = findJudgeable(i + 1)
-            }
-
-            val lifetimeEnd = obj.lifetimeEnd
-            obj.entry!!.lifetimeEnd = if (lifetimeEnd == Float.MAX_VALUE) Double.POSITIVE_INFINITY else lifetimeEnd.toDouble()
-        }
     }
 
     //endregion
@@ -359,21 +327,9 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
      */
     fun clear() {
         alive.clear()
-        judgeable = null
     }
 
     //endregion
-
-    private fun findJudgeable(startIndex: Int): GameObject? {
-        for (i in startIndex until alive.size) {
-            val obj = alive[i]
-
-            if (!obj.isJudged()) {
-                return obj
-            }
-        }
-        return null
-    }
 
     /**
      * What had to be made while playing, for the log.

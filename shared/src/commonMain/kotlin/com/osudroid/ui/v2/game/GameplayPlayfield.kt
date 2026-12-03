@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.game
 
+import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.ClipMode
@@ -48,9 +49,24 @@ class GameplayPlayfield : ScalingContainer() {
     val underlay = createLayer()
 
     /**
-     * The layer of the hit objects.
+     * The layer of the hit objects. Newer objects are added below older ones, and the objects are updated in the order
+     * they start, oldest first, as they judge themselves in their updates and an object can be hit once those before
+     * it were judged (see [com.osudroid.game.objects.StartTimeOrderedHitPolicy]).
      */
-    val objects = createLayer()
+    val objects: Container = object : Container() {
+        override fun onUpdate(clock: FrameClock) {
+            // Indexed loop, from the last child, the oldest.
+            var i = childCount - 1
+            while (i >= 0) {
+                if (i < childCount) {
+                    this[i].update(clock)
+                }
+                i--
+            }
+        }
+    }.apply {
+        setSize(Playfield.WIDTH, Playfield.HEIGHT)
+    }
 
     /**
      * The layer of the pieces of the objects drawn above every object, through proxies.

@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.beatmaps.HitWindow
@@ -39,8 +40,10 @@ import ru.nsu.ccfit.zuev.osu.scoring.Replay
  * itself up from it ([onApply]); it gives its pieces back and goes back to its pool as the lifetime ends ([free],
  * [onFree]).
  *
- * The game drives its judgement with [updateJudgement], in its own order. Its pieces are updated, animated and
- * drawn as the children of any container.
+ * It judges itself in its own update ([updateJudgement]), as lazer's do, asking the context's
+ * [com.osudroid.game.GameplayContext.hitPolicy] whether it can be hit, then sets the end of its entry's lifetime. The
+ * layer of the objects updates them in the order they start. Its pieces are updated, animated and drawn as the
+ * children of any container.
  */
 abstract class GameObject(
 
@@ -122,6 +125,7 @@ abstract class GameObject(
         appearance = context.appearanceOf(hitObject)
 
         startHit = false
+        firstJudgementTime = Float.NaN
         judgedLifetimeEnd = Float.NaN
         isLightingLookedUp = false
         lighting = null
@@ -146,10 +150,38 @@ abstract class GameObject(
         context.playfield.objects.add(0, this)
     }
 
+    // The time the first judgement is given since the lifetime started, as the object is added in the middle of a
+    // step; NaN once judged.
+    private var firstJudgementTime = Float.NaN
+
+    /**
+     * Has the first judgement of the object, in its next update, cover [time] seconds, the time since its lifetime
+     * started, instead of the update's.
+     */
+    fun judgeFirstOver(time: Float) {
+        firstJudgementTime = time
+    }
+
     /**
      * Judges the object and updates what follows its judgement, [dt] seconds after the previous update.
      */
-    abstract fun updateJudgement(dt: Float)
+    protected abstract fun updateJudgement(dt: Float)
+
+    override fun onUpdate(clock: FrameClock) {
+        val entry = entry
+
+        if (entry != null && judgements.isJudging) {
+            val dt = if (firstJudgementTime.isNaN()) clock.elapsedFrameTime else firstJudgementTime
+            firstJudgementTime = Float.NaN
+
+            updateJudgement(dt)
+
+            val lifetimeEnd = lifetimeEnd
+            entry.lifetimeEnd = if (lifetimeEnd == Float.MAX_VALUE) Double.POSITIVE_INFINITY else lifetimeEnd.toDouble()
+        }
+
+        super.onUpdate(clock)
+    }
 
     open fun playLoopingSamples() {}
 
@@ -560,8 +592,8 @@ abstract class GameObject(
     }
 
     /**
-     * Whether the underlying [HitObject] got its final judgement, which [isJudged] may not wait for (sliders and
-     * spinners without their lock). The object can stay alive afterwards, until its effects end.
+     * Whether the underlying [HitObject] got its final judgement. The object can stay alive afterwards, until its
+     * effects end.
      */
     open fun hasFinalJudgement(): Boolean {
         return isJudged()

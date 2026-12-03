@@ -391,9 +391,7 @@ class GameplaySpinner(
     override fun hasFinalJudgement() = isRemoved
 
     override fun isJudged(): Boolean {
-        // In remove spinner lock mode, the spinner is assumed to be judged to allow other objects to be judged while
-        // the spinner is still active.
-        return judgements.isRemoveSliderLock() || passedTime >= duration
+        return passedTime >= duration
     }
 
     // The health a spin gives, a bonus one or one before the spinner is cleared.

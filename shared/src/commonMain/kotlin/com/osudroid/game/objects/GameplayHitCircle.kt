@@ -202,7 +202,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
                 removeFromScene()
                 return
             }
-        } else if (judgements.isObjectHittable(this)) {
+        } else if (context.hitPolicy.isHittable(this)) {
             val hittingCursor = getHittingCursor(hitObject, passedTime.toDouble())
 
             if (hittingCursor != null) {

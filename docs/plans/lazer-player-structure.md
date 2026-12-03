@@ -512,6 +512,29 @@ Status: done
   (`HitObjectLifetimeController.seekTo`); the follow points follow the time by themselves
 - [x] Builds, tests, the gameplay UI tests, Autoplay unchanged (SS, 948,867), nothing made while playing
 
+## Phase 14 — objects judge themselves (item 3)
+
+Status: done
+
+- [x] Which objects can be hit is an `IHitPolicy` (`game/objects/HitPolicy.kt`, as lazer's), on the
+  `GameplayContext` (`hitPolicy`, `IHitPolicy.Always` by default, as the UI tests' harness plays): the
+  `StartTimeOrderedHitPolicy` of the `HitObjectLifetimeController` is osu!stable's notelock, an object hittable once
+  every object alive before it is judged, computed on demand, with the slider lock rule (a slider unlocks the next
+  object once its head is hit, a spinner at once, when the player or the room removes the lock). It replaces
+  `JudgementListener.isObjectHittable`, `isRemoveSliderLock` (now `Player.isRemoveSliderLock`, given to the controller)
+  and the controller's `judgeable`; sliders and spinners are judged by their end alone (`isJudged`)
+- [x] Each `GameObject` judges itself in its `onUpdate` (`updateJudgement`, now protected), on the gameplay clock's
+  frames, while `JudgementListener.isJudging` (the player's `isRunning`), then sets the end of its entry's lifetime;
+  an object whose lifetime starts in a step judges itself in the same frame, over the time since its start
+  (`judgeFirstOver`)
+- [x] The `objects` layer of `GameplayPlayfield` updates the objects in the order they start (from its last child, as
+  newer ones are added below), so an object judged in a frame unlocks the next in that frame, as before
+- [x] Verktex's `FrameStabilityContainer` has `onFrameUpdated`, after the children's update: the player's step is
+  `step` (input, health, overlays, spawning) before the objects' update and `endStep` (restart, metronome, the end of
+  the play, the skip, the steps after a seek) after it, where the cursors' presses of the frame are dropped. A seek
+  still keeps the samples of the objects passed out of the first two steps
+- [x] Builds, tests, the gameplay UI tests, Autoplay unchanged (SS, 948,867), a play without input failing on health
+
 ## Remaining differences from lazer (after this plan)
 These are recorded in the doc as possible follow-ups, ordered roughly by how much they'd take.
 
@@ -525,7 +548,7 @@ These are recorded in the doc as possible follow-ups, ordered roughly by how muc
    - Here, `ReplaySeeker` rebuilds the state with `ScoreReconstruction`, then expires and spawns again.
    - lazer rewinds the clock and reverts the results (`ScoreProcessor.RevertResult`), the entries coming back as their
      lifetime does.
-3. **Who judges.**
+3. **Who judges** (done in phase 14).
    - Here, `Player` steps each object's judgement (`updateJudgement`), and `HitObjectLifetimeController` decides which
      object can be hit.
    - In lazer, each `DrawableHitObject` judges itself in its own `Update` (`UpdateResult`), asking the ruleset's

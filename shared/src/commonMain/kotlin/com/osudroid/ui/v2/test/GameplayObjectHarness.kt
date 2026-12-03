@@ -1,5 +1,6 @@
 package com.osudroid.ui.v2.test
 
+import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.reco1l.verktex.Verktex
@@ -106,10 +107,20 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     private val spaceHeight = Verktex.graphics.window.let { spaceWidth * it.windowHeight / it.windowWidth.coerceAtLeast(1) }
 
     // Holds the layers of the playfield, scaled to fit the stage as the game fits it in the screen. It keeps the
-    // size of the game's even when the stage is smaller, as what's in it is laid out for that size.
+    // size of the game's even when the stage is smaller, as what's in it is laid out for that size. It steps the
+    // harness around the update of the objects, which judge themselves, as the player does around its playfield's.
     private val area = object : Container() {
         override fun adjustParentConstraints(constraints: LayoutConstraints): LayoutConstraints {
             return LayoutConstraints(spaceWidth, spaceWidth, spaceHeight, spaceHeight)
+        }
+
+        override fun onUpdate(clock: FrameClock) {
+            val deltaTime = clock.elapsedFrameTime
+            this@GameplayObjectHarness.clock.time += deltaTime
+
+            step(deltaTime)
+            super.onUpdate(clock)
+            endStep()
         }
     }.apply {
         setSize(spaceWidth, spaceHeight)
@@ -179,14 +190,10 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
         effectButtons()
 
-        stage.onEachFrame { frame ->
+        stage.onEachFrame {
             // Fits the playfield in the stage, as the game fits it in the screen.
             val bounds = stage.bounds
             area.scale = min(bounds.width / spaceWidth, bounds.height / spaceHeight)
-
-            val deltaTime = frame.elapsedFrameTime
-            clock.time += deltaTime
-            step(deltaTime)
         }
 
         stage.onDispose {
@@ -313,8 +320,8 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         it.timing.beatLength = 0.5
     }
 
+    // Before the objects judge themselves: the presses of the frame.
     private fun step(deltaTime: Float) {
-        val current = current
         if (current.isEmpty()) return
 
         if (play == Play.Spin) {
@@ -322,22 +329,23 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         }
 
         replayInput?.update(clock.time, deltaTime)
+    }
+
+    // Once the objects judged themselves: they're freed as their lifetime ends, as the player does.
+    private fun endStep() {
+        val current = current
+        if (current.isEmpty()) return
 
         var lifetimeEnd = 0f
 
-        // As the game scene does: objects are updated until their lifetime ends, then expired.
         for (spawned in current) {
-            if (!spawned.isExpired) {
-                spawned.gameObject.updateJudgement(deltaTime)
-
-                if (clock.time >= spawned.gameObject.lifetimeEnd) {
-                    expire(spawned)
-                }
+            if (!spawned.isExpired && clock.time >= spawned.gameObject.lifetimeEnd) {
+                expire(spawned)
             }
             lifetimeEnd = max(lifetimeEnd, spawned.gameObject.lifetimeEnd)
         }
 
-        // As the game scene does once the objects of the frame were updated.
+        // As the player does once the objects of the frame were updated.
         cursor.reset(Platform.uptimeMillis, clock.time * 1000)
 
         // A pause between objects.
@@ -428,7 +436,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         return scoreName(result.score)
     }
 
-    override fun isObjectHittable(`object`: GameObject?) = true
+    override val isJudging = true
 
     override fun registerAccuracy(type: HitObjectType?, acc: Double) = Unit
 
@@ -436,7 +444,6 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
     override fun isAfterSeek() = false
 
-    override fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
 
     //endregion
 

@@ -17,7 +17,6 @@ import com.osudroid.data.DatabaseManager
 import com.osudroid.data.toStoredScore
 import com.osudroid.game.GameplayContext
 import com.osudroid.game.GameplayVibrations
-import com.osudroid.game.objects.GameObject
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.HitJudging
@@ -267,7 +266,7 @@ abstract class Player(
     internal lateinit var cursorPresenter: CursorPresenter
         private set
 
-    private val hitObjects = HitObjectLifetimeController(loaded)
+    private val hitObjects = HitObjectLifetimeController(loaded, ::isRemoveSliderLock)
 
     final override lateinit var scoreProcessor: ScoreProcessor
         private set
@@ -334,7 +333,8 @@ abstract class Player(
     // Whether the attempt ended, its results shown, or was left: nothing of it is updated anymore.
     private var isFinished = false
 
-    // The gameplay steps left after a seek, see isAfterSeek.
+    // The gameplay steps left after a seek, see isAfterSeek: the samples of the objects already passed at the target
+    // aren't played in the first two.
     private var postSeekSteps = 0
 
     /**
@@ -376,6 +376,7 @@ abstract class Player(
         padding = Padding.Zero
         timing.source = clock
         tree.gameplay.onFrame = ::onGameplayFrame
+        tree.gameplay.onFrameUpdated = ::onGameplayFrameUpdated
         this += tree.root
     }
 
@@ -566,6 +567,7 @@ abstract class Player(
             playfieldOrNull = playfield,
             pools = pools,
             judgements = this,
+            hitPolicy = hitObjects.hitPolicy,
             cursors = cursors
         )
 
@@ -827,12 +829,22 @@ abstract class Player(
     }
 
     // A frame of the gameplay clock, before what lives on it is updated with it (PlayerTree.gameplay): the gameplay
-    // steps by the frame-stable amount the clock moved. More frames are processed in an update while it catches up.
+    // steps by the frame-stable amount the clock moved, and the objects judge themselves as they're updated. More
+    // frames are processed in an update while it catches up.
     private fun onGameplayFrame(gameplayClock: FrameStableClock) {
         if (isRunning) {
             input.lastStepTime = Platform.uptimeMillis
         }
-        step(gameplayClock.elapsedFrameTime)
+        isStepEnding = step(gameplayClock.elapsedFrameTime)
+    }
+
+    // The same frame, once what lives on the clock was updated: the objects were judged. The step ends, and the
+    // presses of the frame are dropped.
+    private fun onGameplayFrameUpdated(gameplayClock: FrameStableClock) {
+        if (isStepEnding) {
+            isStepEnding = false
+            endStep(gameplayClock.elapsedFrameTime)
+        }
 
         val cursors = cursors
         for (i in cursors.indices) {
@@ -840,10 +852,17 @@ abstract class Player(
         }
     }
 
-    // One step of the gameplay, by dt seconds of its frame-stable clock.
-    private fun step(dt: Float) {
+    // Whether the step of the frame goes on once the objects judged themselves, see endStep().
+    private var isStepEnding = false
+
+    // Whether an object of the step starts after the end of the music, which ends the play.
+    private var isStepPastMusic = false
+
+    // The start of a step of the gameplay, by dt seconds of its frame-stable clock, before the objects judge
+    // themselves. Returns whether the step goes on after (endStep).
+    private fun step(dt: Float): Boolean {
         if (!isRunning) {
-            return
+            return false
         }
 
         stepProfile.start()
@@ -870,14 +889,12 @@ abstract class Player(
         }
 
         if (isDrainingHealth && healthProcessor.drain(dt, hitObjects.distanceToNextObject) && onHealthDepleted()) {
-            return
+            return false
         }
         stepProfile.mark("breaks and health")
 
         updateOverlays(dt)
         stepProfile.mark("overlays")
-        hitObjects.update(dt, time, isRemoveSliderLock())
-        stepProfile.mark("judgement")
 
         video.update(time, context.timing.speedMultiplier)
         stepProfile.mark("video")
@@ -885,19 +902,24 @@ abstract class Player(
         hitObjects.updateFollowPoints(time)
         stepProfile.mark("follow points")
 
-        val isPastMusic = hitObjects.spawn(time, controlPoints.timingPoint, totalLength, ::onObjectLifetimeStart)
+        isStepPastMusic = hitObjects.spawn(time, controlPoints.timingPoint, totalLength, ::onObjectLifetimeStart)
         stepProfile.mark("spawn")
+        return true
+    }
+
+    // The end of a step, once the objects judged themselves: what follows their judgements.
+    private fun endStep(dt: Float) {
+        stepProfile.mark("judgement")
 
         updateRestart()
 
         updateMetronomeAndMuted()
 
-        if (updateEnd(dt, isPastMusic)) {
+        if (updateEnd(dt, isStepPastMusic)) {
             return
         }
         updateSkip()
 
-        // Objects are spawned in the same step as a seek, but updated in the next one, so it lasts two steps.
         if (postSeekSteps > 0) {
             postSeekSteps--
         }
@@ -1505,7 +1527,8 @@ abstract class Player(
     override val combo: Int
         get() = scoreProcessor.combo.value
 
-    override fun isObjectHittable(`object`: GameObject?) = hitObjects.isHittable(`object`)
+    override val isJudging: Boolean
+        get() = isRunning
 
     override fun isAfterSeek() = postSeekSteps > 0
 
@@ -1513,7 +1536,7 @@ abstract class Player(
      * Whether sliders and spinners count as judged once their start is hit, so the objects after them can be hit
      * while they're still active.
      */
-    override fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
+    protected open fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
 
     override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean, forcedResult: ResultType?): String? {
         recorder?.addObjectResult(id, (hitOffset * 1000).toInt().toShort(), null)

@@ -65,21 +65,15 @@ interface JudgementListener {
     fun registerAccuracy(type: HitObjectType?, acc: Double)
 
     /**
-     * Whether [object] is the one that can be hit now: the objects are hit in order.
+     * Whether the objects judge themselves in their updates: not before the play starts nor once it's over.
      */
-    fun isObjectHittable(`object`: GameObject?): Boolean
+    val isJudging: Boolean
 
     /**
      * Whether the game has recently seeked and active objects are still in the catch-up frames.
      * Used to suppress hitsounds for slider objects (head, ticks, repeats) that were already passed at the seek target.
      */
     fun isAfterSeek(): Boolean
-
-    /**
-     * Whether sliders and spinners count as judged once their start is hit, so the objects after them
-     * can be hit while they're still active.
-     */
-    fun isRemoveSliderLock(): Boolean
 
     fun onTrackingSliders(isTrackingSliders: Boolean)
 
@@ -103,9 +97,8 @@ interface JudgementListener {
             override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int) = null
             override fun onSpinnerBonus(health: Float) = Unit
             override fun registerAccuracy(type: HitObjectType?, acc: Double) = Unit
-            override fun isObjectHittable(`object`: GameObject?) = false
+            override val isJudging = false
             override fun isAfterSeek() = false
-            override fun isRemoveSliderLock() = false
             override fun onTrackingSliders(isTrackingSliders: Boolean) = Unit
             override val combo = 0
         }
