@@ -207,7 +207,7 @@ data class Room(
      * are truncated (the server is authoritative on capacity).
      *
      * Callers are expected to identify and surface any truncated players **before** calling
-     * this method — see [com.osudroid.ui.multi.RoomScene.onRoomMaxPlayersChange].
+     * this method — see [com.osudroid.ui.scenes.multi.RoomScene.onRoomMaxPlayersChange].
      *
      * Callers outside this class must use this instead of assigning [players] directly so the
      * operation is covered by the same lock that guards [addPlayer] / [removePlayer].

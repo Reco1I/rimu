@@ -7,7 +7,7 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
-import com.osudroid.ui.songselect.SongSelect
+import com.osudroid.ui.scenes.songselect.SongSelect
 
 import com.reco1l.verktex.Logger
 import com.osudroid.utils.async

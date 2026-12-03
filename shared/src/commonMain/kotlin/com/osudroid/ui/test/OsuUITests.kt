@@ -44,12 +44,12 @@ import com.reco1l.verktex.data.px
 import com.osudroid.ui.skin.SkinComponent
 import com.osudroid.ui.skin.SkinPieces
 import com.reco1l.verktex.ui.Component
-import com.osudroid.ui.mainmenu.RimuLogo
-import com.osudroid.ui.mainmenu.TrianglesDispenser
-import com.osudroid.ui.modmenu.ModIcon
+import com.osudroid.ui.scenes.mainmenu.RimuLogo
+import com.osudroid.ui.scenes.mainmenu.TrianglesDispenser
+import com.osudroid.ui.ModIcon
 import com.osudroid.ui.ModsIndicator
-import com.osudroid.ui.songselect.BeatmapCarrousel
-import com.osudroid.ui.songselect.BeatmapSetModel
+import com.osudroid.ui.scenes.songselect.BeatmapCarrousel
+import com.osudroid.ui.scenes.songselect.BeatmapSetModel
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
@@ -57,12 +57,12 @@ import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.Color4
 import com.osudroid.beatmaplisting.BeatmapDownloader
-import com.osudroid.ui.ScaffoldScene
+import com.osudroid.ui.scenes.ScaffoldScene
 import com.osudroid.beatmaplisting.BeatmapSetModel as ListingSet
-import com.osudroid.ui.beatmaplisting.BeatmapListingState
-import com.osudroid.ui.beatmaplisting.BeatmapSetCard
-import com.osudroid.ui.beatmaplisting.BeatmapSetDetails
-import com.osudroid.ui.beatmaplisting.archiveName
+import com.osudroid.ui.scenes.beatmaplisting.BeatmapListingState
+import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetCard
+import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetDetails
+import com.osudroid.ui.scenes.beatmaplisting.archiveName
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.ui.container.RecyclerContainer

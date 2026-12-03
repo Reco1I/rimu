@@ -8,8 +8,8 @@ import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinFolders
-import com.osudroid.ui.mainmenu.MainScene
-import com.osudroid.ui.songselect.SongSelect
+import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.osudroid.ui.scenes.songselect.SongSelect
 import com.osudroid.utils.async
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform

@@ -18,7 +18,7 @@ import com.osudroid.difficulty.BeatmapDifficultyCalculator
 import com.osudroid.multiplayer.MultiplayerClient
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res
-import com.osudroid.ui.mainmenu.MainScene
+import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex

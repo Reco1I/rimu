@@ -7,7 +7,7 @@ import com.osudroid.skinning.skinTexture
 import com.osudroid.ui.hud.GameplayState
 import com.osudroid.OsuGame
 import com.osudroid.ui.hud.HUDElement
-import com.osudroid.ui.songselect.SongSelect
+import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.px

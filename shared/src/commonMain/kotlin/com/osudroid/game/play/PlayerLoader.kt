@@ -11,7 +11,7 @@ import com.osudroid.mods.hooks.IModCreatesReplay
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.multi.LobbyScene
+import com.osudroid.ui.scenes.multi.LobbyScene
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.async
 import com.osudroid.utils.stopAsync
@@ -33,7 +33,7 @@ import com.osudroid.game.objects.GameplayPools
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.online.OnlineFileOperator
-import com.osudroid.ui.results.ResultsScene
+import com.osudroid.ui.scenes.results.ResultsScene
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.skinning.BeatmapSkinManager
 import com.osudroid.settings.OsuSettings
@@ -43,8 +43,8 @@ import com.osudroid.data.*
 import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
-import com.osudroid.ui.settings.FloatPreferenceSlider
-import com.osudroid.ui.settings.PreferenceCheckbox
+import com.osudroid.ui.scenes.settings.FloatPreferenceSlider
+import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Padding

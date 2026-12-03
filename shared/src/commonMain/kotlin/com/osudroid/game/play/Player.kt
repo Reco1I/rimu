@@ -2,8 +2,8 @@ package com.osudroid.game.play
 
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
-import com.osudroid.ui.results.ResultsScene
-import com.osudroid.ui.results.SoloResultsScene
+import com.osudroid.ui.scenes.results.ResultsScene
+import com.osudroid.ui.scenes.results.SoloResultsScene
 import com.osudroid.mods.hooks.IModHasFailCondition
 import com.osudroid.library.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock

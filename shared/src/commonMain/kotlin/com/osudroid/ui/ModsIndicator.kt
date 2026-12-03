@@ -1,7 +1,6 @@
 package com.osudroid.ui
 
 import com.osudroid.mods.*
-import com.osudroid.ui.modmenu.ModIcon
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.px
