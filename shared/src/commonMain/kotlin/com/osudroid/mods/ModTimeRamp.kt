@@ -1,11 +1,13 @@
 package com.osudroid.mods
 
-import com.reco1l.verktex.math.toFixed
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.math.Interpolation
-import kotlin.math.max
-import kotlinx.coroutines.CoroutineScope
+import com.osudroid.mods.hooks.IModApplicableToBeatmap
+import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.utils.isInstanceOfAny
+import com.reco1l.verktex.math.toFixed
+import kotlinx.coroutines.CoroutineScope
+import kotlin.math.max
 
 /**
  * Represents a [Mod] that gradually adjusts the track's playback rate over time.

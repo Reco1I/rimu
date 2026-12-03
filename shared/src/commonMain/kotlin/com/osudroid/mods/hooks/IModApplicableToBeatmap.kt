@@ -1,6 +1,7 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
 import com.osudroid.beatmaps.Beatmap
+import com.osudroid.mods.Mod
 import kotlinx.coroutines.CoroutineScope
 
 /**

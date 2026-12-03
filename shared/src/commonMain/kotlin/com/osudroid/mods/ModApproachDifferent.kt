@@ -2,10 +2,11 @@ package com.osudroid.mods
 
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.game.objects.ObjectAppearance
-import com.reco1l.verktex.math.Easing
 import com.osudroid.math.roundBy
+import com.osudroid.mods.hooks.IModApplicableToObjectAppearance
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.isInstanceOfAny
+import com.reco1l.verktex.math.Easing
 
 /**
  * Represents the Approach Different mod.

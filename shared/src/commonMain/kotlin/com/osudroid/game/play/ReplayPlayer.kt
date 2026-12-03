@@ -6,8 +6,8 @@ import com.osudroid.ui.v2.results.ResultsScene
 import com.osudroid.OsuGame
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
-import com.osudroid.mods.IModCreatesReplay
-import com.osudroid.mods.IModReflectsInput
+import com.osudroid.mods.hooks.IModCreatesReplay
+import com.osudroid.mods.hooks.IModReflectsInput
 import com.osudroid.resources.Res
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.Logger

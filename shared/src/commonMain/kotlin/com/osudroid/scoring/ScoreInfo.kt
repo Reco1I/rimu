@@ -1,7 +1,7 @@
 package com.osudroid.scoring
 
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.mods.IMigratableMod
+import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModFlashlight
 import com.osudroid.mods.ModHidden
 import com.osudroid.utils.ModHashMap

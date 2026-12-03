@@ -1,7 +1,8 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.mods.Mod
 
 /**
  * An interface for [Mod]s that make general adjustments to difficulty.

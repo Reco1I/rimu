@@ -1,7 +1,7 @@
 package com.osudroid.game.rules
 
 import com.osudroid.beatmaps.timings.BreakPeriod
-import com.osudroid.mods.IModHasFailCondition
+import com.osudroid.mods.hooks.IModHasFailCondition
 import com.reco1l.verktex.bindables.BindableFloat
 import kotlin.math.max
 import kotlin.math.min

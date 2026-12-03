@@ -1,9 +1,11 @@
 package com.osudroid.mods
 
+import com.osudroid.mods.hooks.IModApplicableToVolume
+import com.osudroid.mods.hooks.IModEnablesMetronome
 import com.osudroid.mods.settings.*
+import kotlin.jvm.JvmName
 import kotlin.math.max
 import kotlin.reflect.KProperty
-import kotlin.jvm.JvmName
 
 /**
  * Represents the Muted mod.

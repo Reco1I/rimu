@@ -4,7 +4,7 @@ import com.reco1l.verktex.ui.Component
 
 /**
  * Something a mod shows over the playfield of a play and keeps up to date with it, such as Flashlight's area (see
- * [com.osudroid.mods.IModCreatesGameplayOverlay]). It's added below the cursors, in osu!pixels, and told what
+ * [com.osudroid.mods.hooks.IModCreatesGameplayOverlay]). It's added below the cursors, in osu!pixels, and told what
  * happens in the play.
  */
 interface GameplayOverlay {

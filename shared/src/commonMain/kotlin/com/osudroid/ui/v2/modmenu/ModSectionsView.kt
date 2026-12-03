@@ -1,6 +1,6 @@
 package com.osudroid.ui.v2.modmenu
 
-import com.osudroid.mods.IMigratableMod
+import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModType
 import com.osudroid.utils.allModsInstances
 import com.reco1l.verktex.data.Axis

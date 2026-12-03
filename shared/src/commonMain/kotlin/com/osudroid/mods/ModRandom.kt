@@ -1,17 +1,18 @@
 package com.osudroid.mods
 
-import kotlin.math.PI
-import com.osudroid.math.roundBy
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.math.Random
+import com.osudroid.math.roundBy
+import com.osudroid.mods.hooks.IModApplicableToBeatmap
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.HitObjectGenerationUtils
-import kotlin.math.exp
-import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.max
 
 /**
  * Represents the Random mod.

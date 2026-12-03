@@ -3,7 +3,7 @@ package com.osudroid.game
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.mods.IModHasFailCondition.FailBehavior
+import com.osudroid.mods.hooks.IModHasFailCondition.FailBehavior
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.mods.ModEasy

@@ -5,10 +5,12 @@ import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.mods.hooks.IModApplicableToBeatmap
+import com.osudroid.mods.hooks.IModFacilitatesAdjustment
 import com.osudroid.utils.CircleSizeCalculator
-import kotlin.collections.forEach
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlin.collections.forEach
 
 /**
  * Represents the Replay V6 mod.

@@ -1,7 +1,8 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
-import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
+import com.osudroid.beatmaps.hitwindows.HitWindow
+import com.osudroid.mods.Mod
 import com.osudroid.replay.Replay
 
 /**

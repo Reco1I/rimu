@@ -1,4 +1,6 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
+
+import com.osudroid.mods.Mod
 
 /**
  * An interface for [Mod]s that make adjustments to the track's playback rate.

@@ -3,6 +3,8 @@ package com.osudroid.mods
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
+import com.osudroid.mods.hooks.IModApplicableToBeatmap
+import com.osudroid.mods.hooks.IModApplicableToObjectAppearance
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 

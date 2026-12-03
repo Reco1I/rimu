@@ -3,7 +3,7 @@ package com.osudroid.difficulty.attributes
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.mods.IModApplicableToTrackRate
+import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.mods.Mod
 import kotlin.jvm.JvmField
 

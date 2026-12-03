@@ -1,6 +1,7 @@
 package com.osudroid.mods
 
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
+import com.osudroid.mods.hooks.IModApplicableToComboColor
 import com.reco1l.verktex.data.Color4
 import kotlin.jvm.JvmStatic
 

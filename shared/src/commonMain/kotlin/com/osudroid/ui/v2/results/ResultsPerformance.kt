@@ -6,7 +6,7 @@ import com.osudroid.library.BeatmapCache
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.replay.ReplaySimulator
 import com.osudroid.game.replay.populateSliderHits
-import com.osudroid.mods.IModReflectsInput
+import com.osudroid.mods.hooks.IModReflectsInput
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
 import com.osudroid.difficulty.attributes.DifficultyAttributes
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes

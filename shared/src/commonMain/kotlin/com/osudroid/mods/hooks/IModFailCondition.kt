@@ -1,7 +1,8 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
+import com.osudroid.mods.Mod
 
 /**
  * An interface for [Mod]s that keep the player from failing.

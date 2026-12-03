@@ -2,6 +2,7 @@ package com.osudroid.mods
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.mods.hooks.IModApplicableToDifficultyWithMods
 import com.osudroid.utils.CircleSizeCalculator
 import com.osudroid.utils.calculateRate
 

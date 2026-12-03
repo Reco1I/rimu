@@ -1,6 +1,7 @@
 package com.osudroid.mods
 
 import com.osudroid.math.roundBy
+import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.mods.settings.*
 
 /**

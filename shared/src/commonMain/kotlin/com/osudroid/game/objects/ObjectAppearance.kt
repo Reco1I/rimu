@@ -4,7 +4,7 @@ import com.reco1l.verktex.math.Easing
 
 /**
  * How a hit object looks, as the mods of the play set it (see
- * [com.osudroid.mods.IModApplicableToObjectAppearance]): the objects read it instead of knowing the mods.
+ * [com.osudroid.mods.hooks.IModApplicableToObjectAppearance]): the objects read it instead of knowing the mods.
  */
 class ObjectAppearance {
 

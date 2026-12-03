@@ -1,13 +1,15 @@
 package com.osudroid.mods
 
-import com.reco1l.verktex.math.toFixed
-import com.osudroid.math.roundBy
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.math.roundBy
+import com.osudroid.mods.hooks.IModApplicableToDifficultyWithMods
+import com.osudroid.mods.hooks.IModApplicableToHitObjectWithMods
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.calculateRate
+import com.reco1l.verktex.math.toFixed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlin.jvm.JvmOverloads

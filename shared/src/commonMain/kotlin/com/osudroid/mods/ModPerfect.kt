@@ -2,6 +2,7 @@ package com.osudroid.mods
 
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
+import com.osudroid.mods.hooks.IModHasFailCondition
 import com.osudroid.utils.isInstanceOfAny
 
 /**

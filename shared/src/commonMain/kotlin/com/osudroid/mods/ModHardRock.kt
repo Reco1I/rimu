@@ -3,11 +3,15 @@ package com.osudroid.mods
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.mods.hooks.IModApplicableToDifficulty
+import com.osudroid.mods.hooks.IModApplicableToHitObject
+import com.osudroid.mods.hooks.IModFacilitatesAdjustment
+import com.osudroid.mods.hooks.IModReflectsInput
 import com.osudroid.utils.CircleSizeCalculator
 import com.osudroid.utils.HitObjectGenerationUtils
-import kotlin.math.min
-import kotlinx.coroutines.CoroutineScope
 import com.osudroid.utils.isInstanceOfAny
+import kotlinx.coroutines.CoroutineScope
+import kotlin.math.min
 
 /**
  * Represents the Hard Rock mod.

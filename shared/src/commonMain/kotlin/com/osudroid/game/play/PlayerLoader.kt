@@ -7,7 +7,7 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayLoader
 import com.osudroid.game.loading.PlayRequest
-import com.osudroid.mods.IModCreatesReplay
+import com.osudroid.mods.hooks.IModCreatesReplay
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinSounds

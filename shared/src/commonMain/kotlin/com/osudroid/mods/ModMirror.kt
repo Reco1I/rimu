@@ -2,10 +2,12 @@ package com.osudroid.mods
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
+import com.osudroid.mods.hooks.IModApplicableToHitObject
+import com.osudroid.mods.hooks.IModFacilitatesAdjustment
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.HitObjectGenerationUtils
-import kotlinx.coroutines.CoroutineScope
 import com.osudroid.utils.isInstanceOfAny
+import kotlinx.coroutines.CoroutineScope
 
 /**
  * Represents the Mirror mod.

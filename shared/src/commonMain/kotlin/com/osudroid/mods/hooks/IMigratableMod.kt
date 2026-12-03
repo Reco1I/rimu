@@ -1,6 +1,7 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.mods.Mod
 
 /**
  * An interface for [Mod]s that are no longer available to be selected by the user, but can be migrated into a new [Mod].

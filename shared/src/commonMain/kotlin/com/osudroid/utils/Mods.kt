@@ -3,18 +3,22 @@
 package com.osudroid.utils
 
 import com.osudroid.GameMode
+import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
-import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.*
-import kotlin.reflect.KClass
+import com.osudroid.mods.hooks.IModApplicableToDifficulty
+import com.osudroid.mods.hooks.IModApplicableToDifficultyWithMods
+import com.osudroid.mods.hooks.IModApplicableToTrackRate
+import com.osudroid.mods.hooks.IModFacilitatesAdjustment
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.jvm.JvmName
 import kotlin.jvm.JvmOverloads
+import kotlin.reflect.KClass
 
 /**
  * Creates a new instance of each available [Mod] type.

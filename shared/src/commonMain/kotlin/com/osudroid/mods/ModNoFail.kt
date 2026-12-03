@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.mods.hooks.IModPreventsFail
 import com.osudroid.utils.isInstanceOfAny
 
 /**

@@ -1,7 +1,8 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.game.objects.ObjectAppearance
+import com.osudroid.mods.Mod
 
 /**
  * An interface for [Mod]s that change how the hit objects look in gameplay.

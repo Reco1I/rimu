@@ -1,6 +1,7 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
 
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
+import com.osudroid.mods.Mod
 import com.reco1l.verktex.data.Color4
 
 /**

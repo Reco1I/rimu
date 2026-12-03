@@ -1,6 +1,7 @@
 package com.osudroid.mods
 
 import com.osudroid.game.rules.JudgementResult
+import com.osudroid.mods.hooks.IModApplicableToSliderResult
 
 /**
  * Represents the ScoreV2 mod.

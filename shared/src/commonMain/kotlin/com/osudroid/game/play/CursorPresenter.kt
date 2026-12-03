@@ -18,7 +18,7 @@ import com.osudroid.utils.Utils
  * @param layer The layer the cursors and the overlays are added to, in the playfield.
  * @param showsCursors Whether the cursors of the player, or of the replay, are shown.
  * @param aimPath The movements of the cursor of a mod aiming for the player, shown instead of the player's cursors,
- * null for none (see [com.osudroid.mods.IModAutomatesAim]).
+ * null for none (see [com.osudroid.mods.hooks.IModAutomatesAim]).
  */
 class CursorPresenter(
     private val cursors: Array<Cursor?>,

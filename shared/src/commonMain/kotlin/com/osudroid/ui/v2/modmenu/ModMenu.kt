@@ -11,7 +11,7 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.difficulty.BeatmapDifficultyCalculator.calculateDroidDifficulty
 import com.osudroid.difficulty.BeatmapDifficultyCalculator.calculateStandardDifficulty
-import com.osudroid.mods.IModApplicableToTrackRate
+import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.ScoreMultiplierCalculator

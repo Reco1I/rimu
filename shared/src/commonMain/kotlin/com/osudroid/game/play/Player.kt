@@ -4,7 +4,7 @@ import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
 import com.osudroid.ui.v2.results.ResultsScene
 import com.osudroid.ui.v2.results.SoloResultsScene
-import com.osudroid.mods.IModHasFailCondition
+import com.osudroid.mods.hooks.IModHasFailCondition
 import com.osudroid.library.DifficultyCalculationManager
 import com.osudroid.audio.MusicClock
 import com.osudroid.beatmaps.DroidPlayableBeatmap
@@ -34,8 +34,8 @@ import com.osudroid.ui.v2.game.ReplayControls
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.math.MathUtils
-import com.osudroid.mods.IModApplicableToTrackRate
-import com.osudroid.mods.IModShiftsPitch
+import com.osudroid.mods.hooks.IModApplicableToTrackRate
+import com.osudroid.mods.hooks.IModShiftsPitch
 import com.osudroid.resources.Res
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.bindables.BindableDouble

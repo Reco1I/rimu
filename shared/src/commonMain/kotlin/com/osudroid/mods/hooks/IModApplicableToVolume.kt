@@ -1,4 +1,6 @@
-package com.osudroid.mods
+package com.osudroid.mods.hooks
+
+import com.osudroid.mods.Mod
 
 /**
  * An interface for [Mod]s that change the volume of the music and the hit sounds in gameplay.

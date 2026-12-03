@@ -1,9 +1,11 @@
 package com.osudroid.mods
 
-import com.osudroid.math.MathUtils
-import com.osudroid.game.replay.AutoplayGenerator
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitwindows.HitWindow
+import com.osudroid.game.replay.AutoplayGenerator
+import com.osudroid.math.MathUtils
+import com.osudroid.mods.hooks.IModAutomatesAim
+import com.osudroid.mods.hooks.IModPreventsFail
 import com.osudroid.utils.isInstanceOfAny
 
 /**

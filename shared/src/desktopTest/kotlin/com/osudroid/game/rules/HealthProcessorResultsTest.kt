@@ -1,6 +1,6 @@
 package com.osudroid.game.rules
 
-import com.osudroid.mods.IModHasFailCondition.FailBehavior
+import com.osudroid.mods.hooks.IModHasFailCondition.FailBehavior
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
