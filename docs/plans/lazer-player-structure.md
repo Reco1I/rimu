@@ -409,7 +409,7 @@ Status: done
 
 Status: done
 
-- [x] `HUDEditorOverlay` (`ui/v2/hud/editor/`), as lazer's `SkinEditorOverlay`: added over the HUD's elements while
+- [x] `HUDEditorOverlay` (`ui/hud/editor/`), as lazer's `SkinEditorOverlay`: added over the HUD's elements while
   it's open (`HUDOverlay.editor`), on the engine's clock. It owns what the elements and the HUD held of the editor:
   the selection, dragging and snapping to the closest anchor, each element's handle (`HUDElementOverlay`: the tint,
   and while selected the outline, the line to the anchor, the toolbar and the resize tips), the restore data

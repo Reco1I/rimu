@@ -35,7 +35,7 @@ It's moving to osu!lazer's structure (`PlayerLoader`, a `Player` per mode, the p
 | `GameHelper.createRenderPath`, `convertSliderPath`, `SliderPath` | `createSliderRenderPath`, `convertSliderPath`, `SliderPath` (`game/SliderPaths.kt`) |
 | `GameObject`, `GameplayHitCircle`, `GameplaySlider`, `GameplaySpinner`, `GameObjectPool`, `GameObjectListener` (`ru/nsu/ccfit/zuev/osu/game/`) | The same classes in `com/osudroid/game/objects/`, `GameObjectPool` being `PiecePool`, which pools the pieces, one of a play's `GameplayPools`, the objects themselves being pooled per kind in Verktex `ComponentPool`s and applied to lifetime entries; the listener is `JudgementListener`, with typed judgements (`JudgementResult`, `SliderPart`), and what else the objects were given (the cursors, the samples, the playfield) is in the `GameplayContext` they're made with; their clock is their own (`timing.time`) |
 | `StatisticV2` (`ru/nsu/ccfit/zuev/osu/scoring/`) | `ScoreInfo` (`com/osudroid/scoring/`), a play's made by the `ScoreProcessor` (`game/rules/`) |
-| The HUD reading `GameScene` | `GameplayState` (`ui/v2/hud/`), which the `Player` implements |
+| The HUD reading `GameScene` | `GameplayState` (`ui/hud/`), which the `Player` implements |
 
 What's left:
 

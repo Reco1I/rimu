@@ -137,8 +137,8 @@ Engine commit `d9bc5b9`.
 ## Phase 3: hit objects as Components (done)
 
 Files: `ru/nsu/ccfit/zuev/osu/game/GameObject.kt`, `GameplayHitCircle.kt`, `GameplaySlider.kt`, `GameplaySpinner.kt`,
-`GameplayModernSpinner.kt`, `GameObjectPool.kt`, `GameScene.kt`, `com/osudroid/ui/v2/game/GameplayPlayfield.kt`,
-`com/osudroid/ui/v2/test/GameplayObjectHarness.kt`.
+`GameplayModernSpinner.kt`, `GameObjectPool.kt`, `GameScene.kt`, `com/osudroid/ui/game/GameplayPlayfield.kt`,
+`com/osudroid/ui/test/GameplayObjectHarness.kt`.
 
 1. **`GameObject` becomes an abstract `Container`.** It fills the playfield layer at (0, 0) with the playfield's
    size, so pieces keep their absolute osu!pixel positions.
@@ -194,7 +194,7 @@ Engine commit `9ff29f2` and the game commit after it. What differs from the step
    - A small `HitResult` (Great, Ok, Meh, Miss, SliderPoint, Tick) keys the `ChoreographyTransitions`.
    - The flashlight, vibrations, HUD and statistics stay in `GameScene`. `GameScene` and `GameplayObjectHarness`
      stop calling `effects.*`.
-2. **New pieces** in `com/osudroid/ui/v2/game/`, each with a `ChoreographyTransitions` holding the choreography
+2. **New pieces** in `com/osudroid/ui/game/`, each with a `ChoreographyTransitions` holding the choreography
    `GameplayEffects` has today:
    - **`JudgementPiece`**: a `Sprite` or `AnimatedSprite` chosen by the skin and the texture (what `GameEffect.init`
      does now). It holds the legacy judgement: the miss's drop and rotation, the hit's pop, the animated variant

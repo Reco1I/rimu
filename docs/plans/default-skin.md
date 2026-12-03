@@ -29,7 +29,7 @@ When this is done, the textures the procedural skin replaces are deleted from `g
 
 ### Pieces are looked up by component
 
-- **`SkinComponent`** (`com/osudroid/ui/v2/skin/`) is an enum of what a skin can draw:
+- **`SkinComponent`** (`com/osudroid/ui/skin/`) is an enum of what a skin can draw:
   - `HitCircle`, `SliderHeadCircle`, `SliderTailCircle`, `ApproachCircle`, `ReverseArrow`, `SliderTick`,
     `SliderBall`, `FollowCircle`, `SliderBody`
   - `Spinner`, `Judgement`, `HitLighting`, `FollowPoint`, `Cursor`, `CursorTrail`
@@ -380,17 +380,17 @@ The HUD already has a registry of components (`HUDElements` and its skin data).
 ## Files
 
 - **New:**
-  - `com/osudroid/ui/v2/skin/`: `SkinComponent`, `GameplaySkin`, `SkinPieces`, the contracts, `LegacySkin`, and
+  - `com/osudroid/ui/skin/`: `SkinComponent`, `GameplaySkin`, `SkinPieces`, the contracts, `LegacySkin`, and
     `DefaultSkin` with its pieces (`DefaultMainCirclePiece`, `DefaultSpinner`, `DefaultJudgementPiece`…).
 - **Changed:**
   - `ru/.../game/GameplayHitCircle.kt`, `GameplaySlider.kt`, `GameplaySpinner.kt`, `GameplayModernSpinner.kt`;
-  - `com/osudroid/ui/v2/game/CirclePiece.kt`, `JudgementPiece.kt`, `GameObject.kt` (burst into the legacy piece),
+  - `com/osudroid/ui/game/CirclePiece.kt`, `JudgementPiece.kt`, `GameObject.kt` (burst into the legacy piece),
     `FollowPoints.kt`, `Cursors.kt`, `SliderTicks.kt`;
   - `ru/.../game/GameObjectPool.kt`;
-  - `com/osudroid/ui/v2/SkinTextures.kt`, `ru/.../skins/OsuSkin.kt`;
-  - the HUD elements in `com/osudroid/ui/v2/hud/elements/`;
+  - `com/osudroid/skinning/SkinTextures.kt`, `ru/.../skins/OsuSkin.kt`;
+  - the HUD elements in `com/osudroid/ui/hud/elements/`;
   - `GameScene.kt` (combo colours, where pieces are created);
-  - the UI tests in `com/osudroid/ui/v2/test/` (`OsuGameplayUITests`, `GameplayObjectHarness`).
+  - the UI tests in `com/osudroid/ui/test/` (`OsuGameplayUITests`, `GameplayObjectHarness`).
 - **Engine:** an arc component in `ui/shape/`, fixed digits in `ui/text/Text.kt`, and maybe a runtime texture in
   `texture/`, each with a desktop test and a `VerktexUITests` entry.
 

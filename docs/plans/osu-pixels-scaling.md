@@ -53,7 +53,7 @@ layout space, which a `ScalingContainer` with `Mode.Width` and a reference width
 
 ## Steps
 
-1. **`GameplayPlayfield`** (new, `shared/.../com/osudroid/ui/v2/game/GameplayPlayfield.kt`): a `ScalingContainer`
+1. **`GameplayPlayfield`** (new, `shared/.../com/osudroid/ui/game/GameplayPlayfield.kt`): a `ScalingContainer`
    that owns the osu!pixel container (geometry above, recomputed when it's measured) and two layers in it:
    - `underlay`: follow points and hit lighting.
    - `objects`: circles, sliders, judgements, particles and bursts.
@@ -114,7 +114,7 @@ layout space, which a `ScalingContainer` with `Mode.Width` and a reference width
      harness's `:290` and `:388`): use anchors (`Anchor.Center`, `BottomRight`…) or the parent's bounds. The
      `SpinnerRpmCounter` and spinner scales that come from the screen height and width use the scaling container's
      reference size.
-   - **`SkinLayout.kt:46-53`** (bottom-relative y) and the snow effect (`com/acivev/ui/Effect.kt`): the parent's size.
+   - **`SkinLayout.kt:46-53`** (bottom-relative y) and the snow effect (`com/osudroid/ui/scenes/mainmenu/SeasonalEffects.kt`): the parent's size.
    - **`CircleSizeCalculator`** (old osu!droid scale, also used by difficulty and `ModReplayV6`): it's not in the UI
      tree, so it gets the integer 1280-normalized height from a pure function of the window's aspect, kept next to
      it. Upstream depends on that same height, so values don't change. Tests keep the `max(1, …)` fallback.
