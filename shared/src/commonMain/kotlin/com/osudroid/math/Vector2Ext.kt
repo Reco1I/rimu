@@ -1,4 +1,4 @@
-@file:JvmName("Vector2Utils")
+@file:kotlin.jvm.JvmName("Vector2Utils")
 
 package com.osudroid.math
 

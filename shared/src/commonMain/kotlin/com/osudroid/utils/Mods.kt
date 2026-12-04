@@ -1,4 +1,4 @@
-@file:JvmName("ModUtils")
+@file:kotlin.jvm.JvmName("ModUtils")
 
 package com.osudroid.utils
 

@@ -1,5 +1,6 @@
 package com.osudroid.online
 
+import kotlin.jvm.JvmField
 import com.osudroid.OsuGame
 
 import com.osudroid.multiplayer.api.data.WinCondition

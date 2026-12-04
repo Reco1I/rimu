@@ -1,4 +1,4 @@
-@file:JvmName("Scores")
+@file:kotlin.jvm.JvmName("Scores")
 
 package com.osudroid.data
 

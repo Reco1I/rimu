@@ -15,7 +15,7 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.openZip
+import com.reco1l.verktex.io.openZipArchive
 
 /**
  * The files of a beatmap set or skin to import: those of a zip archive, or of a folder.
@@ -71,7 +71,7 @@ class ImportSource private constructor(
          *
          * @throws IOException If it isn't a valid zip archive.
          */
-        fun zip(archive: Path, fileSystem: FileSystem = Platform.fileSystem) = ImportSource(fileSystem.openZip(archive), "/".toPath(), true)
+        fun zip(archive: Path, fileSystem: FileSystem = Platform.fileSystem) = ImportSource(fileSystem.openZipArchive(archive), "/".toPath(), true)
 
         /**
          * The files of [folder] and its folders, or only those at its root without [recursive].

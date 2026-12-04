@@ -35,7 +35,7 @@ import okio.FileSystem
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
-import okio.openZip
+import com.reco1l.verktex.io.openZipArchive
 
 /**
  * Imports beatmap set (`.osz`) and skin (`.osk`) archives into the file store ([StoreImporter]),
@@ -377,7 +377,7 @@ object LibraryImport {
         return files.filter { file ->
             file.extension == extension &&
                 fileSystem.metadataOrNull(file)?.isRegularFile == true &&
-                runCatching { fileSystem.openZip(file) }.isSuccess
+                runCatching { fileSystem.openZipArchive(file) }.isSuccess
         }
     }
 

@@ -1,4 +1,4 @@
-@file:JvmName("JsonObjects")
+@file:kotlin.jvm.JvmName("JsonObjects")
 
 package com.osudroid.utils
 

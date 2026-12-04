@@ -1,5 +1,7 @@
 package com.osudroid.multiplayer.api
 
+import kotlin.jvm.JvmOverloads
+import kotlin.jvm.JvmStatic
 import com.osudroid.OsuGame
 import com.osudroid.multiplayer.logMultiplayer
 

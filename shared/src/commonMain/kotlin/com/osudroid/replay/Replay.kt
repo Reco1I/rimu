@@ -20,7 +20,8 @@ import okio.Path.Companion.toPath
 import okio.Source
 import okio.ByteString.Companion.toByteString
 import okio.buffer
-import okio.gzip
+import com.reco1l.verktex.io.gunzipped
+import com.reco1l.verktex.io.gzipped
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.utils.Utils
 import com.osudroid.utils.Debug
@@ -123,7 +124,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
                 cursors = cursorMoves.map { it.toCursor() },
             )
 
-            Platform.fileSystem.sink(filename.toPath()).gzip().buffer().use {
+            Platform.fileSystem.sink(filename.toPath()).gzipped().buffer().use {
                 it.writeUtf8(ReplayJson.encodeToString(ReplayFile.serializer(), file))
             }
         } catch (e: IOException) {
@@ -151,7 +152,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
             val buffered = source.buffer()
 
             when {
-                buffered.rangeEquals(0, GzipSignature) -> loadJson(buffered.gzip().buffer().readUtf8(), replayFilename, withGameplayData)
+                buffered.rangeEquals(0, GzipSignature) -> loadJson(buffered.gunzipped().buffer().readUtf8(), replayFilename, withGameplayData)
                 LegacyReplay.isLegacy(buffered) -> loadLegacy(buffered, replayFilename, withGameplayData)
                 // The JSON replays written before they were compressed, named .odr as osu!droid's.
                 else -> loadJson(buffered.readUtf8(), replayFilename, withGameplayData)

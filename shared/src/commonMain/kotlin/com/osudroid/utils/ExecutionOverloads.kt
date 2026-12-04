@@ -1,5 +1,5 @@
-@file:JvmName("Execution")
-@file:JvmMultifileClass
+@file:kotlin.jvm.JvmName("Execution")
+@file:kotlin.jvm.JvmMultifileClass
 
 package com.osudroid.utils
 

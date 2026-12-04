@@ -1,4 +1,4 @@
-@file:JvmName("NumberExt")
+@file:kotlin.jvm.JvmName("NumberExt")
 
 package com.osudroid.math
 

@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import kotlin.jvm.JvmOverloads
 import com.osudroid.OsuGame
 
 import com.osudroid.utils.ModHashMap

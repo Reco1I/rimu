@@ -1,4 +1,4 @@
-@file:JvmName("FileChecksums")
+@file:kotlin.jvm.JvmName("FileChecksums")
 
 package com.osudroid.utils
 

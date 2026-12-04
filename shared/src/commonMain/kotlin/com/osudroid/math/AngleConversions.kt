@@ -1,4 +1,4 @@
-@file:JvmName("AngleConversions")
+@file:kotlin.jvm.JvmName("AngleConversions")
 
 package com.osudroid.math
 

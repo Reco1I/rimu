@@ -18,9 +18,8 @@ import okio.Buffer
 import okio.BufferedSource
 import okio.ByteString.Companion.decodeHex
 import okio.IOException
-import okio.Inflater
 import okio.Source
-import okio.inflate
+import com.reco1l.verktex.io.inflatedRaw
 import okio.use
 import com.osudroid.game.Constants
 
@@ -68,7 +67,7 @@ internal object LegacyReplay {
             // java.util.zip.ZipOutputStream writes the sizes of deflated entries after them, so the
             // data is inflated up to its end instead.
             // Raw deflate, without a zlib header (nowrap).
-            ZipDeflated -> source.inflate(Inflater(true))
+            ZipDeflated -> source.inflatedRaw()
 
             ZipStored -> {
                 if (flags and ZipDataDescriptorFlag != 0) {

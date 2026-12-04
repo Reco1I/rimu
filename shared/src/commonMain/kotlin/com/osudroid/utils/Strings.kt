@@ -1,4 +1,4 @@
-@file:JvmName("StringUtils")
+@file:kotlin.jvm.JvmName("StringUtils")
 package com.osudroid.utils
 
 import kotlin.jvm.JvmName

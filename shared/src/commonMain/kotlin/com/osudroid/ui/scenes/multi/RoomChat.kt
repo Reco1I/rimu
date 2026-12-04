@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import kotlin.jvm.JvmOverloads
 import com.osudroid.multiplayer.MultiplayerClient
 
 import com.osudroid.multiplayer.logMultiplayer

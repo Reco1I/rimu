@@ -1,5 +1,6 @@
 package com.osudroid.skinning
 
+import kotlin.jvm.JvmStatic
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.SkinFile
 import com.osudroid.library.store.LibraryFiles

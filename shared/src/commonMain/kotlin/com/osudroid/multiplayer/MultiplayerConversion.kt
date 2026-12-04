@@ -1,4 +1,4 @@
-@file:JvmName("MultiplayerConverter")
+@file:kotlin.jvm.JvmName("MultiplayerConverter")
 
 package com.osudroid.multiplayer
 

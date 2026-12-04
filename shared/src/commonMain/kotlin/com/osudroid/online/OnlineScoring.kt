@@ -1,5 +1,6 @@
 package com.osudroid.online
 
+import kotlin.jvm.JvmStatic
 import com.osudroid.scoring.ScoreInfo
 import kotlin.time.Duration.Companion.seconds
 import com.reco1l.verktex.Platform

@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.mainmenu
 
+import kotlin.jvm.JvmStatic
 import com.osudroid.OsuGame
 import com.osudroid.multiplayer.MultiplayerClient
 
