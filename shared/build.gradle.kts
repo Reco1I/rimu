@@ -395,7 +395,7 @@ kotlin {
             implementation("com.github.Reco1I.ini-serialization-kotlinx:ini-serialization-kotlinx:0.2.0")
 
             // Files, streams and hashing.
-            api("com.squareup.okio:okio:3.9.1")
+            api("com.squareup.okio:okio:3.16.4")
 
             // Multiplatform locks and atomics.
             api("org.jetbrains.kotlinx:atomicfu:0.33.0")
