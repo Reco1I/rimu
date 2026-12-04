@@ -2,7 +2,10 @@ package com.osudroid.web
 
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
+import com.osudroid.library.LibraryImport
+import com.osudroid.replay.Replay
 import com.osudroid.settings.OsuSettings
+import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.osudroid.ui.test.OsuGameplayUITests
 import com.osudroid.ui.test.OsuSceneUITests
 import com.osudroid.ui.test.OsuUITests
@@ -13,6 +16,7 @@ import com.reco1l.verktex.PlatformApplication
 import com.reco1l.verktex.testing.VerktexUITests
 import com.reco1l.verktex.web.WebGameHost
 import com.reco1l.verktex.web.testing.WebUITestApplication
+import okio.Path
 
 /**
  * The game in a browser, which starts the game ([OsuGame.start]), the counterpart of the desktop's
@@ -25,6 +29,14 @@ class OsuWeb : WebGameHost(), OsuGameHost {
     override fun onEngineInitialized() = OsuGame.start()
 
     override fun onEngineStarted() = OsuGame.onEngineStarted()
+
+    // What's dropped on the page is opened as Android opens what the game was opened with: a replay
+    // is watched, archives (beatmap sets, skins) are imported.
+    override fun onFilesDropped(files: List<Path>) {
+        val (replays, archives) = files.map { it.toString() }.partition { Replay.isReplayFilename(it) }
+        replays.firstOrNull()?.let { MainScene.watchReplay(it) }
+        archives.forEach { LibraryImport.refresh(it) }
+    }
 }
 
 /**

@@ -14,6 +14,8 @@ platform (`verktex/docs/web-platform.md`), and `:webApp` is its page.
 - `OsuWeb` (`webApp/src/wasmJsMain/`) is the game's host, as `OsuDesktop` is on desktop, and
   `OsuUITestsWeb` the UI test browser. The page serves Verktex's assets, the game's and its strings,
   listed in `assets/assets.txt` (`webAssets` in `webApp/build.gradle.kts`).
+- Files dropped on the page are opened as Android opens what the game was opened with
+  (`OsuWeb.onFilesDropped`): replays are watched, beatmap sets and skins imported.
 - Everything runs on the page's thread: what's long has to suspend now and then.
 - The database is Room's, over `WebWorkerSQLiteDriver`: SQLite WASM in a worker,
   `shared/web/sqlite-worker/worker.js`, an npm package of `:shared` that webpack bundles. It's kept in
@@ -23,5 +25,4 @@ platform (`verktex/docs/web-platform.md`), and `:webApp` is its page.
 - Zip archives and gzip replays go through Verktex's `Compression` (`openZipArchive`, `gunzipped`,
   `gzipped`, `inflatedRaw`), as zlib isn't there.
 
-Not yet: keeping the library and settings between visits, videos, importing archives the user drops
-on the page, and the online parts, which need the servers to allow the page's origin (CORS).
+Not yet: keeping the library and settings between visits, videos, and the online parts, which need the servers to allow the page's origin (CORS).
