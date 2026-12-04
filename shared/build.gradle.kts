@@ -1,10 +1,12 @@
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.w3c.dom.Element
 
 // The game: gameplay, beatmaps, difficulty, mods, scoring and UI, shared by its applications
-// (:androidApp and :desktopApp), with the targets of Verktex, see docs/multiplatform-game.md.
+// (:androidApp, :desktopApp and :webApp), with the targets of Verktex, see docs/multiplatform-game.md
+// and docs/web.md.
 // commonMain is common Kotlin, which can't depend on Android or the JVM (checkCommonSources checks
 // it). androidMain is the Android side of the game (the database, the views, the features only
 // Android has), with its resources.
@@ -318,8 +320,9 @@ tasks.matching { it.name == "check" || it.name == "desktopTest" }.configureEach 
 
 val roomVersion = "3.0.3"
 
-// The bundled SQLite, the database's driver on Android and desktop. It has no wasm artifact.
-val sqliteBundledVersion = "2.7.1"
+// SQLite's drivers: the bundled SQLite on Android and desktop (it has no wasm artifact), and on the
+// web a worker running SQLite WASM (web/sqlite-worker/).
+val sqliteVersion = "2.7.1"
 
 kotlin {
     android {
@@ -355,6 +358,12 @@ kotlin {
         }
     }
 
+    // Browsers, through Kotlin/Wasm, see docs/web.md.
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+    }
+
     compilerOptions {
         // Room generates the expect/actual constructor of the database (OsuDatabaseConstructor).
         freeCompilerArgs.add("-Xexpect-actual-classes")
@@ -379,11 +388,11 @@ kotlin {
 
             // Upstream's replays, written with Java's object serialization, see LegacyReplay: the
             // library is github.com/Reco1I/java-serialization-kotlinx, published with JitPack.
-            implementation("com.github.Reco1I.java-serialization-kotlinx:java-serialization-kotlinx:0.1.0")
+            implementation("com.github.Reco1I.java-serialization-kotlinx:java-serialization-kotlinx:0.2.0")
 
             // Skins' skin.ini, read as @Serializable classes, see LegacySkinIni: the library is
             // github.com/Reco1I/ini-serialization-kotlinx, published with JitPack.
-            implementation("com.github.Reco1I.ini-serialization-kotlinx:ini-serialization-kotlinx:0.1.0")
+            implementation("com.github.Reco1I.ini-serialization-kotlinx:ini-serialization-kotlinx:0.2.0")
 
             // Files, streams and hashing.
             api("com.squareup.okio:okio:3.9.1")
@@ -402,7 +411,7 @@ kotlin {
 
         androidMain.dependencies {
             // The database's driver, see osuDatabaseDriver().
-            implementation("androidx.sqlite:sqlite-bundled:$sqliteBundledVersion")
+            implementation("androidx.sqlite:sqlite-bundled:$sqliteVersion")
 
             // The parent of the activities' theme (res/values/styles.xml).
             implementation("androidx.appcompat:appcompat:1.7.1")
@@ -413,7 +422,14 @@ kotlin {
 
         getByName("desktopMain").dependencies {
             // The database's driver, see osuDatabaseDriver().
-            implementation("androidx.sqlite:sqlite-bundled:$sqliteBundledVersion")
+            implementation("androidx.sqlite:sqlite-bundled:$sqliteVersion")
+        }
+
+        getByName("wasmJsMain").dependencies {
+            // The database's driver, over the worker of web/sqlite-worker/, see osuDatabaseDriver().
+            implementation("androidx.sqlite:sqlite-web:$sqliteVersion")
+            implementation(npm("rimu-sqlite-worker", layout.projectDirectory.dir("web/sqlite-worker").asFile))
+            implementation("org.jetbrains.kotlinx:kotlinx-browser:0.6.1")
         }
 
         getByName("desktopTest").dependencies {
@@ -442,6 +458,7 @@ tasks.named<Jar>("desktopJar") {
 dependencies {
     add("kspAndroid", "androidx.room3:room3-compiler:$roomVersion")
     add("kspDesktop", "androidx.room3:room3-compiler:$roomVersion")
+    add("kspWasmJs", "androidx.room3:room3-compiler:$roomVersion")
 }
 
 room3 {

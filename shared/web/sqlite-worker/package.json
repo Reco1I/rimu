@@ -1,0 +1,10 @@
+{
+  "name": "rimu-sqlite-worker",
+  "version": "1.0.0",
+  "description": "The web worker of rimu!'s database on the web: SQLite WASM behind androidx's WebWorkerSQLiteDriver protocol",
+  "license": "Apache-2.0",
+  "private": true,
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.50.1-build1"
+  }
+}
