@@ -339,7 +339,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
             }
 
             if (selectedBeatmap.needsDifficultyCalculation) {
-                val newInfo = BeatmapInfo(beatmap, selectedBeatmap.dateImported, true)
+                val newInfo = BeatmapInfo(beatmap, selectedBeatmap.setDirectory, selectedBeatmap.filename, selectedBeatmap.dateImported, true)
                 selectedBeatmap.apply(newInfo)
                 DatabaseManager.beatmapInfoTable.update(newInfo)
             }

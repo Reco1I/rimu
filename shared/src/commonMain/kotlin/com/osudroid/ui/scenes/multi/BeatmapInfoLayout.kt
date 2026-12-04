@@ -236,7 +236,7 @@ class BeatmapInfoLayout(
                 ensureActive()
 
                 if (beatmap != null) {
-                    val newInfo = BeatmapInfo(beatmap, beatmapInfo.dateImported, true, this)
+                    val newInfo = BeatmapInfo(beatmap, beatmapInfo.setDirectory, beatmapInfo.filename, beatmapInfo.dateImported, true, this)
                     beatmapInfo.apply(newInfo)
                     DatabaseManager.beatmapInfoTable.update(newInfo)
 

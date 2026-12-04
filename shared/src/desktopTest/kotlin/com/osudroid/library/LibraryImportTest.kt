@@ -50,6 +50,9 @@ class LibraryImportTest {
         DatabaseManager.openInMemory()
         LibraryFiles.store = FileStore(File(folder, "files").toOkioPath())
         Notifications.reset()
+
+        // The library is kept between tests: start from the empty database's.
+        runBlocking { LibraryManager.loadFromDatabase() }
     }
 
     @After
@@ -217,7 +220,10 @@ class LibraryImportTest {
     @Test
     fun testRefreshesRunInTheBackgroundOneAtATime() = runBlocking {
         Settings[OsuSettings.DeleteOsz] = false
-        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
+
+        // Kept outside osu!droid's folder, whose archives are offered to import.
+        val elsewhere = File(folder, "Elsewhere").apply { mkdirs() }
+        val osz = archive(File(elsewhere, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
 
         val first = LibraryImport.refresh(osz.path)
         val second = LibraryImport.refresh()
