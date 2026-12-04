@@ -40,7 +40,10 @@ object OsuSettings {
     private val keys = LinkedHashMap<String, OsuSettingKey<*>>()
 
     private inline fun <reified T> key(name: String, default: T, bounds: IntRange? = null, isSensitive: Boolean = false) =
-        OsuSettingKey(name, default, serializer<T>(), bounds, isSensitive).also { keys[name] = it }
+        OsuSettingKey(name, default, serializer<T>(), bounds, isSensitive).also {
+            // Settings are stored, and their values cached, by name: two keys of one name would read each other's.
+            check(keys.put(name, it) == null) { "Two settings are named \"$name\"" }
+        }
 
     /**
      * Every setting of the game, by name.
@@ -109,7 +112,7 @@ object OsuSettings {
 
     @JvmField val CorePath = key("corePath", "")
     // The skin in use, by name, empty for the default skin, see Skins.
-    @JvmField val SkinName = key("skin", "")
+    @JvmField val SkinName = key("skinName", "")
     @JvmField val SkinTopPath = key("skinTopPath", "")
     @JvmField val BeatmapPath = key("directory", "")
     @JvmField val DeleteOsz = key("deleteosz", true)
