@@ -6,10 +6,15 @@ platform (`verktex/docs/web-platform.md`), and `:webApp` is its page.
 ```bash
 # The game, served by webpack's development server (http://localhost:8080/)
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun
-# The UI test browser: the same page with ?uitests (and ?test=osu!/Hit circles to open a test)
+# The UI test browser: the same page with ?uitests (and ?test=osu!/Hit circles to open a test),
+# which -PwebUITests opens
+./gradlew :webApp:wasmJsBrowserDevelopmentRun -PwebUITests
 # A folder to serve as it is
 ./gradlew :webApp:wasmJsBrowserDistribution
 ```
+
+The run configurations **rimu!: Game (Web)** and **rimu!: UI Tests (Web)** run these, with
+`--continuous` to rebuild on changes.
 
 - `OsuWeb` (`webApp/src/wasmJsMain/`) is the game's host, as `OsuDesktop` is on desktop, and
   `OsuUITestsWeb` the UI test browser. The page serves Verktex's assets, the game's and its strings,

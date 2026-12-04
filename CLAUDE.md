@@ -99,6 +99,7 @@ Verktex's abstract `UITestActivity` (`verktex/.../android/`) and `UITestApplicat
 
 - **rimu!: UI Tests (Android)**: `:androidApp`'s `OsuUITestActivity`, every suite, Verktex's included.
 - **rimu!: UI Tests (Desktop)**: `./gradlew :desktopApp:runUITests`, every suite, Verktex's included.
+- **rimu!: UI Tests (Web)**: `./gradlew :webApp:wasmJsBrowserDevelopmentRun -PwebUITests`, every suite, in the browser (the page with `?uitests`).
 - **rimu!: Verktex UI Tests (Desktop)**: `./gradlew :verktex:desktopApp:run`, Verktex's browser alone. The engine's own **Verktex: UI Tests (Desktop)** runs `:desktopApp:run` from the project's root, so it only works with `verktex/` opened on its own: from the game, it opens the game.
 
 The Android browser is enabled only in debug and profile builds and runs in its own process. Open a test directly with:
@@ -116,7 +117,7 @@ On desktop, `--test` opens a test and `--screenshot <file.png>` saves a frame an
 ./gradlew :desktopApp:runUITests --args="--test 'osu!/Hit circles' --screenshot build/hit-circles.png"
 ```
 
-The game itself runs with **rimu!: Game (Android)** and **rimu!: Game (Desktop)** (`./gradlew :desktopApp:run`).
+The game itself runs with **rimu!: Game (Android)**, **rimu!: Game (Desktop)** (`./gradlew :desktopApp:run`) and **rimu!: Game (Web)** (`./gradlew :webApp:wasmJsBrowserDevelopmentRun`, which opens it in the browser).
 
 ### Asset / Resource Loading
 

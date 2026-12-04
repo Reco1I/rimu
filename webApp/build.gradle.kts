@@ -36,6 +36,11 @@ kotlin {
         browser {
             commonWebpackConfig {
                 outputFileName = "rimu.js"
+
+                // -PwebUITests opens the UI test browser instead of the game (rimu!: UI Tests (Web)).
+                if (providers.gradleProperty("webUITests").isPresent) {
+                    devServer = (devServer ?: org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig.DevServer()).copy(open = "/?uitests")
+                }
             }
         }
         binaries.executable()
