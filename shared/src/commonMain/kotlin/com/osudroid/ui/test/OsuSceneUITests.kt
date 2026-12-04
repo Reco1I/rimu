@@ -35,7 +35,6 @@ import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.testing.UITestStage
 import com.reco1l.verktex.testing.UITestSuite
 import com.reco1l.verktex.ui.FAIcon
-import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.textButton
@@ -44,6 +43,27 @@ import com.osudroid.ui.scenes.mainmenu.RythimManager
 import com.reco1l.verktex.ui.text.text
 import com.osudroid.library.LibraryManager
 import com.osudroid.online.OnlineManager
+import com.osudroid.mods.Mod
+import com.osudroid.mods.ModHardRock
+import com.osudroid.resources.Res
+import com.osudroid.ui.notifications.NotificationCenter
+import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetCard
+import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetDetails
+import com.osudroid.ui.scenes.mainmenu.MenuButton
+import com.osudroid.ui.scenes.modmenu.ModMenuSearchInput
+import com.osudroid.ui.scenes.modmenu.ModMenuToggle
+import com.osudroid.ui.scenes.songselect.BeatmapCarrousel
+import com.osudroid.ui.scenes.songselect.BeatmapPanel
+import com.osudroid.ui.scenes.songselect.BeatmapSetPanel
+import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.testing.findComponent
+import com.reco1l.verktex.ui.IconButton
+import com.reco1l.verktex.ui.container.RecyclerContainer
+import com.reco1l.verktex.ui.container.ScrollableContainer
+import com.reco1l.verktex.ui.control.SeekBar
+import com.reco1l.verktex.ui.control.TextInput
+import com.reco1l.verktex.ui.dialog.ConfirmDialog
 
 /**
  * Tests for the scenes of the game and the components that need the game around them, which runs
@@ -78,12 +98,8 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         test("Main menu") {
             useGameContext()
-            scene(MainScene())
-        }
-
-        test("Main menu intro") {
-            useGameContext()
-            scene(MainScene(playIntro = true))
+            subsection("Menu") { mainMenu(MainScene()) }
+            subsection("Intro") { mainMenu(MainScene(playIntro = true)) }
         }
 
         test("Music panel") {
@@ -95,138 +111,154 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 OsuGame.music.next()
             }
 
-            lateinit var trigger: Button
-            trigger = textButton {
+            // The button the panel opens from, as the main menu's.
+            lateinit var player: MusicPlayer
+            val trigger = textButton {
                 anchor = Anchor.TopRight
                 origin = Anchor.TopRight
                 x = (-16f).dip
                 y = 16f.dip
                 text = "Music"
                 leadingIcon = faSolidIcon(FAIcon.Music)
-                onActionUp = { MusicPlayer(trigger).show() }
+                onActionUp = { player.show() }
             }
+            player = MusicPlayer(trigger)
+            player.show()
+            onDispose { player.hide() }
 
-            MusicPlayer(trigger).show()
+            fun button(vararg icons: Int) = input.click { findComponent<IconButton>(player) { it.icon in icons } }
+
+            step("Pause or play") { button(FAIcon.Play, FAIcon.Pause) }
+            step("Next song") { button(FAIcon.ForwardFast) }
+            step("Previous song") { button(FAIcon.BackwardFast) }
+            step("Seek to the middle") { input.click { findComponent<SeekBar>(player) } }
+            step("Close") { clickBackdrop { player } }
+            step("Open") { input.click(trigger) }
         }
 
         test("Game loader") {
-            gameLoader(isRestart = false, epilepsyWarning = false)
-        }
-
-        test("Game loader (restart)") {
-            gameLoader(isRestart = true, epilepsyWarning = false)
-        }
-
-        test("Game loader (epilepsy warning)") {
-            gameLoader(isRestart = false, epilepsyWarning = true)
+            subsection("First play") { gameLoader(isRestart = false, epilepsyWarning = false) }
+            subsection("Restart") { gameLoader(isRestart = true, epilepsyWarning = false) }
+            subsection("Epilepsy warning") { gameLoader(isRestart = false, epilepsyWarning = true) }
         }
 
         test("Settings") {
             useGameContext()
-            scene(SettingsMenu())
+            val settings = scene(SettingsMenu())
+
+            for (section in listOf("Gameplay", "Graphics", "Audio", "Input", "General")) {
+                step("Open $section") { clickButton(section) { settings } }
+            }
+            step("Scroll down") {
+                input.scroll(findComponents<ScrollableContainer>(settings).lastOrNull() ?: return@step log("Nothing to scroll"), -8f)
+            }
+            step("Go back") { input.press(KeyboardEvent.Key.Escape) }
         }
 
         test("Song select") {
             useGameContext()
             // Confirming a beatmap plays it.
             allowsNavigation = true
-            scene(SongSelect().apply { loadBeatmaps() })
+            val songSelect = scene(SongSelect().apply { loadBeatmaps() })
+
+            fun carrousel() = findComponent<BeatmapCarrousel>(songSelect)
+            // The panel of the set at [index] of the carrousel, once it's shown.
+            fun setPanel(index: Int) = carrousel()?.let { c ->
+                val directory = c.data.getOrNull(index)?.beatmapSetInfo?.directory
+                findComponent<BeatmapSetPanel>(c) { it.boundData?.beatmapSetInfo?.directory == directory }
+            }
+            fun beatmapPanel(index: Int, beatmap: Int) = setPanel(index)?.let { findComponents<BeatmapPanel>(it).let { panels -> panels.getOrNull(if (beatmap < 0) panels.size + beatmap else beatmap) } }
+
+            step("Select the second set") { input.click { setPanel(1)?.button } }
+            step("Select its hardest beatmap") {
+                // Once the set expanded.
+                input.wait(0.5f)
+                input.click { beatmapPanel(1, -1) }
+            }
+            step("Scroll down") { input.scroll(carrousel() ?: return@step log("No beatmaps"), -6f) }
+            step("Search \"blue\"") {
+                input.click { findComponent<TextInput>(songSelect) }
+                input.type("blue")
+            }
+            step("Clear the search") {
+                input.click { findComponent<TextInput>(songSelect) }
+                input.erase()
+            }
+            step("Select the first set") { input.click { setPanel(0)?.button } }
+            step("Play its first beatmap") {
+                // Pressing the beatmap selected confirms it.
+                input.click { beatmapPanel(0, 0) }
+                input.wait(0.3f)
+                input.click { beatmapPanel(0, 0) }
+            }
         }
 
         test("Mod menu") {
             useGameContext()
             BeatmapSelection.beatmap = firstBeatmap()
 
-            val modMenu = ModMenu(ModHashMap())
-            showModMenuButton(modMenu)
-            onDispose { modMenu.hide() }
-            modMenu.show()
-        }
+            subsection("No mods") { modMenu(ModHashMap()) }
 
-        test("Mod menu (selected mods)") {
-            useGameContext()
-            BeatmapSelection.beatmap = firstBeatmap()
-
-            // Mods with settings, and one without, so that the customization has a few to list.
-            val mods = ModHashMap().apply {
-                listOf(ModDoubleTime(), ModHidden(), ModDifficultyAdjust()).forEach { put(it::class, it) }
+            subsection("Selected mods") {
+                // Mods with settings, and one without, so that the customization has a few to list.
+                modMenu(ModHashMap().apply {
+                    listOf(ModDoubleTime(), ModHidden(), ModDifficultyAdjust()).forEach { put(it::class, it) }
+                })
             }
 
-            val modMenu = ModMenu(mods)
-            showModMenuButton(modMenu)
-            onDispose { modMenu.hide() }
-            modMenu.show()
-        }
-
-        test("Mod menu (multiplayer)") {
-            useGameContext()
-            BeatmapSelection.beatmap = firstBeatmap()
-
-            // A free mod room this player doesn't host, so only the mods of the player can change.
-            val player = TestData.roomPlayer(OnlineManager.getInstance().userId)
-            MultiplayerClient.enter()
-            OsuGame.multiplayer?.player = player
-            OsuGame.multiplayer?.room = MockRoom().apply {
-                host = player.id + 1
-                addPlayer(player)
-                addPlayer(TestData.roomPlayer(player.id + 1))
+            subsection("Multiplayer") {
+                // A free mod room this player doesn't host, so only the mods of the player can change.
+                val player = TestData.roomPlayer(OnlineManager.getInstance().userId)
+                MultiplayerClient.enter()
+                OsuGame.multiplayer?.player = player
+                OsuGame.multiplayer?.room = MockRoom().apply {
+                    host = player.id + 1
+                    addPlayer(player)
+                    addPlayer(TestData.roomPlayer(player.id + 1))
+                }
+                modMenu(ModHashMap())
             }
-
-            val modMenu = ModMenu(ModHashMap())
-            showModMenuButton(modMenu)
-            onDispose { modMenu.hide() }
-            modMenu.show()
         }
 
         test("Results") {
-            results()
-        }
+            subsection("Score") { results() }
 
-        test("Results (ranks)") {
-            linearContainer {
-                anchor = Anchor.Center
-                origin = Anchor.Center
+            subsection("Ranks") {
+                linearContainer {
+                    anchor = Anchor.Center
+                    origin = Anchor.Center
 
-                for (mark in listOf("XH", "X", "SH", "S", "A", "B", "C", "D")) {
-                    +RankText(mark, 112f.dip)
+                    for (mark in listOf("XH", "X", "SH", "S", "A", "B", "C", "D")) {
+                        +RankText(mark, 112f.dip)
+                    }
                 }
             }
-        }
 
-        test("Results (SS)") {
-            results(isPerfect = true)
-        }
+            subsection("SS") { results(isPerfect = true) }
 
-        test("Results (replay)") {
-            results(action = ResultsAction.WatchReplay, isFreshPlay = false)
-        }
+            subsection("Replay") { results(action = ResultsAction.WatchReplay, isFreshPlay = false) }
 
-        test("Results (submitting)") {
-            results { it.showSubmission(ScoreSubmissionCard(1234, 98_000_000, 0.97f, 4321f)) }
-        }
-
-        test("Results (submitted)") {
-            results {
+            subsection("Submission") {
                 val card = ScoreSubmissionCard(1234, 98_000_000, 0.97f, 4321f)
-                it.showSubmission(card)
-                card.show(52, 1201, 98_845_210, 0.9712f, 4352f)
+                results { it.showSubmission(card) }
+                step("Submitted") { card.show(52, 1201, 98_845_210, 0.9712f, 4352f) }
             }
-        }
 
-        test("Results (multiplayer)") {
-            MultiplayerClient.enter()
-            OsuGame.multiplayer?.room = MockRoom()
+            subsection("Multiplayer") {
+                MultiplayerClient.enter()
+                OsuGame.multiplayer?.room = MockRoom()
 
-            results(action = ResultsAction.None) { scene ->
-                val stats = Array(8) { i ->
-                    testStatistic(400, false, "Player ${i + 1}").copy(
-                        rawScore = 900_000L - i * 61_000L,
-                        totalScore = 900_000L - i * 61_000L,
-                        isAlive = i != 5
-                    )
+                results(action = ResultsAction.None) { scene ->
+                    val stats = Array(8) { i ->
+                        testStatistic(400, false, "Player ${i + 1}").copy(
+                            rawScore = 900_000L - i * 61_000L,
+                            totalScore = 900_000L - i * 61_000L,
+                            isAlive = i != 5
+                        )
+                    }
+
+                    scene.showLeaderboard(ResultsLeaderboard(stats, stats[2]) { log("Selected ${it.playerName}") })
                 }
-
-                scene.showLeaderboard(ResultsLeaderboard(stats, stats[2]) { log("Selected ${it.playerName}") })
             }
         }
 
@@ -262,18 +294,31 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             val players = List(3) { TestData.roomPlayer(it + 10L) }
             var elapsed = 0f
             var index = 0
+            var isChattering = true
+
+            fun message() = chat.onRoomChatMessage(players[index % players.size], SAMPLE_MESSAGES[index++ % SAMPLE_MESSAGES.size])
+            fun ready() = chat.onSystemChatMessage("${players[index++ % players.size].name} is ready", "#FFD966")
 
             onEachFrame {
+                if (!isChattering) return@onEachFrame
                 elapsed += it.elapsedFrameTime
-                if (elapsed < 1.5f) {
-                    return@onEachFrame
-                }
+                if (elapsed < 1.5f) return@onEachFrame
                 elapsed = 0f
+                if (index % 4 == 3) ready() else message()
+            }
 
-                when (index++ % 4) {
-                    3 -> chat.onSystemChatMessage("${players[index % players.size].name} is ready", "#FFD966")
-                    else -> chat.onRoomChatMessage(players[index % players.size], SAMPLE_MESSAGES[index % SAMPLE_MESSAGES.size])
-                }
+            stepLabel("The room")
+            toggleStep("Chatter", isChattering) { isChattering = it }
+            step("A player talks") { message() }
+            step("A player gets ready") { ready() }
+
+            stepLabel("The player")
+            step("Collapse") { if (chat.isExpanded) input.click(chat, Vec2(0.5f, 0.05f)) }
+            step("Expand") { if (!chat.isExpanded) input.click { findComponent<RoomChat.ChatButton>(chat) } }
+            step("Send a message") {
+                input.click { findComponent<TextInput>(chat) }
+                input.type("gl hf")
+                input.confirm()
             }
         }
 
@@ -292,12 +337,14 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             })
 
             log("200 made up sets in pages of 50, without covers")
+            listingSteps()
         }
 
         test("Beatmap listing (mirror)") {
             useGameContext()
             scene(BeatmapListingScene())
             log("Searches the selected mirror, it needs a connection")
+            listingSteps()
         }
     }
 
@@ -371,6 +418,13 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         scene(scene)
         block(scene)
+
+        when (action) {
+            ResultsAction.Retry -> step("Retry") { clickButton(Res.string.results_retry) { scene } }
+            ResultsAction.WatchReplay -> step("Watch the replay") { clickButton(Res.string.results_watch_replay) { scene } }
+            ResultsAction.None -> {}
+        }
+        step("Go back") { input.click { findComponent<IconButton>(scene) { it.icon == FAIcon.ArrowLeft } } }
     }
 
     private fun testStatistic(notes: Int, isPerfect: Boolean, name: String = "Player"): ScoreInfo {
@@ -424,65 +478,107 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
     private fun firstBeatmap() = LibraryManager.getLibrary().firstOrNull()?.beatmaps?.firstOrNull()
 
-    // The mod menu covers the stage, the button opens it again after it's closed.
-    private fun UITestStage.showModMenuButton(modMenu: ModMenu) = textButton {
-        anchor = Anchor.Center
-        origin = Anchor.Center
-        text = "Mods"
-        onActionUp = { modMenu.show() }
+    // The menu, pressed as the player would. Opening another scene is only logged.
+    private fun UITestStage.mainMenu(menu: MainScene) {
+        scene(menu)
+
+        fun menuButton(title: String) = input.click { findComponent<MenuButton>(menu) { title in it.text.toString() } }
+
+        step("Open the notifications") { input.click { findComponent<IconButton>(menu) { it.icon == FAIcon.Bell } } }
+        step("Close them") { clickBackdrop { findOverlay<NotificationCenter>() } }
+        step("Press Solo") { menuButton("Solo") }
+        step("Press Exit") { menuButton("Exit") }
+        step("Stay") { clickButton("No") { findOverlay<ConfirmDialog>() } }
+    }
+
+    // The mod menu over the stage, as song select shows it, and steps choosing mods in it.
+    private fun UITestStage.modMenu(mods: ModHashMap) {
+        val menu = ModMenu(mods)
+        onDispose { menu.hide() }
+        menu.show()
+
+        // A mod the menu doesn't offer (e.g. in a free mod room) is skipped.
+        fun toggle(name: String, predicate: (Mod) -> Boolean) = step("Choose $name") {
+            if (findComponent<ModMenuToggle>(menu) { predicate(it.mod) }?.isVisible != true) return@step log("$name isn't offered")
+            input.click { findComponent<ModMenuToggle>(menu) { predicate(it.mod) } }
+        }
+
+        step("Search \"hid\"") {
+            input.click { findComponent<ModMenuSearchInput>(menu) }
+            input.type("hid")
+        }
+        toggle("Hidden") { it is ModHidden }
+        step("Clear the search") {
+            input.click { findComponent<ModMenuSearchInput>(menu) }
+            input.erase()
+        }
+        toggle("Hard Rock") { it is ModHardRock }
+        toggle("Double Time") { it is ModDoubleTime }
+        step("Customize") { clickButton("Customize") { menu } }
+        step("Back to the mods") { clickButton("Mods") { menu } }
+        step("Clear") { clickButton("Clear") { menu } }
+        step("Back") { clickButton("Back") { menu } }
+        step("Show again") { menu.show() }
+    }
+
+    // Steps searching the listing and opening a set, as the player would.
+    private fun UITestStage.listingSteps() {
+        fun listing() = currentScene as? BeatmapListingScene
+        fun search(query: String) {
+            input.click { listing()?.let { findComponent<TextInput>(it) } }
+            input.erase()
+            if (query.isNotEmpty()) input.type(query)
+            input.confirm()
+        }
+
+        step("Search \"blue\"") { search("blue") }
+        step("Clear the search") { search("") }
+        fun card() = listing()?.let { findComponent<BeatmapSetCard>(it) { c -> c.isBound } }
+        step("Open a set's details") {
+            // Once the search shows its results.
+            input.waitUntil { card() != null }
+            input.click(Vec2(0.5f, 0.1f)) { card() }
+        }
+        step("Close them") { clickBackdrop { findOverlay<BeatmapSetDetails>() ?: listing()?.let { findComponent<BeatmapSetDetails>(it) } } }
+        step("Scroll down") {
+            val grid = listing()?.let { findComponent<RecyclerContainer<*, *>>(it) } ?: return@step log("Nothing to scroll")
+            input.drag(grid, Vec2(0.5f, 0.8f), Vec2(0.5f, 0.2f))
+        }
     }
 
     // Events the server would send to the room, sent straight to the room scene.
-    private fun UITestStage.roomEvents() = linearContainer {
-        orientation = LinearContainer.Orientation.Horizontal
-        // Below the top bar, at the right of the beatmap's section title, where they cover the least.
-        anchor = Anchor.TopRight
-        origin = Anchor.TopRight
-        x = (-16f).dip
-        y = 96f.dip
-        spacing = 4f.dip
-
+    private fun UITestStage.roomEvents() {
         var nextPlayerId = 100L
 
-        fun event(name: String, action: () -> Unit) = textButton {
-            text = name
-            variant = Button.Variant.Surface
-            density = Button.Density.Small
-            onActionUp = {
-                val roomScene = OsuGame.multiplayer?.roomScene
-
-                if (roomScene == null) {
-                    log("Not in a room")
-                } else {
-                    action()
-                    log(name)
-                }
-            }
+        fun event(name: String, action: () -> Unit) = step(name) {
+            if (OsuGame.multiplayer?.roomScene == null) log("Not in a room") else action()
         }
 
-        event("Player joins") {
+        stepLabel("The server")
+
+        event("A player joins") {
             OsuGame.multiplayer?.roomScene?.onPlayerJoin(TestData.roomPlayer(nextPlayerId++))
         }
 
-        event("Player ready") {
+        event("A player gets ready") {
             val room = OsuGame.multiplayer?.room ?: return@event
             val player = room.activePlayers.firstOrNull { it.id != OsuGame.multiplayer?.player?.id && it.status != PlayerStatus.Ready }
                 ?: return@event
             OsuGame.multiplayer?.roomScene?.onPlayerStatusChange(player.id, PlayerStatus.Ready)
         }
 
-        event("Other host") {
+        event("Another player hosts") {
             val room = OsuGame.multiplayer?.room ?: return@event
             val other = room.activePlayers.firstOrNull { it.id != room.host } ?: return@event
             OsuGame.multiplayer?.roomScene?.onRoomHostChange(other.id)
         }
 
-        event("Change beatmap") {
+        event("The beatmap changes") {
             val beatmap = LibraryManager.getLibrary().randomOrNull()?.beatmaps?.randomOrNull() ?: return@event
             OsuGame.multiplayer?.roomScene?.onRoomBeatmapChange(TestData.roomBeatmap(beatmap))
         }
 
-        event("Chat") {
+        event("A player talks") {
             val room = OsuGame.multiplayer?.room ?: return@event
             val player = room.activePlayers.randomOrNull() ?: return@event
             OsuGame.multiplayer?.roomScene?.onRoomChatMessage(player.id, SAMPLE_MESSAGES.random())

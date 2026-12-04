@@ -21,7 +21,8 @@ import kotlinx.coroutines.runBlocking
  * ```
  *
  * `--backend` opens it with a graphics backend, e.g. `Vulkan`, and `--safe-area` simulates a phone's
- * safe area (a `SimulatedSafeArea`, e.g. `CutoutLeft`).
+ * safe area (a `SimulatedSafeArea`, e.g. `CutoutLeft`), and `--run` runs the test's steps in sequence once
+ * it's shown, printing their log.
  */
 class OsuUITestsDesktop(
     initialTest: String?,
@@ -29,7 +30,8 @@ class OsuUITestsDesktop(
     screenshotDelay: Double,
     backend: String? = null,
     safeArea: SimulatedSafeArea? = null,
-) : UITestApplication(initialTest, screenshot, screenshotDelay = screenshotDelay, backend = backend, safeArea = safeArea), OsuGameHost {
+    runsSteps: Boolean = false,
+) : UITestApplication(initialTest, screenshot, screenshotDelay = screenshotDelay, backend = backend, safeArea = safeArea, runsSteps = runsSteps), OsuGameHost {
 
     override val platformApplication = DESKTOP_APPLICATION
 
@@ -50,6 +52,7 @@ fun main(args: Array<String>) {
     var delay = UITestApplication.SCREENSHOT_DELAY_SECONDS
     var backend: String? = null
     var safeArea: SimulatedSafeArea? = null
+    var runsSteps = false
 
     var i = 0
     while (i < args.size) {
@@ -59,13 +62,14 @@ fun main(args: Array<String>) {
             "--delay" -> delay = args.getOrNull(++i)?.toDoubleOrNull() ?: delay
             "--backend" -> backend = args.getOrNull(++i)
             "--safe-area" -> safeArea = UITestApplication.parseSafeArea(args.getOrNull(++i))
+            "--run" -> runsSteps = true
             else -> {
-                System.err.println("Unknown argument: ${args[i]}. Usage: [--test <suite/test>] [--screenshot <file.png> [--delay <seconds>]] [--backend <name>] [--safe-area <name>]")
+                System.err.println("Unknown argument: ${args[i]}. Usage: [--test <suite/test>] [--screenshot <file.png> [--delay <seconds>]] [--backend <name>] [--safe-area <name>] [--run]")
                 exitProcess(2)
             }
         }
         i++
     }
 
-    OsuUITestsDesktop(test, screenshot, delay, backend, safeArea).run()
+    OsuUITestsDesktop(test, screenshot, delay, backend, safeArea, runsSteps).run()
 }

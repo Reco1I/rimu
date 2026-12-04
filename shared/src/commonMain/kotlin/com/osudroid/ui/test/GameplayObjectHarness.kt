@@ -19,18 +19,14 @@ import com.osudroid.game.rules.HitJudging
 import com.osudroid.ui.game.GameplayPlayfield
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.settings.SettingKey
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.LayoutConstraints
-import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.testing.UITestStage
 import com.reco1l.verktex.time.ManualClock
-import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.container.Container
-import com.reco1l.verktex.ui.textButton
 import com.osudroid.utils.BitSet
 import com.osudroid.utils.ModHashMap
 import kotlin.math.PI
@@ -186,7 +182,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         area += gameplayPlayfield
         stage += area
 
-        effectButtons()
+        effectSteps()
 
         stage.onEachFrame {
             // Fits the playfield in the stage, as the game fits it in the screen.
@@ -224,39 +220,24 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     var onRestart: (() -> Unit)? = null
 
     /**
-     * Adds buttons turning the effects of the hits on and off, which are settings of the game.
+     * Adds steps turning the effects of the hits on and off, which are settings of the game.
      */
-    private fun effectButtons() {
-        fun toggle(label: String, key: SettingKey<Boolean>, y: Float) = stage.textButton {
-            x = 16f.dip
-            this.y = y.dip
-            variant = Button.Variant.Surface
-            fun update() { text = "$label: ${if (Settings[key]) "on" else "off"}" }
-            update()
-            onActionUp = {
-                Settings[key] = !Settings[key]
-                update()
-            }
-        }
-
-        toggle("Bursts", OsuSettings.BurstEffects, 16f)
-        toggle("Hit lighting", OsuSettings.HitLighting, 72f)
+    private fun effectSteps() {
+        stage.stepLabel("Effects")
+        stage.toggleStep("Bursts", Settings[OsuSettings.BurstEffects]) { Settings[OsuSettings.BurstEffects] = it }
+        stage.toggleStep("Hit lighting", Settings[OsuSettings.HitLighting]) { Settings[OsuSettings.HitLighting] = it }
     }
 
     /**
-     * Adds a button cycling through the given ways of playing the objects.
+     * Adds a step choosing how the objects are played, among [plays].
      */
-    fun playButton(vararg plays: Play) = stage.textButton {
-        anchor = Anchor.TopRight
-        origin = Anchor.TopRight
-        x = (-16f).dip
-        y = 16f.dip
-        variant = Button.Variant.Surface
-        text = play.label
-        onActionUp = {
-            play = plays[(plays.indexOf(play) + 1) % plays.size]
-            text = play.label
-            stage.log("Playing with ${play.label}")
+    fun playStep(vararg plays: Play) {
+        stage.stepLabel("Play")
+        stage.optionStep("Played by", plays.toList(), play, label = { it.label }) {
+            if (play != it) {
+                play = it
+                stage.log("Playing with ${it.label}")
+            }
         }
     }
 

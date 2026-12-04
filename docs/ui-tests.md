@@ -57,7 +57,33 @@ test("Main menu") {
 
 ## Steps
 
-As in Verktex, what a test lets the user do goes in its steps sidebar, and the steps act through
-emulated input (`input.click(...)`, `input.type(...)`…) on the components, found by reference or with
-`findComponent`, never through their functions. The game's suites are still being moved to steps
-that emulate input.
+As in Verktex, what a test lets the user do goes in its steps sidebar, never in buttons inside the
+test, and the steps act through emulated input (`input.click(...)`, `input.type(...)`…) on the
+components, found by reference or with `findComponent`, never through their functions. A test of
+several variants of a scene (the mod menu with and without mods, the results of each kind of play)
+has a subsection each.
+
+The steps tell apart what the player does from what the game or the server does:
+
+- **The player**: pressing, dragging, typing, through `input`. Steps grouped under a "The player"
+  label when the test has both.
+- **The game or the server**: what happens to the component without the player (a notification
+  posted, a player joining the room, a message in the chat), by calling the game as it would, under
+  "The game" or "The server".
+
+`TestInput.kt` has what the game's steps share:
+
+- `findComponents<T>(root)`: every component of a type, e.g. the nth difficulty button.
+- `clickButton(text) { root }`: clicks the text button showing a text, e.g. a dialog's "No".
+- `clickBackdrop { modal }`: presses outside of a modal's card, which hides it.
+- `findOverlay<T>()`: finds a dialog or a modal shown over the stage, such as the exit dialog.
+
+Gameplay objects are played by the harness (`GameplayObjectHarness`), not by emulated input: its
+"Played by" step chooses Autoplay, a miss or a spin, and its "Effects" steps turn the bursts and the
+hit lighting on and off.
+
+To check a test's steps without watching them, run them headless with `--run`:
+
+```bash
+./gradlew :desktopApp:runUITests --args="--test 'Scenes/Mod menu/No mods' --run --screenshot build/mods.png --delay 30"
+```

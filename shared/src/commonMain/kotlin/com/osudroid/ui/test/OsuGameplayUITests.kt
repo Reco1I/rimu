@@ -33,8 +33,6 @@ import com.reco1l.verktex.testing.column
 import com.reco1l.verktex.testing.section
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.text.text
-import com.reco1l.verktex.ui.Button
-import com.reco1l.verktex.ui.textButton
 import com.osudroid.ui.game.ReplayControls
 import com.reco1l.verktex.math.toFixed
 import com.osudroid.ui.test.GameplayObjectHarness.Play
@@ -51,6 +49,12 @@ import com.osudroid.ui.skin.SpinnerPiece
 import com.osudroid.ui.skin.legacy.LegacyClassicSpinnerPiece
 import com.osudroid.ui.skin.legacy.LegacyModernSpinnerPiece
 import com.osudroid.online.ScoreBoardItem
+import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.testing.findComponent
+import com.reco1l.verktex.ui.FAIcon
+import com.reco1l.verktex.ui.IconButton
+import com.reco1l.verktex.ui.TextButton
+import com.reco1l.verktex.ui.control.SeekBar
 
 /**
  * Tests for the gameplay objects and the HUD, played by autoplay and a made up play instead of a
@@ -61,7 +65,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
     init {
         test("Gameplay circles") {
             val harness = GameplayObjectHarness(this)
-            harness.playButton(Play.Autoplay, Play.Miss)
+            harness.playStep(Play.Autoplay, Play.Miss)
             var index = 0
 
             harness.loop { startTime ->
@@ -74,7 +78,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
         test("Follow points") {
             val harness = GameplayObjectHarness(this)
-            harness.playButton(Play.Autoplay, Play.Miss)
+            harness.playStep(Play.Autoplay, Play.Miss)
 
             // The connections still to add, each when the time to add it comes.
             val pending = mutableListOf<Pair<HitObject, HitObject>>()
@@ -123,7 +127,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
         test("Sliders") {
             val harness = GameplayObjectHarness(this)
-            harness.playButton(Play.Autoplay, Play.Miss)
+            harness.playStep(Play.Autoplay, Play.Miss)
             var index = 0
 
             harness.loop { startTime ->
@@ -157,23 +161,13 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 GameplayObjectHarness.Spawn(spinner) { context -> GameplaySpinner(context, piece) }
             }
 
-            harness.playButton(Play.Autoplay, Play.Spin, Play.Miss)
+            harness.playStep(Play.Autoplay, Play.Spin, Play.Miss)
 
-            textButton {
-                anchor = Anchor.TopRight
-                origin = Anchor.TopRight
-                x = (-16f).dip
-                y = 72f.dip
-                variant = Button.Variant.Surface
-                text = spinnerStyles[style].first
-                onActionUp = {
-                    style = (style + 1) % spinnerStyles.size
-                    text = spinnerStyles[style].first
-                    play()
-                }
+            // Shows the spinner of the style chosen, starting with the skin's.
+            optionStep("Style", spinnerStyles.indices.toList(), label = { spinnerStyles[it].first }) {
+                style = it
+                play()
             }
-
-            play()
         }
 
         test("HUD elements") {
@@ -237,12 +231,18 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             val editor = HUDEditorOverlay(hud, onClosed = { log("Closed") })
             editor.open()
 
-            var frames = 0
-            onEachFrame {
-                // The first element selected once the HUD was laid out.
-                if (++frames == 10) {
-                    editor.selected = hud.elements.firstOrNull()
-                }
+            // Pressed as the player would, through the handles over the elements.
+            fun element(index: Int) = hud.elements.getOrNull(index)
+
+            step("Select the first element") { input.click { element(0) } }
+            step("Drag it") {
+                val element = element(0) ?: return@step log("The HUD has no elements")
+                input.drag(element, Anchor.Center, Vec2(1.5f, 1.5f))
+            }
+            step("Select the second element") { input.click { element(1) } }
+            step("Drag it back") {
+                val element = element(1) ?: return@step log("The HUD has a single element")
+                input.drag(element, Anchor.Center, Vec2(-0.5f, -0.5f))
             }
         }
 
@@ -276,6 +276,16 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 }
                 controls.updateSeekPosition(position, 0f, duration)
             }
+
+            fun iconButton(vararg icons: Int) = input.click { findComponent<IconButton>(controls) { it.icon in icons } }
+
+            step("Pause") { iconButton(FAIcon.Pause) }
+            step("Resume") { iconButton(FAIcon.Play) }
+            step("Seek to the middle") { input.click { findComponent<SeekBar>(controls) } }
+            step("Open the speed") { input.click { findComponent<TextButton>(controls) } }
+            step("Close it") { input.click { findComponent<TextButton>(controls) } }
+            step("Open the options") { iconButton(FAIcon.Sliders) }
+            step("Close them") { iconButton(FAIcon.Sliders) }
         }
     }
 

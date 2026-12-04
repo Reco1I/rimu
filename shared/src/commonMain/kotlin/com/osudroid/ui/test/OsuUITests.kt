@@ -3,8 +3,6 @@ package com.osudroid.ui.test
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.ui.iconButton
-import com.reco1l.verktex.ui.container.LinearContainer
-import com.reco1l.verktex.ui.toast.Toasts
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.FAIcon
 import com.osudroid.utils.currentTimeMillis
@@ -36,7 +34,6 @@ import com.osudroid.ui.skin.FollowCirclePiece
 import com.osudroid.ui.skin.SliderBallPiece
 import com.osudroid.ui.skin.GameplaySkin
 import com.osudroid.ui.skin.HitLightingPiece
-import com.reco1l.verktex.ui.control.Checkbox
 import com.osudroid.ui.skin.JudgementPiece
 import com.osudroid.ui.skin.MainCirclePiece
 import com.osudroid.ui.skin.legacy.LegacySkin
@@ -73,11 +70,18 @@ import com.reco1l.verktex.testing.section
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
-import com.reco1l.verktex.ui.control.seekBar
 import com.reco1l.verktex.ui.text.text
-import com.reco1l.verktex.ui.textButton
 import com.osudroid.skinning.config.SkinFont
 import okio.Path.Companion.toPath
+import com.osudroid.resources.Res
+import com.osudroid.ui.scenes.songselect.BeatmapPanel
+import com.osudroid.ui.scenes.songselect.BeatmapSetPanel
+import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.testing.UITestSliderStep
+import com.reco1l.verktex.testing.findComponent
+import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.IconButton
+import com.reco1l.verktex.ui.TextButton
 
 /**
  * Tests for the osu!droid components.
@@ -173,14 +177,10 @@ object OsuUITests : UITestSuite("osu!") {
             var isHitLightingShown = true
             var areBurstsShown = true
 
-            column {
-                section("Effects") {
-                    +Checkbox(isHitLightingShown).apply { onValueChange = { isHitLightingShown = it } }
-                    text { text = "Hit lighting"; anchor = Anchor.CenterLeft; origin = Anchor.CenterLeft }
-                    +Checkbox(areBurstsShown).apply { onValueChange = { areBurstsShown = it } }
-                    text { text = "Burst effects"; anchor = Anchor.CenterLeft; origin = Anchor.CenterLeft }
-                }
+            toggleStep("Hit lighting", isHitLightingShown) { isHitLightingShown = it }
+            toggleStep("Burst effects", areBurstsShown) { areBurstsShown = it }
 
+            column {
                 for ((name, skin) in listOf<Pair<String, GameplaySkin>>("Skin's textures" to LegacySkin, "Default skin" to DefaultSkin)) {
                     section(name) {
                         linearContainer {
@@ -370,15 +370,7 @@ object OsuUITests : UITestSuite("osu!") {
                 val badge = StarRatingBadge()
 
                 section("Badge") { +badge }
-
-                section("Rating") {
-                    seekBar {
-                        width = 400f.dip
-                        min = 0f
-                        max = 12f
-                        onValueChange = { badge.rating = it.toDouble() }
-                    }
-                }
+                sliderStep("Rating", 0f, 12f, step = 0.1f) { badge.rating = it.toDouble() }
 
                 for (density in Badge.Density.entries) {
                     section("Presets ($density)") {
@@ -395,7 +387,7 @@ object OsuUITests : UITestSuite("osu!") {
         }
 
         test("Skip button") {
-            val button = SkipOverlay { Toasts.show("Skipped") }
+            val button = SkipOverlay { log("Skipped") }
 
             column {
                 section("Button") {
@@ -404,17 +396,10 @@ object OsuUITests : UITestSuite("osu!") {
                         +button
                     }
                 }
-
-                section("Time left") {
-                    seekBar {
-                        width = 400f.dip
-                        min = 0f
-                        max = 1f
-                        value = 1f
-                        onValueChange = { button.remaining = it }
-                    }
-                }
             }
+
+            sliderStep("Time left", 0f, 1f, initialValue = 1f, format = UITestSliderStep.PercentFormat) { button.remaining = it }
+            step("Skip") { input.click(button) }
         }
 
         test("Mods") {
@@ -493,13 +478,7 @@ object OsuUITests : UITestSuite("osu!") {
                 log("Playing ${file.name}, ${video.videoWidth}x${video.videoHeight}")
             }
 
-            textButton {
-                anchor = Anchor.TopCenter
-                origin = Anchor.TopCenter
-                y = 16f.dip
-                text = "Restart"
-                onActionUp = { video.seekTo(0) }
-            }
+            step("Restart") { video.seekTo(0) }
 
             onDispose { video.release() }
         }
@@ -515,40 +494,39 @@ object OsuUITests : UITestSuite("osu!") {
 
             lateinit var center: NotificationCenter
 
-            linearContainer {
-                orientation = LinearContainer.Orientation.Horizontal
+            // The bell the center opens from, as the main menu's.
+            val bell = iconButton {
                 anchor = Anchor.TopRight
                 origin = Anchor.TopRight
-                spacing = 8f.dip
-                padding = Padding(16f.dip)
+                x = (-16f).dip
+                y = 16f.dip
+                icon = FAIcon.Bell
+                onActionUp = { center.show() }
+            }
+            center = NotificationCenter(bell)
+            center.show()
 
-                textButton {
-                    text = "Post"
-                    onActionUp = { Notifications.post("Message", "Posted at ${currentTimeMillis() % 100000}") }
+            // Tasks running, each completed once its progress reaches the end.
+            val tasks = mutableListOf<Pair<Notification, FloatArray>>()
+            onEachFrame { clock ->
+                for ((task, progress) in tasks) {
+                    if (task.state != Notification.State.Active) continue
+                    progress[0] += clock.elapsedFrameTime / 3f
+                    if (progress[0] >= 1f) task.complete("Done") else task.progress = progress[0]
                 }
-
-                textButton {
-                    text = "Task"
-                    onActionUp = {
-                        val task = Notifications.startTask("Task", "Running", isIndeterminate = false)
-                        var progress = 0f
-                        onEachFrame { clock ->
-                            if (task.state == Notification.State.Active) {
-                                progress += clock.elapsedFrameTime / 3f
-                                if (progress >= 1f) task.complete("Done") else task.progress = progress
-                            }
-                        }
-                    }
-                }
-
-                val bell = iconButton {
-                    icon = FAIcon.Bell
-                    onActionUp = { center.show() }
-                }
-                center = NotificationCenter(bell)
             }
 
-            center.show()
+            stepLabel("The game")
+            step("Post a message") { Notifications.post("Message", "Posted at ${currentTimeMillis() % 100000}") }
+            step("Start a task") { tasks += Notifications.startTask("Task", "Running", isIndeterminate = false) to floatArrayOf(0f) }
+
+            stepLabel("The player")
+            step("Close") { if (center.isShown) clickBackdrop { center } }
+            step("Open from the bell") { if (!center.isShown) input.click(bell) }
+            // A notification's button closes the center.
+            step("Cancel the download") { clickButton("Cancel") { center } }
+            step("Open it again") { if (!center.isShown) input.click(bell) }
+            step("Clear the finished") { clickButton(Res.string.notifications_clear) { center } }
         }
 
         test("Triangles") {
@@ -559,19 +537,40 @@ object OsuUITests : UITestSuite("osu!") {
         }
 
         test("Beatmap carrousel") {
+            val sets = TestData.beatmapSets()
+            val carrousel = BeatmapCarrousel().apply {
+                data = sets.map { BeatmapSetModel(it) }
+                onBeatmapSelected = { log("Selected ${it?.version}") }
+                onBeatmapConfirmed = { log("Confirmed ${it.version}") }
+                onBeatmapSetLongPress = { log("Long pressed ${it.boundData?.beatmapSetInfo?.directory}") }
+            }
+
             container {
                 width = fill(0.5f)
                 height = fill()
                 anchor = Anchor.TopRight
                 origin = Anchor.TopRight
 
-                +BeatmapCarrousel().apply {
-                    data = TestData.beatmapSets().map { BeatmapSetModel(it) }
-                    onBeatmapSelected = { log("Selected ${it?.version}") }
-                    onBeatmapConfirmed = { log("Confirmed ${it.version}") }
-                    onBeatmapSetLongPress = { log("Long pressed ${it.boundData?.beatmapSetInfo?.directory}") }
-                }
+                +carrousel
             }
+
+            // The panel of the set at [index], once it's shown, and the panel of its beatmap at [beatmap] (from the end when negative).
+            fun setPanel(index: Int) =
+                findComponent<BeatmapSetPanel>(carrousel) { it.boundData?.beatmapSetInfo?.directory == sets[index].directory }
+            fun beatmapPanel(index: Int, beatmap: Int) =
+                setPanel(index)?.let { panel -> findComponents<BeatmapPanel>(panel).let { it.getOrNull(if (beatmap < 0) it.size + beatmap else beatmap) } }
+
+            step("Select the second set") { input.click { setPanel(1)?.button } }
+            step("Select its hardest beatmap") {
+                // Once the set expanded.
+                input.wait(0.5f)
+                input.click { beatmapPanel(1, -1) }
+            }
+            step("Confirm it") { input.click { beatmapPanel(1, -1) } }
+            step("Scroll down") { input.scroll(carrousel, -6f) }
+            step("Scroll up") { input.scroll(carrousel, 6f) }
+            step("Select the first set") { input.click { setPanel(0)?.button } }
+            step("Long press it") { input.longPress(setPanel(0)?.button ?: return@step log("The first set isn't shown")) }
         }
 
         test("Cursor") {
@@ -581,19 +580,7 @@ object OsuUITests : UITestSuite("osu!") {
             cursor.setShowing(true)
 
             var angle = 0f
-            var isPressed = false
-
-            textButton {
-                anchor = Anchor.BottomCenter
-                origin = Anchor.BottomCenter
-                y = (-16f).dip
-                text = "Press"
-                onActionUp = {
-                    isPressed = !isPressed
-                    cursor.setPressed(isPressed)
-                    text = if (isPressed) "Release" else "Press"
-                }
-            }
+            toggleStep("Pressed") { cursor.setPressed(it) }
 
             onEachFrame {
                 angle += it.elapsedFrameTime * 3f
@@ -621,7 +608,7 @@ object OsuUITests : UITestSuite("osu!") {
             state.downloadedSetIds = setOf(sets[2].id)
 
             // As wide as a small phone in landscape, which fits two columns.
-            +RecyclerContainer<ListingSet, BeatmapSetCard>().apply {
+            val grid = RecyclerContainer<ListingSet, BeatmapSetCard>().apply {
                 width = 600f.dip
                 height = fill()
                 padding = Padding(12f.dip)
@@ -634,6 +621,21 @@ object OsuUITests : UITestSuite("osu!") {
 
                 state.onChange = { boundComponents.values.forEach { it.refresh() } }
             }
+            +grid
+
+            fun card(index: Int) = findComponent<BeatmapSetCard>(grid) { it.boundData?.id == sets[index].id }
+            fun cardButton(index: Int, text: CharSequence) =
+                card(index)?.let { card -> findComponent<TextButton>(card) { it.text.toString() == text.toString() } }
+
+            step("Stop the preview") { input.click { card(0)?.let { findComponent<IconButton>(it) } } }
+            step("Preview the fourth") { input.click { card(3)?.let { findComponent<IconButton>(it) } } }
+            step("Download the fifth") { input.click { cardButton(4, Res.string.beatmap_listing_download) } }
+            step("Download the next with video without it") {
+                val index = sets.indices.firstOrNull { it > 4 && sets[it].hasVideo } ?: return@step log("No set has a video")
+                input.click { cardButton(index, Res.string.beatmap_listing_no_video) }
+            }
+            step("Open the details of the seventh") { input.click(card(6) ?: return@step log("The seventh card isn't shown"), Vec2(0.5f, 0.1f)) }
+            step("Scroll down") { input.drag(grid, Vec2(0.5f, 0.8f), Vec2(0.5f, 0.2f)) }
         }
 
         test("Beatmap set details") {
@@ -653,20 +655,21 @@ object OsuUITests : UITestSuite("osu!") {
             details = BeatmapSetDetails(state)
             state.onChange = { details.refresh() }
 
-            column {
-                section("Sets") {
-                    sets.forEach { set ->
-                        textButton {
-                            text = "${set.title} (${set.beatmaps.size}${if (set.hasVideo) ", video" else ""})"
-                            onActionUp = { details.show(set) }
-                        }
-                    }
-                }
+            // The set with 20 difficulties first.
+            optionStep("Set", sets, label = { "${it.title} (${it.beatmaps.size}${if (it.hasVideo) ", video" else ""})" }) {
+                details.show(it)
             }
-
-            // The set with 20 difficulties.
-            details.show(sets[0])
             onDispose { details.hide() }
+
+            // The buttons choosing a difficulty, the only plain buttons of the details.
+            fun difficulty(index: Int) = findComponents<Button>(details) { it::class == Button::class }.getOrNull(index)
+
+            step("Select the third difficulty") { input.click { difficulty(2) } }
+            step("Select the first difficulty") { input.click { difficulty(0) } }
+            step("Preview") { input.click { findComponent<IconButton>(details) } }
+            step("Download") { clickButton(Res.string.beatmap_listing_download) { details } }
+            step("Close") { clickBackdrop { details } }
+            step("Show again") { details.show(sets[0]) }
         }
     }
 }
