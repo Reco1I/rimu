@@ -95,7 +95,7 @@ A Vulkan backend roadmap lives in `verktex/docs/plans/vulkan-backend.md`. How th
 
 ### UI Tests
 
-Verktex's abstract `UITestActivity` (`verktex/.../android/`) and `UITestApplication` (`verktex/.../desktop/testing/`) browse `UITestSuite`s (`verktex/.../testing/`) to try components in isolation; `VerktexUITests` covers the engine components, and the engine's repository has the run configuration of its own desktop browser (`./gradlew :verktex:desktopApp:run` from here). The game's suites (`OsuUITests`, `OsuSceneUITests`, `OsuGameplayUITests`) are in `:shared` (`com/osudroid/ui/test/`), with `TestGameContext` standing in for the game. Each browser has a run configuration:
+Verktex's abstract `UITestActivity` (`verktex/.../android/`) and `UITestApplication` (`verktex/.../desktop/testing/`) browse `UITestSuite`s (`verktex/.../testing/`) to try components in isolation; `VerktexUITests` covers the engine components, and the engine's repository has the run configuration of its own desktop browser (`./gradlew :verktex:desktopApp:run` from here). The game's suites (`OsuUITests`, `OsuSceneUITests`, `OsuGameplayUITests`) are in `:shared` (`com/osudroid/ui/test/`), with `TestGameContext` standing in for the game. How the browser works and how to write a test is explained in `verktex/docs/ui-tests.md`, and what the game's tests add in `docs/ui-tests.md`. Each browser has a run configuration:
 
 - **rimu!: UI Tests (Android)**: `:androidApp`'s `OsuUITestActivity`, every suite, Verktex's included.
 - **rimu!: UI Tests (Desktop)**: `./gradlew :desktopApp:runUITests`, every suite, Verktex's included.
