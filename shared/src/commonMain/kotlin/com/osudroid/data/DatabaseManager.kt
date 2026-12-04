@@ -12,10 +12,19 @@ import okio.Path.Companion.toPath
 // Ported from rimu! project
 
 /**
- * The current schema version of the database. A database of another version is recreated: there
- * are no migrations, see [DatabaseManager.open].
+ * The current schema version of the database. From [FIRST_MIGRATED_VERSION] on, each version's
+ * schema is exported to `shared/schemas/` and a database of an older version is migrated, never
+ * recreated: it holds which files of the file store make up each beatmap set and skin. A change to
+ * the schema bumps this, keeps the exported schemas, and adds an `AutoMigration` (or a `Migration`
+ * where Room can't tell what changed) to [OsuDatabase]; see [DatabaseManager.open].
  */
-const val DATABASE_VERSION = 6
+const val DATABASE_VERSION = 7
+
+/**
+ * The first version whose databases are migrated. Older ones, from before the file store, are
+ * recreated.
+ */
+const val FIRST_MIGRATED_VERSION = 7
 
 /**
  * The game's database, the same on every platform. Its DAOs suspend, as Room only implements those
@@ -29,9 +38,16 @@ const val DATABASE_VERSION = 6
         StoredScore::class,
         BeatmapSetCollection::class,
         BeatmapSetCollection_BeatmapSetInfo::class,
-        ModPreset::class
+        ModPreset::class,
+        StoredBeatmapSet::class,
+        BeatmapSetFile::class,
+        StoredSkin::class,
+        SkinFile::class,
+        OsuDroidImportRecord::class
     ],
-    exportSchema = false
+    // Each version's migration to the next goes here, e.g. AutoMigration(from = 7, to = 8).
+    autoMigrations = [],
+    exportSchema = true
 )
 @ConstructedBy(OsuDatabaseConstructor::class)
 abstract class OsuDatabase : RoomDatabase() {
@@ -45,6 +61,8 @@ abstract class OsuDatabase : RoomDatabase() {
     abstract fun getScoreInfoTable(): IScoreInfoDAO
 
     abstract fun getModPresetTable(): IModPresetDAO
+
+    abstract fun getStoredFilesTable(): IStoredFilesDAO
 }
 
 /**
@@ -101,6 +119,13 @@ object DatabaseManager {
         get() = database.getModPresetTable()
 
     /**
+     * Get the table of the file store's beatmap sets, skins and their files.
+     */
+    @JvmStatic
+    val storedFilesTable
+        get() = database.getStoredFilesTable()
+
+    /**
      * The path to the database file, in the application's private folder: the game's folder is
      * shared with osu!droid, and only keeps what the player handles (beatmaps, skins, replays).
      */
@@ -115,16 +140,19 @@ object DatabaseManager {
     lateinit var database: OsuDatabase
 
     /**
-     * Opens the database file at [path], recreated if it's of another version, as there are no
-     * migrations.
+     * Opens the database file at [path], migrated if it's of an older version. One from before
+     * [FIRST_MIGRATED_VERSION] is recreated, and so is one of a newer version (a downgrade, which
+     * only debug builds do).
      */
     fun open(path: String = databasePath) {
         path.toPath().parent?.let { Platform.fileSystem.createDirectories(it) }
 
         database = osuDatabaseBuilder(path)
             .setDriver(BundledSQLiteDriver())
-            .fallbackToDestructiveMigration(dropAllTables = true)
+            .fallbackToDestructiveMigrationFrom(true, *(1 until FIRST_MIGRATED_VERSION).toList().toIntArray())
+            .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
+        isInMemory = false
     }
 
     /**
@@ -133,6 +161,14 @@ object DatabaseManager {
      */
     fun openInMemory() {
         database = osuDatabaseBuilder(null).setDriver(BundledSQLiteDriver()).build()
+        isInMemory = true
     }
+
+    /**
+     * Whether the database is one kept in memory, see [openInMemory].
+     */
+    @JvmStatic
+    var isInMemory = false
+        private set
 
 }

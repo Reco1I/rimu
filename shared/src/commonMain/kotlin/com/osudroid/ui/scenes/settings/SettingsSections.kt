@@ -7,7 +7,8 @@ import com.osudroid.game.GameplayVibrations
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.settings.SettingsBackup
 import com.osudroid.settings.OsuSettings
-import com.osudroid.skinning.SkinFolders
+import com.osudroid.skinning.Skins
+import com.osudroid.library.OsuDroidImport
 import com.osudroid.resources.Languages
 import com.reco1l.verktex.Platform
 import com.osudroid.ui.BeatmapBackground
@@ -332,7 +333,7 @@ val generalSection = listOf(
                     if (success) {
                         OsuGame.music.volume = OsuSettings.musicVolume
 
-                        loadSkin(SkinFolders.path).invokeOnCompletion {
+                        loadSkin(Skins.current).invokeOnCompletion {
                             Toasts.showLong(Res.string.config_backup_restore_info_success)
                         }
                     } else {
@@ -379,15 +380,10 @@ val gameplaySection = listOf(
                 summary = Res.string.opt_skinpath_summary,
                 entries = Res.array.placeholder_array,
                 entryValues = Res.array.placeholder_array,
-                // SkinFolders ends the path with a slash, which the folders don't, so it's shown and
-                // stored as SkinFolders has it rather than through the setting.
-                initialValue = { SkinFolders.path },
+                initialValue = { Skins.current },
                 onAttach = {
-                    val skinMain = SkinFolders.topPath.toPath()
-                    val skins = SkinFolders.skins.map { skin ->
-                        Select.Option(skin.value.withTrailingSlash(), skin.key)
-                    }.sortedBy { it.text.toString() }.toMutableList()
-                    skins.add(0, Select.Option(skinMain.toString().withTrailingSlash(), skinMain.name + " (Default)"))
+                    val skins = Skins.all.map { skin -> Select.Option(skin.name, skin.name) }.toMutableList()
+                    skins.add(0, Select.Option("", "Default"))
 
                     @Suppress("UNCHECKED_CAST")
                     (it as FormSelect<String>).options = skins
@@ -395,7 +391,6 @@ val gameplaySection = listOf(
                 onChange = { value ->
                     @Suppress("UNCHECKED_CAST")
                     val newValue = (value as List<String>).firstOrNull() ?: return@SettingsOption
-                    SkinFolders.path = newValue
                     loadSkin(newValue)
                 }
             ),
@@ -924,11 +919,11 @@ val librarySection = listOf(
                 summary = Res.string.opt_scandownload_summary,
             ),
             SettingsOption(
-                type = Type.Checkbox,
-                key = "deleteUnimportedBeatmaps",
-                setting = OsuSettings.DeleteUnimportedBeatmaps,
-                title = Res.string.opt_deleteUnimportedBeatmaps_title,
-                summary = Res.string.opt_deleteUnimportedBeatmaps_summary,
+                type = Type.Button,
+                key = "importOsuDroid",
+                title = Res.string.opt_import_osudroid_title,
+                summary = Res.string.opt_import_osudroid_summary,
+                onClick = { OsuDroidImport.importAll() }
             ),
             SettingsOption(
                 type = Type.Checkbox,
@@ -1095,20 +1090,10 @@ val advancedSection = listOf(
                         return@SettingsOption
                     }
 
-                    val folder = newValue.toPath()
-                    val exists = try {
-                        Platform.fileSystem.createDirectories(folder)
-                        true
-                    } catch (e: IOException) {
-                        false
-                    }
-
-                    if (!exists) {
+                    // osu!droid's skins, imported from there when asked to.
+                    if (!Platform.fileSystem.exists(newValue.toPath())) {
                         Toasts.showLong(Res.string.message_error_dir_not_found)
-                        return@SettingsOption
                     }
-
-                    SkinFolders.load()
                 }
             ),
             SettingsOption(
@@ -1150,20 +1135,18 @@ val advancedSection = listOf(
 )
 
 // Constants
-private fun String.withTrailingSlash() = if (endsWith('/')) this else "$this/"
 
 const val REGISTER_URL: String = "https://${OnlineManager.hostname}/user/?action=register"
 
 // Helper functions
-fun loadSkin(path: String): Job {
+fun loadSkin(name: String): Job {
     val loading = LoaderScene()
     loading.show()
 
     return async {
         try {
             BeatmapSkinManager.getInstance().clearSkin()
-            SkinFolders.path = path
-            Skin.load(path)
+            Skin.load(name)
             SkinSounds.onSkinChanged()
             Verktex.withTreeLock { SkinTextures.onSkinChanged() }
             // The skin's menu-background may be the one shown.

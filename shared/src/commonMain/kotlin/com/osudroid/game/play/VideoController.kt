@@ -78,15 +78,15 @@ class VideoController(private val onReady: () -> Unit) {
         }
 
         // Check if video file exists before attempting to load.
-        val videoFile = (beatmapInfo.absoluteSetDirectory + "/" + videoFilename).toPath()
+        val videoPath = beatmapInfo.setFilePath(videoFilename) ?: return
 
-        if (!Platform.fileSystem.exists(videoFile)) {
+        if (!Platform.fileSystem.exists(videoPath.toPath())) {
             return
         }
 
         loadingJob = async {
             try {
-                val video = Video(beatmapInfo.absoluteSetDirectory + "/" + videoFilename)
+                val video = Video(videoPath)
                 if (!video.isAvailable) {
                     return@async
                 }

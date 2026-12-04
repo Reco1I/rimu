@@ -432,6 +432,9 @@ dependencies {
 
 ksp {
     arg("room.generateKotlin", "true")
+    // Each version's schema, kept in git: the migrations of the database are made from them, see
+    // DATABASE_VERSION in com/osudroid/data/DatabaseManager.kt.
+    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
 }
 
 androidComponents {

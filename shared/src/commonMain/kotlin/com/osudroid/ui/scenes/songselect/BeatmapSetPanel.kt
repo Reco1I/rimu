@@ -227,7 +227,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
      */
     fun select(beatmapInfo: BeatmapInfo) {
         beatmapCarrousel.selectedPanel = this
-        selectedPanel = panelsContainer.firstOrNull { (it as BeatmapPanel).beatmapInfo.path == beatmapInfo.path } as? BeatmapPanel
+        selectedPanel = panelsContainer.firstOrNull { (it as BeatmapPanel).beatmapInfo.isSameFile(beatmapInfo) } as? BeatmapPanel
             ?: panelsContainer.firstOrNull() as? BeatmapPanel
     }
 

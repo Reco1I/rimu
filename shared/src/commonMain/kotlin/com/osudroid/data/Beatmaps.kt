@@ -1,6 +1,6 @@
 package com.osudroid.data
 
-import com.osudroid.settings.GameFolders
+import com.osudroid.library.store.LibraryFiles
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Logger
@@ -73,7 +73,8 @@ data class BeatmapInfo(
     // Parent set
 
     /**
-     * The beatmap set directory relative to [com.osudroid.settings.GameFolders.beatmapPath].
+     * The name of the beatmap set in the library ([com.osudroid.data.StoredBeatmapSet.directory]), its files in the
+     * file store ([LibraryFiles]). The UI test browsers give a folder instead.
      */
     var setDirectory: String,
 
@@ -218,29 +219,33 @@ data class BeatmapInfo(
 ) {
 
     /**
-     * The `.osu` file path.
+     * The path of the `.osu` file, in the file store, or an empty string if the set doesn't have it.
      */
     val path
-        get() = "${absoluteSetDirectory}/$filename"
+        get() = LibraryFiles.beatmapSetFile(setDirectory, filename).orEmpty()
 
     /**
-     * The audio file path.
+     * The path of the audio file, in the file store, or an empty string if the set doesn't have it.
      */
     val audioPath
-        get() = "${absoluteSetDirectory}/$audioFilename"
+        get() = LibraryFiles.beatmapSetFile(setDirectory, audioFilename).orEmpty()
 
     /**
-     * The background file path.
+     * The path of the background, in the file store, `null` without one.
      */
     val backgroundPath
-        get() = "${absoluteSetDirectory}/$backgroundFilename"
+        get() = LibraryFiles.beatmapSetFile(setDirectory, backgroundFilename)
 
     /**
-     * The beatmap set path ([setDirectory]) in [com.osudroid.settings.GameFolders.beatmapPath], see
-     * [GameFolders.beatmapSetPath].
+     * The path of the beatmap set's file [filename] (one its `.osu` file names, e.g. its video), in
+     * the file store, `null` if the set doesn't have it.
      */
-    val absoluteSetDirectory
-        get() = GameFolders.beatmapSetPath(setDirectory)
+    fun setFilePath(filename: String?) = LibraryFiles.beatmapSetFile(setDirectory, filename)
+
+    /**
+     * Whether [other] is the same `.osu` file of the same beatmap set, whatever else changed (its cached difficulty).
+     */
+    fun isSameFile(other: BeatmapInfo) = setDirectory == other.setDirectory && filename == other.filename
 
     /**
      * The total hit object count.
@@ -428,7 +433,14 @@ data class BeatmapInfo(
  * Represents a beatmap information.
  */
 @JvmOverloads
-fun BeatmapInfo(data: Beatmap, lastModified: Long, calculateDifficulty: Boolean, scope: CoroutineScope? = null): BeatmapInfo {
+fun BeatmapInfo(
+    data: Beatmap,
+    setDirectory: String,
+    filename: String,
+    lastModified: Long,
+    calculateDifficulty: Boolean,
+    scope: CoroutineScope? = null
+): BeatmapInfo {
     var droidStarRating: Float? = null
     var standardStarRating: Float? = null
 
@@ -455,8 +467,7 @@ fun BeatmapInfo(data: Beatmap, lastModified: Long, calculateDifficulty: Boolean,
 
         md5 = data.md5,
         id = data.metadata.beatmapId.toLong(),
-        // The returned path is absolute. We only want the beatmap path relative to the beatmapset path.
-        filename = data.filePath.substringAfterLast('/'),
+        filename = filename,
         audioFilename = data.general.audioFilename,
         backgroundFilename = data.events.backgroundFilename,
 
@@ -464,8 +475,7 @@ fun BeatmapInfo(data: Beatmap, lastModified: Long, calculateDifficulty: Boolean,
         status = null, // TODO: Should we cache ranking status ?
 
         // Parent set
-        // The returned path is absolute. We only want the beatmapset path relative to the player-configured songs path.
-        setDirectory = data.beatmapsetPath.substringAfterLast('/'),
+        setDirectory = setDirectory,
         setId = data.metadata.beatmapSetId,
 
         // Metadata

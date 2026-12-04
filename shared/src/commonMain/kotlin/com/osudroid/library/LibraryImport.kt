@@ -5,9 +5,14 @@ import com.osudroid.OsuGame
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
-import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
-import com.osudroid.skinning.SkinFolders
+import com.osudroid.library.store.ImportSource
+import com.osudroid.library.store.LibraryFiles
+import com.osudroid.library.store.StoreImporter
+import com.osudroid.skinning.Skin
+import com.osudroid.skinning.SkinSounds
+import com.osudroid.skinning.SkinTextures
+import com.osudroid.skinning.Skins
 import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.osudroid.utils.async
@@ -33,27 +38,30 @@ import okio.Path.Companion.toPath
 import okio.openZip
 
 /**
- * Imports beatmap set (`.osz`) and skin (`.osk`) archives: each is extracted into a folder of its
- * own, named as the archive, in the beatmaps or the skins folder.
+ * Imports beatmap set (`.osz`) and skin (`.osk`) archives into the file store ([StoreImporter]),
+ * each named as the archive: only the files the game reads are kept, see
+ * [com.osudroid.library.store.ImportFilter].
  *
- * Archives are found in the game's folders and, with [OsuSettings.ScanDownload], in the host's
- * [downloads directory][com.reco1l.verktex.PlatformStorage.downloadsDirectory]. One that isn't a valid archive is renamed to `<name>.badzip`, and one
- * that fails to extract to `<name>.bad<extension>`, so they aren't tried again.
+ * Archives are found, with [OsuSettings.ScanDownload], in the host's
+ * [downloads directory][com.reco1l.verktex.PlatformStorage.downloadsDirectory], or are the file the
+ * game was opened with or a download. osu!droid's folder is only imported when the player asks to
+ * ([OsuDroidImport]). An archive that isn't valid is renamed to `<name>.badzip`, and one that fails
+ * to import to `<name>.bad<extension>`, so they aren't tried again.
  *
- * The library is kept up to date in the background ([refresh]), one refresh at a time, telling
- * its progress through [Notifications].
+ * The library is kept up to date in the background ([refresh]), one refresh or import at a time,
+ * telling its progress through [Notifications].
  */
 object LibraryImport {
 
     private const val TAG = "LibraryImport"
 
-    // A set downloaded without its video lands in the folder of the one with it.
+    // A set downloaded without its video is the set with it.
     private val NO_VIDEO_SUFFIX = Regex(" \\[no video]$", RegexOption.IGNORE_CASE)
 
     private val fileSystem: FileSystem
         get() = Platform.fileSystem
 
-    // One refresh or import of a download at a time, in the order they were asked for.
+    // One refresh or import at a time, in the order they were asked for.
     private val mutex = Mutex()
 
     private val jobsLock = SynchronizedObject()
@@ -68,12 +76,16 @@ object LibraryImport {
     @Volatile
     private var hasCheckedStarRatings = false
 
+    // osu!droid's folder is looked at once, after the first refresh.
+    @Volatile
+    private var hasCheckedOsuDroid = false
+
 
     /**
-     * Brings the library up to date in the background: imports the skins and the beatmap sets
-     * found, or only [openedFile] (a beatmap set or skin archive the game was opened with) if
-     * there's one, scans the beatmaps folder, loads the library and calculates the difficulties it
-     * lacks. The sets imported are scanned again even if the database has them.
+     * Brings the library up to date in the background: imports the skins and the beatmap sets of
+     * the downloads folder, or only [openedFile] (a beatmap set or skin archive the game was opened
+     * with) if there's one, loads the library and calculates the difficulties it lacks. The first
+     * one then tells whether osu!droid's folder has anything to import ([OsuDroidImport]).
      *
      * Refreshes run one after the other; one asked for while another of the whole library is
      * still waiting to run is that one.
@@ -96,14 +108,32 @@ object LibraryImport {
                 }
                 runRefresh(openedFile?.toPath())
             }
+
+            if (!hasCheckedOsuDroid) {
+                hasCheckedOsuDroid = true
+                OsuDroidImport.notifyIfPending()
+            }
         }
 
+        track(job, isRefresh = openedFile == null)
+    }
+
+    /**
+     * Runs [block] in the background once no refresh or import runs, as one of them: [awaitIdle]
+     * waits for it too.
+     */
+    internal fun runExclusively(block: suspend () -> Unit): Job = synchronized(jobsLock) {
+        track(async { mutex.withLock { block() } }, isRefresh = false)
+    }
+
+    // Under jobsLock.
+    private fun track(job: Job, isRefresh: Boolean): Job {
         jobs += job
-        if (openedFile == null) {
+        if (isRefresh) {
             queuedRefresh = job
         }
         job.invokeOnCompletion { synchronized(jobsLock) { jobs -= job } }
-        job
+        return job
     }
 
     /**
@@ -133,9 +163,8 @@ object LibraryImport {
      * @return Whether it was imported.
      */
     suspend fun importDownloaded(file: Path): Boolean = mutex.withLock {
-        val folder = importBeatmapSet(file) ?: return false
+        importBeatmapSet(file) ?: return false
 
-        LibraryManager.scanDirectory(setOf(folder))
         LibraryManager.loadLibrary()
         notifyLibraryChanged()
         true
@@ -143,8 +172,8 @@ object LibraryImport {
 
 
     private suspend fun runRefresh(openedFile: Path?) {
-        // Archives take a while to extract: listed in the notification center while they do,
-        // without popping up, and told at once when they're all imported. Scanning is silent.
+        // Archives take a while to import: listed in the notification center while they do,
+        // without popping up, and told at once when they're all imported.
         var notification: Notification? = null
 
         fun report(text: CharSequence, done: Int, total: Int) {
@@ -165,26 +194,21 @@ object LibraryImport {
         val importedSets = ArrayList<String>()
 
         try {
-            val forceUpdate = when (openedFile?.extension) {
+            when (openedFile?.extension) {
                 null -> {
-                    importSkins(
+                    importArchives(downloadsFolder()?.let { findArchives(it, "osk") }.orEmpty(),
                         onProgress = { done, total -> report(Res.string.notification_importing_skins.format(done, total), done, total) },
-                        onImported = { importedSkins += it }
-                    )
-                    importBeatmapSets(
+                        import = { importSkin(it) }
+                    ).let { importedSkins += it }
+
+                    importArchives(downloadsFolder()?.let { findArchives(it, "osz") }.orEmpty(),
                         onProgress = { done, total -> report(Res.string.notification_importing_beatmaps.format(done, total), done, total) },
-                        onImported = { importedSets += it }
-                    )
+                        import = { importBeatmapSet(it) }
+                    ).let { importedSets += it }
                 }
 
-                "osk" -> {
-                    if (importSkin(openedFile)) importedSkins += skinFolderName(openedFile)
-                    emptySet()
-                }
-
-                "osz" -> setOfNotNull(importBeatmapSet(openedFile)).also { importedSets += it }
-
-                else -> emptySet()
+                "osk" -> importSkin(openedFile)?.let { importedSkins += it }
+                "osz" -> importBeatmapSet(openedFile)?.let { importedSets += it }
             }
 
             notification?.dismiss()
@@ -195,11 +219,10 @@ object LibraryImport {
                 DifficultyCalculationManager.checkForOutdatedStarRatings()
             }
 
-            LibraryManager.scanDirectory(forceUpdate)
-            LibraryManager.loadLibrary()
-            notifyLibraryChanged()
+            onImported(importedSets, importedSkins)
 
-            notifyImported(importedSets, importedSkins)
+            // What sets and skins replaced or deleted left behind.
+            StoreImporter.cleanup()
         } catch (e: CancellationException) {
             notification?.dismiss()
             throw e
@@ -208,6 +231,41 @@ object LibraryImport {
             notification?.dismiss()
             Notifications.post(Res.string.notification_library_title, Res.string.message_error.format(e.message ?: e::class.simpleName), isError = true)
         }
+    }
+
+    /**
+     * Shows what was imported: the library and the skins are loaded again, the skin in use too if
+     * it was replaced, and one notification tells of it all.
+     */
+    internal suspend fun onImported(sets: List<String>, skins: List<String>) {
+        if (skins.isNotEmpty()) {
+            Skins.load()
+
+            if (Skins.current in skins) {
+                LibraryFiles.setSkinFiles(Skins.current, null)
+                Skin.load()
+                SkinSounds.onSkinChanged()
+                Verktex.withTreeLock { SkinTextures.onSkinChanged() }
+            }
+        }
+
+        LibraryManager.loadLibrary()
+        notifyLibraryChanged()
+        notifyImported(sets, skins)
+    }
+
+    // Imports each archive, telling the progress, returning the names of what was imported.
+    private suspend fun importArchives(archives: List<Path>, onProgress: (done: Int, total: Int) -> Unit, import: suspend (Path) -> String?): List<String> {
+        if (archives.isEmpty()) {
+            return emptyList()
+        }
+
+        val imported = archives.withIndex().mapNotNull { (i, archive) ->
+            onProgress(i, archives.size)
+            import(archive)
+        }
+        onProgress(archives.size, archives.size)
+        return imported
     }
 
     // One notification for what a refresh imported, naming it if it's a single beatmap set or skin.
@@ -246,179 +304,74 @@ object LibraryImport {
 
 
     /**
-     * Imports an archive the game was opened with, a beatmap set or a skin, by its extension.
+     * Imports the beatmap set [archive] into the file store, deleting the archive afterwards if the
+     * setting says so.
      *
-     * @return The folder of the beatmap set imported, if it was one.
+     * @return Its name in the library, `null` if it couldn't be imported.
      */
     @JvmStatic
-    fun importOpenedFile(file: Path): Set<String> = when (file.extension) {
-        "osz" -> setOfNotNull(importBeatmapSet(file))
-
-        "osk" -> {
-            importSkin(file)
-            emptySet()
-        }
-
-        else -> emptySet()
-    }
-
-    /**
-     * Imports the beatmap sets in the game's folder, the beatmaps folder and, if the setting allows
-     * it, the downloads folder.
-     *
-     * @param onProgress Called before each archive and after the last one, with how many were
-     * imported and how many there are.
-     * @param onImported Called with the folder of each beatmap set imported.
-     * @return The folders of the beatmap sets imported from the beatmaps and the downloads folders.
-     */
-    @JvmStatic
-    @JvmOverloads
-    fun importBeatmapSets(
-        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
-        onImported: (folder: String) -> Unit = {}
-    ): Set<String> {
-        val inGameFolder = findArchives(GameFolders.corePath.toPath(), "osz")
-        val inBeatmapsFolder = findArchives(GameFolders.beatmapPath.toPath(), "osz")
-        val inDownloads = downloadsFolder()?.let { findArchives(it, "osz") }.orEmpty()
-
-        val archives = inGameFolder + inBeatmapsFolder + inDownloads
-        if (archives.isEmpty()) {
-            return emptySet()
-        }
-
-        val imported = archives.withIndex().mapNotNull { (i, archive) ->
-            onProgress(i, archives.size)
-            importBeatmapSet(archive)?.let { onImported(it); archive to it }
-        }.toMap()
-        onProgress(archives.size, archives.size)
-
-        // As before, the sets of the game's folder aren't rescanned if the database has them.
-        return (inBeatmapsFolder + inDownloads).mapNotNull { imported[it] }.toSet()
-    }
-
-    /**
-     * Imports the skins in the skins folder and, if the setting allows it, the downloads folder.
-     *
-     * @param onProgress Called before each archive and after the last one, with how many were
-     * imported and how many there are.
-     * @param onImported Called with the name of each skin imported.
-     * @return How many were imported.
-     */
-    @JvmStatic
-    @JvmOverloads
-    fun importSkins(
-        onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
-        onImported: (name: String) -> Unit = {}
-    ): Int {
-        val archives = findArchives(SkinFolders.topPath.toPath(), "osk") +
-            downloadsFolder()?.let { findArchives(it, "osk") }.orEmpty()
-
-        if (archives.isEmpty()) {
-            return 0
-        }
-
-        val imported = archives.withIndex().count { (i, archive) ->
-            onProgress(i, archives.size)
-            importSkin(archive).also { if (it) onImported(skinFolderName(archive)) }
-        }
-        onProgress(archives.size, archives.size)
-        return imported
-    }
-
-    /**
-     * Extracts the beatmap set [archive] into the beatmaps folder.
-     *
-     * @return The name of its folder, `null` if it couldn't be imported.
-     */
-    @JvmStatic
-    fun importBeatmapSet(archive: Path): String? {
-        val folderName = archive.name.substringBeforeLast('.').replace(NO_VIDEO_SUFFIX, "")
-        val folder = GameFolders.beatmapPath.toPath() / folderName
-
-        if (!extract(archive, folder)) {
-            return null
-        }
+    suspend fun importBeatmapSet(archive: Path): String? {
+        val name = beatmapSetName(archive.name.substringBeforeLast('.'))
+        val imported = importArchive(archive) { StoreImporter.importBeatmapSet(it, name) } ?: return null
 
         if (Settings[OsuSettings.DeleteOsz]) {
             deleteSafely(archive)
         }
 
-        return folderName
+        return imported
     }
 
     /**
-     * Extracts the skin [archive] into the skins folder, and adds it to the skins.
+     * Imports the skin [archive] into the file store, deleting the archive afterwards: the store
+     * has the skin.
      *
-     * @return Whether it was imported.
+     * @return Its name, `null` if it couldn't be imported.
      */
     @JvmStatic
-    fun importSkin(archive: Path): Boolean {
-        val folderName = skinFolderName(archive)
-        val folder = SkinFolders.topPath.toPath() / folderName
-
-        if (!extract(archive, folder)) {
-            return false
-        }
-
-        // The archive isn't needed anymore, the folder is the skin.
+    suspend fun importSkin(archive: Path): String? {
+        val imported = importArchive(archive) { StoreImporter.importSkin(it, archive.name.substringBeforeLast('.')) } ?: return null
         deleteSafely(archive)
-
-        SkinFolders.add(folderName, folder.toString())
-        return true
+        return imported
     }
 
     /**
-     * Extracts every file of the zip [archive] into [folder].
+     * The name of a beatmap set imported from [name], a folder's or an archive's: a set without its
+     * video is the set with it.
      */
-    private fun extract(archive: Path, folder: Path): Boolean {
-        val zip = try {
-            fileSystem.openZip(archive)
+    internal fun beatmapSetName(name: String) = name.replace(NO_VIDEO_SUFFIX, "")
+
+    // Imports the zip archive with [import], telling and renaming it when it fails.
+    private suspend fun importArchive(archive: Path, import: suspend (ImportSource) -> String?): String? {
+        val source = try {
+            ImportSource.zip(archive)
         } catch (e: IOException) {
             Notifications.post(Res.string.notification_import_failed_title, Res.string.notification_import_invalid.format(archive.name), isError = true)
             Logger.e(TAG, "${archive.name} isn't a valid archive", e)
             renameSafely(archive, archive.name + ".badzip")
-            return false
+            return null
         }
 
-        // A folder this import creates is removed if it fails, it would be an empty beatmap set.
-        val folderExisted = fileSystem.exists(folder)
+        val imported = try {
+            import(source)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Logger.e(TAG, "Failed to import ${archive.name}", e)
+            null
+        }
 
-        try {
-            fileSystem.createDirectories(folder)
-
-            val root = "/".toPath()
-
-            for (entry in zip.listRecursively(root)) {
-                // The entries are relative to the archive's root, normalized, so they stay in the folder.
-                val target = folder / entry.relativeTo(root)
-
-                if (zip.metadata(entry).isDirectory) {
-                    fileSystem.createDirectories(target)
-                } else {
-                    target.parent?.let(fileSystem::createDirectories)
-                    zip.source(entry).use { source -> fileSystem.write(target) { writeAll(source) } }
-                }
-            }
-        } catch (e: IOException) {
+        if (imported == null) {
             Notifications.post(Res.string.notification_import_failed_title, Res.string.notification_import_extract_failed.format(archive.name), isError = true)
-            Logger.e(TAG, "Failed to extract ${archive.name}", e)
             renameSafely(archive, archive.name.substringBeforeLast('.') + ".bad" + archive.extension)
-
-            if (!folderExisted) {
-                try {
-                    fileSystem.deleteRecursively(folder, mustExist = false)
-                } catch (e: IOException) {
-                    Logger.e(TAG, "Failed to delete $folder", e)
-                }
-            }
-            return false
         }
 
-        return true
+        return imported
     }
 
-    // The archives of a folder with the extension (lowercase), which open as zip files.
-    private fun findArchives(folder: Path, extension: String): List<Path> {
+    /**
+     * The archives of [folder] with the [extension] (lowercase), which open as zip files.
+     */
+    internal fun findArchives(folder: Path, extension: String): List<Path> {
         val files = fileSystem.listOrNull(folder) ?: return emptyList()
 
         return files.filter { file ->
@@ -427,8 +380,6 @@ object LibraryImport {
                 runCatching { fileSystem.openZip(file) }.isSuccess
         }
     }
-
-    private fun skinFolderName(archive: Path) = archive.name.substringBeforeLast('.')
 
     private fun downloadsFolder(): Path? {
         if (!Settings[OsuSettings.ScanDownload]) {
@@ -449,6 +400,6 @@ object LibraryImport {
         Logger.e(TAG, "Failed to rename $file", e)
     }
 
-    private val Path.extension
+    internal val Path.extension
         get() = name.substringAfterLast('.', "").lowercase()
 }

@@ -421,7 +421,7 @@ abstract class Player(
 
         // TODO skin manager
         if (loadBeatmapSkin) {
-            BeatmapSkinManager.getInstance().loadBeatmapSkin(playableBeatmap.beatmapsetPath)
+            BeatmapSkinManager.getInstance().loadBeatmapSkin(loaded.beatmapInfo.setDirectory)
         }
 
         val initialSpeedMultiplier = prepareMusic(scope)

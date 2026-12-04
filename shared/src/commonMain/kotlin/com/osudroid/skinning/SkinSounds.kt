@@ -142,9 +142,9 @@ object SkinSounds {
      * Loads a sound of the beatmap skin. Files that aren't a variation of a known sound are ignored.
      */
     @JvmStatic
-    fun loadBeatmapSound(path: String) {
+    fun loadBeatmapSound(fileName: String, path: String) {
         synchronized(lock) {
-            val name = path.toPath().name.substringBeforeLast('.')
+            val name = fileName.substringAfterLast('/').substringBeforeLast('.')
 
             if (name.isEmpty()) {
                 return
@@ -175,11 +175,11 @@ object SkinSounds {
 
     private fun loadFromSkin(name: String): Sample? {
         for (extension in extensions) {
-            val file = SkinFolders.path.toPath() / "$name.$extension"
-            val metadata = Platform.fileSystem.metadataOrNull(file)
+            val file = Skins.file("$name.$extension") ?: continue
+            val metadata = Platform.fileSystem.metadataOrNull(file.toPath())
 
             if (metadata != null && metadata.isRegularFile && (metadata.size ?: 0L) > 0) {
-                skinStore.loadSampleResource(name, file.toString())?.let { return Sample(it) }
+                skinStore.loadSampleResource(name, file)?.let { return Sample(it) }
             }
         }
 

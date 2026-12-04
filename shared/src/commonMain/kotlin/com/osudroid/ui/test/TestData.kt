@@ -63,7 +63,7 @@ object TestData {
 
         return TITLES.mapIndexed { index, title ->
             val count = random.nextInt(1, VERSIONS.size + 1)
-            // Absolute, outside the beatmaps folder, see GameFolders.beatmapSetPath.
+            // A folder, in the cache folder, rather than a set of the file store, see LibraryFiles.beatmapSetFile.
             val directory = (Platform.storage.cacheDirectory / "$DIRECTORY_PREFIX$index $title").toString()
 
             BeatmapSetInfo(index, directory, VERSIONS.take(count).mapIndexed { difficulty, version ->

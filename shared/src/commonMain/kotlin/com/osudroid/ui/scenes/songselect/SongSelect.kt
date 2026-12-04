@@ -393,7 +393,7 @@ class SongSelect : Scene() {
      * Expands the panel of the given beatmap and scrolls to it, if it's shown.
      */
     private fun showBeatmap(beatmapInfo: BeatmapInfo) {
-        val model = beatmapCarrousel.data.find { model -> model.beatmapSetInfo.beatmaps.any { it.path == beatmapInfo.path } } ?: return
+        val model = beatmapCarrousel.data.find { model -> model.beatmapSetInfo.beatmaps.any { it.isSameFile(beatmapInfo) } } ?: return
         beatmapCarrousel.applyComponent(model) { select(beatmapInfo) }
     }
 
@@ -544,7 +544,7 @@ class SongSelect : Scene() {
                 }
 
                 ensureActive()
-                val newBeatmapInfo = BeatmapInfo(data, beatmapInfo.dateImported, true, this@calculationJob)
+                val newBeatmapInfo = BeatmapInfo(data, beatmapInfo.setDirectory, beatmapInfo.filename, beatmapInfo.dateImported, true, this@calculationJob)
                 beatmapInfo.apply(newBeatmapInfo)
 
                 ensureActive()

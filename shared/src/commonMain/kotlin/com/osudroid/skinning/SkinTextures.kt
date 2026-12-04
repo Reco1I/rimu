@@ -74,6 +74,9 @@ object SkinTextures {
     // The names in beatmapFiles whose file is an @2x image.
     private val hdBeatmapFiles = mutableSetOf<String>()
 
+    // The paths in beatmapFiles of @2x images: in the file store, their name doesn't say it.
+    private val hdBeatmapPaths = mutableSetOf<String>()
+
     // The names in beatmapFiles that are the hit circle's textures standing in for the slider's.
     private val aliasedBeatmapFiles = mutableSetOf<String>()
 
@@ -266,16 +269,21 @@ object SkinTextures {
     }
 
     /**
-     * Registers a texture of the beatmap skin. Files that don't replace a known texture are ignored.
+     * Registers a texture of the beatmap skin, the file [fileName] of the set (e.g. `hitcircle@2x.png`), stored at
+     * [path]. Files that don't replace a known texture are ignored.
      */
     @JvmStatic
-    fun loadBeatmapTexture(path: String) {
+    fun loadBeatmapTexture(fileName: String, path: String) {
         revision++
-        val fileName = path.toPath().name.substringBeforeLast('.').lowercase()
-        val name = fileName.removeSuffix(HD_SUFFIX)
+        val baseName = fileName.substringBeforeLast('.').lowercase()
+        val name = baseName.removeSuffix(HD_SUFFIX)
+
+        if (name != baseName) {
+            hdBeatmapPaths += path
+        }
 
         // An image made at twice the resolution is used only if there isn't one at the normal resolution.
-        if (name != fileName) {
+        if (name != baseName) {
             if (name in beatmapFiles && name !in hdBeatmapFiles) {
                 return
             }
@@ -331,6 +339,7 @@ object SkinTextures {
         beatmapFiles.clear()
         aliasedBeatmapFiles.clear()
         hdBeatmapFiles.clear()
+        hdBeatmapPaths.clear()
         revision++
         beatmapStore.unloadAll()
     }
@@ -368,7 +377,7 @@ object SkinTextures {
         }
 
         val path = beatmapFiles[name] ?: return null
-        val density = if (path.substringBeforeLast('.').endsWith(HD_SUFFIX, ignoreCase = true)) 2f else 1f
+        val density = if (path in hdBeatmapPaths) 2f else 1f
 
         return beatmapStore[name] ?: run {
             onLoad("beatmap-skin:$name")
@@ -474,43 +483,14 @@ object SkinTextures {
         return isSkinFile("$name.png") || isSkinFile("$name$HD_SUFFIX.png")
     }
 
-    // The files of each folder of the skin (its root is ""), listed once for each skin: checking for each file reads
-    // the storage, slow on Android's shared storage, and a skin's animations have hundreds of frames. By their name in
-    // lower case, which they're looked up by, as osu!stable and Android's shared storage do. Fonts can be in a
-    // subfolder (HitCirclePrefix: fonts/default).
-    private val skinFiles = HashMap<String, Map<String, String>>()
-    private var skinFilesFolder: String? = null
-    private var skinFilesRevision = -1
+    // The skin's files are known from the library (Skins), kept in memory once it's loaded. Fonts can be in a folder
+    // (HitCirclePrefix: fonts/default).
     private val skinFilesLock = SynchronizedObject()
 
-    private fun isSkinFile(fileName: String) = skinFile(fileName) != null
+    private fun isSkinFile(fileName: String) = Skins.hasFile(fileName)
 
-    // The path of the file of the skin named [fileName], relative to its folder, whatever its case: null if it has
-    // none.
-    private fun skinFile(fileName: String): String? {
-        val folder = SkinFolders.path
-        val separator = fileName.lastIndexOf('/')
-        val directory = if (separator >= 0) fileName.substring(0, separator) else ""
-        val name = fileName.substring(separator + 1)
-
-        val files = synchronized(skinFilesLock) {
-            if (skinFilesFolder != folder || skinFilesRevision != revision) {
-                skinFiles.clear()
-                skinFilesFolder = folder
-                skinFilesRevision = revision
-            }
-            skinFiles[directory.lowercase()]
-        } ?: run {
-            val path = if (directory.isEmpty()) folder.toPath() else folder.toPath() / directory
-            val listed = Platform.fileSystem.listOrNull(path)?.associate { it.name.lowercase() to it.name } ?: emptyMap()
-
-            synchronized(skinFilesLock) { skinFiles[directory.lowercase()] = listed }
-            listed
-        }
-
-        val actual = files[name.lowercase()] ?: return null
-        return if (directory.isEmpty()) folder + actual else "$folder$directory/$actual"
-    }
+    // The path of the skin's file [fileName], whatever its case: null if it has none.
+    private fun skinFile(fileName: String): String? = Skins.file(fileName)
 
     // Whether the game has the asset [path]: they never change, and a missing one is costly to tell on Android.
     private val assetsFound = HashMap<String, Boolean>()
@@ -537,9 +517,7 @@ object SkinTextures {
 
         // Only for osu!stable skins, those configured by a skin.ini alone.
         if (name in stableOptionalTextures) {
-            val folder = SkinFolders.path.toPath()
-            val fileSystem = Platform.fileSystem
-            return fileSystem.exists(folder / "skin.ini") && !fileSystem.exists(folder / "skin.json")
+            return Skins.hasFile("skin.ini") && !Skins.hasFile("skin.json")
         }
 
         return false
@@ -573,9 +551,9 @@ object SkinTextures {
     }
 
     /**
-     * Whether the skin in use is the default skin: no skin folder is chosen.
+     * Whether the skin in use is the default skin: no skin is chosen.
      */
-    fun isDefaultSkin() = SkinFolders.path.trimEnd('/') == SkinFolders.topPath.trimEnd('/')
+    fun isDefaultSkin() = Skins.isDefault
 }
 
 /**

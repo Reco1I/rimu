@@ -28,7 +28,7 @@ class BeatmapSetModel(
     var isLoadingCover: Boolean = false,
 ) {
     override fun toString(): String {
-        return beatmapSetInfo.path
+        return beatmapSetInfo.directory
     }
 }
 

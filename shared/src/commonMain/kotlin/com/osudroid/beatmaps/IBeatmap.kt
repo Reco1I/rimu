@@ -53,17 +53,10 @@ interface IBeatmap {
     val hitObjects: BeatmapHitObjects
 
     /**
-     * The path to the `.osu` file of this [IBeatmap].
+     * The path to the `.osu` file of this [IBeatmap]: in the file store, named by its content, so it
+     * says nothing of its beatmap set, which [com.osudroid.data.BeatmapInfo] knows.
      */
     val filePath: String
-
-    /**
-     * The path of the parent folder of this [IBeatmap].
-     *
-     * In other words, this is the beatmapset folder of this [IBeatmap].
-     */
-    val beatmapsetPath
-        get() = filePath.substringBeforeLast("/")
 
     /**
      * The MD5 hash of this [IBeatmap].

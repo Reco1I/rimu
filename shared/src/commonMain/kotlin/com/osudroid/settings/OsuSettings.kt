@@ -1,7 +1,6 @@
 package com.osudroid.settings
 
 import com.osudroid.resources.Languages
-import com.osudroid.skinning.SkinFolders
 import com.reco1l.verktex.settings.VerktexSettings
 import com.reco1l.verktex.settings.SettingKey
 import com.reco1l.verktex.settings.Settings
@@ -109,12 +108,12 @@ object OsuSettings {
     //region Library
 
     @JvmField val CorePath = key("corePath", "")
-    @JvmField val SkinPath = key("skinPath", "")
+    // The skin in use, by name, empty for the default skin, see Skins.
+    @JvmField val SkinName = key("skin", "")
     @JvmField val SkinTopPath = key("skinTopPath", "")
     @JvmField val BeatmapPath = key("directory", "")
     @JvmField val DeleteOsz = key("deleteosz", true)
     @JvmField val ScanDownload = key("scandownload", false)
-    @JvmField val DeleteUnimportedBeatmaps = key("deleteUnimportedBeatmaps", false)
     @JvmField val DeleteUnsupportedVideos = key("deleteUnsupportedVideos", true)
     @JvmField val ForceRomanized = key("forceromanized", false)
     @JvmField val PreferNoVideoDownloads = key("preferNoVideoDownloads", false)
@@ -272,8 +271,7 @@ object OsuSettings {
         if (!Settings.contains(InstallId)) {
             // The folders of a new installation are kept, they'd move if the storage changed.
             Settings[CorePath] = GameFolders.corePath
-            Settings[SkinTopPath] = SkinFolders.topPath
-            Settings[SkinPath] = SkinFolders.path
+            Settings[SkinTopPath] = GameFolders.skinPath
             installId
         }
 

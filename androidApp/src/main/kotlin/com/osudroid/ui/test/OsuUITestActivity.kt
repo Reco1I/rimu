@@ -1,14 +1,12 @@
 package com.osudroid.ui.test
 
 import com.osudroid.settings.OsuSettings
-import com.osudroid.skinning.SkinFolders
 import com.osudroid.OsuGameHost
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.PlatformApplication
 import com.osudroid.app.BuildConfig
 import java.io.File
-import com.osudroid.skinning.Skin
 import com.reco1l.verktex.android.UITestActivity
 import com.reco1l.verktex.testing.VerktexUITests
 import kotlinx.coroutines.runBlocking
@@ -31,7 +29,6 @@ class OsuUITestActivity : UITestActivity(), OsuGameHost {
         Platform.onUncaughtException = { Logger.e("OsuUITestActivity", "Uncaught exception in a task", it) }
 
         OsuSettings.load()
-        Skin.load(SkinFolders.path)
 
         // Before any suite is created, the components under test reach the game through it.
         // Before the suites are created, which read the database it seeds.

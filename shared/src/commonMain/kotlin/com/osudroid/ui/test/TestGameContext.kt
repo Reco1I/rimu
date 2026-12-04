@@ -2,7 +2,6 @@ package com.osudroid.ui.test
 
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
-import com.osudroid.skinning.SkinFolders
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.reco1l.verktex.Platform
@@ -36,9 +35,6 @@ object TestGameContext {
      * own is never touched.
      */
     suspend fun install() {
-
-        // The skins of the skin folder, for the settings.
-        SkinFolders.load()
 
         DatabaseManager.openInMemory()
         seedDatabase()
@@ -81,7 +77,7 @@ object TestGameContext {
         val fileSystem = Platform.fileSystem
 
         for (beatmap in beatmaps) {
-            val directory = beatmap.absoluteSetDirectory.toPath()
+            val directory = beatmap.setDirectory.toPath()
             fileSystem.createDirectories(directory)
             fileSystem.write(directory / beatmap.filename) { write(TestData.beatmapFile(beatmap)) }
             fileSystem.write(directory / TestData.AUDIO_FILENAME) {}

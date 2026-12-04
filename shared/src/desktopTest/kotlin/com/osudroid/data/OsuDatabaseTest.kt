@@ -51,10 +51,10 @@ class OsuDatabaseTest {
     }
 
     @Test
-    fun `a database of another version is recreated`() = runBlocking {
+    fun `a database from before the migrations is recreated`() = runBlocking {
         open().apply { getModPresetTable().insert(preset()) }.close()
 
-        BundledSQLiteDriver().open(file.path).apply { execSQL("PRAGMA user_version = ${DATABASE_VERSION - 1}") }.close()
+        BundledSQLiteDriver().open(file.path).apply { execSQL("PRAGMA user_version = ${FIRST_MIGRATED_VERSION - 1}") }.close()
 
         val database = open()
         assertTrue(database.getModPresetTable().getAll().isEmpty())

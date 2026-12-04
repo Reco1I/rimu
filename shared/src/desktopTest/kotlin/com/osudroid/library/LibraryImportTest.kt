@@ -1,29 +1,32 @@
 package com.osudroid.library
 
 import com.osudroid.data.DatabaseManager
+import com.osudroid.library.store.FileStore
+import com.osudroid.library.store.LibraryFiles
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.settings.OsuSettings
-import com.osudroid.skinning.SkinFolders
+import com.osudroid.skinning.Skins
 import com.reco1l.verktex.settings.Settings
 import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 
 /**
- * Without a platform the settings are only kept in memory, and the folders are temporary ones.
+ * Without a platform the settings are only kept in memory; the database is an in-memory one, and
+ * the folders and the file store are temporary ones.
  */
 class LibraryImportTest {
 
@@ -43,10 +46,16 @@ class LibraryImportTest {
         Settings[OsuSettings.SkinTopPath] = skins.path
         Settings[OsuSettings.ScanDownload] = false
         Settings[OsuSettings.DeleteOsz] = true
+
+        DatabaseManager.openInMemory()
+        LibraryFiles.store = FileStore(File(folder, "files").toOkioPath())
+        Notifications.reset()
     }
 
     @After
     fun tearDown() {
+        DatabaseManager.database.close()
+        Notifications.reset()
         folder.deleteRecursively()
         OsuSettings.all.values.forEach { Settings.remove(it) }
     }
@@ -64,31 +73,49 @@ class LibraryImportTest {
         return file
     }
 
+    private val osu = File(javaClass.classLoader.getResource("beatmaps/Kenji Ninuma - DISCOPRINCE (peppy) [Normal].osu")!!.toURI()).readText()
+
     private val beatmapSet = mapOf(
-        "Artist - Title (Mapper) [Hard].osu" to "osu file format v14",
-        "audio.mp3" to "audio",
-        "sb/background.png" to "image",
+        "Kenji Ninuma - DISCOPRINCE (peppy) [Normal].osu" to osu,
+        "20.mp3" to "audio",
+        "katamari2.jpg" to "background",
+        "hitcircle.png" to "beatmap skin",
+        "notes.txt" to "not used by the game",
+        "unused.png" to "not used by the game",
     )
+
+    private fun storedFiles() = DatabaseManager.storedFilesTable
 
 
     @Test
-    fun testImportsABeatmapSet() {
-        val osz = archive(File(folder, "123 Artist - Title.osz"), beatmapSet)
+    fun testImportsABeatmapSetIntoTheStore() = runBlocking {
+        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
 
-        assertEquals("123 Artist - Title", LibraryImport.importBeatmapSet(osz.toOkioPath()))
+        assertEquals("1 Kenji Ninuma - DISCOPRINCE", LibraryImport.importBeatmapSet(osz.toOkioPath()))
 
-        val set = File(songs, "123 Artist - Title")
-        assertEquals("osu file format v14", File(set, "Artist - Title (Mapper) [Hard].osu").readText())
-        assertEquals("image", File(set, "sb/background.png").readText())
+        val files = storedFiles().getBeatmapSetFiles("1 Kenji Ninuma - DISCOPRINCE").map { it.filename }.toSet()
+        assertEquals(setOf("Kenji Ninuma - DISCOPRINCE (peppy) [Normal].osu", "20.mp3", "katamari2.jpg", "hitcircle.png"), files)
 
-        // Deleted with the setting on.
+        // Its files are found by their name, whatever its case.
+        val audio = LibraryFiles.beatmapSetFile("1 Kenji Ninuma - DISCOPRINCE", "20.MP3")
+        assertNotNull(audio)
+        assertEquals("audio", File(audio!!).readText())
+
+        // Nothing is extracted into osu!droid's folder, and the archive is deleted with the setting on.
+        assertTrue(songs.listFiles()!!.isEmpty())
         assertFalse(osz.exists())
+
+        LibraryManager.loadFromDatabase()
+        val beatmap = LibraryManager.getLibrary().single().beatmaps.single()
+        assertEquals("1 Kenji Ninuma - DISCOPRINCE", beatmap.setDirectory)
+        assertEquals("audio", File(beatmap.audioPath).readText())
+        assertEquals("background", File(beatmap.backgroundPath!!).readText())
     }
 
     @Test
-    fun testKeepsTheArchiveWithoutTheSetting() {
+    fun testKeepsTheArchiveWithoutTheSetting() = runBlocking {
         Settings[OsuSettings.DeleteOsz] = false
-        val osz = archive(File(folder, "123 Artist - Title.osz"), beatmapSet)
+        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
 
         LibraryImport.importBeatmapSet(osz.toOkioPath())
 
@@ -96,158 +123,114 @@ class LibraryImportTest {
     }
 
     @Test
-    fun testANoVideoSetGoesInTheFolderOfTheOneWithIt() {
-        val osz = archive(File(folder, "123 Artist - Title [no video].osz"), beatmapSet)
+    fun testANoVideoSetIsTheSetWithIt() = runBlocking {
+        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE [no video].osz"), beatmapSet)
 
-        assertEquals("123 Artist - Title", LibraryImport.importBeatmapSet(osz.toOkioPath()))
-        assertTrue(File(songs, "123 Artist - Title/audio.mp3").isFile)
+        assertEquals("1 Kenji Ninuma - DISCOPRINCE", LibraryImport.importBeatmapSet(osz.toOkioPath()))
     }
 
     @Test
-    fun testRenamesAnInvalidArchive() {
+    fun testTheSameSetIsImportedOnce() = runBlocking {
+        Settings[OsuSettings.DeleteOsz] = false
+        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
+        val copy = osz.copyTo(File(folder, "Another Name.osz"))
+
+        assertEquals("1 Kenji Ninuma - DISCOPRINCE", LibraryImport.importBeatmapSet(osz.toOkioPath()))
+        assertEquals("1 Kenji Ninuma - DISCOPRINCE", LibraryImport.importBeatmapSet(copy.toOkioPath()))
+
+        assertNull(storedFiles().getBeatmapSet("Another Name"))
+    }
+
+    @Test
+    fun testRenamesAnInvalidArchive() = runBlocking {
         val osz = File(folder, "broken.osz").apply { writeText("not a zip") }
 
         assertNull(LibraryImport.importBeatmapSet(osz.toOkioPath()))
 
         assertFalse(osz.exists())
         assertTrue(File(folder, "broken.osz.badzip").exists())
-        assertFalse(File(songs, "broken").exists())
     }
 
     @Test
-    fun testImportsTheArchivesOfTheFolders() {
-        archive(File(folder, "1 In The Game Folder.osz"), beatmapSet)
-        archive(File(songs, "2 In The Songs Folder.osz"), beatmapSet)
-        File(songs, "3 Not An Archive.osz").writeText("not a zip")
+    fun testASetWithoutAPlayableBeatmapIsntImported() = runBlocking {
+        val osz = archive(File(folder, "Empty.osz"), mapOf("audio.mp3" to "audio"))
 
-        val imported = LibraryImport.importBeatmapSets()
+        assertNull(LibraryImport.importBeatmapSet(osz.toOkioPath()))
 
-        assertTrue(File(songs, "1 In The Game Folder/audio.mp3").isFile)
-        assertTrue(File(songs, "2 In The Songs Folder/audio.mp3").isFile)
-
-        // Only the sets of the beatmaps folder are rescanned, as before.
-        assertEquals(setOf("2 In The Songs Folder"), imported)
-
-        // Not an archive, it's left as it is to be looked at.
-        assertTrue(File(songs, "3 Not An Archive.osz").exists())
+        assertTrue(File(folder, "Empty.badosz").exists())
+        assertNull(storedFiles().getBeatmapSet("Empty"))
     }
 
     @Test
-    fun testImportsASkin() {
-        val osk = archive(File(skins, "My Skin.osk"), mapOf("skin.ini" to "[General]", "hitcircle.png" to "image"))
+    fun testImportsASkinIntoTheStore() = runBlocking {
+        val osk = archive(File(folder, "My Skin.osk"), mapOf("skin.ini" to "[General]", "hitcircle.png" to "image", "readme.txt" to "text"))
 
-        assertTrue(LibraryImport.importSkin(osk.toOkioPath()))
+        assertEquals("My Skin", LibraryImport.importSkin(osk.toOkioPath()))
 
-        val skin = File(skins, "My Skin")
-        assertEquals("[General]", File(skin, "skin.ini").readText())
+        assertEquals(setOf("skin.ini", "hitcircle.png"), storedFiles().getSkinFiles("My Skin").map { it.filename }.toSet())
         assertFalse(osk.exists())
-        assertEquals(skin.toOkioPath().toString(), SkinFolders.skins["My Skin"])
+
+        Skins.load()
+        assertEquals(listOf("My Skin"), Skins.all.map { it.name })
     }
 
     @Test
-    fun testOpenedFilesAreImportedByTheirExtension() {
-        val osz = archive(File(folder, "9 Opened.osz"), beatmapSet)
-        val osk = archive(File(folder, "Opened Skin.osk"), mapOf("skin.ini" to "[General]"))
+    fun testCleanupDeletesTheFilesOfADeletedSet() = runBlocking {
+        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
+        LibraryImport.importBeatmapSet(osz.toOkioPath())
+        val audio = File(LibraryFiles.beatmapSetFile("1 Kenji Ninuma - DISCOPRINCE", "20.mp3")!!)
 
-        assertEquals(setOf("9 Opened"), LibraryImport.importOpenedFile(osz.toOkioPath()))
-        assertEquals(emptySet<String>(), LibraryImport.importOpenedFile(osk.toOkioPath()))
-        assertEquals(emptySet<String>(), LibraryImport.importOpenedFile(File(folder, "replay.odr").toOkioPath()))
+        LibraryManager.loadFromDatabase()
+        LibraryManager.deleteBeatmapSet(LibraryManager.getLibrary().single())
 
-        assertTrue(File(songs, "9 Opened/audio.mp3").isFile)
-        assertTrue(File(skins, "Opened Skin/skin.ini").isFile)
+        assertFalse(audio.exists())
+        assertTrue(LibraryManager.getLibrary().isEmpty())
     }
 
     @Test
-    fun testRefreshesImportAndScanInTheBackgroundOneAtATime() = runBlocking {
-        DatabaseManager.openInMemory()
-        Notifications.reset()
+    fun testOsuDroidsFolderIsImportedOnlyWhenAskedAndLeftAsItIs() = runBlocking {
+        val set = File(songs, "1 Kenji Ninuma - DISCOPRINCE").apply { mkdirs() }
+        beatmapSet.forEach { (name, content) -> File(set, name).writeText(content) }
 
-        try {
-            val osu = File(javaClass.classLoader.getResource("beatmaps/Kenji Ninuma - DISCOPRINCE (peppy) [Normal].osu")!!.toURI()).readText()
-            archive(File(songs, "1 Kenji Ninuma - DISCOPRINCE.osz"), mapOf("Kenji Ninuma - DISCOPRINCE (peppy) [Normal].osu" to osu))
-            archive(File(skins, "Refreshed Skin.osk"), mapOf("skin.ini" to "[General]"))
+        val skin = File(skins, "Folder Skin").apply { mkdirs() }
+        File(skin, "skin.ini").writeText("[General]")
+        File(skin, "cursor.png").writeText("image")
 
-            val first = LibraryImport.refresh()
-            val second = LibraryImport.refresh()
+        // osu!droid's own skin, at the root of its skins folder.
+        File(skins, "hitcircle.png").writeText("image")
 
-            withTimeout(30_000) { LibraryImport.awaitIdle() }
+        assertEquals(3, OsuDroidImport.findPending().size)
+        assertTrue(LibraryManager.getLibrary().isEmpty())
 
-            assertTrue(first.isCompleted && second.isCompleted)
-            assertFalse(LibraryImport.isRefreshing)
+        withTimeout(30_000) { OsuDroidImport.importAll().join() }
 
-            assertTrue(File(skins, "Refreshed Skin/skin.ini").isFile)
-            assertEquals(listOf("1 Kenji Ninuma - DISCOPRINCE"), LibraryManager.getLibrary().map { it.directory })
-            assertTrue(DatabaseManager.beatmapInfoTable.isBeatmapSetImported("1 Kenji Ninuma - DISCOPRINCE"))
+        LibraryManager.loadFromDatabase()
+        assertEquals(listOf("1 Kenji Ninuma - DISCOPRINCE"), LibraryManager.getLibrary().map { it.directory })
+        assertEquals(listOf("Folder Skin", OsuDroidImport.ROOT_SKIN_NAME).sorted(), Skins.all.map { it.name }.sorted())
 
-            // A single message told of both, the import's task went away. The second refresh had
-            // nothing to do.
-            val messages = Notifications.entries.filter { it.state != Notification.State.Active }
-            assertEquals(1, messages.size)
-            assertEquals(Notification.State.Info, messages[0].state)
-        } finally {
-            DatabaseManager.database.close()
-            Notifications.reset()
-        }
+        // osu!droid keeps its files, and what was imported isn't offered again.
+        assertTrue(File(set, "notes.txt").exists())
+        assertTrue(File(skin, "skin.ini").exists())
+        assertTrue(OsuDroidImport.findPending().isEmpty())
     }
 
     @Test
-    fun testAFolderWithoutBeatmapsIsScannedAgainOnlyOnceItChanges() = runBlocking {
-        DatabaseManager.openInMemory()
-        Notifications.reset()
+    fun testRefreshesRunInTheBackgroundOneAtATime() = runBlocking {
+        Settings[OsuSettings.DeleteOsz] = false
+        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
 
-        try {
-            val empty = File(songs, "1 Empty").apply { mkdirs() }
+        val first = LibraryImport.refresh(osz.path)
+        val second = LibraryImport.refresh()
 
-            fun scannedFolders(): Int {
-                var total = -1
-                runBlocking { LibraryManager.scanDirectory(null, onStart = { total = it }) }
-                return total
-            }
+        withTimeout(30_000) { LibraryImport.awaitIdle() }
 
-            assertEquals(1, scannedFolders())
+        assertTrue(first.isCompleted && second.isCompleted)
+        assertFalse(LibraryImport.isRefreshing)
+        assertEquals(listOf("1 Kenji Ninuma - DISCOPRINCE"), LibraryManager.getLibrary().map { it.directory })
 
-            // Told of once.
-            val notification = Notifications.entries.single()
-            assertEquals(Notification.State.Failed, notification.state)
-
-            assertEquals(0, scannedFolders())
-            assertEquals(1, Notifications.entries.size)
-
-            // A beatmap added to it changes it.
-            val osu = File(javaClass.classLoader.getResource("beatmaps/Kenji Ninuma - DISCOPRINCE (peppy) [Normal].osu")!!.toURI())
-            osu.copyTo(File(empty, osu.name))
-            empty.setLastModified(empty.lastModified() + 2000)
-
-            assertEquals(1, scannedFolders())
-            assertTrue(DatabaseManager.beatmapInfoTable.isBeatmapSetImported("1 Empty"))
-            assertEquals(1, Notifications.entries.size)
-        } finally {
-            DatabaseManager.database.close()
-            Notifications.reset()
-        }
-    }
-
-    @Test
-    fun testTheNotificationOfAFolderWithoutBeatmapsDeletesIt() = runBlocking {
-        DatabaseManager.openInMemory()
-        Notifications.reset()
-
-        try {
-            val empty = File(songs, "1 Empty").apply { mkdirs() }
-            LibraryManager.scanDirectory(null)
-
-            val notification = Notifications.entries.single()
-            assertTrue(notification.actionLabel != null)
-
-            notification.onAction()
-
-            withTimeout(10_000) {
-                while (empty.exists()) delay(10)
-            }
-            assertTrue(Notifications.entries.isEmpty())
-        } finally {
-            DatabaseManager.database.close()
-            Notifications.reset()
-        }
+        // A single message told of the set imported, osu!droid's folder has nothing to offer.
+        val messages = Notifications.entries.filter { it.state != Notification.State.Active }
+        assertEquals(1, messages.size)
+        assertEquals(Notification.State.Info, messages[0].state)
     }
 }

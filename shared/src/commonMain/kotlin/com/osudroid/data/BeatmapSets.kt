@@ -1,6 +1,5 @@
 package com.osudroid.data
 
-import com.osudroid.settings.GameFolders
 import androidx.room.ColumnInfo
 import androidx.room.Relation
 import kotlin.jvm.JvmName
@@ -18,7 +17,7 @@ data class BeatmapSetInfo(
     val id: Int?,
 
     /**
-     * The directory name.
+     * Its name in the library, see [StoredBeatmapSet.directory].
      */
     @ColumnInfo(name = "setDirectory")
     val directory: String,
@@ -36,12 +35,6 @@ data class BeatmapSetInfo(
      */
     val count
         get() = beatmaps.size
-
-    /**
-     * The absolute path.
-     */
-    val path
-        get() = GameFolders.beatmapSetPath(directory)
 
 
     /**

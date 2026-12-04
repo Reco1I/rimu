@@ -2,14 +2,13 @@ package com.osudroid.ui.hud.editor
 
 import com.osudroid.resources.Res.string
 import com.osudroid.skinning.config.OsuSkin
-import com.osudroid.skinning.config.SkinConfigurationLoader
 import com.osudroid.skinning.config.SkinJson
-import com.osudroid.skinning.SkinFolders
+import com.osudroid.skinning.Skin
+import com.osudroid.utils.async
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElementSkinData
 import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.HUDSkinData
-import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension
@@ -21,7 +20,6 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.serialization.json.JsonObject
-import okio.Path.Companion.toPath
 import kotlin.math.abs
 
 /**
@@ -213,18 +211,15 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
 
     /**
      * Saves the layout to the skin's skin.json, created when it has none. The rest of the file is kept as it is, what
-     * rimu! doesn't read included.
+     * rimu! doesn't read included. The skin's files are in the file store, so it's a new file there.
      */
     private fun save() {
         val data = hud.getSkinData()
-
-        val jsonFile = SkinFolders.path.toPath() / SkinConfigurationLoader.JSON_FILE
-        val json = SkinConfigurationLoader.readJson(jsonFile) ?: JsonObject(emptyMap())
+        val json = Skin.readJson() ?: JsonObject(emptyMap())
         val saved = JsonObject(json + ("HUD" to SkinJson.encodeToJsonElement(HUDSkinData.serializer(), data)))
 
-        Platform.fileSystem.write(jsonFile) { writeUtf8(SkinJson.encodeToString(JsonObject.serializer(), saved)) }
-
         OsuSkin.current = OsuSkin.current.copy(hud = data)
+        async { Skin.writeJson(saved) }
     }
 
 

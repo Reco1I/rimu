@@ -3,7 +3,6 @@ package com.osudroid.settings
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.settings.Settings
 import kotlin.jvm.JvmStatic
-import okio.Path.Companion.toPath
 
 /**
  * The folders of the game, each a path ending with `/`. The ones the player can choose are stored in
@@ -14,8 +13,9 @@ object GameFolders {
     /**
      * The game's folder when none was chosen: `osu!droid` in the storage the user sees, or in the
      * private folder of the application without one. It's osu!droid's folder on purpose, so that
-     * both games share their beatmaps, skins and replays; what's only rimu!'s (its database, its
-     * settings) is in [Platform.storage]'s data directory instead.
+     * both games share their replays and rimu! can import osu!droid's beatmaps and skins; what's
+     * only rimu!'s (its database, its settings, its beatmap sets and skins, in the file store) is in
+     * [Platform.storage]'s data directory instead.
      */
     @JvmStatic
     val defaultCorePath: String
@@ -32,7 +32,9 @@ object GameFolders {
         }
 
     /**
-     * The folder with the beatmap sets.
+     * osu!droid's folder with its beatmap sets, each in a folder of its own. rimu! keeps its own in
+     * the file store ([com.osudroid.library.store.LibraryFiles]), and imports these when asked to
+     * ([com.osudroid.library.OsuDroidImport]).
      */
     @JvmStatic
     var beatmapPath: String
@@ -42,11 +44,15 @@ object GameFolders {
         }
 
     /**
-     * The folder of the beatmap set in [directory]: a folder in [beatmapPath], unless [directory] is
-     * absolute, as the sets the UI test browser makes up in the cache folder are.
+     * osu!droid's folder with its skins, each in a folder of its own, those at its root its own
+     * skin.
      */
     @JvmStatic
-    fun beatmapSetPath(directory: String) = if (directory.toPath().isAbsolute) directory else beatmapPath + directory
+    var skinPath: String
+        get() = folder(Settings[OsuSettings.SkinTopPath]) { corePath + "Skin/" }
+        set(value) {
+            Settings[OsuSettings.SkinTopPath] = value
+        }
 
     /**
      * The folder with the replays of the scores.

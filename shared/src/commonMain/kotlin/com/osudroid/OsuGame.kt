@@ -15,7 +15,8 @@ import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.async
 import com.osudroid.utils.calculateRate
 import com.osudroid.utils.delayed
-import com.osudroid.skinning.SkinFolders
+import com.osudroid.skinning.Skins
+import com.osudroid.library.store.LibraryFiles
 import com.osudroid.skinning.Skin
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.SplashScene
@@ -123,6 +124,10 @@ object OsuGame {
         async {
             engineStarted.await()
             DatabaseManager.open()
+            // The skins and the files of the beatmap sets, which the skin and the library find
+            // theirs in.
+            Skins.load()
+            LibraryFiles.load()
             init()
 
             // The "Show FPS" setting shows the engine's performance overlay.
@@ -130,8 +135,6 @@ object OsuGame {
 
             // The resolution scale setting is stored as a percentage.
             Settings[VerktexSettings.ResolutionScale] = Settings[OsuSettings.ResolutionScale] / 100f
-
-            SkinFolders.load()
 
             // The difficulties are calculated after the refresh, which resets the outdated ones first.
             LibraryManager.loadFromDatabase()
@@ -168,47 +171,37 @@ object OsuGame {
         }
     }
 
-    // The beatmaps folder, the default one when the one chosen can't be created, and the skins one.
+    // The game's folder, which keeps the replays (shared with osu!droid's): the beatmap sets and skins
+    // are in the file store, in the application's private folder.
     private fun createGameFolders() {
         val fileSystem = Platform.fileSystem
+        val core = GameFolders.corePath.toPath()
+        val existed = fileSystem.exists(core)
 
-        fun create(path: String) = try {
-            fileSystem.createDirectories(path.toPath())
-            true
+        try {
+            fileSystem.createDirectories(GameFolders.scorePath.toPath())
         } catch (e: IOException) {
-            Logger.e("OsuGame", "Failed to create $path", e)
-            false
-        }
-
-        val beatmapsExisted = fileSystem.exists(GameFolders.beatmapPath.toPath())
-
-        if (!create(GameFolders.beatmapPath)) {
-            GameFolders.beatmapPath = GameFolders.corePath + "Songs/"
-
-            if (!create(GameFolders.beatmapPath)) {
-                Toasts.showLong(Res.string.message_error_createdir.format(GameFolders.beatmapPath))
-            }
+            Logger.e("OsuGame", "Failed to create ${GameFolders.scorePath}", e)
+            Toasts.showLong(Res.string.message_error_createdir.format(GameFolders.scorePath))
+            return
         }
 
         // Keeps the game's files out of the gallery and the music players on Android.
-        if (!beatmapsExisted) {
+        if (!existed) {
             try {
-                fileSystem.write(GameFolders.corePath.toPath() / ".nomedia") {}
+                fileSystem.write(core / ".nomedia") {}
             } catch (e: IOException) {
                 Logger.e("OsuGame", "Failed to create the .nomedia file", e)
             }
         }
-
-        create(SkinFolders.topPath)
     }
 
     /**
-     * Loads the skin. The host opens the database before.
+     * Loads the skin. The host opens the database and finds the skins before.
      */
-    @JvmStatic
-    fun init() {
+    suspend fun init() {
         Verktex.audio.enumerateDevices()
-        Skin.load(SkinFolders.path)
+        Skin.load()
         music.stop()
     }
 }

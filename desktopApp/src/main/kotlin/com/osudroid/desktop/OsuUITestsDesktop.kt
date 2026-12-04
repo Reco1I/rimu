@@ -2,8 +2,6 @@ package com.osudroid.desktop
 
 import com.osudroid.settings.OsuSettings
 import com.osudroid.OsuGameHost
-import com.osudroid.skinning.SkinFolders
-import com.osudroid.skinning.Skin
 import com.osudroid.ui.test.OsuGameplayUITests
 import com.osudroid.ui.test.OsuSceneUITests
 import com.osudroid.ui.test.OsuUITests
@@ -37,7 +35,6 @@ class OsuUITestsDesktop(
 
     override fun onEngineInitialized() {
         OsuSettings.load()
-        Skin.load(SkinFolders.path)
 
         // Before any suite is created, the components under test reach the game through it.
         // Before the suites are created, which read the database it seeds.
