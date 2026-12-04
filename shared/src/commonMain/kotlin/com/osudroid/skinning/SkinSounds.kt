@@ -1,5 +1,6 @@
 package com.osudroid.skinning
 
+import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.audio.Sample
 import com.reco1l.verktex.audio.SoundStore
@@ -15,7 +16,9 @@ import okio.Path.Companion.toPath
  */
 object SkinSounds {
 
-    private val extensions = arrayOf("wav", "mp3", "ogg")
+    private const val TAG = "SkinSounds"
+
+    private val extensions get() = SkinElements.SOUND_EXTENSIONS
 
     private val sounds = HashMap<String, Sample>()
     private val defaultSounds = HashMap<String, Sample>()
@@ -49,6 +52,11 @@ object SkinSounds {
 
             if (name in missingSounds) {
                 return null
+            }
+
+            // Imported skins only keep the files SkinElements lists, a name it lacks is never found in one.
+            if (Platform.application.isDebug && !SkinElements.isSound(name)) {
+                Logger.w(TAG, "\"$name\" isn't listed in SkinElements, imported skins won't have it")
             }
 
             val sound = loadFromSkin(name) ?: loadFromAssets(name, skinStore)

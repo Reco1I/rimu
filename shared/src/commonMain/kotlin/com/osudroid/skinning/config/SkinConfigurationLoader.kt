@@ -37,6 +37,28 @@ object SkinConfigurationLoader {
     }
 
     /**
+     * Decodes a skin's configuration from the text of its skin.json and its skin.ini, either of which
+     * may be missing, as [load] does from a folder.
+     */
+    fun decode(jsonText: String?, iniText: String?): SkinConfiguration {
+        val ini = iniText?.let { text -> decodeOrNull("skin.ini") { LegacySkinIni.decode(text) } }
+        val json = jsonText?.let { text -> decodeOrNull("skin.json") { LenientJson.parseToJsonElement(text).jsonObject } }
+
+        if (json != null) {
+            decodeOrNull("skin.json") { decode(json, ini) }?.let { return it }
+        }
+
+        return ini?.toConfiguration() ?: SkinConfiguration.Default
+    }
+
+    private inline fun <T> decodeOrNull(name: String, decode: () -> T): T? = try {
+        decode()
+    } catch (e: Exception) {
+        Logger.e(TAG, "A $name can't be read.", e)
+        null
+    }
+
+    /**
      * Decodes a skin.json, filling what it lacks from [ini] when given.
      */
     fun decode(json: JsonObject, ini: LegacySkinIni?): SkinConfiguration {

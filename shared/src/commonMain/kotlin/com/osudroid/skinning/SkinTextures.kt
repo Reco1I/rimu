@@ -99,23 +99,9 @@ object SkinTextures {
     // The slider tail of an osu!stable skin, which isn't shown unless the skin has it.
     private val stableOptionalTextures = setOf("sliderendcircle", "sliderendcircleoverlay")
 
-    private val GAMEPLAY_TEXTURES = arrayOf(
-        "hitcircle", "hitcircleoverlay", "approachcircle",
-        "sliderstartcircle", "sliderstartcircleoverlay", "sliderendcircle", "sliderendcircleoverlay",
-        "reversearrow", "sliderscorepoint", "lighting",
-        "spinner-background", "spinner-circle", "spinner-metre", "spinner-approachcircle", "spinner-spin",
-        "spinner-clear", "spinner-top", "spinner-bottom", "spinner-glow", "spinner-middle", "spinner-middle2",
-        "spinner-osu", "cursor", "cursormiddle", "cursortrail",
-        "scorebar-bg", "scorebar-marker", "scorebar-ki", "scorebar-kidanger", "scorebar-kidanger2",
-        "particle50", "particle100", "particle300", "sliderpoint10", "sliderpoint30",
-        // Shown by breaks and the leaderboard while playing.
-        "section-pass", "section-fail", "play-warningarrow", "back-arrow"
-    )
+    private val GAMEPLAY_TEXTURES get() = SkinElements.GAMEPLAY_TEXTURES
 
-    private val GAMEPLAY_ANIMATIONS = arrayOf(
-        "sliderb", "sliderfollowcircle", "followpoint", "scorebar-colour",
-        "hit0", "hit50", "hit100", "hit100k", "hit300", "hit300k", "hit300g"
-    )
+    private val GAMEPLAY_ANIMATIONS get() = SkinElements.GAMEPLAY_ANIMATIONS
 
 
     /**
@@ -434,6 +420,11 @@ object SkinTextures {
         }
 
         onLoad(key)
+
+        // Imported skins only keep the files SkinElements lists, a name it lacks is never found in one.
+        if (Platform.application.isDebug && !SkinElements.isTexture(customName, OsuSkin.current.fonts)) {
+            Logger.w(TAG, "\"$customName\" isn't listed in SkinElements, imported skins won't have it")
+        }
 
         val region = when {
             isOptional(customName) -> null
