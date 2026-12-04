@@ -33,7 +33,8 @@ class MusicClock(private val music: MusicService) : AdjustableClock() {
 
         // Avoid allocation
         @Suppress("ConvertTwoComparisonsToRangeCheck")
-        if (to < 0f || to > trackLength) {
+        // A length of 0 is one the platform doesn't know yet.
+        if (to < 0f || (trackLength > 0f && to > trackLength)) {
             return false
         }
 

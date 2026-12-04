@@ -499,7 +499,8 @@ abstract class Player(
 
         scope?.ensureActive()
 
-        totalLength = OsuGame.music.length
+        // Unknown (0) until the platform read the file, as a web page's media elements: no limit then.
+        totalLength = OsuGame.music.length.takeIf { it > 0 } ?: Int.MAX_VALUE
         return speedMultiplier
     }
 
