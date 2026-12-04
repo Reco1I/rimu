@@ -1,13 +1,13 @@
 package com.osudroid.data
 
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.PrimaryKey
-import androidx.room.Query
-import androidx.room.Transaction
+import androidx.room3.Dao
+import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.Transaction
 
 // What the file store holds (com.osudroid.library.store.FileStore) is only contents: these tables
 // say which beatmap set or skin each file belongs to, and by which name.

@@ -13,6 +13,9 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
     id("com.google.devtools.ksp") version "2.3.14"
     id("org.jetbrains.kotlin.plugin.serialization")
+    // Room's, which gives KSP the folder of the database's schemas (see room3 below). It's applied
+    // here, with KSP, so that it sees KSP's tasks.
+    id("androidx.room3") version "3.0.3"
 }
 
 // The localizations come from the language pack, an Android library. Its resources are read where
@@ -313,7 +316,10 @@ tasks.matching { it.name == "check" || it.name == "desktopTest" }.configureEach 
     dependsOn(checkCommonSources)
 }
 
-val roomVersion = "2.7.2"
+val roomVersion = "3.0.3"
+
+// The bundled SQLite, the database's driver on Android and desktop. It has no wasm artifact.
+val sqliteBundledVersion = "2.7.1"
 
 kotlin {
     android {
@@ -388,18 +394,26 @@ kotlin {
             // Dates and times in a time zone, and their formats.
             api("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
 
-            // The database, the same on every platform: Room over the bundled SQLite, see
-            // com.osudroid.data.OsuDatabase. KSP generates its implementation for each target.
-            api("androidx.room:room-runtime:$roomVersion")
-            api("androidx.sqlite:sqlite-bundled:2.5.1")
+            // The database, the same on every platform: Room, see com.osudroid.data.OsuDatabase.
+            // KSP generates its implementation for each target. Its driver is each platform's, see
+            // osuDatabaseDriver().
+            api("androidx.room3:room3-runtime:$roomVersion")
         }
 
         androidMain.dependencies {
+            // The database's driver, see osuDatabaseDriver().
+            implementation("androidx.sqlite:sqlite-bundled:$sqliteBundledVersion")
+
             // The parent of the activities' theme (res/values/styles.xml).
             implementation("androidx.appcompat:appcompat:1.7.1")
 
             // Localizations
             implementation("com.github.osudroid:language-pack:${providers.gradleProperty("languagePackVersion").get()}")
+        }
+
+        getByName("desktopMain").dependencies {
+            // The database's driver, see osuDatabaseDriver().
+            implementation("androidx.sqlite:sqlite-bundled:$sqliteBundledVersion")
         }
 
         getByName("desktopTest").dependencies {
@@ -426,15 +440,14 @@ tasks.named<Jar>("desktopJar") {
 }
 
 dependencies {
-    add("kspAndroid", "androidx.room:room-compiler:$roomVersion")
-    add("kspDesktop", "androidx.room:room-compiler:$roomVersion")
+    add("kspAndroid", "androidx.room3:room3-compiler:$roomVersion")
+    add("kspDesktop", "androidx.room3:room3-compiler:$roomVersion")
 }
 
-ksp {
-    arg("room.generateKotlin", "true")
+room3 {
     // Each version's schema, kept in git: the migrations of the database are made from them, see
     // DATABASE_VERSION in com/osudroid/data/DatabaseManager.kt.
-    arg("room.schemaLocation", layout.projectDirectory.dir("schemas").asFile.path)
+    schemaDirectory(layout.projectDirectory.dir("schemas"))
 }
 
 androidComponents {

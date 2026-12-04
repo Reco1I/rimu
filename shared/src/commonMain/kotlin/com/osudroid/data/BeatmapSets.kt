@@ -1,7 +1,7 @@
 package com.osudroid.data
 
-import androidx.room.ColumnInfo
-import androidx.room.Relation
+import androidx.room3.ColumnInfo
+import androidx.room3.Relation
 import kotlin.jvm.JvmName
 
 /**
@@ -25,7 +25,7 @@ data class BeatmapSetInfo(
     /**
      * The list of beatmaps.
      */
-    @Relation(parentColumn = "setDirectory", entityColumn = "setDirectory")
+    @Relation(parentColumns = ["setDirectory"], entityColumns = ["setDirectory"])
     val beatmaps: List<BeatmapInfo>
 
 ) {

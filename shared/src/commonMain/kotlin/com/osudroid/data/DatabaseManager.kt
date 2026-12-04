@@ -1,10 +1,10 @@
 package com.osudroid.data
 
-import androidx.room.ConstructedBy
-import androidx.room.Database
-import androidx.room.RoomDatabase
-import androidx.room.RoomDatabaseConstructor
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.room3.ConstructedBy
+import androidx.room3.Database
+import androidx.room3.RoomDatabase
+import androidx.room3.RoomDatabaseConstructor
+import androidx.sqlite.SQLiteDriver
 import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmStatic
 import okio.Path.Companion.toPath
@@ -79,6 +79,12 @@ expect object OsuDatabaseConstructor : RoomDatabaseConstructor<OsuDatabase> {
 internal expect fun osuDatabaseBuilder(path: String?): RoomDatabase.Builder<OsuDatabase>
 
 /**
+ * The platform's SQLite driver the database is opened with: the bundled SQLite on Android and
+ * desktop.
+ */
+internal expect fun osuDatabaseDriver(): SQLiteDriver
+
+/**
  * The osu!droid database manager.
  */
 object DatabaseManager {
@@ -148,7 +154,7 @@ object DatabaseManager {
         path.toPath().parent?.let { Platform.fileSystem.createDirectories(it) }
 
         database = osuDatabaseBuilder(path)
-            .setDriver(BundledSQLiteDriver())
+            .setDriver(osuDatabaseDriver())
             .fallbackToDestructiveMigrationFrom(true, *(1 until FIRST_MIGRATED_VERSION).toList().toIntArray())
             .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
             .build()
@@ -160,7 +166,7 @@ object DatabaseManager {
      * touched, e.g. in tests and the UI test browsers.
      */
     fun openInMemory() {
-        database = osuDatabaseBuilder(null).setDriver(BundledSQLiteDriver()).build()
+        database = osuDatabaseBuilder(null).setDriver(osuDatabaseDriver()).build()
         isInMemory = true
     }
 

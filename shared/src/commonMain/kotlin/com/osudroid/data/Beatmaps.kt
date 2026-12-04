@@ -4,7 +4,7 @@ import com.osudroid.library.store.LibraryFiles
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Logger
-import androidx.room.*
+import androidx.room3.*
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
 import com.osudroid.difficulty.DifficultyAlgorithm
 import com.osudroid.difficulty.DifficultyAlgorithm.*

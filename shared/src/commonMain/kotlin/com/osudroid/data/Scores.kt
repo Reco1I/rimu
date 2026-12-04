@@ -4,14 +4,14 @@ package com.osudroid.data
 
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.GameFolders
-import androidx.room.Dao
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
-import androidx.room.PrimaryKey
-import androidx.room.Query
-import androidx.room.Update
+import androidx.room3.Dao
+import androidx.room3.Entity
+import androidx.room3.Index
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
+import androidx.room3.PrimaryKey
+import androidx.room3.Query
+import androidx.room3.Update
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.ScoreMultiplierCalculator
