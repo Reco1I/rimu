@@ -10,8 +10,6 @@ import com.osudroid.ui.scenes.SplashScene
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.settings.SettingsSection
 import com.osudroid.ui.scenes.settings.minResolutionScale
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.PerformanceStats
 import com.reco1l.verktex.Platform
@@ -21,6 +19,10 @@ import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.Scene
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import com.osudroid.OsuGame
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * Watches the frame rate, in gameplay and in the menus, and suggests lowering the resolution in a
@@ -124,10 +126,10 @@ object FrameRateMonitor {
         if (job != null) {
             return
         }
-        job = async {
+        job = OsuGame.scope.launch {
             while (true) {
                 delay(SAMPLE_INTERVAL)
-                updateThread { update() }
+                withContext(UpdateDispatcher) { update() }
             }
         }
     }

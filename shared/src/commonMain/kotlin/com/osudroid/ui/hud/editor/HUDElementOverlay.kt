@@ -5,7 +5,6 @@ import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.ui.hud.HUDElement
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
@@ -25,6 +24,7 @@ import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.transformSequence
+import com.reco1l.verktex.Verktex
 
 /**
  * The handle of an element in the [HUDEditorOverlay]: a tint over the element, and while it's selected its outline,
@@ -77,7 +77,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         // Toolbar buttons:
 
         +Button("delete", Color3(0x260000)) {
-            updateThread {
+            Verktex.scheduleOnUpdate {
                 editor.remove(element)
             }
         }

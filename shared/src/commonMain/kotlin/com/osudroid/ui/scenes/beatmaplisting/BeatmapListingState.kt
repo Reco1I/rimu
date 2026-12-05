@@ -6,8 +6,6 @@ import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.CachedTextures
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.settings.Settings
@@ -17,6 +15,10 @@ import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.online.OnlineFileOperator
+import kotlinx.coroutines.launch
+import com.osudroid.OsuGame
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * What the cards and the details of the listing show besides their set, and what they do. It is read and
@@ -133,7 +135,7 @@ object BeatmapCovers {
      * Downloads the cover at [url] if it isn't cached and loads it, giving it to [onLoaded] on the update
      * thread, or null if it couldn't be loaded. Cancelling the job before skips it.
      */
-    fun load(url: String, onLoaded: (Texture.Region?) -> Unit): Job = async {
+    fun load(url: String, onLoaded: (Texture.Region?) -> Unit): Job = OsuGame.scope.launch {
         val file = GameFolders.cachePath.toPath() / MD5Calculator.getStringMD5(url)
 
         if (!Platform.fileSystem.exists(file)) {
@@ -141,12 +143,9 @@ object BeatmapCovers {
         }
         ensureActive()
 
-        val job = coroutineContext[Job]
-
-        updateThread {
-            if (job?.isCancelled != true) {
-                onLoaded(if (Platform.fileSystem.exists(file)) CachedTextures[url] else null)
-            }
+        // Not called once the job is cancelled.
+        withContext(UpdateDispatcher) {
+            onLoaded(if (Platform.fileSystem.exists(file)) CachedTextures[url] else null)
         }
     }
 

@@ -24,7 +24,6 @@ import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.settings.GameFolders
-import com.osudroid.utils.async
 import com.osudroid.game.Playfield
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
@@ -53,7 +52,6 @@ import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.Color4
@@ -79,6 +77,7 @@ import com.osudroid.audio.Metronome
 import com.osudroid.replay.Replay
 import com.osudroid.skinning.BeatmapSkinManager
 import kotlin.time.Clock
+import kotlinx.coroutines.launch
 
 /**
  * One attempt at a [LoadedPlay], as osu!lazer's `Player`: the scene the play is shown in, and the simulation of its
@@ -675,7 +674,7 @@ abstract class Player(
         // In window pixels, the HUD's are scaled.
         val paddingBottom = skipOverlayBottomPadding
 
-        val overlay = SkipOverlay { updateThread { requestSkip() } }
+        val overlay = SkipOverlay { requestSkip() }
         overlay.x = (-SKIP_OVERLAY_MARGIN).px
         overlay.y = (-paddingBottom / hud.factor - SKIP_OVERLAY_MARGIN).px
 
@@ -687,10 +686,10 @@ abstract class Player(
     private fun createReplayControls(): ReplayControls {
         val controls = ReplayControls()
 
-        controls.onPauseToggle = { isPlaybackPaused -> updateThread { setPlaybackPaused(isPlaybackPaused) } }
+        controls.onPauseToggle = { isPlaybackPaused -> setPlaybackPaused(isPlaybackPaused) }
         controls.onBackgroundBrightnessChanged = backdrop::setBrightness
         controls.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
-        controls.onSeek = { targetTime -> updateThread { seekTo(targetTime) } }
+        controls.onSeek = { targetTime -> seekTo(targetTime) }
         return controls
     }
 
@@ -768,17 +767,14 @@ abstract class Player(
             return true
         }
 
-        // Back and the menu key pause the play, or resume it, from the update thread, which owns the gameplay state.
-        // While the HUD is edited, they're the editor's.
+        // Back and the menu key pause the play, or resume it. While the HUD is edited, they're the editor's.
         if (event is KeyboardEvent && (event.isBackPress ||
                 event.action == KeyboardEvent.Action.Down && event.key == KeyboardEvent.Key.Menu)) {
-            updateThread {
-                val editor = hudEditor
-                when {
-                    editor != null -> editor.onBackPress()
-                    isPaused -> resume()
-                    else -> pause()
-                }
+            val editor = hudEditor
+            when {
+                editor != null -> editor.onBackPress()
+                isPaused -> resume()
+                else -> pause()
             }
             return true
         }
@@ -1052,12 +1048,10 @@ abstract class Player(
         val difference = skipTime - clock.time
         clock.seek(skipTime)
 
-        updateThread {
-            canSkip = false
-            updateHudAndAnimations(difference)
-            video.seekTo(elapsedTime)
-            hideSkipOverlay()
-        }
+        canSkip = false
+        updateHudAndAnimations(difference)
+        video.seekTo(elapsedTime)
+        hideSkipOverlay()
     }
 
     //endregion
@@ -1180,7 +1174,7 @@ abstract class Player(
         if (score.totalScore > 0) {
             val scoreInfo = score.toStoredScore()
 
-            async {
+            OsuGame.scope.launch {
                 try {
                     DatabaseManager.scoreInfoTable.insertScore(scoreInfo)
                 } catch (e: Exception) {

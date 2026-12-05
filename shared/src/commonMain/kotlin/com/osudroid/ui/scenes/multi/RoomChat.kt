@@ -57,6 +57,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.coroutines.launch
 
 /**
  * Because we're pros we want to highlight us.
@@ -200,7 +201,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
         input.value = ""
 
-        async {
+        OsuGame.scope.launch {
             try {
                 RoomAPI.sendMessage(text)
             } catch (e: Exception) {
@@ -281,25 +282,29 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
     }
 
 
-    fun onRoomChatMessage(player: RoomPlayer, message: String) = updateThread {
-        appendMessage(
-            PlayerMessage(
-                player = player,
-                content = message
+    fun onRoomChatMessage(player: RoomPlayer, message: String) {
+        Verktex.scheduleOnUpdate {
+            appendMessage(
+                PlayerMessage(
+                    player = player,
+                    content = message
+                )
             )
-        )
+        }
     }
 
-    fun onSystemChatMessage(text: CharSequence, color: String) = updateThread {
-        val message = text.toString()
-        logMultiplayer("System message: $message")
+    fun onSystemChatMessage(text: CharSequence, color: String) {
+        Verktex.scheduleOnUpdate {
+            val message = text.toString()
+            logMultiplayer("System message: $message")
 
-        appendMessage(
-            SystemMessage(
-                color = Color4(color).rgb,
-                content = message
+            appendMessage(
+                SystemMessage(
+                    color = Color4(color).rgb,
+                    content = message
+                )
             )
-        )
+        }
     }
 
     override fun onDetached() {

@@ -46,9 +46,6 @@ import com.osudroid.multiplayer.setRoomMods
 import com.osudroid.ui.scenes.modmenu.ModMenu
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.songselect.SongSelect
-import com.osudroid.utils.async
-import com.osudroid.utils.runSafe
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.StateTransitions
 import com.reco1l.verktex.ui.scaleTo
@@ -92,6 +89,7 @@ import com.reco1l.verktex.ui.toast.Toasts
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import kotlinx.coroutines.launch
 
 class RoomScene(
     /**
@@ -591,32 +589,34 @@ class RoomScene(
         modsIndicator.mods = room.mods.values
     }
 
-    fun updatePlayerList() = updateThread {
-        // Room state is mutated on the socket EventThread (and room itself is replaced on reconnection), so take a
-        // single snapshot and derive everything from it. Reading room state multiple times here can observe different
-        // player lists, desynchronizing the card count from the player count.
-        val room = room
-        val players = room.activePlayers
+    fun updatePlayerList() {
+        Verktex.scheduleOnUpdate {
+            // Room state is mutated on the socket EventThread (and room itself is replaced on reconnection), so take a
+            // single snapshot and derive everything from it. Reading room state multiple times here can observe different
+            // player lists, desynchronizing the card count from the player count.
+            val room = room
+            val players = room.activePlayers
 
-        val shouldReload = playersContainer.childCount != players.size
-                || currentPlayers.size != players.size
-                || players.indices.any { currentPlayers[it] != players[it].id }
+            val shouldReload = playersContainer.childCount != players.size
+                    || currentPlayers.size != players.size
+                    || players.indices.any { currentPlayers[it] != players[it].id }
 
-        playersContainer.apply {
+            playersContainer.apply {
 
-            if (shouldReload) {
-                clearChildren()
+                if (shouldReload) {
+                    clearChildren()
 
-                players.forEach {
-                    +RoomPlayerCard(client).apply {
-                        updateState(room, it)
+                    players.forEach {
+                        +RoomPlayerCard(client).apply {
+                            updateState(room, it)
+                        }
                     }
-                }
-                currentPlayers = LongArray(players.size) { players[it].id }
-            } else {
-                players.forEachIndexed { index, player ->
-                    val card = this[index] as RoomPlayerCard
-                    card.updateState(room, player)
+                    currentPlayers = LongArray(players.size) { players[it].id }
+                } else {
+                    players.forEachIndexed { index, player ->
+                        val card = this[index] as RoomPlayerCard
+                        card.updateState(room, player)
+                    }
                 }
             }
         }
@@ -703,7 +703,7 @@ class RoomScene(
                 leadingIcon = faSolidIcon(FAIcon.Download)
                 text = Res.string.multiplayer_room_download_beatmap
                 onActionUp = {
-                    async {
+                    OsuGame.scope.launch {
                         try {
                             BeatmapDownloader.downloadBeatmapSet(
                                 roomBeatmap.parentSetID!!,
@@ -739,7 +739,9 @@ class RoomScene(
     // select opened from it.
     override fun onGameWindowFocusChange(hasFocus: Boolean) {
         if (!hasFocus && client.isConnected && (Verktex.scene === this || Verktex.scene is SongSelect)) {
-            async { runSafe { invalidateStatus() } }
+            OsuGame.scope.launch {
+                runCatching { invalidateStatus() }.onFailure { logMultiplayer(it) }
+            }
         }
     }
 
@@ -794,7 +796,7 @@ class RoomScene(
         RoomAPI.roomEventListener = null
         RoomAPI.playerEventListener = null
 
-        runSafe { RoomAPI.disconnect() }
+        runCatching { RoomAPI.disconnect() }.onFailure { logMultiplayer(it) }
 
         client.room = null
         client.roomScene = null
@@ -1024,7 +1026,7 @@ class RoomScene(
             return
         }
 
-        updateThread { back() }
+        Verktex.scheduleOnUpdate { back() }
     }
 
     override fun onRoomConnectFail(error: String?) {
@@ -1035,7 +1037,7 @@ class RoomScene(
             return
         }
 
-        updateThread { back() }
+        Verktex.scheduleOnUpdate { back() }
     }
 
 
@@ -1043,7 +1045,7 @@ class RoomScene(
 
     override fun onRoomNameChange(name: String) {
         room.name = name
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
     }
 
     override fun onRoomMaxPlayersChange(maxPlayers: Int) {
@@ -1056,7 +1058,7 @@ class RoomScene(
         room.maxPlayers = maxPlayers
         room.resizePlayers(maxPlayers)
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
         updatePlayerList()
     }
 
@@ -1067,7 +1069,7 @@ class RoomScene(
         BeatmapSelection.beatmap = LibraryManager.findBeatmapByMD5(beatmap?.md5)
 
         if (Verktex.scene != this) {
-            updateThread { updateBeatmapInfo() }
+            Verktex.scheduleOnUpdate { updateBeatmapInfo() }
             isWaitingForBeatmapChange.store(false)
             return
         }
@@ -1081,7 +1083,7 @@ class RoomScene(
         isWaitingForBeatmapChange.store(false)
 
         val selectedBeatmap = BeatmapSelection.beatmap
-        updateThread {
+        Verktex.scheduleOnUpdate {
             updateBeatmap(beatmap)
         }
 
@@ -1101,7 +1103,7 @@ class RoomScene(
         val newHostName = room.playersMap[uid]?.name ?: "#$uid"
         chat.onSystemChatMessage(Res.string.multiplayer_room_new_host.format(newHostName), "#459FFF")
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
             closeModMenu(false)
             updateButtons()
         }
@@ -1122,7 +1124,7 @@ class RoomScene(
 
         isWaitingForModsChange.store(true)
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
             // Select the new room mods first, so that the mods sent to the server aren't the
             // previous ones.
             context(client) { this.mods.setRoomMods(mods, room.gameplaySettings.isFreeMod) }
@@ -1141,7 +1143,7 @@ class RoomScene(
 
         isWaitingForModsChange.store(true)
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
             updateButtons()
             updateInformation()
             closeModMenu(false)
@@ -1164,7 +1166,7 @@ class RoomScene(
         val player = client.player ?: return
         if (uid == player.id) {
             isWaitingForModsChange.store(false)
-            updateThread { updateBeatmapInfo() }
+            Verktex.scheduleOnUpdate { updateBeatmapInfo() }
         }
     }
 
@@ -1172,7 +1174,7 @@ class RoomScene(
 
         room.teamMode = mode
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
         updatePlayerList()
 
         isWaitingForStatusChange.store(true)
@@ -1183,7 +1185,7 @@ class RoomScene(
 
         room.winCondition = winCondition
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
 
         if (client.isRoomHost) {
             isWaitingForModsChange.store(true)
@@ -1222,13 +1224,13 @@ class RoomScene(
             RoomAPI.notifyBeatmapLoaded()
         }
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
 
             if (player.status != PlayerStatus.MissingBeatmap && Verktex.scene !is Player) {
 
                 if (BeatmapSelection.beatmap == null) {
                     logMultiplayer("WARNING: Attempt to start match with null track.")
-                    return@updateThread
+                    return@scheduleOnUpdate
                 }
 
                 allowAutomaticPlaybackRestart = false
@@ -1242,7 +1244,7 @@ class RoomScene(
     }
 
     override fun onRoomMatchStart() {
-        updateThread {
+        Verktex.scheduleOnUpdate {
             if (Verktex.scene is PlayerLoader) {
                 loader?.isReadyToStart = true
             }
@@ -1253,7 +1255,7 @@ class RoomScene(
 
     override fun onRoomMatchSkip() {
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
             loader?.player?.skip()
         }
     }
@@ -1278,7 +1280,7 @@ class RoomScene(
             chat.onSystemChatMessage(Res.string.multiplayer_room_player_joined.format(player.name, player.id), "#459FFF")
         }
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
         updatePlayerList()
     }
 
@@ -1290,7 +1292,7 @@ class RoomScene(
             chat.onSystemChatMessage(Res.string.multiplayer_room_player_left.format(player.name, player.id), "#459FFF")
         }
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
         updatePlayerList()
     }
 
@@ -1302,7 +1304,7 @@ class RoomScene(
 
             logMultiplayer("Kicked from room.")
 
-            updateThread {
+            Verktex.scheduleOnUpdate {
                 if (Verktex.scene is Player) {
                     // Kicked while a game is in progress. We cannot navigate away from the
                     // game scene immediately — doing so would abruptly interrupt gameplay.
@@ -1318,7 +1320,7 @@ class RoomScene(
                     teardownSession()
                     client.leave()
 
-                    return@updateThread
+                    return@scheduleOnUpdate
                 }
 
                 back()
@@ -1342,7 +1344,7 @@ class RoomScene(
             chat.onSystemChatMessage(Res.string.multiplayer_room_player_kicked.format(removedPlayer.name, removedPlayer.id), "#FFBFBF")
         }
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
         updatePlayerList()
     }
 
@@ -1359,7 +1361,7 @@ class RoomScene(
             isWaitingForStatusChange.store(false)
         }
 
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
         updatePlayerList()
     }
 
@@ -1372,7 +1374,7 @@ class RoomScene(
         target.team = team
 
         updatePlayerList()
-        updateThread { updateInformation() }
+        Verktex.scheduleOnUpdate { updateInformation() }
     }
 
 

@@ -9,11 +9,9 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.StarRatingBadge
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.applyMods
-import com.osudroid.utils.async
 import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.localization.formatString
 import kotlin.time.Duration.Companion.milliseconds
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Dimension
@@ -34,6 +32,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.OsuGame
+import com.osudroid.UpdateDispatcher
 
 class BeatmapInfoLayout(
     /**
@@ -217,7 +219,7 @@ class BeatmapInfoLayout(
         updateDisplay(beatmapInfo)
 
         if (beatmapInfo.needsDifficultyCalculation) {
-            calculationJob = async {
+            calculationJob = OsuGame.scope.launch {
                 val beatmap = try {
                     BeatmapCache.getBeatmap(
                         beatmapInfo,
@@ -243,7 +245,7 @@ class BeatmapInfoLayout(
 
                     ensureActive()
 
-                    updateThread {
+                    withContext(UpdateDispatcher) {
                         if (displayedBeatmap === beatmapInfo) {
                             updateDisplay(beatmapInfo)
                         }

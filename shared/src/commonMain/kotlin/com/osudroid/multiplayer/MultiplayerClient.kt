@@ -20,8 +20,6 @@ import com.osudroid.multiplayer.api.data.RoomPlayer
 import com.osudroid.ui.scenes.LoaderScene
 import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.reco1l.verktex.*
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration.Companion.milliseconds
@@ -41,6 +39,8 @@ import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
 import com.osudroid.ui.scenes.multi.LobbyScene
 import com.osudroid.ui.scenes.multi.RoomScene
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * The multiplayer client, as osu!lazer's `MultiplayerClient`: the state of multiplayer from the lobby on, the room
@@ -257,7 +257,7 @@ class MultiplayerClient {
             // Do not interrupt an active game session; the teardown will happen naturally
             // when the player finishes (or abandons) the game.
             if (Verktex.scene !is Player) {
-                updateThread { roomScene?.back() }
+                Verktex.scheduleOnUpdate { roomScene?.back() }
             }
         }
     }
@@ -384,7 +384,7 @@ class MultiplayerClient {
             OsuGame.music.isGaming = true
             enter()
 
-            async {
+            OsuGame.scope.launch {
 
                 try {
                     LoaderScene().show()
@@ -406,7 +406,7 @@ class MultiplayerClient {
                     Toasts.showLong("Failed to connect to the room: ${e::class.simpleName} - ${e.message}")
                     Logger.e("LobbyScene", "Failed to connect to room.", e)
 
-                    updateThread { Verktex.pushScene(LobbyScene()) }
+                    withContext(UpdateDispatcher) { Verktex.pushScene(LobbyScene()) }
                 }
 
             }

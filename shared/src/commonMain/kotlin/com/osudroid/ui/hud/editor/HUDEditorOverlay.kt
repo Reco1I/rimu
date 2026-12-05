@@ -4,7 +4,6 @@ import com.osudroid.resources.Res.string
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.skinning.config.SkinJson
 import com.osudroid.skinning.Skin
-import com.osudroid.utils.async
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElementSkinData
 import com.osudroid.ui.hud.HUDOverlay
@@ -21,6 +20,8 @@ import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 /**
  * The HUD editor, as osu!lazer's `SkinEditorOverlay`: an overlay over the HUD of the current player, which edits its
@@ -219,7 +220,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         val saved = JsonObject(json + ("HUD" to SkinJson.encodeToJsonElement(HUDSkinData.serializer(), data)))
 
         OsuSkin.current = OsuSkin.current.copy(hud = data)
-        async { Skin.writeJson(saved) }
+        OsuGame.scope.launch { Skin.writeJson(saved) }
     }
 
 

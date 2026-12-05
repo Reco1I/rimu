@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import kotlinx.coroutines.cancelChildren
 import kotlin.time.TimeSource
 import com.osudroid.OsuGame
 import com.osudroid.library.DifficultyCalculationManager
@@ -13,9 +14,6 @@ import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.scenes.multi.LobbyScene
 import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.async
-import com.osudroid.utils.stopAsync
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.input.Input
@@ -28,7 +26,6 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.awaitAll
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
@@ -88,6 +85,9 @@ import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.audio.AudioStream
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.ModsIndicator
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * A play of one beatmap, as osu!lazer's `PlayerLoader`: the screen shown while it loads (the beatmap, its mods, the
@@ -132,6 +132,9 @@ class PlayerLoader : Scene() {
     private var pools: GameplayPools? = null
 
     private val loadingRequestId = AtomicInt(0)
+    // What the loader starts, cancelled as the play is left.
+    private val scope = OsuGame.createScope()
+
     private var loadingPipeline: Job? = null
     private var gameLoadingJob: Job? = null
     private var timedDifficultyJob: Job? = null
@@ -188,33 +191,33 @@ class PlayerLoader : Scene() {
 
         val stopping = cancelLoading(false)
 
-        val pipeline = async {
+        val pipeline = scope.launch {
             stopping.await()
             previousLoader?.cancelLoading(false)?.await()
-            DifficultyCalculationManager.stopCalculation().await()
+            DifficultyCalculationManager.stopCalculation()
 
             if (requestId != loadingRequestId.load()) {
-                return@async
+                return@launch
             }
 
-            // Not a child of the pipeline (com.osudroid.utils.async, not CoroutineScope.async):
-            // the pipeline completes once the loading has started, as before.
-            gameLoadingJob = async {
+            // Not a child of the pipeline (the loader's scope, not the pipeline's): the pipeline completes once
+            // the loading has started.
+            gameLoadingJob = scope.launch {
                 var succeeded = false
                 var cancelled = false
 
                 try {
                     if (requestId != loadingRequestId.load()) {
-                        return@async
+                        return@launch
                     }
 
                     // Online replays are downloaded first, the attempt reads a file.
                     val replay = request.replay?.let { replay ->
-                        if (replay.startsWith("https://")) downloadReplay(replay) ?: return@async else replay
+                        if (replay.startsWith("https://")) downloadReplay(replay) ?: return@launch else replay
                     }
 
                     if (requestId != loadingRequestId.load()) {
-                        return@async
+                        return@launch
                     }
 
                     // Retrying watches the downloaded replay.
@@ -223,7 +226,7 @@ class PlayerLoader : Scene() {
 
                     val previous = loaded
                     var mark = TimeSource.Monotonic.markNow()
-                    val play = PlayLoader.load(loadingRequest, previous, this) { timedDifficultyJob = it } ?: return@async
+                    val play = PlayLoader.load(loadingRequest, previous, this) { timedDifficultyJob = it } ?: return@launch
                     Logger.i(TAG, "Loading: beatmap loaded in ${mark.elapsedNow()}")
                     loaded = play
 
@@ -251,7 +254,7 @@ class PlayerLoader : Scene() {
                 } finally {
                     if (requestId == loadingRequestId.load()) {
                         if (!succeeded && !cancelled) {
-                            updateThread { quit() }
+                            Verktex.scheduleOnUpdate { quit() }
                         }
 
                         gameLoadingJob = null
@@ -332,16 +335,14 @@ class PlayerLoader : Scene() {
         this.gameLoadingJob = null
         this.timedDifficultyJob = null
 
-        val jobCancellation = listOf(
-            gameLoadingJob.stopAsync(),
-            player?.takeVideoLoadingJob().stopAsync(),
-            timedDifficultyJob.stopAsync()
-        )
+        val jobs = listOfNotNull(gameLoadingJob, player?.takeVideoLoadingJob(), timedDifficultyJob)
+        jobs.forEach { it.cancel() }
 
         val stopped = CompletableDeferred<Unit>()
 
-        async {
-            jobCancellation.awaitAll()
+        // In the game's scope: the next play waits for it, also once this one was left.
+        OsuGame.scope.launch {
+            jobs.forEach { it.join() }
             // Whether it completed, failed or was cancelled.
             loadingPipeline?.join()
             stopped.complete(Unit)
@@ -385,6 +386,8 @@ class PlayerLoader : Scene() {
         if (lastStarted === this) {
             lastStarted = null
         }
+
+        scope.coroutineContext.cancelChildren()
 
         // Disable historical event processing for more efficient ACTION_MOVE reports.
         Input.dispatchHistoricalMoves = false
@@ -702,13 +705,13 @@ class PlayerLoader : Scene() {
     }
 
     private fun loadBeatmapOptions(beatmapInfo: BeatmapInfo) {
-        async {
+        scope.launch {
             val options = DatabaseManager.beatmapOptionsTable.getOptions(beatmapInfo.setDirectory)
 
-            updateThread {
+            withContext(UpdateDispatcher) {
                 // Read for an attempt before the one loading.
                 if (this@PlayerLoader.beatmapInfo !== beatmapInfo) {
-                    return@updateThread
+                    return@withContext
                 }
 
                 if (options != null) {
@@ -816,7 +819,7 @@ class PlayerLoader : Scene() {
                                 if (isBeatmapOptionsLoaded) {
                                     beatmapOptions.offset = it.roundToInt()
                                     val options = beatmapOptions
-                                    async { DatabaseManager.beatmapOptionsTable.upsert(options) }
+                                    OsuGame.scope.launch { DatabaseManager.beatmapOptionsTable.upsert(options) }
                                 }
                             }
                         }

@@ -10,7 +10,6 @@ import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.scenes.multi.LobbyScene
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
@@ -73,7 +72,7 @@ class MultiplayerResultsScene(
      * Shows the scores of the match once they arrive, see [MultiplayerClient.finalData].
      */
     fun updateLeaderboard() {
-        updateThread { showMatchScores() }
+        Verktex.scheduleOnUpdate { showMatchScores() }
     }
 
     private fun showMatchScores() {

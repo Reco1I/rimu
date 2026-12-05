@@ -20,9 +20,10 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.osudroid.ui.ModsIndicator
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 class ModMenuPresetsSection(val menu: ModMenu) : ModMenuSection("Presets") {
 
@@ -58,7 +59,7 @@ class ModMenuPresetsSection(val menu: ModMenu) : ModMenuSection("Presets") {
             serializedMods = menu.mods.serializeMods(includeIrrelevantMods = true)
         )
 
-        async {
+        OsuGame.scope.launch {
             DatabaseManager.modPresetTable.insert(modPreset)
             loadPresets()
         }
@@ -68,11 +69,11 @@ class ModMenuPresetsSection(val menu: ModMenu) : ModMenuSection("Presets") {
      * Reads the presets from the database and shows them, then updates which one is selected.
      */
     fun loadPresets() {
-        async {
+        OsuGame.scope.launch {
             val presets = DatabaseManager.modPresetTable.getAll()
             presets.forEach { it.mods = deserializeMods(it.serializedMods) }
 
-            updateThread {
+            withContext(UpdateDispatcher) {
                 toggleContainer.filterIsInstance<ModPresetToggle>().forEach { it.removeSelf() }
 
                 modPresets = presets
@@ -141,7 +142,7 @@ class ModMenuPresetsSection(val menu: ModMenu) : ModMenuSection("Presets") {
                         variant = Variant.Solid
                         onActionUp = {
                             hide()
-                            async {
+                            OsuGame.scope.launch {
                                 DatabaseManager.modPresetTable.delete(preset)
                                 loadPresets()
                             }

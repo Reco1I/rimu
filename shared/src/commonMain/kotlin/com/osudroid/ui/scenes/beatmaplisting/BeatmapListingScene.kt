@@ -19,7 +19,6 @@ import com.osudroid.ui.scenes.songselect.SongSelect
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.*
@@ -45,6 +44,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import com.osudroid.online.RankedStatus
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * The beatmap listing: searches beatmap sets on the selected [BeatmapMirror], or on [source], a page at a
@@ -153,12 +154,12 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
         state.onChange = ::refreshCards
 
         scope.launch {
-            BeatmapDownloader.current.collect { download -> updateThread { state.download = download } }
+            BeatmapDownloader.current.collect { download -> withContext(UpdateDispatcher) { state.download = download } }
         }
 
         scope.launch {
             BeatmapDownloader.imported.collect { setId ->
-                updateThread {
+                withContext(UpdateDispatcher) {
                     importedAnySet = true
                     state.downloadedSetIds += setId
                 }
@@ -166,13 +167,13 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
         }
 
         scope.launch {
-            preview.playingSetId.collect { setId -> updateThread { state.playingSetId = setId } }
+            preview.playingSetId.collect { setId -> withContext(UpdateDispatcher) { state.playingSetId = setId } }
         }
 
         scope.launch {
             try {
                 val ids = DatabaseManager.beatmapInfoTable.getBeatmapSetList().mapNotNullTo(HashSet()) { it.id?.toLong() }
-                updateThread { state.downloadedSetIds += ids }
+                withContext(UpdateDispatcher) { state.downloadedSetIds += ids }
             } catch (e: Exception) {
                 Logger.e("BeatmapListingScene", "Failed to read the beatmap sets of the library", e)
             }
@@ -368,7 +369,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
             } catch (e: Exception) {
                 Logger.e("BeatmapListingScene", "Failed to search beatmap sets", e)
 
-                updateThread {
+                withContext(UpdateDispatcher) {
                     if (params == search && pageOffset == offset) {
                         onSearchFailed()
                     }
@@ -376,7 +377,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
                 return@launch
             }
 
-            updateThread {
+            withContext(UpdateDispatcher) {
                 if (params == search && pageOffset == offset) {
                     onPageLoaded(page)
                 }

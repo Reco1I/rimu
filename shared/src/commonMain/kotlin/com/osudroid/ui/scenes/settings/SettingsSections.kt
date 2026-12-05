@@ -37,7 +37,6 @@ import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.CalibrationScene
 import com.osudroid.skinning.Skin
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.utils.async
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.ui.scenes.settings.SettingsOption.Type
 import com.osudroid.utils.ModHashMap
@@ -51,6 +50,7 @@ import com.osudroid.skinning.BeatmapSkinManager
 import com.reco1l.verktex.localization.formatString
 import okio.IOException
 import okio.Path.Companion.toPath
+import kotlinx.coroutines.launch
 
 
 /**
@@ -965,7 +965,7 @@ val librarySection = listOf(
                 title = Res.string.opt_clear_title,
                 summary = Res.string.opt_clear_summary,
                 onClick = {
-                    async {
+                    OsuGame.scope.launch {
                         LibraryManager.clearDatabase()
                         Toasts.showLong(Res.string.library_cleared)
                     }
@@ -977,7 +977,7 @@ val librarySection = listOf(
                 title = Res.string.opt_clearprops_title,
                 summary = Res.string.opt_clearprops_summary,
                 onClick = {
-                    async { DatabaseManager.beatmapOptionsTable.deleteAll() }
+                    OsuGame.scope.launch { DatabaseManager.beatmapOptionsTable.deleteAll() }
                 }
             )
         )
@@ -1143,7 +1143,7 @@ fun loadSkin(name: String): Job {
     val loading = LoaderScene()
     loading.show()
 
-    return async {
+    return OsuGame.scope.launch {
         try {
             BeatmapSkinManager.getInstance().clearSkin()
             Skin.load(name)

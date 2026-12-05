@@ -10,7 +10,6 @@ import com.osudroid.online.downloadTo
 import com.osudroid.online.httpClient
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.async
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.settings.Settings
@@ -24,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import okio.Path
+import kotlinx.coroutines.launch
 
 /**
  * Downloads beatmap sets and imports them, showing the progress in a notification and in [current].
@@ -101,7 +101,7 @@ object BeatmapDownloader {
 
         val toast = Notifications.startTask(filename, Res.string.beatmap_downloader_connecting, isIndeterminate = true)
 
-        val download = async {
+        val download = OsuGame.scope.launch {
             toast.text = Res.string.beatmap_downloader_downloading.format(filename)
 
             try {
@@ -117,7 +117,7 @@ object BeatmapDownloader {
             } catch (e: Exception) {
                 toast.fail(Res.string.notification_download_failed.format(e.message ?: e::class.simpleName))
                 currentDownload.value = null
-                return@async
+                return@launch
             }
 
             onDownloadEnd(toast, filename, beatmapSetId, file)

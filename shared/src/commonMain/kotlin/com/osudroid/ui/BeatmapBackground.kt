@@ -4,7 +4,6 @@ import com.osudroid.BeatmapSelection
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.utils.async
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Background
@@ -22,6 +21,8 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.shape.Box
 import kotlinx.coroutines.Job
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 /**
  * The background of the whole game, the engine's ([Verktex.background]): the background of the
@@ -135,7 +136,7 @@ object BeatmapBackground : Container() {
             return
         }
 
-        loadJob = async {
+        loadJob = OsuGame.scope.launch {
             val source = Platform.provider.createTextureSource(path, true)
 
             Verktex.scheduleOnDraw {

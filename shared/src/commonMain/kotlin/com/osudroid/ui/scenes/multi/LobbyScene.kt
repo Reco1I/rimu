@@ -7,7 +7,6 @@ import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res.string
 import com.osudroid.ui.scenes.ScaffoldScene
 import com.osudroid.ui.BeatmapBackground
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.*
@@ -29,6 +28,7 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import com.osudroid.UpdateDispatcher
 
 class LobbyScene : ScaffoldScene() {
 
@@ -225,7 +225,7 @@ class LobbyScene : ScaffoldScene() {
 
             Toasts.showLong(string.multiplayer_lobby_fetch_error_toast.format(throwable.message))
 
-            updateThread {
+            Verktex.scheduleOnUpdate {
                 messageContainer.apply {
                     clearChildren()
 
@@ -238,7 +238,7 @@ class LobbyScene : ScaffoldScene() {
 
             isFetching = false
         }) {
-            updateThread {
+            withContext(UpdateDispatcher) {
                 messageContainer.apply {
                     clearChildren()
 
@@ -260,7 +260,7 @@ class LobbyScene : ScaffoldScene() {
                 sign = SecurityUtils.signRequest("${searchQuery ?: ""}_${OnlineManager.getInstance().userId}_${OnlineManager.getInstance().sessionId}")
             )
 
-            updateThread {
+            withContext(UpdateDispatcher) {
 
                 list.forEach {
                     roomContainer += RoomButton(this@LobbyScene, it)

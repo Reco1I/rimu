@@ -19,8 +19,6 @@ import com.osudroid.multiplayer.MultiplayerClient
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.mainmenu.MainScene
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
@@ -35,6 +33,9 @@ import okio.sink
 import okio.source
 import com.osudroid.game.play.Player
 import com.osudroid.replay.Replay
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import com.osudroid.UpdateDispatcher
 
 /**
  * The game's host on Android: the activity running the engine, which starts the game
@@ -138,7 +139,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         if (level >= TRIM_MEMORY_BACKGROUND) {
             Logger.i("AndroidOsuGameHost", "onTrimMemory: Clearing resources (level=$level)")
 
-            async {
+            OsuGame.scope.launch {
                 BeatmapDifficultyCalculator.clearCache()
                 BeatmapCache.clear()
             }
@@ -205,7 +206,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         }
 
         if (inviteLink != null) {
-            updateThread {
+            Verktex.scheduleOnUpdate {
                 // Gameplay is left first, its state would linger in the lobby.
                 (Verktex.scene as? Player)?.loader?.quit()
                 MultiplayerClient.connectFromLink(inviteLink.pathSegments)
@@ -215,12 +216,12 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
 
         file ?: return
 
-        async {
+        OsuGame.scope.launch {
             val path = if (file.scheme == ContentResolver.SCHEME_FILE) file.path else copyContentUriToCache(file)
 
             when {
                 path == null -> Unit
-                Replay.isReplayFilename(path) -> updateThread { MainScene.watchReplay(path) }
+                Replay.isReplayFilename(path) -> withContext(UpdateDispatcher) { MainScene.watchReplay(path) }
                 else -> LibraryImport.refresh(path)
             }
         }

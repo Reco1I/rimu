@@ -13,8 +13,6 @@ import com.osudroid.game.createSliderRenderPath
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.hud.HUDElements
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.math.Path
@@ -28,6 +26,10 @@ import okio.IOException
 import okio.Path.Companion.toPath
 import com.osudroid.difficulty.DifficultyAlgorithm
 import com.osudroid.skinning.config.OsuSkin
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import com.osudroid.OsuGame
+import com.osudroid.UpdateDispatcher
 
 /**
  * Loads the beatmap of a [PlayRequest], reusing what it can of the play loaded before it.
@@ -133,20 +135,20 @@ object PlayLoader {
         val timedDifficulty = play.timedDifficulty
 
         return when (OsuSettings.difficultyAlgorithm) {
-            DifficultyAlgorithm.droid -> if (timedDifficulty.droid != null) null else async {
+            DifficultyAlgorithm.droid -> if (timedDifficulty.droid != null) null else OsuGame.scope.launch {
                 timedDifficulty.droid = BeatmapDifficultyCalculator.calculateDroidTimedDifficulty(
                     play.parsedBeatmap, play.playableBeatmap, this
                 )
 
-                updateThread { timedDifficulty.onCalculated?.invoke() }
+                withContext(UpdateDispatcher) { timedDifficulty.onCalculated?.invoke() }
             }
 
-            DifficultyAlgorithm.standard -> if (timedDifficulty.standard != null) null else async {
+            DifficultyAlgorithm.standard -> if (timedDifficulty.standard != null) null else OsuGame.scope.launch {
                 timedDifficulty.standard = BeatmapDifficultyCalculator.calculateStandardTimedDifficulty(
                     play.parsedBeatmap, play.mods.values, this
                 )
 
-                updateThread { timedDifficulty.onCalculated?.invoke() }
+                withContext(UpdateDispatcher) { timedDifficulty.onCalculated?.invoke() }
             }
         }
     }

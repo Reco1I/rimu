@@ -22,9 +22,11 @@ import com.reco1l.verktex.ui.dialog.PromptDialog
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.themed
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import kotlin.concurrent.Volatile
+import kotlinx.coroutines.withContext
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
+import com.osudroid.UpdateDispatcher
 
 /**
  * Lists the beatmap collections to add the beatmap set in [directory] to or remove it from, and to
@@ -89,9 +91,9 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
      * Reads the collections from the database and shows them.
      */
     private fun loadCollections() {
-        async {
+        OsuGame.scope.launch {
             val collections = DatabaseManager.beatmapCollectionsTable.getCollections().sorted().map { readCollection(it) }
-            updateThread { showCollections(collections) }
+            withContext(UpdateDispatcher) { showCollections(collections) }
         }
     }
 
@@ -125,7 +127,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                     val name = value.trim()
 
                     if (name.isNotEmpty() && name != string.favorite_default.toString()) {
-                        async {
+                        OsuGame.scope.launch {
                             val table = DatabaseManager.beatmapCollectionsTable
 
                             if (!table.collectionExists(name)) {
@@ -174,7 +176,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                 // Before the change is written, so that closing the dialog right away still reports it.
                 hasChanges = true
 
-                async {
+                OsuGame.scope.launch {
                     val table = DatabaseManager.beatmapCollectionsTable
 
                     if (table.inCollection(name, directory)) {
@@ -184,7 +186,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                     }
 
                     val state = readCollection(name)
-                    updateThread { show(state) }
+                    withContext(UpdateDispatcher) { show(state) }
                 }
             }
         }
@@ -232,7 +234,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                 onConfirm = {
                     hasChanges = true
 
-                    async {
+                    OsuGame.scope.launch {
                         DatabaseManager.beatmapCollectionsTable.clearCollection(name)
                         DatabaseManager.beatmapCollectionsTable.deleteCollection(name)
                         loadCollections()

@@ -11,7 +11,6 @@ import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.resources.Res.string
 import com.osudroid.ui.scenes.LoaderScene
 import com.osudroid.ui.ModsIndicator
-import com.osudroid.utils.async
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.*
 import com.reco1l.verktex.ui.*
@@ -24,6 +23,8 @@ import com.reco1l.verktex.ui.text.spans
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.online.OnlineManager
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
 
@@ -162,7 +163,7 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
         logMultiplayer("Trying to connect socket...")
         LoaderScene().show()
 
-        async {
+        OsuGame.scope.launch {
 
             try {
                 RoomAPI.connectToRoom(

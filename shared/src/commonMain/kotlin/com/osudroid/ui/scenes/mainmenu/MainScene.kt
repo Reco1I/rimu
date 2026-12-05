@@ -91,6 +91,7 @@ import com.osudroid.library.LibraryManager
 import com.osudroid.online.OnlineManager
 import com.osudroid.online.OnlineScoring
 import com.osudroid.ui.scenes.multi.LobbyScene
+import kotlinx.coroutines.launch
 
 
 /**
@@ -267,7 +268,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                         // them once they are.
                         LibraryImport.refresh()
 
-                        async {
+                        OsuGame.scope.launch {
                             // With nothing to show yet, what's being imported is waited for.
                             if (LibraryManager.getLibrary().isEmpty() && LibraryImport.isRefreshing) {
                                 LoaderScene().show()

@@ -12,7 +12,6 @@ import com.osudroid.data.*
 import com.osudroid.online.*
 import com.osudroid.online.model.*
 import com.osudroid.ui.scenes.songselect.LeaderboardType.*
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
@@ -57,6 +56,7 @@ import okio.Path.Companion.toPath
 import com.osudroid.online.OnlineManager
 import com.osudroid.skinning.CachedTextures
 import com.osudroid.ui.ModsIndicator
+import com.osudroid.UpdateDispatcher
 
 class SongSelectLeaderboard : LinearContainer() {
 
@@ -249,7 +249,7 @@ class SongSelectLeaderboard : LinearContainer() {
                     Global -> {
                         if (!OnlineManager.getInstance().isStayOnline) {
                             ensureActive()
-                            updateThread { showMessage("You must be online to view global leaderboard.") }
+                            withContext(UpdateDispatcher) { showMessage("You must be online to view global leaderboard.") }
                             return@launch
                         }
 
@@ -260,12 +260,12 @@ class SongSelectLeaderboard : LinearContainer() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 ensureActive()
-                updateThread { showMessage("Failed to load global leaderboard.") }
+                withContext(UpdateDispatcher) { showMessage("Failed to load global leaderboard.") }
                 return@launch
             }
 
             ensureActive()
-            updateThread {
+            withContext(UpdateDispatcher) {
                 if (itemModels.isNotEmpty()) {
                     scoresContainer.data = itemModels
                     switchContainers(overlayContainer, scoresContainer)
@@ -299,7 +299,7 @@ class SongSelectLeaderboard : LinearContainer() {
                         val scoreInfo = DatabaseManager.scoreInfoTable.getScore(score.scoreId.toInt())
 
                         if (scoreInfo == null) {
-                            updateThread { Toasts.show("Could not open score") }
+                            withContext(UpdateDispatcher) { Toasts.show("Could not open score") }
                             return@launch
                         }
 
@@ -310,12 +310,12 @@ class SongSelectLeaderboard : LinearContainer() {
                     }
 
                     Global -> {
-                        updateThread { Toasts.show(Res.string.online_loadrecord) }
+                        withContext(UpdateDispatcher) { Toasts.show(Res.string.online_loadrecord) }
 
                         val onlineScore = IBanchoAPI.getScoreStatistic(score.scoreId, difficulty = beatmap.getBeatmapDifficulty())
 
                         if (onlineScore == null) {
-                            updateThread { Toasts.show("Could not load score") }
+                            withContext(UpdateDispatcher) { Toasts.show("Could not load score") }
                             return@launch
                         }
 
@@ -327,15 +327,15 @@ class SongSelectLeaderboard : LinearContainer() {
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Logger.e("SongSelectLeaderboard", "Failed to open score", e)
-                updateThread { Toasts.show("Could not open score") }
+                withContext(UpdateDispatcher) { Toasts.show("Could not open score") }
                 return@launch
             }
 
             ensureActive()
-            updateThread {
+            withContext(UpdateDispatcher) {
                 // Another beatmap was selected meanwhile.
                 if (scoresBeatmap !== beatmap) {
-                    return@updateThread
+                    return@withContext
                 }
 
                 Verktex.pushScene(ReplayResultsScene(PlayerLoader(), stat, beatmap, OsuGame.music, replay))

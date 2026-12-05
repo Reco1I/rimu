@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.Logger
 import com.osudroid.multiplayer.MultiplayerClient
 
 import com.osudroid.multiplayer.logMultiplayer
@@ -13,10 +14,9 @@ import com.osudroid.game.loading.PlayRequest
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.scenes.multi.LobbyScene
-import com.osudroid.utils.async
-import com.osudroid.utils.runSafe
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.toast.Toasts
+import kotlinx.coroutines.launch
 
 /**
  * A play in a multiplayer room, as osu!lazer's `MultiplayerPlayer`: it starts once every player loaded it, sends its
@@ -126,7 +126,10 @@ class MultiplayerPlayer(
             client.roomScene!!.chat.show()
 
             val score = this.score
-            async { runSafe { RoomAPI.submitFinalScore(score.toJson()) } }
+            OsuGame.scope.launch {
+                runCatching { RoomAPI.submitFinalScore(score.toJson()) }
+                    .onFailure { Logger.e("MultiplayerPlayer", "Failed to submit the final score", it) }
+            }
 
             Toasts.show("Loading room statistics...")
         }

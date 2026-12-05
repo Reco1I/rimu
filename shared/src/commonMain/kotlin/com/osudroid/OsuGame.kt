@@ -1,6 +1,14 @@
 package com.osudroid
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 import com.osudroid.game.FrameRateMonitor
 import com.osudroid.library.LibraryImport
 import com.osudroid.audio.MusicService
@@ -12,9 +20,7 @@ import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
 import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.async
 import com.osudroid.utils.calculateRate
-import com.osudroid.utils.delayed
 import com.osudroid.skinning.Skins
 import com.osudroid.library.store.LibraryFiles
 import com.osudroid.skinning.Skin
@@ -63,6 +69,22 @@ object OsuGame {
      */
     @Volatile
     var multiplayer: MultiplayerClient? = null
+
+    /**
+     * The scope of the game's background work that belongs to no scene, which lives as long as the game:
+     * imports, downloads, the difficulty calculation, score submissions. A failure in it is an uncaught
+     * exception of the platform, and doesn't cancel the rest. Work a scene starts goes in a scope of the
+     * scene, cancelled when it's left.
+     */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e ->
+        Platform.onUncaughtException(e)
+    })
+
+    /**
+     * A scope for the work an owner (a scene, a play) starts and cancels when it ends: a child of [scope], with
+     * its dispatcher and handling of failures, that can be cancelled on its own.
+     */
+    fun createScope() = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
 
 
     /**
@@ -121,7 +143,7 @@ object OsuGame {
         val engineStarted = CompletableDeferred<Unit>()
         this.engineStarted = engineStarted
 
-        async {
+        scope.launch {
             engineStarted.await()
             DatabaseManager.open()
             // The skins and the files of the beatmap sets, which the skin and the library find
@@ -160,14 +182,14 @@ object OsuGame {
                 host.onGameStarted()
             }
 
-            delayed(2500) {
-                // The splash can't be gone back to.
-                Verktex.resetScenes(menu)
+            delay(2500.milliseconds)
 
-                Platform.forceMaxRefreshRate = Settings[OsuSettings.ForceMaxRefreshRate]
+            // The splash can't be gone back to.
+            Verktex.resetScenes(menu)
 
-                FrameRateMonitor.start()
-            }
+            Platform.forceMaxRefreshRate = Settings[OsuSettings.ForceMaxRefreshRate]
+
+            FrameRateMonitor.start()
         }
     }
 

@@ -22,7 +22,6 @@ import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.ModsIndicator
 import com.osudroid.ui.scenes.modmenu.ModMenu
 import com.osudroid.utils.*
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
 import com.reco1l.verktex.data.Anchor
@@ -65,6 +64,7 @@ import com.reco1l.verktex.ui.transitionSlot
 import kotlinx.coroutines.*
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
+import com.osudroid.UpdateDispatcher
 
 /**
  * Song select, created each time it's opened. Its sort order and grouping are settings, and it
@@ -380,7 +380,7 @@ class SongSelect : Scene() {
             }
 
             ensureActive()
-            updateThread {
+            withContext(UpdateDispatcher) {
                 beatmapCarrousel.selectedPanel = null
                 beatmapCarrousel.data = models
                 beatmapCarrousel.scrollY = 0f
@@ -407,7 +407,7 @@ class SongSelect : Scene() {
         // The options of the set decide what the dropdown offers.
         beatmapLoadingScope.launch {
             val options = DatabaseManager.beatmapOptionsTable.getOptions(directory) ?: BeatmapOptions(directory)
-            updateThread { showBeatmapSetOptions(panel, beatmapSetInfo, options) }
+            withContext(UpdateDispatcher) { showBeatmapSetOptions(panel, beatmapSetInfo, options) }
         }
     }
 
@@ -461,9 +461,9 @@ class SongSelect : Scene() {
                         this.title = "Delete beatmap set"
                         text = "Are you sure you want to delete \"$title\"? Its files will be removed from the device."
                         onConfirm = {
-                            async {
+                            OsuGame.scope.launch {
                                 LibraryManager.deleteBeatmapSet(beatmapSetInfo)
-                                updateThread { onBeatmapSetDeleted(directory) }
+                                withContext(UpdateDispatcher) { onBeatmapSetDeleted(directory) }
                             }
                         }
                     }.show()
@@ -539,7 +539,7 @@ class SongSelect : Scene() {
 
                 if (data == null) {
                     ensureActive()
-                    updateThread { beatmapInfoWedge.setDifficultyStatistics(beatmapInfo) }
+                    withContext(UpdateDispatcher) { beatmapInfoWedge.setDifficultyStatistics(beatmapInfo) }
                     return@calculationJob
                 }
 
@@ -548,7 +548,7 @@ class SongSelect : Scene() {
                 beatmapInfo.apply(newBeatmapInfo)
 
                 ensureActive()
-                updateThread { beatmapInfoWedge.setDifficultyStatistics(beatmapInfo) }
+                withContext(UpdateDispatcher) { beatmapInfoWedge.setDifficultyStatistics(beatmapInfo) }
 
                 val mods = mods.deepCopy().values
 
@@ -559,7 +559,7 @@ class SongSelect : Scene() {
                 }
 
                 ensureActive()
-                updateThread { beatmapInfoWedge.setStarRatingDisplay(attributes.starRating) }
+                withContext(UpdateDispatcher) { beatmapInfoWedge.setStarRatingDisplay(attributes.starRating) }
             }
         }
     }
@@ -571,7 +571,7 @@ class SongSelect : Scene() {
     private fun startPreview(time: Int) {
         OsuGame.music.playPreview(time)
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
             musicFade.run { animate(musicVolume, OsuSettings.musicVolume, PREVIEW_FADE_IN, Easing.OutQuad) }
         }
     }
@@ -592,12 +592,16 @@ class SongSelect : Scene() {
         super.onUpdate(clock)
     }
 
-    fun setDifficultyStatistics(beatmapInfo: BeatmapInfo?) = updateThread {
-        beatmapInfoWedge.setDifficultyStatistics(beatmapInfo)
+    fun setDifficultyStatistics(beatmapInfo: BeatmapInfo?) {
+        Verktex.scheduleOnUpdate {
+            beatmapInfoWedge.setDifficultyStatistics(beatmapInfo)
+        }
     }
 
-    fun setStarRatingDisplay(starRating: Double) = updateThread {
-        beatmapInfoWedge.setStarRatingDisplay(starRating)
+    fun setStarRatingDisplay(starRating: Double) {
+        Verktex.scheduleOnUpdate {
+            beatmapInfoWedge.setStarRatingDisplay(starRating)
+        }
     }
 
     // Scenes are never attached to a parent, onAttached doesn't run for them.
@@ -641,7 +645,7 @@ class SongSelect : Scene() {
             }
         }
 
-        updateThread {
+        Verktex.scheduleOnUpdate {
             val currentBeatmapInfo = BeatmapSelection.beatmap
 
             currentSongPath = currentBeatmapInfo?.audioPath

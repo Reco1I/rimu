@@ -3,7 +3,6 @@ package com.osudroid.beatmaplisting
 import com.osudroid.OsuGame
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
@@ -18,6 +17,8 @@ import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * Plays the audio previews of the beatmap sets of the listing, streamed from the selected mirror, one at a
@@ -85,7 +86,7 @@ class BeatmapPreviewPlayer(private val scope: CoroutineScope) {
             } catch (e: Exception) {
                 Logger.e("BeatmapPreviewPlayer", "Failed to play the preview of $url", e)
 
-                updateThread {
+                withContext(UpdateDispatcher) {
                     if (playingSet.value == set.id) {
                         Toasts.show(Res.string.beatmap_listing_preview_failed)
                         stop()
@@ -94,16 +95,24 @@ class BeatmapPreviewPlayer(private val scope: CoroutineScope) {
                 return@launch
             }
 
-            updateThread {
-                if (playingSet.value != set.id || stream != null) {
-                    newStream.dispose()
-                    return@updateThread
-                }
+            // The stream is disposed unless it's played, also when the listing is left before it is.
+            var isPlayed = false
+            try {
+                withContext(UpdateDispatcher) {
+                    if (playingSet.value != set.id || stream != null) {
+                        return@withContext
+                    }
 
-                stream = newStream.apply {
-                    volume = OsuSettings.musicVolume
-                    onEnd = { updateThread { if (stream === newStream) stop() } }
-                    play()
+                    stream = newStream.apply {
+                        volume = OsuSettings.musicVolume
+                        onEnd = { Verktex.scheduleOnUpdate { if (stream === newStream) stop() } }
+                        play()
+                    }
+                    isPlayed = true
+                }
+            } finally {
+                if (!isPlayed) {
+                    newStream.dispose()
                 }
             }
         }

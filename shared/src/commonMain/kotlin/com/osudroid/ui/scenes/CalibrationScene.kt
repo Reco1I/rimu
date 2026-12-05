@@ -9,7 +9,6 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.utils.median
 import com.osudroid.utils.standardDeviation
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
@@ -665,58 +664,54 @@ class CalibrationScene(
     }
 
     private fun showOffsetInputDialog() {
-        updateThread {
-            PromptDialog(IntegerTextInput(pendingOffset)).apply {
-                title = com.osudroid.resources.Res.string.opt_offset_title
-                text = com.osudroid.resources.Res.string.opt_offset_summary
+        PromptDialog(IntegerTextInput(pendingOffset)).apply {
+            title = com.osudroid.resources.Res.string.opt_offset_title
+            text = com.osudroid.resources.Res.string.opt_offset_summary
 
-                addButton {
-                    text = "OK"
-                    onActionUp = {
-                        val newValue = value.toIntOrNull() ?: pendingOffset
-                        pendingOffset = newValue.coerceIn(offsetMin, offsetMax)
+            addButton {
+                text = "OK"
+                onActionUp = {
+                    val newValue = value.toIntOrNull() ?: pendingOffset
+                    pendingOffset = newValue.coerceIn(offsetMin, offsetMax)
 
-                        tapOffsets.clear()
-                        updateOffsetDisplay()
-                        updateTapFeedback()
+                    tapOffsets.clear()
+                    updateOffsetDisplay()
+                    updateTapFeedback()
 
-                        hide()
-                    }
+                    hide()
                 }
-
-                addButton {
-                    text = "Cancel"
-                    onActionUp = { hide() }
-                }
-
-                show()
             }
+
+            addButton {
+                text = "Cancel"
+                onActionUp = { hide() }
+            }
+
+            show()
         }
     }
 
     private fun showBpmInputDialog() {
-        updateThread {
-            PromptDialog(IntegerTextInput(currentBpm)).apply {
-                title = "BPM"
+        PromptDialog(IntegerTextInput(currentBpm)).apply {
+            title = "BPM"
 
-                addButton {
-                    text = "OK"
-                    onActionUp = {
-                        val newValue = value.toIntOrNull() ?: currentBpm
+            addButton {
+                text = "OK"
+                onActionUp = {
+                    val newValue = value.toIntOrNull() ?: currentBpm
 
-                        changeBpm(newValue - currentBpm)
+                    changeBpm(newValue - currentBpm)
 
-                        hide()
-                    }
+                    hide()
                 }
-
-                addButton {
-                    text = "Cancel"
-                    onActionUp = { hide() }
-                }
-
-                show()
             }
+
+            addButton {
+                text = "Cancel"
+                onActionUp = { hide() }
+            }
+
+            show()
         }
     }
 

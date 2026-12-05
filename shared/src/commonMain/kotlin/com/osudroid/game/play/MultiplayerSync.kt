@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.Logger
 import com.osudroid.multiplayer.MultiplayerClient
 
 import com.osudroid.multiplayer.api.RoomAPI
@@ -7,12 +8,12 @@ import com.osudroid.multiplayer.toBoardItem
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.async
-import com.osudroid.utils.runSafe
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.math.max
 import com.osudroid.online.ScoreBoardItem
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 /**
  * What an attempt tells the multiplayer room, and asks of it: its live score, skipping, leaving and its final score.
@@ -55,7 +56,10 @@ class MultiplayerSync(private val client: MultiplayerClient) {
 
                 if (liveScore != lastScoreSent) {
                     lastScoreSent = liveScore
-                    async { runSafe { RoomAPI.submitLiveScore(liveScore.toJson()) } }
+                    OsuGame.scope.launch {
+                        runCatching { RoomAPI.submitLiveScore(liveScore.toJson()) }
+                            .onFailure { Logger.e("MultiplayerSync", "Failed to submit the live score", it) }
+                    }
                 }
             }
         }
@@ -88,7 +92,7 @@ class MultiplayerSync(private val client: MultiplayerClient) {
         isSkipRequested = true
         onRequest()
 
-        async { RoomAPI.requestSkip() }
+        OsuGame.scope.launch { RoomAPI.requestSkip() }
         Toasts.show("Skip requested")
     }
 
@@ -97,7 +101,10 @@ class MultiplayerSync(private val client: MultiplayerClient) {
      */
     fun submitFinalScore(score: ScoreInfo) {
         if (client.isConnected) {
-            async { runSafe { RoomAPI.submitFinalScore(score.toJson()) } }
+            OsuGame.scope.launch {
+                runCatching { RoomAPI.submitFinalScore(score.toJson()) }
+                    .onFailure { Logger.e("MultiplayerSync", "Failed to submit the final score", it) }
+            }
         }
     }
 

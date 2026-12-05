@@ -10,7 +10,6 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import com.osudroid.resources.Res
-import com.osudroid.utils.updateThread
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +19,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.ui.dialog.MessageDialog
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 object AccessibilityDetector {
 
@@ -91,12 +92,12 @@ object AccessibilityDetector {
 
         isIllegalServiceDetected = illegalServices.isNotEmpty()
 
-        updateThread {
+        withContext(UpdateDispatcher) {
             if (isIllegalServiceDetected) {
                 if (alert == null)
                     alert = showAlert(context, illegalServices)
 
-                return@updateThread
+                return@withContext
             }
 
             alert?.hide()

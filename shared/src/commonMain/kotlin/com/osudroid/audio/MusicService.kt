@@ -9,13 +9,14 @@ import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
 import com.reco1l.verktex.audio.VirtualAudioStream
-import com.osudroid.utils.async
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.math.pow
 import kotlin.time.TimeSource
 import okio.Path.Companion.toPath
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 /**
  * Plays the music of the game, and knows which beatmap it belongs to.
@@ -339,7 +340,7 @@ open class MusicService {
         val continuePreview = playedMs < length - 10000 && playedMs / length < 0.98f
         val position = position
 
-        async {
+        OsuGame.scope.launch {
             stop()
             preLoad(beatmap.audioPath)
 

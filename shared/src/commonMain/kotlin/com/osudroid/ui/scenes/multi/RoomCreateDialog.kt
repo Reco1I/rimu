@@ -7,7 +7,6 @@ import com.osudroid.online.OnlineManager
 import com.osudroid.online.SecurityUtils
 import com.osudroid.resources.Res.string
 import com.osudroid.ui.scenes.LoaderScene
-import com.osudroid.utils.async
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
@@ -22,6 +21,8 @@ import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.dialog.Dialog
 import com.reco1l.verktex.ui.form.*
 import com.reco1l.verktex.ui.toast.Toasts
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
     ScrollableContainer().apply {
@@ -39,7 +40,7 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
             padding = Padding(0f.dip, 16f.dip)
 
             onSubmit = { data ->
-                async {
+                OsuGame.scope.launch {
                     LoaderScene().show()
 
                     val name = data["name"]?.toString() ?: string.multiplayer_lobby_create_room_name_default.format(OnlineManager.getInstance().username).toString()

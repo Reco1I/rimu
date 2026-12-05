@@ -25,8 +25,10 @@ import com.reco1l.verktex.ui.themed
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.OsuGame
+import com.osudroid.UpdateDispatcher
 
 class SongSelectFilterBar : LinearContainer() {
 
@@ -186,9 +188,9 @@ class SongSelectFilterBar : LinearContainer() {
      * read in the background and shown on the update thread.
      */
     fun updateCollections() {
-        async {
+        OsuGame.scope.launch {
             val collections = DatabaseManager.beatmapCollectionsTable.getCollections()
-            updateThread { showCollections(collections) }
+            withContext(UpdateDispatcher) { showCollections(collections) }
         }
     }
 

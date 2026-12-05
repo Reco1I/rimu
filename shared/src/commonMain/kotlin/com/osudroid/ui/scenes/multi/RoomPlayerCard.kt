@@ -18,8 +18,6 @@ import com.osudroid.multiplayer.api.data.RoomTeam.Blue
 import com.osudroid.multiplayer.api.data.RoomTeam.Red
 import com.osudroid.resources.Res
 import com.osudroid.ui.OsuColors
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension
@@ -48,6 +46,10 @@ import com.osudroid.online.OnlineManager
 import com.reco1l.verktex.ui.themed
 import com.osudroid.skinning.CachedTextures
 import com.osudroid.ui.ModsIndicator
+import kotlinx.coroutines.launch
+import com.osudroid.OsuGame
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() {
     private val teamColorBar: Button
@@ -349,19 +351,19 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
             } else {
                 showAvatar(null)
 
-                avatarJob = async {
+                avatarJob = OsuGame.scope.launch {
                     ensureActive()
 
                     if (OnlineManager.getInstance().loadAvatarToTextureManager(avatarUrl)) {
                         ensureActive()
 
-                        updateThread {
+                        withContext(UpdateDispatcher) {
                             if (lastPlayerId == userId) {
                                 showAvatar(CachedTextures[avatarUrl]?.reference)
                             }
                         }
                     } else {
-                        updateThread {
+                        withContext(UpdateDispatcher) {
                             if (lastPlayerId == userId) {
                                 showAvatar(null)
                             }

@@ -1,5 +1,6 @@
 package com.osudroid.library
 
+import kotlinx.coroutines.cancelAndJoin
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.settings.Settings
@@ -10,9 +11,7 @@ import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.songselect.SongSelect
 
 import com.reco1l.verktex.Logger
-import com.osudroid.utils.async
 import com.osudroid.data.DatabaseManager
-import com.osudroid.utils.stopAsync
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.difficulty.calculator.DroidDifficultyCalculator
 import com.osudroid.difficulty.calculator.StandardDifficultyCalculator
@@ -21,7 +20,6 @@ import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.jvm.JvmStatic
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -29,6 +27,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.max
+import com.osudroid.OsuGame
 
 object DifficultyCalculationManager {
 
@@ -43,7 +42,7 @@ object DifficultyCalculationManager {
      * calculators.
      */
     suspend fun checkForOutdatedStarRatings() {
-        stopCalculation().await()
+        stopCalculation()
         resetOutdatedStarRatings()
     }
 
@@ -81,7 +80,7 @@ object DifficultyCalculationManager {
             showToast = false
         )
 
-        job = async {
+        job = OsuGame.scope.launch {
             val threadCount = ceil(Platform.processorCount / 2f).toInt()
             val dispatcher = Dispatchers.Default.limitedParallelism(threadCount)
             val droidCalculator = DroidDifficultyCalculator()
@@ -166,16 +165,13 @@ object DifficultyCalculationManager {
 
 
     /**
-     * Stops the running calculation. The returned [Deferred] completes once it has stopped, at once
-     * if there's none.
+     * Stops the running calculation, returning once it has stopped, at once if there's none.
      */
-    @JvmStatic
-    fun stopCalculation(): Deferred<Unit> = job.stopAsync().also { stopping ->
-        stopping.invokeOnCompletion {
-            job = null
-            // Stopped before it ended: it starts again later, there's nothing to tell.
-            notification?.dismiss()
-            notification = null
-        }
+    suspend fun stopCalculation() {
+        job?.cancelAndJoin()
+        job = null
+        // Stopped before it ended: it starts again later, there's nothing to tell.
+        notification?.dismiss()
+        notification = null
     }
 }

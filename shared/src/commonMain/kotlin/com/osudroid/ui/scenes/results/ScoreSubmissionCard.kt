@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.results
 
 import com.reco1l.verktex.data.Color3
 import com.osudroid.resources.Res.string
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
@@ -16,6 +15,7 @@ import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.themed
 import kotlin.math.abs
 import kotlin.math.round
+import com.reco1l.verktex.Verktex
 
 /**
  * The submission of a score to the server, with the player's ranking before it ([overallRank],
@@ -61,7 +61,7 @@ class ScoreSubmissionCard(
 
 
     fun show(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float) {
-        updateThread { showRanking(newMapRank, newOverallRank, newScore, newAccuracy, newPP) }
+        Verktex.scheduleOnUpdate { showRanking(newMapRank, newOverallRank, newScore, newAccuracy, newPP) }
     }
 
     private fun showRanking(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float) {
@@ -111,7 +111,7 @@ class ScoreSubmissionCard(
     }
 
     fun setFail() {
-        updateThread { showFailure() }
+        Verktex.scheduleOnUpdate { showFailure() }
     }
 
     private fun showFailure() {

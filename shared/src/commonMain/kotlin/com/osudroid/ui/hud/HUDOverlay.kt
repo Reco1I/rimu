@@ -10,7 +10,6 @@ import com.osudroid.ui.hud.elements.HUDPieSongProgress
 import com.osudroid.ui.hud.elements.HUDScoreCounter
 import com.reco1l.verktex.ui.container.ScalingContainer
 import com.osudroid.ui.hud.editor.HUDEditorOverlay
-import com.osudroid.utils.updateThread
 import com.osudroid.utils.forEachTolerant
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
@@ -68,7 +67,7 @@ class HUDOverlay(
     override fun onUpdate(clock: FrameClock) {
         if (Verktex.scene != game.scene) {
             // Detach on the next tick to ensure that parent's entity list stays stable throughout this tick.
-            updateThread { removeSelf() }
+            Verktex.scheduleOnUpdate { removeSelf() }
             return
         }
 

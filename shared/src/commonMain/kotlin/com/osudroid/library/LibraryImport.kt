@@ -15,7 +15,6 @@ import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.Skins
 import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.osudroid.ui.scenes.songselect.SongSelect
-import com.osudroid.utils.async
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
@@ -36,6 +35,7 @@ import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import com.reco1l.verktex.io.openZipArchive
+import kotlinx.coroutines.launch
 
 /**
  * Imports beatmap set (`.osz`) and skin (`.osk`) archives into the file store ([StoreImporter]),
@@ -98,7 +98,7 @@ object LibraryImport {
         }
 
         // The job waits for the lock to run, so it sees itself queued.
-        val job = async {
+        val job = OsuGame.scope.launch {
             mutex.withLock {
                 val self = currentCoroutineContext()[Job]
                 synchronized(jobsLock) {
@@ -123,7 +123,7 @@ object LibraryImport {
      * waits for it too.
      */
     internal fun runExclusively(block: suspend () -> Unit): Job = synchronized(jobsLock) {
-        track(async { mutex.withLock { block() } }, isRefresh = false)
+        track(OsuGame.scope.launch { mutex.withLock { block() } }, isRefresh = false)
     }
 
     // Under jobsLock.

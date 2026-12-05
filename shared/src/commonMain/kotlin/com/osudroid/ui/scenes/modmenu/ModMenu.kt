@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import kotlinx.coroutines.launch
 import com.reco1l.verktex.data.Color3
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
@@ -23,9 +24,7 @@ import com.osudroid.ui.scenes.ScaffoldScene
 import com.osudroid.utils.ModHashMap
 import kotlin.concurrent.Volatile
 import com.osudroid.utils.applyMods
-import com.osudroid.utils.async
 import com.osudroid.utils.calculateRate
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -68,6 +67,8 @@ import kotlin.reflect.KClass
 import com.osudroid.utils.createModInstance
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * The mod menu, shown over the scene it was opened from. It shows and changes [mods], which its
@@ -319,7 +320,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
 
         val selectedBeatmap = BeatmapSelection.beatmap ?: return
 
-        calculationJob = async scope@{
+        calculationJob = OsuGame.scope.launch scope@{
 
             val difficultyAlgorithm = OsuSettings.difficultyAlgorithm
             val gameMode = if (difficultyAlgorithm == droid) GameMode.Droid else GameMode.Standard
@@ -358,7 +359,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
 
             ensureActive()
 
-            updateThread {
+            withContext(UpdateDispatcher) {
                 arBadge.updateValue(selectedBeatmap.approachRate, difficulty.ar)
                 odBadge.updateValue(selectedBeatmap.overallDifficulty, difficulty.od)
                 csBadge.updateValue(selectedBeatmap.circleSize, difficulty.difficultyCS)

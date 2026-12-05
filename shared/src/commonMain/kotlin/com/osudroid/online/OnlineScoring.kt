@@ -7,7 +7,6 @@ import kotlin.time.Duration.Companion.seconds
 import com.reco1l.verktex.Platform
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.ui.scenes.results.ScoreSubmissionCard
-import com.osudroid.utils.async
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -16,6 +15,8 @@ import kotlinx.coroutines.sync.withLock
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.notifications.Notifications
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.launch
+import com.osudroid.OsuGame
 
 private const val TAG = "OnlineScoring"
 
@@ -34,7 +35,7 @@ class OnlineScoring {
 
         loginJob?.cancel(CancellationException("Login cancelled"))
 
-        loginJob = async {
+        loginJob = OsuGame.scope.launch {
             onlineMutex.withLock {
                 var success = false
 
@@ -73,7 +74,7 @@ class OnlineScoring {
 
         val recordData = record.compile()
 
-        async {
+        OsuGame.scope.launch {
             var success = false
             onlineMutex.withLock {
                 var i = 0
@@ -120,7 +121,7 @@ class OnlineScoring {
 
         profileAssetsJob?.cancel(CancellationException("Profile asset loading cancelled"))
 
-        profileAssetsJob = async {
+        profileAssetsJob = OsuGame.scope.launch {
             onlineMutex.withLock {
                 isAvatarLoaded = !avatarUrl.isNullOrEmpty() && OnlineManager.getInstance().loadAvatarToTextureManager()
                 if (!profileBannerUrl.isNullOrEmpty()) {

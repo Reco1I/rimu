@@ -10,13 +10,14 @@ import com.osudroid.ui.test.OsuGameplayUITests
 import com.osudroid.ui.test.OsuSceneUITests
 import com.osudroid.ui.test.OsuUITests
 import com.osudroid.ui.test.TestGameContext
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.PlatformApplication
 import com.reco1l.verktex.testing.VerktexUITests
 import com.reco1l.verktex.web.WebGameHost
 import com.reco1l.verktex.web.testing.WebUITestApplication
 import okio.Path
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import com.osudroid.UpdateDispatcher
 
 /**
  * The game in a browser, which starts the game ([OsuGame.start]), the counterpart of the desktop's
@@ -54,9 +55,9 @@ class OsuUITestsWeb : WebUITestApplication(), OsuGameHost {
     override fun onEngineStarted() {
         // The components under test reach the game through it, and the suites read the database it
         // seeds: they're created once it's installed, which a page can't wait for on its thread.
-        async {
+        OsuGame.scope.launch {
             TestGameContext.install()
-            updateThread { super.onEngineStarted() }
+            withContext(UpdateDispatcher) { super.onEngineStarted() }
         }
     }
 

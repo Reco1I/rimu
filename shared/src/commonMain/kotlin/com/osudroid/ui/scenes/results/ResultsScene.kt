@@ -25,8 +25,6 @@ import com.osudroid.ui.ModsIndicator
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.StarRatingBadge
 import com.osudroid.ui.skin.DefaultJudgementPiece
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
@@ -80,6 +78,10 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.format
 import kotlinx.datetime.format.char
 import kotlinx.datetime.toLocalDateTime
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * The results of a score: its rank and score beside a scrolling column of everything else about it. As osu!lazer's
@@ -278,7 +280,7 @@ abstract class ResultsScene(
         val score = score.copy(replayFilename = replayPath?.toPath()?.name.orEmpty(), beatmapMD5 = beatmap.md5)
         val scoreInfo = score.toStoredScore()
 
-        async {
+        OsuGame.scope.launch {
             try {
                 DatabaseManager.scoreInfoTable.insertScore(scoreInfo)
             } catch (e: Exception) {
@@ -717,7 +719,7 @@ abstract class ResultsScene(
         hasEntered = true
 
         if (performanceSection != null) {
-            async {
+            OsuGame.scope.launch {
                 val performance = try {
                     calculateResultsPerformance(beatmapInfo, score, replayPath, beatmapToReplay, mapMD5)
                 } catch (e: Exception) {
@@ -725,7 +727,7 @@ abstract class ResultsScene(
                     null
                 }
 
-                updateThread { showPerformance(performance) }
+                withContext(UpdateDispatcher) { showPerformance(performance) }
             }
         }
 

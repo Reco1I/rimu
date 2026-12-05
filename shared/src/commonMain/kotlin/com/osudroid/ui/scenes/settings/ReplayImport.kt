@@ -6,13 +6,14 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.osudroid.notifications.Notifications
 import okio.Path
-import com.osudroid.utils.async
+import com.osudroid.OsuGame
+import kotlinx.coroutines.launch
 
 /**
  * Asks the user for replay files and imports them.
  */
 fun pickAndImportReplays() {
-    Platform.pickFiles("application/octet-stream") { files -> async { importReplays(files) } }
+    Platform.pickFiles("application/octet-stream") { files -> OsuGame.scope.launch { importReplays(files) } }
 }
 
 // Called in a coroutine with copies of the picked files, deleted once imported.

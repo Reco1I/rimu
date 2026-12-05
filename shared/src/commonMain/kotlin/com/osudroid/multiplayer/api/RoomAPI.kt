@@ -24,12 +24,12 @@ import com.osudroid.multiplayer.api.data.parseGameplaySettings
 import com.osudroid.multiplayer.api.data.parsePlayer
 import com.osudroid.multiplayer.api.data.parsePlayers
 import com.osudroid.ui.scenes.multi.RoomScene
-import com.osudroid.utils.updateThread
 import com.osudroid.online.SecurityUtils
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import com.osudroid.online.OnlineManager
 import kotlin.concurrent.Volatile
+import com.reco1l.verktex.Verktex
 
 object RoomAPI {
 
@@ -347,7 +347,7 @@ object RoomAPI {
 
             // onRoomConnect triggers UI mutations (updateInformation, updatePlayerList, show, etc.), so we move its
             // operations to the update thread.
-            updateThread { scene.onRoomConnect(room) }
+            Verktex.scheduleOnUpdate { scene.onRoomConnect(room) }
         } catch (e: Exception) {
             logMultiplayer("ERROR: initialConnection handler threw an exception: ${e::class.simpleName} — ${e.message}")
             logMultiplayer(e)

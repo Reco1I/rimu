@@ -1,7 +1,6 @@
 package com.osudroid.desktop
 
 import com.osudroid.library.LibraryImport
-import com.osudroid.utils.async
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
 import com.osudroid.debug.QuickPlay
@@ -9,6 +8,7 @@ import com.reco1l.verktex.PlatformApplication
 import com.reco1l.verktex.desktop.DesktopGameHost
 import java.io.File
 import java.util.Properties
+import kotlinx.coroutines.launch
 
 /**
  * The game's window on desktop, which starts the game ([OsuGame.start]).
@@ -42,7 +42,7 @@ class OsuDesktop(
         val query = quickPlay ?: return
 
         // The beatmap may be one the library refresh started with the game imports.
-        async {
+        OsuGame.scope.launch {
             LibraryImport.awaitIdle()
             QuickPlay.start(query, quickPlayAutoplay)
         }

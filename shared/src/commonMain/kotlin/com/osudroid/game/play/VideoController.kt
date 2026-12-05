@@ -3,8 +3,6 @@ package com.osudroid.game.play
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.async
-import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.settings.Settings
@@ -15,6 +13,9 @@ import kotlin.math.min
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
+import kotlinx.coroutines.launch
+import com.reco1l.verktex.Verktex
+import com.osudroid.OsuGame
 
 /**
  * The video of a beatmap, shown as the background of its play: loaded when the settings show it, started at its
@@ -84,11 +85,11 @@ class VideoController(private val onReady: () -> Unit) {
             return
         }
 
-        loadingJob = async {
+        loadingJob = OsuGame.scope.launch {
             try {
                 val video = Video(videoPath)
                 if (!video.isAvailable) {
-                    return@async
+                    return@launch
                 }
                 video.alpha = 0f
 
@@ -99,7 +100,7 @@ class VideoController(private val onReady: () -> Unit) {
                 // The video is laid out from the onReady callback once the decoder reports its dimensions, rather
                 // than blocking here. If dimensions are already known (fast local file), the callback fires
                 // immediately.
-                video.setOnReady { updateThread { onReady() } }
+                video.setOnReady { Verktex.scheduleOnUpdate { onReady() } }
             } catch (e: Exception) {
                 video = null
                 Logger.e(TAG, "Error while loading video background.", e)
