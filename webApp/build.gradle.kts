@@ -34,11 +34,14 @@ kotlin {
     wasmJs {
         outputModuleName.set("rimu")
         browser {
+            // -PwebUITests opens the UI test browser instead of the game (rimu!: UI Tests (Web)). Read
+            // into a local, as the configuration cache stores the webpack configuration's lambda and
+            // couldn't keep the project (or the script) it would capture otherwise.
+            val webUITests = providers.gradleProperty("webUITests").isPresent
             commonWebpackConfig {
                 outputFileName = "rimu.js"
 
-                // -PwebUITests opens the UI test browser instead of the game (rimu!: UI Tests (Web)).
-                if (providers.gradleProperty("webUITests").isPresent) {
+                if (webUITests) {
                     devServer = (devServer ?: org.jetbrains.kotlin.gradle.targets.js.webpack.KotlinWebpackConfig.DevServer()).copy(open = "/?uitests")
                 }
             }
