@@ -4,7 +4,7 @@ import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.game.GameplayContext
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModApproachDifferent
 import com.osudroid.mods.ModHidden
@@ -20,8 +20,8 @@ import org.junit.Test
 
 class ObjectAppearanceTest {
 
-    private val first = HitCircle(0.0, Vector2(0), true, 0)
-    private val second = HitCircle(1000.0, Vector2(0), true, 0)
+    private val first = HitCircle(0.0, Vec2(0f), true, 0)
+    private val second = HitCircle(1000.0, Vec2(0f), true, 0)
 
     private fun context(mod: Mod, increaseFirstObjectVisibility: Boolean = false): GameplayContext {
         if (mod is ModWithVisibilityAdjustment) {

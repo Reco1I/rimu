@@ -2,7 +2,7 @@ package com.osudroid.game.rules
 
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -18,7 +18,7 @@ class ScoreProcessorResultsTest {
     private val processor = ScoreProcessor(beatmapNoteCount = 100, beatmapMaxCombo = 100, hitWindow = hitWindow)
 
     private fun event(result: JudgementResult, part: SliderPart? = null) =
-        HitEvent(0, HitObjectType.Normal, result, part, 0f, Vector2(0f, 0f), null, 32f)
+        HitEvent(0, HitObjectType.Normal, result, part, 0f, Vec2(0f, 0f), null, 32f)
 
     @Test
     fun `Results are applied, then kept in the hit events`() {

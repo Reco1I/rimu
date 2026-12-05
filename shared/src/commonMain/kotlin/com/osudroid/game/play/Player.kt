@@ -22,7 +22,7 @@ import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.settings.GameFolders
 import com.osudroid.utils.async
 import com.osudroid.game.Playfield
@@ -1570,7 +1570,7 @@ abstract class Player(
      */
     protected open fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
 
-    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean): String? {
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String? {
         val cursorId = if (isCursorTracked) cursorPresenter.nearestCursor(position.x, position.y) else -1
 
         if (cursorId >= 0 && cursorPresenter.overlays.isNotEmpty()) {
@@ -1586,7 +1586,7 @@ abstract class Player(
         return applyResult(event, endCombo)
     }
 
-    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2): String? {
+    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String? {
         val cursorId = followSliderCursor(position, isHeadHit = isHit && part == SliderPart.Head)
 
         if (!isFastForwarding) {
@@ -1604,7 +1604,7 @@ abstract class Player(
         return scoreProcessor.applySliderPartResult(hitEvent(id, HitObjectType.Slider, result, part, 0f, position, aimCursorId))
     }
 
-    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean): String? {
+    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String? {
         followSliderCursor(position, isHeadHit = false)
 
         if (!isFastForwarding) {
@@ -1683,7 +1683,7 @@ abstract class Player(
         result: JudgementResult,
         sliderPart: SliderPart?,
         timeOffset: Float,
-        position: Vector2,
+        position: Vec2,
         cursorId: Int
     ): HitEvent {
         val cursorPosition = if (cursorId >= 0 && result != JudgementResult.Miss) {
@@ -1703,7 +1703,7 @@ abstract class Player(
 
     // Makes the overlays (Flashlight's area) follow the cursor nearest to a part of a slider judged, returning it when
     // it's needed for the aim of a slider head hit, -1 otherwise or for none.
-    private fun followSliderCursor(position: Vector2, isHeadHit: Boolean): Int {
+    private fun followSliderCursor(position: Vec2, isHeadHit: Boolean): Int {
         val isCursorTracked = isCursorTracked
         val isFollowingCursor = cursorPresenter.overlays.isNotEmpty() && isCursorTracked
 

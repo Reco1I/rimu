@@ -1,6 +1,8 @@
 package com.osudroid.game.objects
 
 
+import com.reco1l.verktex.math.toDegrees
+import kotlin.math.atan2
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.Component
 
@@ -11,7 +13,7 @@ import com.reco1l.verktex.data.ScaleType
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.game.samples.GameplaySequenceHitSampleInfo
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.ui.skin.SkinComponent
 import com.osudroid.ui.skin.SpinnerPiece
 import com.reco1l.verktex.data.Anchor
@@ -31,7 +33,6 @@ import kotlin.math.min
 import kotlin.math.sign
 import com.osudroid.audio.MusicService
 import com.osudroid.game.Constants
-import com.osudroid.utils.Utils
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.ui.game.SpinnerRpmCounter
@@ -66,7 +67,7 @@ class GameplaySpinner(
     private var duration = 0f
     private var needRotations = 0f
 
-    private var oldMouse: Vector2? = null
+    private var oldMouse: Vec2? = null
     private var fullRotations = 0
     private var rotations = 0f
     private var clear = false
@@ -81,7 +82,7 @@ class GameplaySpinner(
     private val spinnerSpinSample = GameplaySequenceHitSampleInfo()
     private val spinnerBonusSample = GameplaySequenceHitSampleInfo()
 
-    private val currMouse = Vector2(0f)
+    private var currMouse = Vec2.Zero
 
     // The part of the playfield that was shown when the spinner was laid out, to lay it out again when the window is
     // resized, see layout.
@@ -116,7 +117,7 @@ class GameplaySpinner(
         laidOutArea = null
 
         // The center of the playfield, where the cursor goes in autoplay.
-        position.set(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
+        position = Vec2(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
 
         this += piece
         loadSequenceSamples()
@@ -237,7 +238,7 @@ class GameplaySpinner(
         }
 
         updateSamples(dt)
-        var mouse: Vector2? = null
+        var mouse: Vec2? = null
 
         var i = 0
         val count = context.cursors.size
@@ -256,14 +257,11 @@ class GameplaySpinner(
                         continue
                     }
                 }
-                currMouse.set(mouse.x - position.x, mouse.y - position.y)
+                currMouse = mouse - position
             }
 
             if (oldMouse == null || (!spinsByItself && latestEvent != null && latestEvent.isActionDown)) {
-                if (oldMouse == null) {
-                    oldMouse = Vector2(0f)
-                }
-                oldMouse!!.set(currMouse)
+                oldMouse = currMouse
                 return
             }
             ++i
@@ -272,10 +270,11 @@ class GameplaySpinner(
         if (mouse != null) {
             val oldMouse = oldMouse!!
 
-            var rotation = toDegrees(Utils.direction(currMouse))
+            // A zero vector has no direction, which atan2 would give as -180° for negative zeros.
+            var rotation = if (currMouse.x == 0f && currMouse.y == 0f) 0f else atan2(currMouse.y, currMouse.x).toDegrees()
 
-            val len1 = Utils.length(currMouse)
-            val len2 = Utils.length(oldMouse)
+            val len1 = currMouse.length
+            val len2 = oldMouse.length
             var dfill = (currMouse.x / len1) * (oldMouse.y / len2) - (currMouse.y / len1) * (oldMouse.x / len2)
 
             if (abs(len1) < 0.0001f || abs(len2) < 0.0001f)
@@ -329,7 +328,7 @@ class GameplaySpinner(
 
             piece.update(rotation, min(1f, abs(percentfill)))
 
-            oldMouse.set(currMouse)
+            this.oldMouse = currMouse
         }
 
         if (passedTime >= duration) {
@@ -493,10 +492,5 @@ class GameplaySpinner(
                 rpmCounter.detach()
             }
         }
-
-        /**
-         * Converts [radians] to degrees as `Math.toDegrees` does.
-         */
-        fun toDegrees(radians: Float) = (radians.toDouble() * (180.0 / PI)).toFloat()
     }
 }

@@ -40,23 +40,6 @@ class InterpolationTest {
     }
 
     @Test
-    fun `Test vector linear interpolation`() {
-        data class Case(val start: Vector2, val end: Vector2, val amount: Float, val expected: Vector2)
-
-        listOf(
-            Case(Vector2(4), Vector2(5), 2f, Vector2(6)),
-            Case(Vector2(2, 3), Vector2(5, 6), 2f, Vector2(8, 9)),
-            Case(Vector2(-1, 2), Vector2(7, 8), 2f, Vector2(15, 14))
-        ).forEach { (start, end, amount, expected) ->
-            Assert.assertEquals(
-                "Invalid linear interpolation result for start=$start, end=$end, amount=$amount",
-                expected,
-                Interpolation.linear(start, end, amount)
-            )
-        }
-    }
-
-    @Test
     fun `Test reverse linear interpolation`() {
         data class Case(val x: Double, val start: Double, val end: Double, val expected: Double)
 

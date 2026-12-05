@@ -10,14 +10,14 @@ import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
 class ModPreciseTest {
     @Test
     fun `Test hit window application to circle`() {
-        HitCircle(0.0, Vector2(0), true, 0).apply {
+        HitCircle(0.0, Vec2(0f), true, 0).apply {
             applyDefaults(BeatmapControlPoints(), BeatmapDifficulty(), GameMode.Droid)
             ModPrecise().applyToHitObject(GameMode.Droid, this, listOf())
 
@@ -30,9 +30,9 @@ class ModPreciseTest {
     fun `Test hit window application to slider`() {
         Slider(
             0.0,
-            Vector2(0),
+            Vec2(0f),
             0,
-            SliderPath(SliderPathType.Linear, listOf(Vector2(0), Vector2(100, 0)), 100.0),
+            SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(100f, 0f)), 100.0),
             true,
             0,
             mutableListOf()

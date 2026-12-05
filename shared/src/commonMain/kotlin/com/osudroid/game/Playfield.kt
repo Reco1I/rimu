@@ -1,6 +1,6 @@
 package com.osudroid.game
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import kotlin.jvm.JvmStatic
 
 /**
@@ -33,5 +33,5 @@ object Playfield {
      * Flips a position in osu!pixels vertically, as Hard Rock flips the playfield.
      */
     @JvmStatic
-    fun flipVertically(position: Vector2): Vector2 = position.set(position.x, HEIGHT - position.y)
+    fun flipVertically(position: Vec2) = Vec2(position.x, HEIGHT - position.y)
 }

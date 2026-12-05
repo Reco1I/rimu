@@ -1,6 +1,6 @@
 package com.osudroid.beatmaps.hitobjects
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 
 /**
  * Represents a hit circle.
@@ -14,7 +14,7 @@ class HitCircle(
     /**
      * The position of this [HitCircle] relative to the play field.
      */
-    position: Vector2,
+    position: Vec2,
 
     /**
      * Whether this [HitCircle] starts a new combo.

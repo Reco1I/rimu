@@ -1,6 +1,6 @@
 package com.osudroid.replay
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.LegacyModConverter
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModReplayV6
@@ -196,7 +196,7 @@ private fun JavaObjectInputStream.readLegacyCursor(version: Int, mods: ModHashMa
 
         if (movement.touchType != TouchType.UP) {
             // Positions were shorts until version 5.
-            val point = if (version < 5) Vector2(readShort().toFloat(), readShort().toFloat()) else Vector2(readFloat(), readFloat())
+            val point = if (version < 5) Vec2(readShort().toFloat(), readShort().toFloat()) else Vec2(readFloat(), readFloat())
             val trackPoint = if (version > 1) point else firstVersionScreenToTrack(point, isHardRock)
 
             movement.x = trackPoint.x
@@ -211,10 +211,10 @@ private fun JavaObjectInputStream.readLegacyCursor(version: Int, mods: ModHashMa
  * Converts a position on the screen of the first replay versions, 1024x600 with an 820x570 playfield in its center,
  * to the playfield's coordinates, not flipped by Hard Rock.
  */
-internal fun firstVersionScreenToTrack(point: Vector2, isHardRock: Boolean): Vector2 {
+internal fun firstVersionScreenToTrack(point: Vec2, isHardRock: Boolean): Vec2 {
     val y = if (isHardRock) FIRST_VERSION_SCREEN_HEIGHT - point.y else point.y
 
-    return Vector2(
+    return Vec2(
         (point.x - (FIRST_VERSION_SCREEN_WIDTH - FIRST_VERSION_PLAYFIELD_WIDTH) / 2f) * Constants.MAP_WIDTH / FIRST_VERSION_PLAYFIELD_WIDTH,
         (y - (FIRST_VERSION_SCREEN_HEIGHT - FIRST_VERSION_PLAYFIELD_HEIGHT) / 2f) * Constants.MAP_HEIGHT / FIRST_VERSION_PLAYFIELD_HEIGHT
     )

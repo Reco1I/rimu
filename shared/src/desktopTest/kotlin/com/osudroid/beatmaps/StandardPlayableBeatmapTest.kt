@@ -1,7 +1,7 @@
 package com.osudroid.beatmaps
 
 import com.osudroid.GameMode
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModCustomSpeed
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.mods.ModHardRock
@@ -19,21 +19,21 @@ class StandardPlayableBeatmapTest : PlayableBeatmapTest() {
 
             hitObjects.objects[0].apply {
                 Assert.assertEquals(1000.0, startTime, 0.0)
-                Assert.assertEquals(Vector2(256, 192), position)
+                Assert.assertEquals(Vec2(256f, 192f), position)
                 Assert.assertEquals(0.500205f, difficultyScale, 1e-2f)
                 Assert.assertEquals(1200.0, timePreempt, 0.0)
             }
 
             hitObjects.objects[1].apply {
                 Assert.assertEquals(2000.0, startTime, 0.0)
-                Assert.assertEquals(Vector2(320, 192), position)
+                Assert.assertEquals(Vec2(320f, 192f), position)
                 Assert.assertEquals(0.500205f, difficultyScale, 1e-2f)
                 Assert.assertEquals(1200.0, timePreempt, 0.0)
             }
 
             hitObjects.objects[2].apply {
                 Assert.assertEquals(3000.0, startTime, 0.0)
-                Assert.assertEquals(Vector2(384, 192), position)
+                Assert.assertEquals(Vec2(384f, 192f), position)
                 Assert.assertEquals(0.500205f, difficultyScale, 1e-2f)
                 Assert.assertEquals(1200.0, timePreempt, 0.0)
             }

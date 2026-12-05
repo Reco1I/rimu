@@ -9,7 +9,7 @@ import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -56,15 +56,15 @@ class ModFreezeFrameTest {
             difficulty.ar = 10f
 
             hitObjects.add(listOf(
-                HitCircle(startTime = 0.0, position = Vector2(0), isNewCombo = true, comboOffset = 0),
-                HitCircle(startTime = 100.0, position = Vector2(0), isNewCombo = false, comboOffset = 0),
+                HitCircle(startTime = 0.0, position = Vec2(0f), isNewCombo = true, comboOffset = 0),
+                HitCircle(startTime = 100.0, position = Vec2(0f), isNewCombo = false, comboOffset = 0),
                 Slider(
                     startTime = 200.0,
-                    position = Vector2(0),
+                    position = Vec2(0f),
                     repeatCount = 3,
                     path = SliderPath(
                         pathType = SliderPathType.Linear,
-                        controlPoints = listOf(Vector2(0), Vector2(200)),
+                        controlPoints = listOf(Vec2(0f), Vec2(200f)),
                         expectedDistance = 200.0
                     ),
                     isNewCombo = false,

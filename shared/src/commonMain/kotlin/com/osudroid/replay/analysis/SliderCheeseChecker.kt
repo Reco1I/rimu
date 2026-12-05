@@ -5,7 +5,7 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.game.replay.HitObjectResult
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModHardRock
 import com.osudroid.replay.Replay.ReplayMovement
 import com.osudroid.replay.TouchType
@@ -124,7 +124,7 @@ class SliderCheeseChecker(
                     }
 
                     if (group.startTime >= minTimeLimit) {
-                        val distanceSquared = Vector2.distanceSquared(getMovementX(group.down), getMovementY(group.down), sliderStartX, sliderStartY)
+                        val distanceSquared = Vec2.distanceSquared(getMovementX(group.down), getMovementY(group.down), sliderStartX, sliderStartY)
 
                         if (closestDistanceSquared > distanceSquared) {
                             closestDistanceSquared = distanceSquared
@@ -153,7 +153,7 @@ class SliderCheeseChecker(
 
                         when (movement.touchType) {
                             TouchType.UP -> {
-                                distanceSquared = Vector2.distanceSquared(prevMovementX, prevMovementY, sliderStartX, sliderStartY)
+                                distanceSquared = Vec2.distanceSquared(prevMovementX, prevMovementY, sliderStartX, sliderStartY)
                             }
 
                             TouchType.MOVE -> {
@@ -167,7 +167,7 @@ class SliderCheeseChecker(
                                     val interpolatedX = prevMovementX + (movementX - prevMovementX) * t
                                     val interpolatedY = prevMovementY + (movementY - prevMovementY) * t
 
-                                    distanceSquared = Vector2.distanceSquared(interpolatedX, interpolatedY, sliderStartX, sliderStartY)
+                                    distanceSquared = Vec2.distanceSquared(interpolatedX, interpolatedY, sliderStartX, sliderStartY)
 
                                     if (closestDistanceSquared > distanceSquared) {
                                         closestDistanceSquared = distanceSquared
@@ -260,10 +260,10 @@ class SliderCheeseChecker(
                         val interpolatedX = prevMovementX + (movementX - prevMovementX) * t
                         val interpolatedY = prevMovementY + (movementY - prevMovementY) * t
 
-                        Vector2.distanceSquared(interpolatedX, interpolatedY, nestedX, nestedY) > sliderBallRadiusSquared
+                        Vec2.distanceSquared(interpolatedX, interpolatedY, nestedX, nestedY) > sliderBallRadiusSquared
                     }
 
-                    TouchType.UP -> Vector2.distanceSquared(prevMovementX, prevMovementY, nestedX, nestedY) > sliderBallRadiusSquared
+                    TouchType.UP -> Vec2.distanceSquared(prevMovementX, prevMovementY, nestedX, nestedY) > sliderBallRadiusSquared
 
                     else -> false
                 }

@@ -3,14 +3,14 @@ package com.osudroid.game.objects
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.ui.game.FollowPointConnection
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PoolSizesTest {
 
-    private fun circles(vararg circles: Pair<Double, Vector2>) = Beatmap(GameMode.Droid).apply {
+    private fun circles(vararg circles: Pair<Double, Vec2>) = Beatmap(GameMode.Droid).apply {
         for ((time, position) in circles) {
             hitObjects.add(HitCircle(time, position, false, 0))
         }
@@ -23,7 +23,7 @@ class PoolSizesTest {
 
     @Test
     fun `Test circles alive together`() {
-        val sizes = PoolSizes.of(circles(1000.0 to Vector2(0, 0), 1100.0 to Vector2(0, 0), 1200.0 to Vector2(0, 0)))
+        val sizes = PoolSizes.of(circles(1000.0 to Vec2(0f, 0f), 1100.0 to Vec2(0f, 0f), 1200.0 to Vec2(0f, 0f)))
 
         assertEquals(3, sizes.activeObjects)
         assertEquals(3, sizes.circles)
@@ -34,7 +34,7 @@ class PoolSizesTest {
 
     @Test
     fun `Test circles far apart are alive one at a time`() {
-        val sizes = PoolSizes.of(circles(1000.0 to Vector2(0, 0), 20000.0 to Vector2(0, 0), 40000.0 to Vector2(0, 0)))
+        val sizes = PoolSizes.of(circles(1000.0 to Vec2(0f, 0f), 20000.0 to Vec2(0f, 0f), 40000.0 to Vec2(0f, 0f)))
 
         assertEquals(1, sizes.activeObjects)
         assertEquals(1, sizes.circles)
@@ -42,9 +42,9 @@ class PoolSizesTest {
 
     @Test
     fun `Test follow points of a connection`() {
-        val objects = circles(1000.0 to Vector2(0, 0), 1500.0 to Vector2(400, 0))
+        val objects = circles(1000.0 to Vec2(0f, 0f), 1500.0 to Vec2(400f, 0f))
         val count = FollowPointConnection.pointCount(objects[0], objects[1])
-        val distance = objects[1].gameplayStackedPosition.getDistance(objects[0].gameplayStackedEndPosition).toInt()
+        val distance = objects[1].gameplayStackedPosition.distance(objects[0].gameplayStackedEndPosition).toInt()
 
         // As addConnection places them: every 32 from 48, while 32 short of the end.
         var expected = 0
@@ -60,7 +60,7 @@ class PoolSizesTest {
 
     @Test
     fun `Test close objects have no follow points`() {
-        val objects = circles(1000.0 to Vector2(0, 0), 1500.0 to Vector2(40, 0))
+        val objects = circles(1000.0 to Vec2(0f, 0f), 1500.0 to Vec2(40f, 0f))
 
         assertEquals(0, FollowPointConnection.pointCount(objects[0], objects[1]))
         assertEquals(0, PoolSizes.of(objects).followPoints)

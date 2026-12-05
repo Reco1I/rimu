@@ -10,7 +10,7 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderHitObject
 import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Random
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.Vec4
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -40,8 +40,8 @@ object HitObjectGenerationUtils {
      */
     private const val PRECEDING_OBJECTS_TO_SHIFT = 10
 
-    val playfieldSize = Vector2(512, 384)
-    val playfieldCenter = playfieldSize / 2
+    val playfieldSize = Vec2(512f, 384f)
+    val playfieldCenter = playfieldSize / 2f
 
     private val borderDistance = playfieldSize * PLAYFIELD_EDGE_RATIO
 
@@ -59,10 +59,10 @@ object HitObjectGenerationUtils {
      */
     @JvmOverloads
     fun rotateAwayFromEdge(
-        previousObjectPosition: Vector2,
-        positionRelativeToPrevious: Vector2,
+        previousObjectPosition: Vec2,
+        positionRelativeToPrevious: Vec2,
         rotationRatio: Float = 0.5f
-    ): Vector2 {
+    ): Vec2 {
         val relativeRotationDistance = maxOf(
             if (previousObjectPosition.x < playfieldCenter.x) {
                 (borderDistance.x - previousObjectPosition.x) / borderDistance.x
@@ -85,15 +85,15 @@ object HitObjectGenerationUtils {
     }
 
     /**
-     * Rotates a [Vector2] towards another [Vector2].
+     * Rotates a [Vec2] towards another [Vec2].
      *
-     * @param initial The [Vector2] to be rotated.
-     * @param destination The [Vector2] that [initial] should be rotated towards.
+     * @param initial The [Vec2] to be rotated.
+     * @param destination The [Vec2] that [initial] should be rotated towards.
      * @param rotationRatio How much [initial] should be rotated. 0 means no rotation. 1 mean [initial] is fully
      * rotated to equal [destination].
-     * @return The rotated [Vector2].
+     * @return The rotated [Vec2].
      */
-    fun rotateVectorTowardsVector(initial: Vector2, destination: Vector2, rotationRatio: Float): Vector2 {
+    fun rotateVectorTowardsVector(initial: Vec2, destination: Vec2, rotationRatio: Float): Vec2 {
         val initialAngle = atan2(initial.y, initial.x)
         val destinationAngle = atan2(destination.y, destination.x)
 
@@ -110,7 +110,7 @@ object HitObjectGenerationUtils {
 
         val finalAngle = initialAngle + rotationRatio * diff
 
-        return Vector2(initial.length * cos(finalAngle), initial.length * sin(finalAngle))
+        return Vec2(initial.length * cos(finalAngle), initial.length * sin(finalAngle))
     }
 
     //region Reflection
@@ -125,7 +125,7 @@ object HitObjectGenerationUtils {
         hitObject.position = reflectVectorHorizontallyAlongPlayfield(hitObject.position)
 
         if (hitObject is Slider) {
-            modifySlider(hitObject, scope) { Vector2(-x, y) }
+            modifySlider(hitObject, scope) { Vec2(-x, y) }
         }
     }
 
@@ -140,7 +140,7 @@ object HitObjectGenerationUtils {
         hitObject.position = reflectVectorVerticallyAlongPlayfield(hitObject.position)
 
         if (hitObject is Slider) {
-            modifySlider(hitObject, scope) { Vector2(x, -y) }
+            modifySlider(hitObject, scope) { Vec2(x, -y) }
         }
     }
 
@@ -152,10 +152,10 @@ object HitObjectGenerationUtils {
      */
     @JvmOverloads
     fun flipSliderInPlaceHorizontally(slider: Slider, scope: CoroutineScope? = null) {
-        modifySlider(slider, scope) { Vector2(-x, y) }
+        modifySlider(slider, scope) { Vec2(-x, y) }
     }
 
-    private fun modifySlider(slider: Slider, scope: CoroutineScope?, modifyControlPoint: Vector2.() -> Vector2) {
+    private fun modifySlider(slider: Slider, scope: CoroutineScope?, modifyControlPoint: Vec2.() -> Vec2) {
         slider.path = SliderPath(
             slider.path.pathType,
             slider.path.controlPoints.map { it.modifyControlPoint() },
@@ -164,8 +164,8 @@ object HitObjectGenerationUtils {
         )
     }
 
-    private fun reflectVectorHorizontallyAlongPlayfield(vector: Vector2) = Vector2(playfieldSize.x - vector.x, vector.y)
-    private fun reflectVectorVerticallyAlongPlayfield(vector: Vector2) = Vector2(vector.x, playfieldSize.y - vector.y)
+    private fun reflectVectorHorizontallyAlongPlayfield(vector: Vec2) = Vec2(playfieldSize.x - vector.x, vector.y)
+    private fun reflectVectorVerticallyAlongPlayfield(vector: Vec2) = Vec2(vector.x, playfieldSize.y - vector.y)
 
     //endregion
 
@@ -248,7 +248,7 @@ object HitObjectGenerationUtils {
             val shift = when (hitObject) {
                 is HitCircle -> clampHitCircleToPlayfield(current)
                 is Slider -> clampSliderToPlayfield(current, scope)
-                else -> Vector2(0)
+                else -> Vec2(0f)
             }
 
             if (shift.x != 0f || shift.y != 0f) {
@@ -297,17 +297,17 @@ object HitObjectGenerationUtils {
     }
 
     /**
-     * Rotates a [Vector2] by the specified angle.
+     * Rotates a [Vec2] by the specified angle.
      *
-     * @param vec The [Vector2] to be rotated.
+     * @param vec The [Vec2] to be rotated.
      * @param rotation The angle to rotate [vec] by, in radians.
-     * @return The rotated [Vector2].
+     * @return The rotated [Vec2].
      */
-    private fun rotateVector(vec: Vector2, rotation: Float): Vector2 {
+    private fun rotateVector(vec: Vec2, rotation: Float): Vec2 {
         val angle = atan2(vec.y, vec.x) + rotation
         val length = vec.length
 
-        return Vector2(length * cos(angle), length * sin(angle))
+        return Vec2(length * cos(angle), length * sin(angle))
     }
 
     /**
@@ -370,7 +370,7 @@ object HitObjectGenerationUtils {
 
         var absoluteAngle = previousAbsoluteAngle + current.positionInfo.relativeAngle
 
-        var positionRelativeToPrevious = Vector2(
+        var positionRelativeToPrevious = Vec2(
             current.positionInfo.distanceFromPrevious * cos(absoluteAngle),
             current.positionInfo.distanceFromPrevious * sin(absoluteAngle)
         )
@@ -424,7 +424,7 @@ object HitObjectGenerationUtils {
      * @param workingObject The [WorkingObject] that represents the [Slider].
      * @return The deviation from the original modified position in order to fit within the playfield.
      */
-    private fun clampSliderToPlayfield(workingObject: WorkingObject, scope: CoroutineScope?): Vector2 {
+    private fun clampSliderToPlayfield(workingObject: WorkingObject, scope: CoroutineScope?): Vec2 {
         val slider = workingObject.hitObject as Slider
         var possibleMovementBounds = calculatePossibleMovementBounds(slider, scope)
 
@@ -457,7 +457,7 @@ object HitObjectGenerationUtils {
             if (possibleMovementBounds.height < 0) possibleMovementBounds.top.coerceIn(0f, playfieldSize.y)
             else previousPosition.y.coerceIn(possibleMovementBounds.top, possibleMovementBounds.bottom)
 
-        workingObject.positionModified = Vector2(newX, newY)
+        workingObject.positionModified = Vec2(newX, newY)
         slider.position = workingObject.positionModified
 
         workingObject.endPositionModified = slider.endPosition
@@ -466,13 +466,13 @@ object HitObjectGenerationUtils {
     }
 
     /**
-     * Clamps a [Vector2] into the playfield, keeping a specified distance from the edge of the playfield.
+     * Clamps a [Vec2] into the playfield, keeping a specified distance from the edge of the playfield.
      *
-     * @param vec The [Vector2] to clamp.
+     * @param vec The [Vec2] to clamp.
      * @param padding The minimum distance allowed from the edge of the playfield.
-     * @return The clamped [Vector2].
+     * @return The clamped [Vec2].
      */
-    private fun clampToPlayfield(vec: Vector2, padding: Float) = Vector2(
+    private fun clampToPlayfield(vec: Vec2, padding: Float) = Vec2(
         vec.x.coerceIn(padding, playfieldSize.x - padding),
         vec.y.coerceIn(padding, playfieldSize.y - padding)
     )
@@ -486,13 +486,13 @@ object HitObjectGenerationUtils {
      * @param hitObjects The list of [HitObject]s to be shifted.
      * @param shift The amount to shift the [HitObject]s by.
      */
-    private fun applyDecreasingShift(hitObjects: List<HitObject>, shift: Vector2) {
+    private fun applyDecreasingShift(hitObjects: List<HitObject>, shift: Vec2) {
         for (i in hitObjects.indices) {
             val hitObject = hitObjects[i]
 
             // The first object is shifted by a vector slightly smaller than shift.
             // The last object is shifted by a vector slightly larger than zero.
-            val position = hitObject.position + shift * (hitObjects.size - i) / (hitObjects.size + 1f)
+            val position = hitObject.position + shift * (hitObjects.size - i).toFloat() / (hitObjects.size + 1f)
 
             hitObject.position = clampToPlayfield(position, hitObject.gameplayRadius.toFloat())
         }
@@ -569,25 +569,25 @@ object HitObjectGenerationUtils {
      * @param slider The [Slider] whose center mass is to be estimated.
      * @return The estimated center of mass of [slider].
      */
-    private fun calculateCenterOfMass(slider: Slider): Vector2 {
+    private fun calculateCenterOfMass(slider: Slider): Vec2 {
         val sampleStep = 50
 
         // Only sample the start and end positions if the slider is too short.
         if (slider.distance <= sampleStep) {
-            return slider.path.positionAt(1.0) / 2
+            return slider.path.positionAt(1.0) / 2f
         }
 
         var count = 0
-        val sum = Vector2(0)
+        var sum = Vec2.Zero
         var i = 0
 
         while (i < slider.distance) {
-            sum.plusAssign(slider.path.positionAt(i / slider.distance))
+            sum += slider.path.positionAt(i / slider.distance)
             ++count
             i += sampleStep
         }
 
-        return sum / count
+        return sum / count.toFloat()
     }
 
     /**

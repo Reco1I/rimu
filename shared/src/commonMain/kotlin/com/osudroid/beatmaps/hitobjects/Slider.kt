@@ -9,7 +9,7 @@ import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitwindows.EmptyHitWindow
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.utils.Cached
 import kotlin.math.ceil
 import kotlin.math.min
@@ -29,7 +29,7 @@ class Slider(
     /**
      * The position of the [Slider] relative to the play field.
      */
-    position: Vector2,
+    position: Vec2,
 
     /**
      * The repetition amount of this [Slider]. Note that 1 repetition means no repeats (1 loop).
@@ -92,7 +92,7 @@ class Slider(
 
     private val endPositionCache = Cached(position)
 
-    override val endPosition: Vector2
+    override val endPosition: Vec2
         get() {
             if (!endPositionCache.isValid) {
                 endPositionCache.value = position + curvePositionAt(1.0)
@@ -197,7 +197,7 @@ class Slider(
 
     private val difficultyStackedEndPositionCache = Cached(position)
 
-    override val difficultyStackedEndPosition: Vector2
+    override val difficultyStackedEndPosition: Vec2
         get() {
             if (!difficultyStackedEndPositionCache.isValid) {
                 difficultyStackedEndPositionCache.value = endPosition + difficultyStackOffset
@@ -236,7 +236,7 @@ class Slider(
 
     private val gameplayStackedEndPositionCache = Cached(endPosition)
 
-    override val gameplayStackedEndPosition: Vector2
+    override val gameplayStackedEndPosition: Vec2
         get() {
             if (!gameplayStackedEndPositionCache.isValid) {
                 gameplayStackedEndPositionCache.value = endPosition + gameplayStackOffset
@@ -404,7 +404,7 @@ class Slider(
                     val distanceProgress = d / length
                     val timeProgress = if (reversed) 1 - distanceProgress else distanceProgress
                     val pathPosition = path.positionAt(distanceProgress)
-                    val tickPosition = Vector2(position.x + pathPosition.x, position.y + pathPosition.y)
+                    val tickPosition = Vec2(position.x + pathPosition.x, position.y + pathPosition.y)
 
                     sliderTicks.add(
                         SliderTick(
@@ -457,7 +457,7 @@ class Slider(
             val progress = (nestedHitObject.startTime - startTime) / duration
             val curvePosition = curvePositionAt(progress)
 
-            nestedHitObject.position = Vector2(position.x + curvePosition.x, position.y + curvePosition.y)
+            nestedHitObject.position = Vec2(position.x + curvePosition.x, position.y + curvePosition.y)
         }
     }
 

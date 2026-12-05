@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
@@ -9,7 +10,6 @@ import com.osudroid.replay.Replay
 import com.osudroid.ui.game.CursorEntity
 import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.ui.container.Container
-import com.osudroid.utils.Utils
 
 /**
  * What a play shows of its [cursors]: their sprites, the cursor of a mod aiming for the player, and what the mods show
@@ -169,7 +169,7 @@ class CursorPresenter(
             val latestEvent = cursors[i]!!.getLatestNonUpEvent()
 
             if (latestEvent != null) {
-                val distance = Utils.squaredDistance(x, y, latestEvent.playfieldPosition.x, latestEvent.playfieldPosition.y)
+                val distance = Vec2.distanceSquared(x, y, latestEvent.playfieldPosition.x, latestEvent.playfieldPosition.y)
 
                 if (distance < nearestDistance) {
                     id = i

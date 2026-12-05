@@ -61,7 +61,7 @@ class ModReplayV6 : Mod(), IModApplicableToBeatmap, IModFacilitatesAdjustment {
             revertObjectScale(next, beatmap.difficulty)
 
             if (current is HitCircle && next.startTime - current.startTime < maxDeltaTime) {
-                val distanceSquared = next.position.getDistanceSquared(current.position)
+                val distanceSquared = next.position.distanceSquared(current.position)
                 val droidDifficultyScale =
                     CircleSizeCalculator.standardScaleToOldDroidDifficultyScale(current.difficultyScale, true)
 

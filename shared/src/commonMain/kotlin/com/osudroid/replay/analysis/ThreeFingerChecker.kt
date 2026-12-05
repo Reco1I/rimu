@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.timings.BreakPeriod
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.game.replay.HitObjectResult
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModHardRock
 import com.osudroid.replay.Replay.ReplayMovement
 import com.osudroid.replay.TouchType
@@ -348,7 +348,7 @@ class ThreeFingerChecker(
 
                     when (movement.touchType) {
                         TouchType.UP -> {
-                            distanceSquared = Vector2.distanceSquared(prevMovementX, prevMovementY, objX, objY)
+                            distanceSquared = Vec2.distanceSquared(prevMovementX, prevMovementY, objX, objY)
                         }
 
                         TouchType.MOVE -> {
@@ -357,7 +357,7 @@ class ThreeFingerChecker(
                             val x = prevMovementX + (movementX - prevMovementX) * t
                             val y = prevMovementY + (movementY - prevMovementY) * t
 
-                            distanceSquared = Vector2.distanceSquared(x, y, objX, objY)
+                            distanceSquared = Vec2.distanceSquared(x, y, objX, objY)
                         }
 
                         else -> continue

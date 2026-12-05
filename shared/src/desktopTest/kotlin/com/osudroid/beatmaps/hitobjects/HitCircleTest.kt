@@ -1,7 +1,7 @@
 package com.osudroid.beatmaps.hitobjects
 
 import com.osudroid.GameMode
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -51,5 +51,5 @@ class HitCircleTest : HitObjectTest() {
         }
     }
 
-    private fun createCircle() = HitCircle(1000.0, Vector2(256, 192), true, 0)
+    private fun createCircle() = HitCircle(1000.0, Vec2(256f, 192f), true, 0)
 }

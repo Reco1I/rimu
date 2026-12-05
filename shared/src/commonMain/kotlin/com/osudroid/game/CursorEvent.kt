@@ -3,7 +3,7 @@ package com.osudroid.game
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Platform
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.utils.IPoolable
 import com.osudroid.utils.SynchronizedPool
 import com.reco1l.verktex.data.Vec4
@@ -74,13 +74,13 @@ class CursorEvent : IPoolable {
      * it.
      */
     @JvmField
-    var playfieldPosition = Vector2(0f)
+    var playfieldPosition = Vec2(0f)
 
     /**
      * The position of the cursor in the playfield, in osu!pixels, as replays store it: not flipped by Hard Rock.
      */
     @JvmField
-    var trackPosition = Vector2(0f)
+    var trackPosition = Vec2(0f)
 
     /**
      * Releases this [CursorEvent] back to the pool for reuse.
@@ -97,8 +97,8 @@ class CursorEvent : IPoolable {
         copy.trackTime = trackTime
         copy.action = action
         copy.offset = offset
-        copy.playfieldPosition.set(playfieldPosition)
-        copy.trackPosition.set(trackPosition)
+        copy.playfieldPosition = playfieldPosition
+        copy.trackPosition = trackPosition
     }
 
     /**
@@ -108,12 +108,8 @@ class CursorEvent : IPoolable {
      * they would be without it.
      */
     fun setTrackPosition(x: Float, y: Float, isFlipped: Boolean) {
-        trackPosition.set(x, y)
-        playfieldPosition.set(x, y)
-
-        if (isFlipped) {
-            Playfield.flipVertically(playfieldPosition)
-        }
+        trackPosition = Vec2(x, y)
+        playfieldPosition = if (isFlipped) Playfield.flipVertically(trackPosition) else trackPosition
     }
 
     private fun apply(event: PointerEvent, x: Float, y: Float, visibleArea: Vec4, isFlipped: Boolean) {
@@ -123,14 +119,10 @@ class CursorEvent : IPoolable {
         offset = 0.0
 
         // Judged where the cursor is shown, within the part of the playfield that's shown.
-        playfieldPosition.set(x.coerceIn(visibleArea.x, visibleArea.z), y.coerceIn(visibleArea.y, visibleArea.w))
+        playfieldPosition = Vec2(x.coerceIn(visibleArea.x, visibleArea.z), y.coerceIn(visibleArea.y, visibleArea.w))
 
         // Stored where it was.
-        trackPosition.set(x, y)
-
-        if (isFlipped) {
-            Playfield.flipVertically(trackPosition)
-        }
+        trackPosition = if (isFlipped) Playfield.flipVertically(Vec2(x, y)) else Vec2(x, y)
     }
 
     companion object {

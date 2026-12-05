@@ -4,7 +4,7 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.game.Playfield
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.math.Easing
 import kotlin.math.PI
 import kotlin.math.ceil
@@ -32,13 +32,16 @@ class AutoplayGenerator(
 
     private class Movement(val time: Int, val x: Float, val y: Float, val type: TouchType)
 
+    // Where the cursor is as the movements are made.
+    private var position = Vec2(Playfield.WIDTH / 2f, Playfield.HEIGHT / 2f)
+
     /**
      * The replay of a perfect play: the movements of the cursor, which Autopilot moves it along too.
      */
     fun generate(): Replay {
         movements.clear()
 
-        val position = Vector2(Playfield.WIDTH / 2f, Playfield.HEIGHT / 2f)
+        position = Vec2(Playfield.WIDTH / 2f, Playfield.HEIGHT / 2f)
         var previousEnd = Int.MIN_VALUE
 
         for (i in objects.indices) {
@@ -49,13 +52,13 @@ class AutoplayGenerator(
             // From where the previous object left the cursor, from when it was done with it.
             val moveStart = if (previousEnd == Int.MIN_VALUE) (obj.startTime - obj.timePreempt).toInt() else previousEnd
             moveTo(position, target, moveStart, start)
-            position.set(target)
+            position = target
 
             add(start, position, TouchType.DOWN)
 
             previousEnd = when (obj) {
-                is Slider -> followSlider(obj, position)
-                is Spinner -> spin(obj, position)
+                is Slider -> followSlider(obj)
+                is Spinner -> spin(obj)
                 else -> start
             }
 
@@ -80,13 +83,13 @@ class AutoplayGenerator(
     }
 
     // Where the cursor goes for an object: its position, or where a spinner is spun from.
-    private fun targetOf(obj: HitObject): Vector2 = if (obj is Spinner)
-        Vector2(SPINNER_CENTER_X, SPINNER_CENTER_Y + SPIN_RADIUS)
+    private fun targetOf(obj: HitObject): Vec2 = if (obj is Spinner)
+        Vec2(SPINNER_CENTER_X, SPINNER_CENTER_Y + SPIN_RADIUS)
     else
-        Vector2(obj.gameplayStackedPosition.x, obj.gameplayStackedPosition.y)
+        Vec2(obj.gameplayStackedPosition.x, obj.gameplayStackedPosition.y)
 
     // Moves the cursor from [from] to [to], eased, from [startTime] to [endTime], in milliseconds.
-    private fun moveTo(from: Vector2, to: Vector2, startTime: Int, endTime: Int) {
+    private fun moveTo(from: Vec2, to: Vec2, startTime: Int, endTime: Int) {
         val duration = endTime - startTime
         if (duration <= 0) {
             return
@@ -101,7 +104,7 @@ class AutoplayGenerator(
     }
 
     // Follows the ball of [slider] until its end. Returns its end time, with [position] there.
-    private fun followSlider(slider: Slider, position: Vector2): Int {
+    private fun followSlider(slider: Slider): Int {
         val start = slider.startTime
         val end = slider.endTime.toInt()
         val duration = slider.duration
@@ -114,21 +117,20 @@ class AutoplayGenerator(
             time += STEP
         }
 
-        val endPosition = slider.gameplayStackedEndPosition
-        position.set(endPosition.x, endPosition.y)
+        position = slider.gameplayStackedEndPosition
         add(end, position, TouchType.MOVE)
         return end
     }
 
     // Spins [spinner] around its centre until its end. Returns its end time, with [position] where the cursor is left.
-    private fun spin(spinner: Spinner, position: Vector2): Int {
+    private fun spin(spinner: Spinner): Int {
         val start = spinner.startTime.toInt()
         val end = spinner.endTime.toInt()
 
         var time = start + STEP
         while (time <= end) {
             val angle = 2 * PI * SPIN_REVOLUTIONS_PER_SECOND * (time - start) / 1000
-            position.set(
+            position = Vec2(
                 SPINNER_CENTER_X + SPIN_RADIUS * sin(angle).toFloat(),
                 SPINNER_CENTER_Y + SPIN_RADIUS * cos(angle).toFloat()
             )
@@ -139,7 +141,7 @@ class AutoplayGenerator(
         return end
     }
 
-    private fun add(time: Int, position: Vector2, type: TouchType) = add(time, position.x, position.y, type)
+    private fun add(time: Int, position: Vec2, type: TouchType) = add(time, position.x, position.y, type)
 
     private fun add(time: Int, x: Float, y: Float, type: TouchType) {
         movements += Movement(time, x, if (reflectsInput) Playfield.HEIGHT - y else y, type)

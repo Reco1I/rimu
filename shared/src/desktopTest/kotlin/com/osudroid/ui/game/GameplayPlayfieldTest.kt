@@ -1,7 +1,7 @@
 package com.osudroid.ui.game
 
 import com.osudroid.game.Playfield
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Vec4
@@ -51,7 +51,7 @@ class GameplayPlayfieldTest {
             val width = playfieldWidth(height)
             val playfieldHeight = playfieldHeight(height)
 
-            for (point in listOf(Vector2(0f), Vector2(256f, 192f), Vector2(512f, 384f), Vector2(37.5f, 301.25f))) {
+            for (point in listOf(Vec2(0f), Vec2(256f, 192f), Vec2(512f, 384f), Vec2(37.5f, 301.25f))) {
                 // As osu!droid's HitObject.convertPositionToRealCoordinates, in the space, twice as big in the scene.
                 val spaceX = point.x * width / 512f + (1280f - width) / 2f
                 val spaceY = point.y * playfieldHeight / 384f + (height - playfieldHeight) / 2f
@@ -81,6 +81,6 @@ class GameplayPlayfieldTest {
 
     @Test
     fun `Hard Rock flips the playfield vertically`() {
-        assertEquals(Vector2(100f, 284f), Playfield.flipVertically(Vector2(100f, 100f)))
+        assertEquals(Vec2(100f, 284f), Playfield.flipVertically(Vec2(100f, 100f)))
     }
 }

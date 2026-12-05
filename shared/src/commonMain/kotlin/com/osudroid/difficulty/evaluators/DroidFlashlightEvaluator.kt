@@ -64,7 +64,7 @@ object DroidFlashlightEvaluator {
             // Exclude overlapping objects that can be tapped at once.
             if (currentObject.obj !is Spinner && !currentObject.isOverlapping(false)) {
                 val jumpDistance = current.obj.difficultyStackedPosition
-                    .getDistance(currentObject.obj.difficultyStackedEndPosition)
+                    .distance(currentObject.obj.difficultyStackedEndPosition)
 
                 // We want to nerf objects that can be easily seen within the Flashlight circle radius.
                 if (i == 0) {

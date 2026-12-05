@@ -49,7 +49,7 @@ object FollowPointConnection {
      */
     @JvmStatic
     fun pointCount(start: HitObject, end: HitObject): Int {
-        val distance = end.gameplayStackedPosition.getDistance(start.gameplayStackedEndPosition).toInt()
+        val distance = end.gameplayStackedPosition.distance(start.gameplayStackedEndPosition).toInt()
         val first = (SPACING * 1.5f).toInt()
         val last = distance - SPACING
 
@@ -143,7 +143,7 @@ class FollowPointPool {
 
         // The gameplay stacked positions: the difficulty stacked ones may be stacked differently and give another
         // amount of points.
-        val distance = endPosition.getDistance(startPosition).toInt()
+        val distance = endPosition.distance(startPosition).toInt()
 
         var d = (FollowPointConnection.SPACING * 1.5f).toInt()
         while (d < distance - FollowPointConnection.SPACING) {

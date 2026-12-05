@@ -105,12 +105,12 @@ class DroidDifficultyHitObject(
 
         if (considerDistance) {
             val position = obj.difficultyStackedPosition
-            var distanceSquared = previous.obj.difficultyStackedEndPosition.getDistanceSquared(position)
+            var distanceSquared = previous.obj.difficultyStackedEndPosition.distanceSquared(position)
 
             if (previous.lazyEndPosition != null) {
                 distanceSquared = minOf(
                     distanceSquared,
-                    previous.lazyEndPosition!!.getDistanceSquared(position)
+                    previous.lazyEndPosition!!.distanceSquared(position)
                 )
             }
 

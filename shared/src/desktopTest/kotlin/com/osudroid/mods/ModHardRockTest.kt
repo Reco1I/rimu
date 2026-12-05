@@ -6,7 +6,7 @@ import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -57,16 +57,16 @@ class ModHardRockTest {
         hardRock.applyToDifficulty(GameMode.Droid, difficulty, listOf())
 
         Slider(
-            0.0, Vector2(100, 100), 0, SliderPath(
-                SliderPathType.Linear, listOf(Vector2(0), Vector2(200, 200)), 282.842712
+            0.0, Vec2(100f, 100f), 0, SliderPath(
+                SliderPathType.Linear, listOf(Vec2(0f), Vec2(200f, 200f)), 282.842712
             ), true, 0, mutableListOf()
         ).apply {
             applyDefaults(BeatmapControlPoints(), difficulty, GameMode.Droid)
             hardRock.applyToHitObject(GameMode.Droid, this, listOf())
 
-            Assert.assertEquals(Vector2(100, 284), position)
+            Assert.assertEquals(Vec2(100f, 284f), position)
             Assert.assertEquals(450.0, timePreempt, 1e-2)
-            Assert.assertEquals(Vector2(200, -200), path.controlPoints[1])
+            Assert.assertEquals(Vec2(200f, -200f), path.controlPoints[1])
             Assert.assertTrue(nestedHitObjects.size > 2)
 
             val tick = nestedHitObjects[1]

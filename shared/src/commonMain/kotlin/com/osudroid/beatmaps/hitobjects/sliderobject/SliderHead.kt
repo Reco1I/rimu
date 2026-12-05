@@ -1,7 +1,7 @@
 package com.osudroid.beatmaps.hitobjects.sliderobject
 
 import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 
 /**
  * Represents the head of a [Slider].
@@ -15,5 +15,5 @@ class SliderHead(
     /**
      * The position of this [SliderHead] relative to the play field.
      */
-    position: Vector2
+    position: Vec2
 ) : SliderHitObject(startTime, position)

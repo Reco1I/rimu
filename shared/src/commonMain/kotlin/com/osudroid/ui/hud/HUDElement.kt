@@ -3,11 +3,10 @@ package com.osudroid.ui.hud
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.LayoutConstraints
-import com.reco1l.verktex.data.Vec2
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.reco1l.verktex.data.px

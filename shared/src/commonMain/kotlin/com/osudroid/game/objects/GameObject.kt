@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.HitSampleInfo
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.game.CursorEvent
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.game.HitResult
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skin.MainCirclePiece
@@ -26,7 +26,6 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.PoolableContainerWithLifetime
 import kotlin.math.max
-import com.osudroid.utils.Utils
 
 /**
  * A hit object of gameplay, as osu!lazer's `DrawableHitObject`: a container filling the layer it's added to, at its
@@ -74,7 +73,8 @@ abstract class GameObject(
     /**
      * The position of this object in the playfield, in osu!pixels.
      */
-    val position = Vector2(0f)
+    var position = Vec2.Zero
+        protected set
 
     /**
      * How this object looks under the mods of the play.
@@ -113,7 +113,7 @@ abstract class GameObject(
         val hitObject = entry.hitObject
         id = entry.id
         hitTime = hitObject.startTime.toFloat() / 1000
-        position.set(hitObject.gameplayStackedPosition.x, hitObject.gameplayStackedPosition.y)
+        position = hitObject.gameplayStackedPosition
         appearance = context.appearanceOf(hitObject)
 
         startHit = false
@@ -356,7 +356,7 @@ abstract class GameObject(
             return false
         }
 
-        return Utils.squaredDistance(position, cursorEvent.playfieldPosition) <= Utils.sqr(hitObject.gameplayRadius.toFloat())
+        return position.distanceSquared(cursorEvent.playfieldPosition) <= hitObject.gameplayRadius.toFloat().let { it * it }
     }
 
     //region Proxies

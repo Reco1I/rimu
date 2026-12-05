@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.hitobjects.sliderobject.SliderRepeat
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.math.Interpolation
 import com.reco1l.verktex.math.almostEquals
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModHidden
 import kotlin.math.*
@@ -106,7 +106,7 @@ abstract class DifficultyHitObject(
      * possible.
      */
     @JvmField
-    var lazyEndPosition: Vector2? = null
+    var lazyEndPosition: Vec2? = null
 
     /**
      * The distance travelled by the cursor upon completion of this [HitObject] if it was hit with as few movements
@@ -343,8 +343,8 @@ abstract class DifficultyHitObject(
             if (lastDifficultyObject != null) getEndCursorPosition(lastDifficultyObject)
             else lastObj.difficultyStackedPosition
 
-        jumpDistance = obj.difficultyStackedPosition.getDistance(lastObj.difficultyStackedPosition) * scalingFactor.toDouble()
-        lazyJumpDistance = obj.difficultyStackedPosition.getDistance(lastCursorPosition) * scalingFactor.toDouble()
+        jumpDistance = obj.difficultyStackedPosition.distance(lastObj.difficultyStackedPosition) * scalingFactor.toDouble()
+        lazyJumpDistance = obj.difficultyStackedPosition.distance(lastCursorPosition) * scalingFactor.toDouble()
         minimumJumpDistance = lazyJumpDistance
 
         if (lastObj is Slider && lastDifficultyObject != null) {
@@ -406,7 +406,7 @@ abstract class DifficultyHitObject(
         }
     }
 
-    private fun calculateAngle(currentPosition: Vector2, lastPosition: Vector2, lastLastPosition: Vector2): Double {
+    private fun calculateAngle(currentPosition: Vec2, lastPosition: Vec2, lastLastPosition: Vec2): Double {
         val v1 = lastLastPosition - lastPosition
         val v2 = currentPosition - lastPosition
 
@@ -416,7 +416,7 @@ abstract class DifficultyHitObject(
         return atan2(det.toDouble(), dot.toDouble())
     }
 
-    private fun calculateSliderAngle(lastDifficultyObject: DifficultyHitObject, lastLastCursorPosition: Vector2): Double {
+    private fun calculateSliderAngle(lastDifficultyObject: DifficultyHitObject, lastLastCursorPosition: Vec2): Double {
         var lastLastCursorPosition = lastLastCursorPosition
         val lastCursorPosition = getEndCursorPosition(lastDifficultyObject)
 
@@ -533,7 +533,7 @@ abstract class DifficultyHitObject(
                 // latter must be done first, otherwise the precision loss order will not match the
                 // real algorithm.
                 currentCursorPosition =
-                    currentCursorPosition + currentMovement * ((currentMovementLength - requiredMovement) / currentMovementLength)
+                    currentCursorPosition + currentMovement * ((currentMovementLength - requiredMovement) / currentMovementLength).toFloat()
 
                 currentMovementLength *= (currentMovementLength - requiredMovement) / currentMovementLength
 

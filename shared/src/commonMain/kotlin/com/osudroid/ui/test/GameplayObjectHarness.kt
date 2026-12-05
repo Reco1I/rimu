@@ -5,7 +5,7 @@ import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.Platform
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
@@ -345,11 +345,11 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         event.action = if (cursor.latestEvent == null) PointerEvent.Action.Down else PointerEvent.Action.Move
         event.systemTime = Platform.uptimeMillis
         event.trackTime = clock.time * 1000
-        event.playfieldPosition.set(
+        event.playfieldPosition = Vec2(
             Playfield.WIDTH / 2 + SPIN_RADIUS * cos(spinAngle).toFloat(),
             Playfield.HEIGHT / 2 + SPIN_RADIUS * sin(spinAngle).toFloat()
         )
-        event.trackPosition.set(event.playfieldPosition)
+        event.trackPosition = event.playfieldPosition
         cursor.addEvent(event)
     }
 
@@ -372,7 +372,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
     //region JudgementListener
 
-    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean): String? {
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String? {
         // The objects of a loop share their difficulty, and so their hit window.
         val hitWindow = current.firstOrNull()?.hitObject?.hitWindow ?: return null
         val score = HitJudging.judge(hitOffset, hitWindow).score
@@ -381,7 +381,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         return scoreName(score)
     }
 
-    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2): String? {
+    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String? {
         val name = part.name.lowercase()
 
         // A missed part only breaks the combo.
@@ -394,7 +394,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         return if (part == SliderPart.Tick) "sliderpoint10" else "sliderpoint30"
     }
 
-    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean): String? {
+    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String? {
         stage.log(if (result == JudgementResult.Miss) "Slider missed" else "Slider end, score ${result.score}")
         return scoreName(result.score)
     }

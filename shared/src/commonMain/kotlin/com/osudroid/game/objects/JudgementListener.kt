@@ -3,7 +3,7 @@ package com.osudroid.game.objects
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 
 /**
  * Judges the gameplay objects of a play: what they tell the play, see [com.osudroid.game.GameplayContext.judgements]. The play's session implements
@@ -18,19 +18,19 @@ interface JudgementListener {
     /**
      * Judges a hit circle hit [hitOffset] seconds from its start, early or late (above the hit window for a miss).
      */
-    fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean): String?
+    fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String?
 
     /**
      * Judges the head, a repeat or a tick of a slider, hit or missed. A missed part only breaks the combo.
      */
-    fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2): String?
+    fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String?
 
     /**
      * Judges a slider as a whole, as its end is reached.
      *
      * @param isTracked Whether its end was tracked, which adds to the combo.
      */
-    fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean): String?
+    fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String?
 
     /**
      * Called once a slider ended.
@@ -82,9 +82,9 @@ interface JudgementListener {
          * Judges nothing, for contexts without objects (the HUD's tests).
          */
         val None: JudgementListener = object : JudgementListener {
-            override fun onCircleJudged(id: Int, hitOffset: Float, position: Vector2, endCombo: Boolean) = null
-            override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vector2) = null
-            override fun onSliderJudged(id: Int, result: JudgementResult, position: Vector2, endCombo: Boolean, isTracked: Boolean) = null
+            override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean) = null
+            override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2) = null
+            override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean) = null
             override fun onSliderEnd(id: Int) = Unit
             override fun onSpinnerStart(id: Int) = Unit
             override fun onSpinnerSpin(health: Float) = Unit

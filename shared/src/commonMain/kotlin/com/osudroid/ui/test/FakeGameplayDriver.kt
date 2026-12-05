@@ -2,7 +2,7 @@ package com.osudroid.ui.test
 
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.ui.hud.IGameplayEvents
@@ -24,7 +24,7 @@ class FakeGameplayDriver(
 
     private val random = Random(727)
 
-    private val hitObject = HitCircle(0.0, Vector2(256f, 192f), true, 0)
+    private val hitObject = HitCircle(0.0, Vec2(256f, 192f), true, 0)
 
     private var time = 0f
 
@@ -86,8 +86,8 @@ class FakeGameplayDriver(
         }
 
         val offset = (random.nextFloat() * 2f - 1f) * maxError
-        val objectPosition = Vector2(256f, 192f)
-        val cursorPosition = Vector2(256f + random.nextFloat() * 40f - 20f, 192f + random.nextFloat() * 40f - 20f)
+        val objectPosition = Vec2(256f, 192f)
+        val cursorPosition = Vec2(256f + random.nextFloat() * 40f - 20f, 192f + random.nextFloat() * 40f - 20f)
 
         if (result != JudgementResult.Miss) {
             processor.applyHitOffset(HitObjectType.Normal, offset.toDouble())

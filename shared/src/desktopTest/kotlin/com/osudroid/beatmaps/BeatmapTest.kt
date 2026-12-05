@@ -7,7 +7,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -45,13 +45,13 @@ class BeatmapTest {
         test(5, createCircle(), createSlider(), createSpinner())
     }
 
-    private fun createCircle(startTime: Double = 0.0) = HitCircle(startTime, Vector2(0), true, 0)
+    private fun createCircle(startTime: Double = 0.0) = HitCircle(startTime, Vec2(0f), true, 0)
 
     private fun createSlider(startTime: Double = 0.0) = Slider(
         startTime,
-        Vector2(0),
+        Vec2(0f),
         0,
-        SliderPath(SliderPathType.Linear, listOf(Vector2(0), Vector2(200, 0)), 200.0),
+        SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(200f, 0f)), 200.0),
         true,
         0,
         mutableListOf()

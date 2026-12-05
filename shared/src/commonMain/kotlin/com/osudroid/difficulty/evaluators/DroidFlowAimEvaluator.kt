@@ -118,7 +118,7 @@ object DroidFlowAimEvaluator {
     }
 
     private fun calculateOverlapFactor(o1: HitObject, o2: HitObject): Double {
-        val distance = o1.difficultyStackedPosition.getDistance(o2.difficultyStackedPosition)
+        val distance = o1.difficultyStackedPosition.distance(o2.difficultyStackedPosition)
         val radius = o1.difficultyRadius
 
         return (1 - (max(0.0, distance - radius) / radius).pow(2)).coerceIn(0.0, 1.0)

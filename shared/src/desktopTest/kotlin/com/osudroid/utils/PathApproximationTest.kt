@@ -1,13 +1,13 @@
 package com.osudroid.utils
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
 class PathApproximationTest {
     @Test
     fun `Test linear approximation`() {
-        val controlPoints = listOf(Vector2(0), Vector2(100, 0), Vector2(200, 0))
+        val controlPoints = listOf(Vec2(0f), Vec2(100f, 0f), Vec2(200f, 0f))
 
         Assert.assertArrayEquals(
             PathApproximation.approximateLinear(controlPoints).toTypedArray(),
@@ -17,7 +17,7 @@ class PathApproximationTest {
 
     @Test
     fun `Test catmull approximation`() {
-        val controlPoints = listOf(Vector2(0), Vector2(-29, -90), Vector2(96, -224))
+        val controlPoints = listOf(Vec2(0f), Vec2(-29f, -90f), Vec2(96f, -224f))
         val approximatedControlPoints = PathApproximation.approximateCatmull(controlPoints)
 
         for (controlPoint in controlPoints) {
@@ -29,7 +29,7 @@ class PathApproximationTest {
 
     @Test
     fun `Test perfect curve approximation with small side triangle`() {
-        val controlPoints = listOf(Vector2(0), Vector2(1e-5f, 0f), Vector2(0f, 1e-5f))
+        val controlPoints = listOf(Vec2(0f), Vec2(1e-5f, 0f), Vec2(0f, 1e-5f))
         val approximatedControlPoints = PathApproximation.approximateCircularArc(controlPoints)
 
         testControlPointsValidity(approximatedControlPoints)
@@ -37,7 +37,7 @@ class PathApproximationTest {
 
     @Test
     fun `Test perfect curve approximation radius smaller than tolerance`() {
-        val controlPoints = listOf(Vector2(0), Vector2(0.05f, 0f), Vector2(0f, 0.05f))
+        val controlPoints = listOf(Vec2(0f), Vec2(0.05f, 0f), Vec2(0f, 0.05f))
         val approximatedControlPoints = PathApproximation.approximateCircularArc(controlPoints)
 
         testControlPointsValidity(approximatedControlPoints)
@@ -45,7 +45,7 @@ class PathApproximationTest {
 
     @Test
     fun `Test regular perfect curve approximation`() {
-        val controlPoints = listOf(Vector2(0), Vector2(-25, 25), Vector2(58, 39))
+        val controlPoints = listOf(Vec2(0f), Vec2(-25f, 25f), Vec2(58f, 39f))
         val approximatedControlPoints = PathApproximation.approximateCircularArc(controlPoints)
 
         testControlPointsValidity(approximatedControlPoints)
@@ -53,13 +53,13 @@ class PathApproximationTest {
 
     @Test
     fun `Test bezier curve approximation`() {
-        val controlPoints = listOf(Vector2(0), Vector2(-125, 44), Vector2(-88), Vector2(-234, -6))
+        val controlPoints = listOf(Vec2(0f), Vec2(-125f, 44f), Vec2(-88f), Vec2(-234f, -6f))
         val approximatedControlPoints = PathApproximation.approximateBezier(controlPoints)
 
         testControlPointsValidity(approximatedControlPoints)
     }
 
-    private fun testControlPointsValidity(controlPoints: Iterable<Vector2>) {
+    private fun testControlPointsValidity(controlPoints: Iterable<Vec2>) {
         for (controlPoint in controlPoints) {
             Assert.assertFalse(controlPoint.x.isNaN())
             Assert.assertFalse(controlPoint.y.isNaN())

@@ -1,6 +1,6 @@
 package com.osudroid.beatmaps.hitobjects
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import kotlin.math.max
 import org.junit.Assert
 import org.junit.Test
@@ -18,7 +18,7 @@ class SliderPathTest {
     fun `Test bezier path with stopping points`() {
         parsePath("45,352,22787,6,0,B|-27:363|-27:363|3:269,1,170.999994781494,4|10,1:2|2:0,2:0:0:0:").apply {
             Assert.assertEquals(expectedDistance, cumulativeLength.last(), 1e-2)
-            Assert.assertTrue(Vector2(-72, 11) in calculatedPath)
+            Assert.assertTrue(Vec2(-72f, 11f) in calculatedPath)
             testPathValidity(this)
         }
     }
@@ -65,7 +65,7 @@ class SliderPathTest {
 
     @Test
     fun `Test negative length path`() {
-        SliderPath(SliderPathType.Linear, listOf(Vector2(0), Vector2(0)), -1.0).apply {
+        SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(0f)), -1.0).apply {
             Assert.assertEquals(1, calculatedPath.size)
             testPathValidity(this)
         }
@@ -74,13 +74,13 @@ class SliderPathTest {
     @Test
     fun `Test positionAt without control points`() {
         SliderPath(SliderPathType.Linear, listOf(), 0.0).apply {
-            Assert.assertEquals(Vector2(0), positionAt(0.0))
+            Assert.assertEquals(Vec2(0f), positionAt(0.0))
         }
     }
 
     @Test
     fun `Test positionAt with control points`() {
-        SliderPath(SliderPathType.Linear, listOf(Vector2(0), Vector2(100, 0)), 100.0).apply {
+        SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(100f, 0f)), 100.0).apply {
             Assert.assertEquals(0f, positionAt(0.0).x, 1e-2f)
             Assert.assertEquals(10f, positionAt(0.1).x, 1e-2f)
             Assert.assertEquals(20f, positionAt(0.2).x, 1e-2f)
@@ -93,7 +93,7 @@ class SliderPathTest {
 
     @Test
     fun `Test positionAt with extremely close control points`() {
-        SliderPath(SliderPathType.Linear, listOf(Vector2(0), Vector2(1e-3f, 0f)), 1e-3).apply {
+        SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(1e-3f, 0f)), 1e-3).apply {
             Assert.assertEquals(0f, positionAt(0.0).x, 1e-2f)
             Assert.assertEquals(0.0005f, positionAt(0.5).x, 1e-2f)
             Assert.assertEquals(0.001f, positionAt(1.0).x, 1e-2f)
@@ -102,7 +102,7 @@ class SliderPathTest {
 
     private fun parsePath(str: String): SliderPath {
         val parts = str.split(',')
-        val position = Vector2(parts[0].toFloat(), parts[1].toFloat())
+        val position = Vec2(parts[0].toFloat(), parts[1].toFloat())
         val anchorPoints = parts[5].split('|')
 
         val pathType = when (anchorPoints[0]) {
@@ -113,11 +113,11 @@ class SliderPathTest {
             else -> throw IllegalArgumentException("Unknown path type")
         }
 
-        val controlPoints = mutableListOf(Vector2(0))
+        val controlPoints = mutableListOf(Vec2(0f))
 
         for (point in anchorPoints.slice(1 until anchorPoints.size)) {
             val coords = point.split(':')
-            controlPoints.add(Vector2(coords[0].toFloat(), coords[1].toFloat()) - position)
+            controlPoints.add(Vec2(coords[0].toFloat(), coords[1].toFloat()) - position)
         }
 
         // A special case for old beatmaps where the first

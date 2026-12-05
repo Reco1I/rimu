@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.beatmaps.timings.TimingControlPoint
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModHidden
 import org.junit.Assert
 import org.junit.BeforeClass
@@ -57,12 +57,12 @@ class StandardDifficultyHitObjectTest {
         @JvmStatic
         fun setup() {
             val hitObjects = listOf(
-                HitCircle(500.0, Vector2(100), true, 0),
+                HitCircle(500.0, Vec2(100f), true, 0),
                 Slider(
                     1000.0,
-                    Vector2(150, 100),
+                    Vec2(150f, 100f),
                     0,
-                    SliderPath(SliderPathType.Linear, listOf(Vector2(0), Vector2(100, 0)), 100.0),
+                    SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(100f, 0f)), 100.0),
                     true,
                     0,
                     mutableListOf()

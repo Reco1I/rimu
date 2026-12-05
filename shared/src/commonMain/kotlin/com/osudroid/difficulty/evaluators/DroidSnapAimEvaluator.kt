@@ -123,7 +123,7 @@ object DroidSnapAimEvaluator {
                 // If objects just go back and forth through a middle point - don't give as much wide bonus.
                 // Use previous(2) and previous(0) because angles calculation is done prevprev-prev-curr, so any
                 // object's angle's center point is always the previous object.
-                val distanceSquared = last2.obj.difficultyStackedPosition.getDistanceSquared(last.obj.difficultyStackedPosition)
+                val distanceSquared = last2.obj.difficultyStackedPosition.distanceSquared(last.obj.difficultyStackedPosition)
 
                 if (distanceSquared < 1) {
                     wideAngleBonus *= 1 - 0.55 * (1 - sqrt(distanceSquared.toDouble()))

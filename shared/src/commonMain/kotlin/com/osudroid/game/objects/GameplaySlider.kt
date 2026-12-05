@@ -1,5 +1,7 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.math.toDegrees
+import kotlin.math.atan2
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
 
@@ -21,7 +23,7 @@ import com.osudroid.game.rules.SliderPart
 import com.reco1l.verktex.math.Path
 import com.reco1l.verktex.ui.shape.PathShape
 import com.reco1l.verktex.math.almostEquals
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.ui.skin.FollowCirclePiece
 import com.osudroid.ui.skin.MainCirclePiece
 import com.osudroid.ui.skin.SkinComponent
@@ -40,7 +42,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
-import com.osudroid.utils.Utils
 import com.osudroid.skinning.config.OsuSkin
 
 /**
@@ -85,9 +86,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     private var isTracking = false
     private var spanStarted = false
 
-    // Temporarily used Vector2 to avoid allocations
-    private val tmpPoint = Vector2(0f)
-    private val tmpTargetPoint = Vector2(0f)
+    // Temporarily used Vec2 to avoid allocations
     private var ballAngle = 0f
 
     private var kiai = false
@@ -111,7 +110,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
      * The absolute slider's path end position.
      * This already takes into account the absolute object's position.
      */
-    private val pathEndPosition = Vector2(0f)
+    private var pathEndPosition = Vec2.Zero
 
     /**
      * Whether the slider has ended (and all its spans).
@@ -200,7 +199,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         lastSnakeInLength = Float.NaN
         lastSnakeOutStartLength = Float.NaN
         lastSnakeOutEndLength = Float.NaN
-        pathEndPosition.set(0f, 0f)
+        pathEndPosition = Vec2.Zero
 
         isOver = false
         isInRadius = false
@@ -250,8 +249,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     private fun setUpTail(isVisible: Boolean) {
         val initialModifierTime = hitTime - timePreempt
 
-        getPositionAt(1f, false, false)
-        pathEndPosition.set(tmpPoint.x, tmpPoint.y)
+        pathEndPosition = getPositionAt(1f, false, false)
 
         val initialTailColor = context.comboColorOverrideAt(hitObject.startTime + hitObject.spanDuration) ?: comboColor
 
@@ -390,15 +388,16 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
     }
 
-    private fun getPositionAt(percentage: Float, updateBallAngle: Boolean, updateEndArrowRotation: Boolean): Vector2 {
-        val index = path.positionAt(tmpPoint, percentage)
-        tmpPoint.set(tmpPoint.x + position.x, tmpPoint.y + position.y)
+    private fun getPositionAt(percentage: Float, updateBallAngle: Boolean, updateEndArrowRotation: Boolean): Vec2 {
+        val point = path.positionAt(percentage) + position
 
         if (path.anchorCount < 2) {
-            return tmpPoint
+            return point
         }
 
         if (updateBallAngle || updateEndArrowRotation) {
+            val index = path.indexAt(percentage)
+
             // Ball rotation depends on the movement direction (reverse or forward).
             // End arrows always point backward (towards the slider body) relative to the tip.
             var direction = if (updateBallAngle) (if (reverse) -1 else 1) else -1
@@ -406,23 +405,19 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             // Search forward from the current segment index, or backward from the previous one.
             var searchStart = if (direction > 0) index else index - 1
 
-            var found = findRotationTarget(searchStart, direction, tmpPoint, tmpTargetPoint)
+            var target = findRotationTarget(searchStart, direction, point)
 
-            if (!found) {
+            if (target == null) {
                 // If we reached the end of the path in the intended direction without finding a valid point
                 // (e.g., at 0% or 100% progress), search in the opposite direction.
                 direction = -direction
                 searchStart = if (direction > 0) index else index - 1
-                found = findRotationTarget(searchStart, direction, tmpPoint, tmpTargetPoint)
-
-                if (found) {
-                    // Reflect the target point across the current position to maintain the original intended direction.
-                    tmpTargetPoint.set(tmpPoint.x * 2 - tmpTargetPoint.x, tmpPoint.y * 2 - tmpTargetPoint.y)
-                }
+                // Reflect the target point across the current position to maintain the original intended direction.
+                target = findRotationTarget(searchStart, direction, point)?.let { Vec2(point.x * 2 - it.x, point.y * 2 - it.y) }
             }
 
-            if (found) {
-                val aimRotation = toDegrees(Utils.direction(tmpPoint.x, tmpPoint.y, tmpTargetPoint.x, tmpTargetPoint.y))
+            if (target != null) {
+                val aimRotation = atan2(target.y - point.y, target.x - point.x).toDegrees()
 
                 if (updateBallAngle) {
                     ballAngle = wrapRotation(aimRotation, ballAngle)
@@ -432,26 +427,25 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             }
         }
 
-        return tmpPoint
+        return point
     }
 
     /**
      * Searches for the nearest point on the path that is spatially distinct from the current position.
      * This ensures a stable direction vector even when the path contains duplicate points.
      */
-    private fun findRotationTarget(startIndex: Int, direction: Int, currentPos: Vector2, outTarget: Vector2): Boolean {
+    private fun findRotationTarget(startIndex: Int, direction: Int, currentPos: Vec2): Vec2? {
         var i = startIndex
         while (i >= 0 && i < path.anchorCount) {
             val xi = path.getX(i) + position.x
             val yi = path.getY(i) + position.y
 
             if (!currentPos.x.almostEquals(xi) || !currentPos.y.almostEquals(yi)) {
-                outTarget.set(xi, yi)
-                return true
+                return Vec2(xi, yi)
             }
             i += direction
         }
-        return false
+        return null
     }
 
     /**
@@ -470,7 +464,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     /**
      * Gives the judgement of the head, a repeat or a tick of the slider to the game, and shows it.
      */
-    private fun judgePart(part: SliderPart, isHit: Boolean, at: Vector2) {
+    private fun judgePart(part: SliderPart, isHit: Boolean, at: Vec2) {
         val judgement = judgements.onSliderPartJudged(id, part, isHit, at)
 
         showSliderJudgement(judgement, at, if (isHit && part == SliderPart.Head) headBurst else null)
@@ -479,7 +473,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     /**
      * Gives the judgement of the whole slider to the game as its end is reached, and shows it.
      */
-    private fun judgeSlider(score: Int, at: Vector2, isTracked: Boolean) {
+    private fun judgeSlider(score: Int, at: Vec2, isTracked: Boolean) {
         val result = JudgementResult.fromScore(score)
         val judgement = judgements.onSliderJudged(id, result, at, endsCombo, isTracked)
 
@@ -489,7 +483,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     // Shows the judgement of a part of the slider at [at], with the piece bursting there when it's given. The head and
     // the end are in the combo colour, as they're shown, whatever colour the skin gives the body (a skin's
     // SliderTrackOverride, e.g. black).
-    private fun showSliderJudgement(judgement: String?, at: Vector2, burstPiece: MainCirclePiece?) {
+    private fun showSliderJudgement(judgement: String?, at: Vec2, burstPiece: MainCirclePiece?) {
 
         if (burstPiece != null && areBurstsShown()) {
             burstPiece.setPosition(at.x, at.y)
@@ -502,7 +496,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
     }
 
-    private fun burstReverseArrow(at: Vector2, rotation: Float) {
+    private fun burstReverseArrow(at: Vec2, rotation: Float) {
         val arrow = obtain(SkinComponent.ReverseArrow)
 
         arrow.setPosition(at.x, at.y)
@@ -650,7 +644,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         removeFromScene(if (score > 0) ArmedState.Hit else ArmedState.Miss)
     }
 
-    private fun updateTracking(position: Vector2) {
+    private fun updateTracking(position: Vec2) {
 
         if (!startHit) {
             // Do not allow tracking to happen when the slider head is not yet judged.
@@ -689,7 +683,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         updateFollowCircleTrackingState()
     }
 
-    private fun isCursorTracking(trackingPosition: Vector2, cursorEvent: CursorEvent): Boolean {
+    private fun isCursorTracking(trackingPosition: Vec2, cursorEvent: CursorEvent): Boolean {
         if (cursorEvent.isActionUp) {
             return false
         }
@@ -700,7 +694,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
 
         val trackingDistanceThresholdSquared = getTrackingDistanceThresholdSquared(this.isTracking)
-        return Utils.squaredDistance(trackingPosition, cursorEvent.playfieldPosition) <= trackingDistanceThresholdSquared
+        return trackingPosition.distanceSquared(cursorEvent.playfieldPosition) <= trackingDistanceThresholdSquared
     }
 
     private fun updateFollowCircleTrackingState() {
@@ -965,7 +959,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
                 // forcefully miss all other nested objects that would otherwise be valid to be hit.
                 // This covers a case of a slider overlapping itself that requires tracking to a tick on an outer edge.
                 val nestedPosition = nestedObject.gameplayStackedPosition
-                val distanceSquared = Utils.squaredDistance(nestedPosition.x, nestedPosition.y, ballPos.x, ballPos.y)
+                val distanceSquared = Vec2.distanceSquared(nestedPosition.x, nestedPosition.y, ballPos.x, ballPos.y)
 
                 if (distanceSquared > distanceTrackingThresholdSquared) {
                     allTicksInRange = false
@@ -987,7 +981,6 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             }
 
             val nestedPosition = nestedObject.gameplayStackedPosition
-            tmpPoint.set(nestedPosition.x, nestedPosition.y)
 
             val isSliderTick = nestedObject is SliderTick
             val isHit = allTicksInRange
@@ -996,9 +989,9 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             if (isHit) {
                 playCurrentNestedObjectHitSound()
                 ticksGot++
-                judgePart(part, true, tmpPoint)
+                judgePart(part, true, nestedPosition)
             } else {
-                judgePart(part, false, tmpPoint)
+                judgePart(part, false, nestedPosition)
             }
 
             if (!isSliderTick) {
@@ -1075,10 +1068,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
                 ticksGot++
             }
 
-            val tickPosition = nestedObjectToJudge.gameplayStackedPosition
-            tmpPoint.set(tickPosition.x, tickPosition.y)
-
-            judgePart(SliderPart.Tick, isTracking, tmpPoint)
+            judgePart(SliderPart.Tick, isTracking, nestedObjectToJudge.gameplayStackedPosition)
             currentNestedObjectIndex++
 
             val tickSprite = tickContainer[currentTickSpriteIndex] as GameplaySliderTick
@@ -1308,6 +1298,5 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         /**
          * Converts [radians] to degrees as `Math.toDegrees` does.
          */
-        private fun toDegrees(radians: Float) = (radians.toDouble() * (180.0 / PI)).toFloat()
     }
 }

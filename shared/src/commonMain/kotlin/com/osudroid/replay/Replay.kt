@@ -3,7 +3,7 @@ package com.osudroid.replay
 import com.reco1l.verktex.Logger
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.utils.MD5Calculator
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.resources.Res
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.ModHashMap
@@ -23,7 +23,6 @@ import okio.buffer
 import com.reco1l.verktex.io.gunzipped
 import com.reco1l.verktex.io.gzipped
 import com.reco1l.verktex.ui.toast.Toasts
-import com.osudroid.utils.Utils
 import kotlin.time.Clock
 
 private const val TAG = "Replay"
@@ -79,12 +78,12 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         this.beatmapName = beatmapName
     }
 
-    fun addPress(timeMs: Int, pos: Vector2, pid: Int) {
+    fun addPress(timeMs: Int, pos: Vec2, pid: Int) {
         if (pid > cursorMoves.size || isSaving) return
         cursorMoves[pid].pushBack(this, timeMs, pos.x, pos.y, TouchType.DOWN)
     }
 
-    fun addMove(timeMs: Int, pos: Vector2, pid: Int) {
+    fun addMove(timeMs: Int, pos: Vec2, pid: Int) {
         if (pid > cursorMoves.size || isSaving) return
         cursorMoves[pid].pushBack(this, timeMs, pos.x, pos.y, TouchType.MOVE)
     }
@@ -271,7 +270,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
             val tx = (px + minusTwoMovement.x) * 0.5f
             val ty = (py + minusTwoMovement.y) * 0.5f
 
-            return (Utils.sqr(previousMovement.x - tx) + Utils.sqr(previousMovement.y - ty)) <= 25
+            return Vec2.distanceSquared(previousMovement.x, previousMovement.y, tx, ty) <= 25
         }
 
         fun pushBack(replay: Replay, time: Int, x: Float, y: Float, touchType: TouchType) {

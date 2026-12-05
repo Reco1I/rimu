@@ -1,12 +1,12 @@
 package com.osudroid.beatmaps.hitobjects
 
 import com.osudroid.GameMode
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
 class SpinnerTest : HitObjectTest() {
-    private val center = Vector2(256, 192)
+    private val center = Vec2(256f, 192f)
 
     @Test
     fun `Test duration`() {
@@ -52,8 +52,8 @@ class SpinnerTest : HitObjectTest() {
     override fun testStackedPositions(
         obj: HitObject,
         mode: GameMode,
-        positionGetter: HitObject.() -> Vector2,
-        stackedPositionGetter: HitObject.() -> Vector2
+        positionGetter: HitObject.() -> Vec2,
+        stackedPositionGetter: HitObject.() -> Vec2
     ) = obj.apply {
         difficultyStackHeight = 1
         Assert.assertEquals(positionGetter(), stackedPositionGetter())

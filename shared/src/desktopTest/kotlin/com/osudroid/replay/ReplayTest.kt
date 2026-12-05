@@ -1,6 +1,6 @@
 package com.osudroid.replay
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModHidden
@@ -21,10 +21,10 @@ class ReplayTest {
         val replay = Replay(true)
         replay.setBeatmap("Artist - Title", "Hard", "0123456789abcdef0123456789abcdef")
 
-        replay.addPress(100, Vector2(10f, 20f), 0)
-        replay.addMove(150, Vector2(110f, 220f), 0)
+        replay.addPress(100, Vec2(10f, 20f), 0)
+        replay.addMove(150, Vec2(110f, 220f), 0)
         replay.addUp(200, 0)
-        replay.addPress(300, Vector2(400f, 300f), 1)
+        replay.addPress(300, Vec2(400f, 300f), 1)
         replay.addUp(350, 1)
 
         replay.score = ScoreInfo(

@@ -14,7 +14,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.Verktex
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDOverlay
@@ -49,7 +49,6 @@ import com.osudroid.ui.skin.SpinnerPiece
 import com.osudroid.ui.skin.legacy.LegacyClassicSpinnerPiece
 import com.osudroid.ui.skin.legacy.LegacyModernSpinnerPiece
 import com.osudroid.online.ScoreBoardItem
-import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.testing.findComponent
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.IconButton
@@ -303,36 +302,36 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
     private class SliderShape(
         val name: String,
         val type: SliderPathType,
-        val position: Vector2,
-        val controlPoints: List<Vector2>,
+        val position: Vec2,
+        val controlPoints: List<Vec2>,
         val length: Double,
         val repeats: Int = 0
     )
 
     private val SLIDER_SHAPES = listOf(
-        SliderShape("Linear", SliderPathType.Linear, Vector2(96f, 192f), listOf(Vector2(0f), Vector2(320f, 0f)), 320.0),
-        SliderShape("Perfect curve", SliderPathType.PerfectCurve, Vector2(128f, 256f),
-            listOf(Vector2(0f), Vector2(128f, -160f), Vector2(256f, 0f)), 380.0),
-        SliderShape("Bezier with a repeat", SliderPathType.Bezier, Vector2(96f, 96f),
-            listOf(Vector2(0f), Vector2(160f, 240f), Vector2(320f, -40f), Vector2(320f, 200f)), 420.0, repeats = 1),
-        SliderShape("Catmull", SliderPathType.Catmull, Vector2(64f, 300f),
-            listOf(Vector2(0f), Vector2(120f, -180f), Vector2(240f, 0f), Vector2(380f, -200f)), 480.0),
+        SliderShape("Linear", SliderPathType.Linear, Vec2(96f, 192f), listOf(Vec2(0f), Vec2(320f, 0f)), 320.0),
+        SliderShape("Perfect curve", SliderPathType.PerfectCurve, Vec2(128f, 256f),
+            listOf(Vec2(0f), Vec2(128f, -160f), Vec2(256f, 0f)), 380.0),
+        SliderShape("Bezier with a repeat", SliderPathType.Bezier, Vec2(96f, 96f),
+            listOf(Vec2(0f), Vec2(160f, 240f), Vec2(320f, -40f), Vec2(320f, 200f)), 420.0, repeats = 1),
+        SliderShape("Catmull", SliderPathType.Catmull, Vec2(64f, 300f),
+            listOf(Vec2(0f), Vec2(120f, -180f), Vec2(240f, 0f), Vec2(380f, -200f)), 480.0),
     )
 
     private val CIRCLE_POSITIONS = listOf(
-        Vector2(128f, 96f),
-        Vector2(384f, 96f),
-        Vector2(384f, 288f),
-        Vector2(128f, 288f),
-        Vector2(256f, 192f),
+        Vec2(128f, 96f),
+        Vec2(384f, 96f),
+        Vec2(384f, 288f),
+        Vec2(128f, 288f),
+        Vec2(256f, 192f),
     )
 
     // A combo zigzagging across the playfield, further apart each time.
     private val FOLLOW_POINT_POSITIONS = listOf(
-        Vector2(64f, 288f),
-        Vector2(160f, 160f),
-        Vector2(288f, 300f),
-        Vector2(448f, 64f),
+        Vec2(64f, 288f),
+        Vec2(160f, 160f),
+        Vec2(288f, 300f),
+        Vec2(448f, 64f),
     )
 
     private const val FOLLOW_POINT_INTERVAL = 500.0

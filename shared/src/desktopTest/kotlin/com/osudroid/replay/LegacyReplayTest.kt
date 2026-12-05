@@ -1,6 +1,6 @@
 package com.osudroid.replay
 
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModCustomSpeed
 import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.mods.ModDoubleTime
@@ -173,7 +173,7 @@ class LegacyReplayTest {
 
                 if (e.type != TouchType.UP) {
                     // In the playfield's coordinates, which the first versions didn't store.
-                    val point = Vector2(e.x, e.y)
+                    val point = Vec2(e.x, e.y)
                     val track = if (version > 1) point else firstVersionScreenToTrack(point, isHardRock)
                     assertEquals(track.x, a.x, 0f)
                     assertEquals(track.y, a.y, 0f)

@@ -1,7 +1,7 @@
 package com.osudroid.game.rules
 
 import com.osudroid.beatmaps.constants.HitObjectType
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 
 /**
  * A judgement of a hit object, as osu!lazer's `HitEvent`: what [ScoreProcessor] tells its listeners
@@ -25,8 +25,8 @@ class HitEvent(
     val result: JudgementResult,
     val sliderPart: SliderPart?,
     val timeOffset: Float,
-    val position: Vector2,
-    val cursorPosition: Vector2?,
+    val position: Vec2,
+    val cursorPosition: Vec2?,
     val objectRadius: Float
 ) {
 

@@ -12,7 +12,7 @@ import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.reco1l.verktex.math.almostEquals
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
@@ -46,10 +46,9 @@ object BeatmapHitObjectsParser : BeatmapSectionParser() {
 
             val isNewCombo = tempType and HitObjectType.NewCombo.value != 0
 
-            val position = parseCoordinates(beatmap.formatVersion, it[0], it[1]).also { pos ->
-                pos.x = pos.x.coerceIn(0f, 512f)
+            val position = parseCoordinates(beatmap.formatVersion, it[0], it[1]).let { pos ->
                 // For some reason the Y position caps at 512 and not 384, what the heck stable?
-                pos.y = pos.y.coerceIn(0f, 512f)
+                Vec2(pos.x.coerceIn(0f, 512f), pos.y.coerceIn(0f, 512f))
             }
 
             val soundType = parseInt(it[4])
@@ -73,7 +72,7 @@ object BeatmapHitObjectsParser : BeatmapSectionParser() {
             beatmap.hitObjects.add(obj)
         }
 
-    private fun createCircle(pars: List<String>, beatmap: Beatmap, time: Double, position: Vector2, isNewCombo: Boolean, comboOffset: Int, bankInfo: SampleBankInfo, scope: CoroutineScope?) =
+    private fun createCircle(pars: List<String>, beatmap: Beatmap, time: Double, position: Vec2, isNewCombo: Boolean, comboOffset: Int, bankInfo: SampleBankInfo, scope: CoroutineScope?) =
         HitCircle(
             time,
             position,
@@ -85,7 +84,7 @@ object BeatmapHitObjectsParser : BeatmapSectionParser() {
         ).also { readCustomSampleBanks(bankInfo, pars.getOrNull(5), scope = scope) }
 
     @Throws(UnsupportedOperationException::class)
-    private fun createSlider(pars: List<String>, beatmap: Beatmap, time: Double, startPosition: Vector2, isNewCombo: Boolean, comboOffset: Int, soundType: Int, bankInfo: SampleBankInfo, scope: CoroutineScope?): Slider {
+    private fun createSlider(pars: List<String>, beatmap: Beatmap, time: Double, startPosition: Vec2, isNewCombo: Boolean, comboOffset: Int, soundType: Int, bankInfo: SampleBankInfo, scope: CoroutineScope?): Slider {
         if (pars.size < 8) {
             throw UnsupportedOperationException("Malformed slider")
         }
@@ -106,7 +105,7 @@ object BeatmapHitObjectsParser : BeatmapSectionParser() {
         }
 
         var sliderType = SliderPathType.parse(curvePointsData[0][0])
-        val curvePoints = mutableListOf<Vector2>().apply { add(Vector2(0f)) }
+        val curvePoints = mutableListOf<Vec2>().apply { add(Vec2(0f)) }
 
         for (i in 1 until curvePointsData.size) {
             scope?.ensureActive()
@@ -303,11 +302,11 @@ object BeatmapHitObjectsParser : BeatmapSectionParser() {
         }
     }
 
-    private fun parseCoordinates(formatVersion: Int, x: String, y: String): Vector2 {
+    private fun parseCoordinates(formatVersion: Int, x: String, y: String): Vec2 {
         val x = parseFloat(x)
         val y = parseFloat(y)
 
-        return if (formatVersion >= FIRST_LAZER_VERSION) Vector2(x, y) else Vector2(x.toInt(), y.toInt())
+        return if (formatVersion >= FIRST_LAZER_VERSION) Vec2(x, y) else Vec2(x.toInt().toFloat(), y.toInt().toFloat())
     }
 }
 

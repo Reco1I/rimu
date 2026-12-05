@@ -1,7 +1,7 @@
 package com.osudroid.beatmaps.hitobjects
 
 import com.reco1l.verktex.math.almostEquals
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.utils.PathApproximation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
@@ -20,7 +20,7 @@ class SliderPath @JvmOverloads constructor(
     /**
      * The control points (anchor points) of this [SliderPath].
      */
-    val controlPoints: List<Vector2>,
+    val controlPoints: List<Vec2>,
 
     /**
      * The distance that is expected when calculating [SliderPath].
@@ -35,7 +35,7 @@ class SliderPath @JvmOverloads constructor(
     /**
      * The calculated path of this [SliderPath].
      */
-    var calculatedPath = mutableListOf<Vector2>()
+    var calculatedPath = mutableListOf<Vec2>()
         private set
 
     /**
@@ -68,7 +68,7 @@ class SliderPath @JvmOverloads constructor(
      * @return The computed path between the two ranges.
      */
     @JvmOverloads
-    fun getPathToProgress(p0: Double, p1: Double, scope: CoroutineScope? = null): MutableList<Vector2> {
+    fun getPathToProgress(p0: Double, p1: Double, scope: CoroutineScope? = null): MutableList<Vec2> {
         val d0 = progressToDistance(p0)
         val d1 = progressToDistance(p1)
 
@@ -79,7 +79,7 @@ class SliderPath @JvmOverloads constructor(
             if (endEstimate >= startEstimate) endEstimate - startEstimate + 3
             else startEstimate - endEstimate + 3
 
-        val path = ArrayList<Vector2>(estimatedSize)
+        val path = ArrayList<Vec2>(estimatedSize)
 
         var i = 0
 
@@ -143,7 +143,7 @@ class SliderPath @JvmOverloads constructor(
         for (i in 0 until calculatedPath.size - 1) {
             scope?.ensureActive()
 
-            calculatedLength += calculatedPath[i + 1].getDistance(calculatedPath[i]).toDouble()
+            calculatedLength += calculatedPath[i + 1].distance(calculatedPath[i]).toDouble()
             cumulativeLength.add(calculatedLength)
         }
 
@@ -177,15 +177,15 @@ class SliderPath @JvmOverloads constructor(
             }
 
             // The direction of the segment to shorten or lengthen.
-            // Use scalar math to avoid temporary Vector2 allocations in this hot path.
+            // Use scalar math to avoid temporary Vec2 allocations in this hot path.
             val previousPoint = calculatedPath[pathEndIndex - 1]
             val endPoint = calculatedPath[pathEndIndex]
 
-            val lengthSquared = endPoint.getDistanceSquared(previousPoint)
+            val lengthSquared = endPoint.distanceSquared(previousPoint)
             val inverseLength = if (lengthSquared == 0f) 0f else 1f / sqrt(lengthSquared)
             val extension = (expectedDistance - cumulativeLength[cumulativeLength.size - 1]).toFloat()
 
-            calculatedPath[pathEndIndex] = Vector2(
+            calculatedPath[pathEndIndex] = Vec2(
                 previousPoint.x + (endPoint.x - previousPoint.x) * inverseLength * extension,
                 previousPoint.y + (endPoint.y - previousPoint.y) * inverseLength * extension
             )
@@ -194,7 +194,7 @@ class SliderPath @JvmOverloads constructor(
         }
     }
 
-    private fun calculateSubPath(subControlPoints: List<Vector2>, scope: CoroutineScope?) =
+    private fun calculateSubPath(subControlPoints: List<Vec2>, scope: CoroutineScope?) =
         when (pathType) {
             SliderPathType.Linear -> PathApproximation.approximateLinear(subControlPoints)
 
@@ -215,9 +215,9 @@ class SliderPath @JvmOverloads constructor(
     /**
      * Interpolates vertices of the [SliderPath] at a certain point.
      */
-    private fun interpolateVertices(i: Int, d: Double): Vector2 {
+    private fun interpolateVertices(i: Int, d: Double): Vec2 {
         if (calculatedPath.isEmpty()) {
-            return Vector2(0f)
+            return Vec2(0f)
         }
 
         if (i <= 0) {
@@ -241,7 +241,7 @@ class SliderPath @JvmOverloads constructor(
         val w = (d - d0) / (d1 - d0)
         val t = w.toFloat()
 
-        return Vector2(
+        return Vec2(
             p0.x + (p1.x - p0.x) * t,
             p0.y + (p1.y - p0.y) * t
         )

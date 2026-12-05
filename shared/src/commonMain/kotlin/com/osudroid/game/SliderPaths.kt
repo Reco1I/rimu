@@ -4,7 +4,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.math.Interpolation
 import com.reco1l.verktex.math.almostEquals
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.settings.OsuSettings
 import com.osudroid.utils.PathApproximation
 import com.reco1l.verktex.math.Path
@@ -123,43 +123,51 @@ class SliderPath(@JvmField val pathType: SliderPathType, anchorPointCount: Int) 
         return getData(index, offsetLength)
     }
 
-    fun positionAt(out: Vector2, percentage: Float): Int {
+    /**
+     * The position at [percentage] of the path's length, relative to its start.
+     */
+    fun positionAt(percentage: Float): Vec2 {
         if (anchorCount == 0) {
-            out.set(0f, 0f)
-            return 0
+            return Vec2.Zero
         }
 
         val distance = percentage * getLength(anchorCount - 1)
-        val index = getIndexOfDistance(distance)
-
-        interpolate(out, index, distance)
-
-        return index
+        return interpolate(getIndexOfDistance(distance), distance)
     }
 
-    private fun interpolate(out: Vector2, index: Int, distance: Float) {
+    /**
+     * The index of the anchor that ends the segment at [percentage] of the path's length.
+     */
+    fun indexAt(percentage: Float): Int {
+        if (anchorCount == 0) {
+            return 0
+        }
+
+        return getIndexOfDistance(percentage * getLength(anchorCount - 1))
+    }
+
+    private fun interpolate(index: Int, distance: Float): Vec2 {
         if (index <= 0) {
-            out.set(getX(0), getY(0))
-            return
+            return Vec2(getX(0), getY(0))
         }
 
         if (index >= anchorCount) {
-            out.set(getX(anchorCount - 1), getY(anchorCount - 1))
-            return
+            return Vec2(getX(anchorCount - 1), getY(anchorCount - 1))
         }
 
         val d0 = getLength(index - 1)
         val d1 = getLength(index)
 
         if (d0.almostEquals(d1)) {
-            out.set(getX(index - 1), getY(index - 1))
-            return
+            return Vec2(getX(index - 1), getY(index - 1))
         }
 
         val t = Interpolation.reverseLinear(distance, d0, d1)
 
-        out.x = Interpolation.linear(getX(index - 1), getX(index), t)
-        out.y = Interpolation.linear(getY(index - 1), getY(index), t)
+        return Vec2(
+            Interpolation.linear(getX(index - 1), getX(index), t),
+            Interpolation.linear(getY(index - 1), getY(index), t)
+        )
     }
 
     private fun getIndexOfDistance(d: Float): Int {

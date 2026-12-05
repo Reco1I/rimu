@@ -3,7 +3,7 @@ package com.osudroid.mods
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -11,8 +11,8 @@ class ModReplayV6Test {
     @Test
     fun `Test old object stacking`() {
         val beatmap = Beatmap(GameMode.Droid).apply {
-            hitObjects.add(HitCircle(0.0, Vector2(0), true, 0))
-            hitObjects.add(HitCircle(75.0, Vector2(0), true, 0))
+            hitObjects.add(HitCircle(0.0, Vec2(0f), true, 0))
+            hitObjects.add(HitCircle(75.0, Vec2(0f), true, 0))
         }
 
         val playableBeatmap = beatmap.createDroidPlayableBeatmap(listOf(ModReplayV6()))

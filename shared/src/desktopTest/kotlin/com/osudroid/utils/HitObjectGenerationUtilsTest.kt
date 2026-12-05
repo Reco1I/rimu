@@ -6,7 +6,7 @@ import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -16,9 +16,9 @@ class HitObjectGenerationUtilsTest {
         createSlider().apply {
             HitObjectGenerationUtils.reflectHorizontallyAlongPlayfield(this)
 
-            Assert.assertEquals(Vector2(412, 100), position)
-            Assert.assertEquals(Vector2(212, 100), endPosition)
-            Assert.assertEquals(Vector2(312, 100), nestedHitObjects[1].position)
+            Assert.assertEquals(Vec2(412f, 100f), position)
+            Assert.assertEquals(Vec2(212f, 100f), endPosition)
+            Assert.assertEquals(Vec2(312f, 100f), nestedHitObjects[1].position)
         }
     }
 
@@ -27,9 +27,9 @@ class HitObjectGenerationUtilsTest {
         createSlider().apply {
             HitObjectGenerationUtils.reflectVerticallyAlongPlayfield(this)
 
-            Assert.assertEquals(Vector2(100, 284), position)
-            Assert.assertEquals(Vector2(300, 284), endPosition)
-            Assert.assertEquals(Vector2(200, 284), nestedHitObjects[1].position)
+            Assert.assertEquals(Vec2(100f, 284f), position)
+            Assert.assertEquals(Vec2(300f, 284f), endPosition)
+            Assert.assertEquals(Vec2(200f, 284f), nestedHitObjects[1].position)
         }
     }
 
@@ -40,18 +40,18 @@ class HitObjectGenerationUtilsTest {
         HitObjectGenerationUtils.flipSliderInPlaceHorizontally(slider)
 
         slider.apply {
-            Assert.assertEquals(Vector2(100, 100), position)
-            Assert.assertEquals(Vector2(100, 100), head.position)
-            Assert.assertEquals(Vector2(0, 100), nestedHitObjects[1].position)
-            Assert.assertEquals(Vector2(-100, 100), endPosition)
-            Assert.assertEquals(Vector2(-100, 100), tail.position)
-            Assert.assertEquals(Vector2(-200, 0), path.controlPoints[1])
+            Assert.assertEquals(Vec2(100f, 100f), position)
+            Assert.assertEquals(Vec2(100f, 100f), head.position)
+            Assert.assertEquals(Vec2(0f, 100f), nestedHitObjects[1].position)
+            Assert.assertEquals(Vec2(-100f, 100f), endPosition)
+            Assert.assertEquals(Vec2(-100f, 100f), tail.position)
+            Assert.assertEquals(Vec2(-200f, 0f), path.controlPoints[1])
         }
     }
 
     private fun createSlider() = Slider(
-        0.0, Vector2(100, 100), 0, SliderPath(
-            SliderPathType.Linear, listOf(Vector2(0), Vector2(200, 0)), 200.0
+        0.0, Vec2(100f, 100f), 0, SliderPath(
+            SliderPathType.Linear, listOf(Vec2(0f), Vec2(200f, 0f)), 200.0
         ), true, 0, mutableListOf()
     ).apply { applyDefaults(BeatmapControlPoints(), BeatmapDifficulty(), GameMode.Droid) }
 }

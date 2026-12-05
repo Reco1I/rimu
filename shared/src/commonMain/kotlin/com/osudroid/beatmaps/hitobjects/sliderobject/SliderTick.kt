@@ -4,7 +4,7 @@ import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitwindows.EmptyHitWindow
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import kotlinx.coroutines.CoroutineScope
 
 /**
@@ -19,7 +19,7 @@ class SliderTick(
     /**
      * The position of this [SliderTick] relative to the play field.
      */
-    position: Vector2,
+    position: Vec2,
 
     /**
      * The index of the span at which this [SliderTick] lies.

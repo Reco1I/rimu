@@ -6,7 +6,7 @@ import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.settings.DifficultyAdjustModSetting
 import com.osudroid.utils.deserializeMods
 import kotlinx.serialization.json.float
@@ -70,8 +70,8 @@ class ModDifficultyAdjustTest {
         difficultyAdjust.applyToDifficulty(GameMode.Droid, difficulty, mods)
 
         Slider(
-            0.0, Vector2(0), 0, SliderPath(
-                SliderPathType.Linear, listOf(Vector2(0), Vector2(256, 0)), 256.0
+            0.0, Vec2(0f), 0, SliderPath(
+                SliderPathType.Linear, listOf(Vec2(0f), Vec2(256f, 0f)), 256.0
             ), true, 0, mutableListOf()
         ).apply {
             applyDefaults(BeatmapControlPoints(), difficulty, GameMode.Droid)
@@ -101,8 +101,8 @@ class ModDifficultyAdjustTest {
         difficultyAdjust.applyToDifficulty(GameMode.Droid, difficulty, mods)
 
         Slider(
-            0.0, Vector2(0), 0, SliderPath(
-                SliderPathType.Linear, listOf(Vector2(0), Vector2(256, 0)), 256.0
+            0.0, Vec2(0f), 0, SliderPath(
+                SliderPathType.Linear, listOf(Vec2(0f), Vec2(256f, 0f)), 256.0
             ), true, 0, mutableListOf()
         ).apply {
             applyDefaults(BeatmapControlPoints(), difficulty, GameMode.Droid)

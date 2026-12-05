@@ -7,7 +7,7 @@ import com.osudroid.beatmaps.hitwindows.StandardHitWindow
 import com.osudroid.beatmaps.constants.SampleBank
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.utils.Cached
 import com.osudroid.utils.CircleSizeCalculator
 import kotlin.math.min
@@ -29,7 +29,7 @@ abstract class HitObject(
     /**
      * The position of this [HitObject] in osu!pixels.
      */
-    position: Vector2,
+    position: Vec2,
 
     /**
      * Whether this [HitObject] starts a new combo.
@@ -195,16 +195,16 @@ abstract class HitObject(
     val difficultyRadius
         get() = (OBJECT_RADIUS * difficultyScale).toDouble()
 
-    private val difficultyStackOffsetCache = Cached(Vector2(0))
+    private val difficultyStackOffsetCache = Cached(Vec2(0f))
 
     /**
      * The stack offset of this [HitObject] in difficulty calculation, in osu!pixels.
      */
-    open val difficultyStackOffset: Vector2
+    open val difficultyStackOffset: Vec2
         get() {
             if (!difficultyStackOffsetCache.isValid) {
                 difficultyStackOffsetCache.value =
-                    Vector2(difficultyStackHeight * difficultyScale * stackOffsetMultiplier)
+                    Vec2(difficultyStackHeight * difficultyScale * stackOffsetMultiplier)
             }
 
             return difficultyStackOffsetCache.value
@@ -215,7 +215,7 @@ abstract class HitObject(
     /**
      * The stacked position of this [HitObject] in difficulty calculation, in osu!pixels.
      */
-    open val difficultyStackedPosition: Vector2
+    open val difficultyStackedPosition: Vec2
         get() {
             if (!difficultyStackedPositionCache.isValid) {
                 difficultyStackedPositionCache.value = position + difficultyStackOffset
@@ -264,15 +264,15 @@ abstract class HitObject(
     val gameplayRadius
         get() = (OBJECT_RADIUS * gameplayScale).toDouble()
 
-    private val gameplayStackOffsetCache = Cached(Vector2(0))
+    private val gameplayStackOffsetCache = Cached(Vec2(0f))
 
     /**
      * The stack offset of this [HitObject] in gameplay, in osu!pixels.
      */
-    val gameplayStackOffset: Vector2
+    val gameplayStackOffset: Vec2
         get() {
             if (!gameplayStackOffsetCache.isValid) {
-                gameplayStackOffsetCache.value = Vector2(gameplayStackHeight * gameplayScale * stackOffsetMultiplier)
+                gameplayStackOffsetCache.value = Vec2(gameplayStackHeight * gameplayScale * stackOffsetMultiplier)
             }
 
             return gameplayStackOffsetCache.value
@@ -283,7 +283,7 @@ abstract class HitObject(
     /**
      * The stacked position of this [HitObject] in gameplay, in osu!pixels.
      */
-    open val gameplayStackedPosition: Vector2
+    open val gameplayStackedPosition: Vec2
         get() {
             if (!gameplayStackedPositionCache.isValid) {
                 gameplayStackedPositionCache.value = position + gameplayStackOffset

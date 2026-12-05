@@ -1,7 +1,7 @@
 package com.osudroid.utils
 
 import com.reco1l.verktex.math.almostEquals
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import kotlin.math.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
@@ -29,8 +29,8 @@ object PathApproximation {
      * @return The points representing the resulting piecewise-linear approximation.
      */
     @JvmOverloads
-    fun approximateBezier(controlPoints: List<Vector2>, scope: CoroutineScope? = null): MutableList<Vector2> {
-        val output = mutableListOf<Vector2>()
+    fun approximateBezier(controlPoints: List<Vec2>, scope: CoroutineScope? = null): MutableList<Vec2> {
+        val output = mutableListOf<Vec2>()
         val count = controlPoints.size - 1
 
         if (count < 0) {
@@ -42,14 +42,14 @@ object PathApproximation {
         // (More specifically, we iteratively and adaptively refine our curve with a
         // depth-first search (https://en.wikipedia.org/wiki/Depth-first_search)
         // over the tree resulting from the subdivisions we make.)
-        val toFlatten = ArrayDeque<Array<Vector2?>>()
-        val freeBuffers = ArrayDeque<Array<Vector2?>>()
+        val toFlatten = ArrayDeque<Array<Vec2?>>()
+        val freeBuffers = ArrayDeque<Array<Vec2?>>()
 
         scope?.ensureActive()
 
         toFlatten.addFirst(controlPoints.toTypedArray())
-        val subdivisionBuffer1 = arrayOfNulls<Vector2>(count + 1)
-        val subdivisionBuffer2 = arrayOfNulls<Vector2>(count * 2 + 1)
+        val subdivisionBuffer1 = arrayOfNulls<Vec2>(count + 1)
+        val subdivisionBuffer2 = arrayOfNulls<Vec2>(count * 2 + 1)
 
         while (toFlatten.isNotEmpty()) {
             scope?.ensureActive()
@@ -93,9 +93,9 @@ object PathApproximation {
      * @return The points representing the resulting piecewise-linear approximation.
      */
     @JvmOverloads
-    fun approximateCatmull(controlPoints: List<Vector2>, scope: CoroutineScope? = null): MutableList<Vector2> {
+    fun approximateCatmull(controlPoints: List<Vec2>, scope: CoroutineScope? = null): MutableList<Vec2> {
         val segmentCount = (controlPoints.size - 1).coerceAtLeast(0)
-        val result = ArrayList<Vector2>(segmentCount * CATMULL_DETAIL * 2)
+        val result = ArrayList<Vec2>(segmentCount * CATMULL_DETAIL * 2)
         val inverseDetail = 1f / CATMULL_DETAIL
 
         for (i in 0 until controlPoints.size - 1) {
@@ -105,10 +105,10 @@ object PathApproximation {
             val v2 = controlPoints[i]
             val v3 =
                 if (i < controlPoints.size - 1) controlPoints[i + 1]
-                else Vector2(2 * v2.x - v1.x, 2 * v2.y - v1.y)
+                else Vec2(2 * v2.x - v1.x, 2 * v2.y - v1.y)
             val v4 =
                 if (i < controlPoints.size - 2) controlPoints[i + 2]
-                else Vector2(2 * v3.x - v2.x, 2 * v3.y - v2.y)
+                else Vec2(2 * v3.x - v2.x, 2 * v3.y - v2.y)
 
             for (c in 0 until CATMULL_DETAIL) {
                 scope?.ensureActive()
@@ -129,7 +129,7 @@ object PathApproximation {
      * @return The points representing the resulting piecewise-linear approximation.
      */
     @JvmOverloads
-    fun approximateCircularArc(controlPoints: List<Vector2>, scope: CoroutineScope? = null): MutableList<Vector2> {
+    fun approximateCircularArc(controlPoints: List<Vec2>, scope: CoroutineScope? = null): MutableList<Vec2> {
         if (controlPoints.size != 3) {
             return approximateBezier(controlPoints, scope)
         }
@@ -188,7 +188,7 @@ object PathApproximation {
                     .toInt()
             )
 
-        val output = ArrayList<Vector2>(amountPoints)
+        val output = ArrayList<Vec2>(amountPoints)
 
         for (i in 0 until amountPoints) {
             scope?.ensureActive()
@@ -197,7 +197,7 @@ object PathApproximation {
             val theta = thetaStart + direction * fraction * thetaRange
 
             output.add(
-                Vector2(
+                Vec2(
                     centerX + cos(theta).toFloat() * radius,
                     centerY + sin(theta).toFloat() * radius
                 )
@@ -213,7 +213,7 @@ object PathApproximation {
      *
      * @param controlPoints The control points.
      */
-    fun approximateLinear(controlPoints: List<Vector2>) = controlPoints
+    fun approximateLinear(controlPoints: List<Vec2>) = controlPoints
 
     /**
      * Checks if a Bézier curve is flat enough to be approximated.
@@ -227,7 +227,7 @@ object PathApproximation {
      * @param controlPoints The control points.
      * @param scope The [CoroutineScope] to use for job cancellation.
      */
-    private fun bezierIsFlatEnough(controlPoints: Array<Vector2?>, scope: CoroutineScope?) =
+    private fun bezierIsFlatEnough(controlPoints: Array<Vec2?>, scope: CoroutineScope?) =
         controlPoints.let {
             for (i in 1 until it.size - 1) {
                 scope?.ensureActive()
@@ -261,8 +261,8 @@ object PathApproximation {
      * @param scope The [CoroutineScope] to use for job cancellation.
      */
     private fun bezierApproximate(
-        controlPoints: Array<Vector2?>, output: MutableList<Vector2>,
-        subdivisionBuffer1: Array<Vector2?>, subdivisionBuffer2: Array<Vector2?>,
+        controlPoints: Array<Vec2?>, output: MutableList<Vec2>,
+        subdivisionBuffer1: Array<Vec2?>, subdivisionBuffer2: Array<Vec2?>,
         count: Int, scope: CoroutineScope?
     ) {
         bezierSubdivide(controlPoints, subdivisionBuffer2, subdivisionBuffer1, subdivisionBuffer1, count, scope)
@@ -282,7 +282,7 @@ object PathApproximation {
             val current = subdivisionBuffer2[index]!!
             val next = subdivisionBuffer2[index + 1]!!
 
-            val p = Vector2(
+            val p = Vec2(
                 0.25f * (prev.x + current.x * 2 + next.x),
                 0.25f * (prev.y + current.y * 2 + next.y)
             )
@@ -305,8 +305,8 @@ object PathApproximation {
      * @param scope The [CoroutineScope] to use for job cancellation.
      */
     private fun bezierSubdivide(
-        controlPoints: Array<Vector2?>, l: Array<Vector2?>, r: Array<Vector2?>,
-        subdivisionBuffer: Array<Vector2?>, count: Int, scope: CoroutineScope?
+        controlPoints: Array<Vec2?>, l: Array<Vec2?>, r: Array<Vec2?>,
+        subdivisionBuffer: Array<Vec2?>, count: Int, scope: CoroutineScope?
     ) {
         for (i in 0 until count) {
             scope?.ensureActive()
@@ -323,7 +323,7 @@ object PathApproximation {
                 val left = subdivisionBuffer[j]!!
                 val right = subdivisionBuffer[j + 1]!!
 
-                subdivisionBuffer[j] = Vector2(
+                subdivisionBuffer[j] = Vec2(
                     (left.x + right.x) * 0.5f,
                     (left.y + right.y) * 0.5f
                 )
@@ -334,20 +334,20 @@ object PathApproximation {
     /**
      * Finds a point on the spline at the position of a parameter.
      *
-     * @param vec1 The first [Vector2].
-     * @param vec2 The second [Vector2].
-     * @param vec3 The third [Vector2].
-     * @param vec4 The fourth [Vector2].
+     * @param vec1 The first [Vec2].
+     * @param vec2 The second [Vec2].
+     * @param vec3 The third [Vec2].
+     * @param vec4 The fourth [Vec2].
      * @param t The parameter at which to find the point on the spline, in the range `[0, 1]`.
      */
     private fun catmullFindPoint(
-        vec1: Vector2, vec2: Vector2,
-        vec3: Vector2, vec4: Vector2, t: Float
-    ): Vector2 {
+        vec1: Vec2, vec2: Vec2,
+        vec3: Vec2, vec4: Vec2, t: Float
+    ): Vec2 {
         val t2 = t * t
         val t3 = t2 * t
 
-        return Vector2(
+        return Vec2(
             0.5f *
                     (2 * vec2.x + (-vec1.x + vec3.x) * t + (2 * vec1.x - 5 * vec2.x + 4 * vec3.x - vec4.x) * t2 + (-vec1.x + 3 * vec2.x - 3 * vec3.x + vec4.x) * t3),
             0.5f *

@@ -18,7 +18,7 @@ import com.osudroid.ui.hud.HUDElements
 import com.osudroid.ui.hud.IGameplayEvents
 import com.reco1l.verktex.data.Dimension
 import com.osudroid.utils.forEachTolerant
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.reco1l.verktex.data.Anchor

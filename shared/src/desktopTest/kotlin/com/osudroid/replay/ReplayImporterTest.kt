@@ -3,7 +3,7 @@ package com.osudroid.replay
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.OsuDatabase
 import com.osudroid.data.StoredScore
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
@@ -57,7 +57,7 @@ class ReplayImporterTest {
     private fun savedReplay(name: String): File {
         val replay = Replay(true)
         replay.setBeatmap("Artist - Title", "Hard", MD5)
-        replay.addPress(100, Vector2(10f, 20f), 0)
+        replay.addPress(100, Vec2(10f, 20f), 0)
         replay.addUp(200, 0)
         replay.score = ScoreInfo(
             time = 1_700_000_000_000L,

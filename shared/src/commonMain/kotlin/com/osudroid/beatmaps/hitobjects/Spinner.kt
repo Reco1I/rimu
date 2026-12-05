@@ -3,7 +3,7 @@ package com.osudroid.beatmaps.hitobjects
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitwindows.EmptyHitWindow
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 
@@ -22,7 +22,7 @@ class Spinner(
      * Whether this [Spinner] starts a new combo.
      */
     isNewCombo: Boolean,
-) : HitObject(startTime, Vector2(256f, 192f), isNewCombo, 0) {
+) : HitObject(startTime, Vec2(256f, 192f), isNewCombo, 0) {
     override val difficultyStackedPosition
         get() = position
 

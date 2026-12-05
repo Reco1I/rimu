@@ -1,14 +1,14 @@
 package com.osudroid.beatmaps.hitobjects
 
 import com.osudroid.GameMode
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 
 sealed class HitObjectTest {
     protected open fun testStackedPositions(
         obj: HitObject, mode: GameMode,
-        positionGetter: HitObject.() -> Vector2,
-        stackedPositionGetter: HitObject.() -> Vector2
+        positionGetter: HitObject.() -> Vec2,
+        stackedPositionGetter: HitObject.() -> Vec2
     ) = obj.apply {
         difficultyScale = 1f
 

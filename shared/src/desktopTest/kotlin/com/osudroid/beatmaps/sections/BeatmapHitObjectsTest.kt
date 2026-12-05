@@ -6,7 +6,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.math.Vector2
+import com.reco1l.verktex.data.Vec2
 import org.junit.Assert
 import org.junit.Test
 
@@ -142,19 +142,19 @@ class BeatmapHitObjectsTest {
         }
     }
 
-    private fun createCircle(startTime: Double = 1000.0) = HitCircle(startTime, Vector2(0), true, 0).apply {
+    private fun createCircle(startTime: Double = 1000.0) = HitCircle(startTime, Vec2(0f), true, 0).apply {
         applyDefaults(controlPoints, difficulty, GameMode.Standard)
         applySamples(controlPoints)
     }
 
     private fun createSlider(startTime: Double = 1000.0) = Slider(
         startTime,
-        Vector2(100, 192),
+        Vec2(100f, 192f),
         1,
         SliderPath(
             SliderPathType.Linear,
-            listOf(Vector2(0), Vector2(200, 0)),
-            Vector2(200, 0).getDistance(Vector2(100, 192)).toDouble()
+            listOf(Vec2(0f), Vec2(200f, 0f)),
+            Vec2(200f, 0f).distance(Vec2(100f, 192f)).toDouble()
         ),
         true,
         0,
