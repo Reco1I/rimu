@@ -8,7 +8,11 @@ import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Vec2
 import java.io.File
 import java.nio.file.Files
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.float
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -142,7 +146,7 @@ class SkinConfigurationTest {
     fun `The HUD layout is read and written`() {
         val hud = HUDSkinData(
             listOf(
-                HUDElementSkinData("score_counter", Vec2(-10f, 4f), Anchor.TopRight, Anchor.TopRight, 0.96f),
+                HUDElementSkinData("score_counter", Vec2(-10f, 4f), Anchor.TopRight, Anchor.TopRight, 0.96f, 0.96f),
                 HUDElementSkinData("unknown_element"),
             )
         )
@@ -159,6 +163,98 @@ class SkinConfigurationTest {
         val configuration = decodeSkinConfiguration(JsonObject(mapOf("HUD" to encoded)))
         assertEquals(hud, configuration.hud)
         assertTrue(configuration.hud.hasElement("score_counter"))
+    }
+
+    @Test
+    fun `An osu!droid HUD element reads with rimu!'s transforms at their defaults`() {
+        val hud = decodeSkinConfiguration(json("""{ "HUD": [
+            { "type": "combo_counter", "x": 10, "y": -10, "anchor": "BottomLeft", "origin": "BottomLeft", "scale": 1.28 }
+        ] }""")).hud
+
+        val element = hud.elements.single()
+        assertEquals(1.28f, element.scaleX)
+        assertEquals(1.28f, element.scaleY)
+        assertEquals(0f, element.rotationZ)
+        assertEquals(1f, element.alpha)
+        assertFalse(element.isAnchorManual)
+        assertFalse(element.isOriginManual)
+        assertTrue(element.properties.isEmpty())
+        assertTrue(element.extra.isEmpty())
+    }
+
+    @Test
+    fun `An untouched osu!droid layout is written with osu!droid's keys alone`() {
+        val written = json("""{ "type": "score_counter", "x": -10, "y": 0, "anchor": "TopRight", "origin": "TopRight", "scale": 0.96 }""")
+        val hud = decodeSkinConfiguration(JsonObject(mapOf("HUD" to JsonArray(listOf(written))))).hud
+
+        val encoded = SkinJson.encodeToJsonElement(HUDSkinData.serializer(), hud).jsonArray.single().jsonObject
+        assertEquals(written.keys, encoded.keys)
+        assertEquals(hud, decodeSkinConfiguration(JsonObject(mapOf("HUD" to JsonArray(listOf(encoded))))).hud)
+    }
+
+    @Test
+    fun `rimu!'s transforms are read and written`() {
+        val element = HUDElementSkinData(
+            type = "score_counter",
+            anchor = Anchor.TopRight,
+            origin = Anchor.BottomLeft,
+            scaleX = 2f,
+            scaleY = 1f,
+            rotationX = 10f,
+            rotationY = 20f,
+            rotationZ = 30f,
+            skewX = 5f,
+            skewY = -5f,
+            alpha = 0.5f,
+            isAnchorManual = true,
+            isOriginManual = true,
+            properties = json("""{ "font": "combo" }"""),
+        )
+
+        val encoded = SkinJson.encodeToJsonElement(HUDSkinData.serializer(), HUDSkinData(listOf(element))).jsonArray.single().jsonObject
+        // osu!droid reads a single scale.
+        assertEquals(1.5f, encoded["scale"]!!.jsonPrimitive.float)
+        assertEquals(2f, encoded["scaleX"]!!.jsonPrimitive.float)
+        assertEquals(true, encoded["manualAnchor"]!!.jsonPrimitive.boolean)
+
+        val decoded = decodeSkinConfiguration(JsonObject(mapOf("HUD" to JsonArray(listOf(encoded))))).hud
+        assertEquals(element, decoded.elements.single())
+    }
+
+    @Test
+    fun `Unknown HUD keys and elements are kept`() {
+        val layout = json("""{ "HUD": [
+            { "type": "score_counter", "glow": { "radius": 4 }, "properties": { "font": "combo", "future": 1 } },
+            { "type": "element_of_a_newer_version", "x": 4, "whatever": true }
+        ] }""")
+
+        val hud = decodeSkinConfiguration(layout).hud
+        assertEquals(json("""{ "glow": { "radius": 4 } }"""), hud.elements[0].extra)
+        assertEquals(json("""{ "font": "combo", "future": 1 }"""), hud.elements[0].properties)
+
+        val encoded = SkinJson.encodeToJsonElement(HUDSkinData.serializer(), hud).jsonArray
+        assertEquals(json("""{ "radius": 4 }"""), encoded[0].jsonObject["glow"])
+        assertEquals(1, encoded[0].jsonObject["properties"]!!.jsonObject["future"]!!.jsonPrimitive.int)
+        assertEquals("element_of_a_newer_version", encoded[1].jsonObject["type"]!!.jsonPrimitive.content)
+        assertEquals(true, encoded[1].jsonObject["whatever"]!!.jsonPrimitive.boolean)
+    }
+
+    @Test
+    fun `An unknown anchor keeps the rest of the skin`() {
+        val configuration = load(json = """{
+            "Fonts": { "scorePrefix": "json" },
+            "HUD": [{ "type": "health_bar", "anchor": "Centre", "origin": "TopLeft" }]
+        }""")
+
+        assertEquals("json", configuration.fonts.scorePrefix)
+        assertEquals(Anchor.Center, configuration.hud.elements.single().anchor)
+        assertEquals(Anchor.TopLeft, configuration.hud.elements.single().origin)
+    }
+
+    @Test
+    fun `A skin_json without a HUD and a skin_ini has the default layout`() {
+        val configuration = load(json = """{ "Fonts": { "scorePrefix": "json" } }""", ini = "[General]\nCursorRotate: 0")
+        assertEquals(HUDSkinData.Default, configuration.hud)
     }
 
     @Test

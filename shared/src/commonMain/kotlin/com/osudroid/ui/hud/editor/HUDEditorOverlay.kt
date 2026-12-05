@@ -302,8 +302,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         if (element.origin != closest) {
             val previousOriginOffset = -(drawSize * element.origin)
             val originOffset = -(drawSize * closest)
-            element.origin = closest
-            element.scaleOrigin = closest
+            element.setTransformOrigin(closest)
             element.position -= originOffset - previousOriginOffset
         }
     }

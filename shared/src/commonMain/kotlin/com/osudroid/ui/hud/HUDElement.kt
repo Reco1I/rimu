@@ -11,6 +11,7 @@ import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.reco1l.verktex.data.px
 import kotlin.reflect.KClass
+import kotlinx.serialization.json.JsonObject
 import com.osudroid.ui.hud.elements.HUDAccuracyCounter
 import com.osudroid.ui.hud.elements.HUDAimErrorMeter
 import com.osudroid.ui.hud.elements.HUDAverageOffsetCounter
@@ -110,7 +111,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
      * The size of this element accounting for its scale, in pixels.
      */
     val transformedSize
-        get() = measuredSize * scale
+        get() = Vec2(measuredSize.x * scaleX, measuredSize.y * scaleY)
 
 
     // Elements sized by their content take their natural size, as in stable, even past the HUD's
@@ -125,6 +126,20 @@ abstract class HUDElement : Container(), IGameplayEvents {
     //region Skinning
 
     /**
+     * Whether the [anchor] was chosen by the player, see [HUDElementSkinData.isAnchorManual].
+     */
+    var isAnchorManual = false
+
+    /**
+     * Whether the [origin] was chosen by the player, see [HUDElementSkinData.isOriginManual].
+     */
+    var isOriginManual = false
+
+    // What the skin data had that the element doesn't read, written back as it was.
+    private var skinProperties = JsonObject(emptyMap())
+    private var skinExtra = JsonObject(emptyMap())
+
+    /**
      * Sets the skin data of the element.
      */
     open fun setSkinData(data: HUDElementSkinData?) {
@@ -134,9 +149,29 @@ abstract class HUDElement : Container(), IGameplayEvents {
 
         position = data.position
         anchor = data.anchor
-        origin = data.origin
-        scale = data.scale
-        scaleOrigin = data.origin
+        setTransformOrigin(data.origin)
+        scaleX = data.scaleX
+        scaleY = data.scaleY
+        rotationX = data.rotationX
+        rotationY = data.rotationY
+        rotationZ = data.rotationZ
+        skewX = data.skewX
+        skewY = data.skewY
+        alpha = data.alpha
+        isAnchorManual = data.isAnchorManual
+        isOriginManual = data.isOriginManual
+        skinProperties = data.properties
+        skinExtra = data.extra
+    }
+
+    /**
+     * Sets the [origin] of the element, which it's also scaled, rotated and skewed around.
+     */
+    fun setTransformOrigin(value: Vec2) {
+        origin = value
+        scaleOrigin = value
+        rotationOrigin = value
+        skewOrigin = value
     }
 
     /**
@@ -144,10 +179,21 @@ abstract class HUDElement : Container(), IGameplayEvents {
      */
     open fun getSkinData() = HUDElementSkinData(
         type = HUDElements[this::class].name,
+        position = position,
         anchor = anchor,
         origin = origin,
-        scale = scale,
-        position = position
+        scaleX = scaleX,
+        scaleY = scaleY,
+        rotationX = rotationX,
+        rotationY = rotationY,
+        rotationZ = rotationZ,
+        skewX = skewX,
+        skewY = skewY,
+        alpha = alpha,
+        isAnchorManual = isAnchorManual,
+        isOriginManual = isOriginManual,
+        properties = skinProperties,
+        extra = skinExtra,
     )
 
     //endregion

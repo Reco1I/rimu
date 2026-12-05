@@ -127,15 +127,19 @@ class HUDOverlay(
      */
     fun getSkinData(): HUDSkinData {
         return HUDSkinData(
-            elements = elements.map { it.getSkinData() }
+            elements = elements.map { it.getSkinData() } + unknownElements
         )
     }
+
+    // The elements of the layout of types this version doesn't have, written back as they were.
+    private var unknownElements = emptyList<HUDElementSkinData>()
 
     /**
      * Lays the HUD out from [layoutData], its hidden elements included when [showsHidden] is true.
      */
     fun setSkinData(layoutData: HUDSkinData, showsHidden: Boolean = false) {
         elements.forEach { it.removeSelf() }
+        unknownElements = layoutData.elements.filter { HUDElements[it.type] == null }
 
         // First pass: We attach everything so that elements can reference between them when
         // applying default layout.

@@ -23,6 +23,7 @@ import com.reco1l.verktex.graphics.DepthState
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.data.px
+import com.reco1l.verktex.ui.container.Container
 
 class HUDBackButton(private val game: GameplayState) : HUDElement() {
 
@@ -61,6 +62,14 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
     }
 
 
+    // Fades as the button is held, the element's own alpha being the skin's.
+    private val content = Container().apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+        alpha = 0.25f
+    }
+
+
     private var holdDurationMs = 0f
         set(value) {
             field = value.coerceIn(0f, requiredPressTimeMs)
@@ -69,7 +78,7 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
             val progress = if (requiredPressTimeMs > 0) field / requiredPressTimeMs else 0f
             val scale = 1f + progress / 2f
 
-            alpha = FloatInterpolation.floatAt(holdDurationMs, 0.25f, 0.5f, 0f, requiredPressTimeMs, Easing.OutCubic)
+            content.alpha = FloatInterpolation.floatAt(holdDurationMs, 0.25f, 0.5f, 0f, requiredPressTimeMs, Easing.OutCubic)
             backCircle.setPortion(progress)
             backCircle.scale = scale
             frontCircle.scale = scale
@@ -83,11 +92,10 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
     init {
         width = SIZE.px
         height = SIZE.px
-        alpha = 0.25f
-
-        +frontCircle
-        +backCircle
-        +arrow
+        content += frontCircle
+        content += backCircle
+        content += arrow
+        +content
     }
 
 
