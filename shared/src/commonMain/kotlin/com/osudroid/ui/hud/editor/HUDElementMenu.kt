@@ -48,10 +48,10 @@ object HUDElementMenu {
             }
 
             submenus["scale"] = addSubmenu({ text = string.hudEditor_scale }) {
-                slider("scaleX", "X", element.scaleX, 1f, HUDElementOverlay.MIN_SCALE, 5f, 0.01f, ::times) { value ->
+                slider("scaleX", "X", element.scaleX, 1f, MIN_SCALE, 5f, 0.01f, ::times) { value ->
                     editor.transform(element) { scaleX = value }
                 }
-                slider("scaleY", "Y", element.scaleY, 1f, HUDElementOverlay.MIN_SCALE, 5f, 0.01f, ::times) { value ->
+                slider("scaleY", "Y", element.scaleY, 1f, MIN_SCALE, 5f, 0.01f, ::times) { value ->
                     editor.transform(element) { scaleY = value }
                 }
             }
@@ -185,4 +185,7 @@ object HUDElementMenu {
     }
 
     private const val MENU_WIDTH = 260f
+
+    // The scales an element can be given on each axis.
+    private const val MIN_SCALE = 0.1f
 }

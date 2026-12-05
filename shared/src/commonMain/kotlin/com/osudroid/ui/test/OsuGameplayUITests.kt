@@ -4,7 +4,7 @@ import com.osudroid.ui.hud.HUDFont
 import com.osudroid.ui.hud.editor.HUDElementMenu
 import com.reco1l.verktex.testing.findComponentWhere
 import com.osudroid.ui.hud.HUDSkinData
-import com.osudroid.ui.hud.elements.HUDBPMCounter
+import com.osudroid.ui.hud.elements.HUDPPCounter
 import com.osudroid.ui.hud.elements.HUDAccuracyCounter
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Background
@@ -233,7 +233,14 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             // Made first: it gives the play its hit window, which elements read as they're made.
             FakeGameplayDriver(this, gameScene, listOf(hud))
 
-            val editor = HUDEditorOverlay(hud, onClosed = { log("Closed") })
+            lateinit var editor: HUDEditorOverlay
+            var closes = 0
+            editor = HUDEditorOverlay(hud, onClosed = {
+                closes++
+                log("Closed")
+                // Opened again, so the steps can be run again from the start.
+                Verktex.scheduleOnUpdate { editor.open() }
+            })
             editor.open()
 
             // Pressed as the player would, through the handles over the elements.
@@ -261,12 +268,12 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 input.drag(editor.toolbar.grip, Anchor.Center, Vec2(-4f, 6f))
                 expect("the toolbar didn't move") { editor.toolbar.toSceneSpace(0f, 0f) != start }
             }
-            step("Add a BPM counter") {
+            step("Add a PP counter") {
                 input.click(editor.toolbar.addButton)
                 input.wait(0.4f)
-                input.click { editor.picker.previews.find { it.element is HUDBPMCounter } }
+                input.click { editor.picker.previews.find { it.element is HUDPPCounter } }
                 input.wait(0.4f)
-                expect("the BPM counter isn't selected") { editor.selected is HUDBPMCounter && !editor.picker.isShown }
+                expect("the PP counter isn't selected") { editor.selected is HUDPPCounter && !editor.picker.isShown }
             }
             step("Select the first element") { input.click { element(0) } }
             step("Drag it") {
@@ -320,18 +327,22 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 input.click(editor.toolbar.resetButton)
                 answer(yes = true)
                 expect("the layout isn't the default") {
-                    hud.elements.none { it is HUDBPMCounter } && hud.elements.size == HUDSkinData.Default.elements.size
+                    hud.elements.none { it is HUDPPCounter } && hud.elements.size == HUDSkinData.Default.elements.size
                 }
             }
             step("Keep editing after discarding is cancelled") {
+                var before = 0
+                input.waitUntil { before = closes; true }
                 input.click(editor.toolbar.discardButton)
                 answer(yes = false)
-                expect("the editor closed") { editor.isOpen }
+                expect("the editor closed") { closes == before }
             }
             step("Discard the changes") {
+                var before = 0
+                input.waitUntil { before = closes; true }
                 input.click(editor.toolbar.discardButton)
                 answer(yes = true)
-                expect("the editor is still open") { !editor.isOpen }
+                expect("the editor didn't close") { closes == before + 1 }
             }
         }
 

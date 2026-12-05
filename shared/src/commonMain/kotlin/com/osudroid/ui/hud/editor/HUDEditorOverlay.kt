@@ -79,6 +79,10 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
                     if (children.remove(it)) {
                         children.add(it)
                     }
+                    if (it.backdrop.parent == underlay) {
+                        it.backdrop.removeSelf()
+                        underlay += it.backdrop
+                    }
                 }
             }
         }
@@ -90,6 +94,13 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         private set
 
     private val handles = mutableMapOf<HUDElement, HUDElementOverlay>()
+
+    // Behind the HUD's elements, where the handles draw their tints and outlines.
+    private val underlay = Container().apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+        timing.source = Verktex.clock
+    }
 
     /**
      * The handle of [element], null until the editor's next update after it's added.
@@ -132,6 +143,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         hasChanges = false
         hud.editor = this
         hud.setSkinData(OsuSkin.current.hud, showsHidden = true)
+        hud.addBehindElements(underlay)
         if (toolbar.parent == null) {
             Verktex.addOverlay(toolbar)
         }
@@ -149,6 +161,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         selected = null
         picker.hide()
         Verktex.removeOverlay(toolbar)
+        underlay.removeSelf()
         hud.editor = null
         hud.setSkinData(OsuSkin.current.hud)
         onClosed()
@@ -228,13 +241,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     }
 
     /**
-     * Records that [element]'s layout was changed through its handle, e.g. resized.
-     */
-    fun onElementChanged() {
-        hasChanges = true
-    }
-
-    /**
      * Gives [element] the layout it had before it was first changed.
      */
     fun restore(element: HUDElement) {
@@ -288,6 +294,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
                 iterator.remove()
                 restoreData.remove(element)
                 handle.removeSelf()
+                handle.backdrop.removeSelf()
 
                 if (selected == element) {
                     selected = null
@@ -300,6 +307,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
                 val handle = HUDElementOverlay(element, this)
                 handles[element] = handle
                 this += handle
+                underlay += handle.backdrop
             }
         }
     }

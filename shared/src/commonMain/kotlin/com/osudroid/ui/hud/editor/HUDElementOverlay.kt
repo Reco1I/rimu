@@ -3,10 +3,9 @@ package com.osudroid.ui.hud.editor
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Dimension
-import com.reco1l.verktex.data.Vec2
-import com.reco1l.verktex.data.pct
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
@@ -24,14 +23,11 @@ import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.Verktex
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
 
 /**
- * The handle of an element in the [HUDEditorOverlay]: a tint over the element, and while it's selected its outline,
- * its name, the line to its anchor, its toolbar (delete, restore, properties) and the tips that resize it, all
- * following the element as it's drawn, rotated and skewed. Corner tips keep its proportions, edge tips stretch it.
+ * The handle of an element in the [HUDEditorOverlay]: behind the element ([backdrop]) a tint, and while it's selected
+ * its outline and the line to its anchor; in front of it, while it's selected, its name, its toolbar (delete, restore,
+ * properties), all following the element as it's drawn, rotated and skewed. It's resized from the properties' menu.
  */
 class HUDElementOverlay(private val element: HUDElement, private val editor: HUDEditorOverlay) : Container() {
 
@@ -46,8 +42,10 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
             field = value
 
             tint.alpha = if (value) 0.5f else 0.15f
-            selection.clearTransforms()
-            selection.fadeTo(if (value) 1f else 0f, 0.1f)
+            for (part in listOf(selection, backdropSelection)) {
+                part.clearTransforms()
+                part.fadeTo(if (value) 1f else 0f, 0.1f)
+            }
             if (!value) closeMenu()
         }
 
@@ -94,14 +92,25 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         text = element.name
     }
 
-    private val tips = listOf(
-        Tip(Anchor.TopLeft), Tip(Anchor.TopRight), Tip(Anchor.BottomRight), Tip(Anchor.BottomLeft),
-        Tip(Anchor.TopCenter), Tip(Anchor.CenterRight), Tip(Anchor.BottomCenter), Tip(Anchor.CenterLeft),
-    )
-
-    // What's shown while the element is selected.
+    // What's shown in front of the element while it's selected.
     private val selection = Container().apply {
         alpha = 0f
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+    }
+
+    // What's shown behind the element while it's selected.
+    private val backdropSelection = Container().apply {
+        alpha = 0f
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+    }
+
+    /**
+     * What's drawn behind the element, which the editor adds behind the HUD's elements: the tint, and while it's
+     * selected the outline and the line to the anchor.
+     */
+    val backdrop = Container().apply {
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
     }
@@ -118,13 +127,14 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         propertiesButton = Button(FAIcon.Sliders) { toggleMenu() }
         toolbar += propertiesButton
 
-        selection += connectionLine
-        outline.forEach { selection += it }
+        backdropSelection += connectionLine
+        outline.forEach { backdropSelection += it }
+        backdrop += tint
+        backdrop += backdropSelection
+
         selection += toolbar
         selection += nameText
-        tips.forEach { selection += it }
 
-        +tint
         +selection
     }
 
@@ -154,7 +164,6 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
     }
 
     override fun onUpdate(clock: FrameClock) {
-        val matrix = element.localToHUDMatrix()
         val size = element.measuredSize
         val corners = element.transformedCorners()
 
@@ -203,120 +212,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
             toolbar.y = (top - TOOLBAR_MARGIN).px
         }
 
-        for (tip in tips) {
-            val point = matrix.transform(size.x * tip.point.x, size.y * tip.point.y)
-            tip.x = point.x.px
-            tip.y = point.y.px
-            tip.isVisible = tip.isUsable
-        }
-
         super.onUpdate(clock)
-    }
-
-
-    /**
-     * A handle at a [point] of the element (in fractions of its size) that resizes it around its origin: a corner
-     * keeps its proportions, the middle of an edge only stretches it across that edge.
-     */
-    private inner class Tip(val point: Vec2) : Container() {
-
-        private val isCorner = point.x != 0.5f && point.y != 0.5f
-
-        private var pointerId = -1
-        private var lastX = 0f
-        private var lastY = 0f
-
-        /**
-         * Whether resizing from the tip moves it: not at the element's origin, which stays in place.
-         */
-        val isUsable: Boolean
-            get() = if (isCorner) {
-                point.x != element.origin.x && point.y != element.origin.y
-            } else if (point.x == 0.5f) {
-                point.y != element.origin.y
-            } else {
-                point.x != element.origin.x
-            }
-
-        init {
-            origin = Anchor.Center
-            width = TIP_SIZE.px
-            height = TIP_SIZE.px
-
-            // Bigger than it's drawn, to be easier to touch.
-            +Box().apply {
-                anchor = Anchor.Center
-                origin = Anchor.Center
-                color = ACCENT
-                radius = CornerRadius(TIP_SIZE.px)
-                width = (if (isCorner) 0.5f else 0.4f).pct
-                height = (if (isCorner) 0.5f else 0.4f).pct
-            }
-        }
-
-        override fun onInputEvent(event: InputEvent): Boolean {
-            if (!isVisible || event !is PointerEvent) {
-                return false
-            }
-
-            if (event.action == PointerEvent.Action.Down) {
-                if (pointerId != -1 || !containsScenePoint(event.x, event.y)) {
-                    return false
-                }
-                pointerId = event.pointerId
-                lastX = event.x
-                lastY = event.y
-                return true
-            }
-
-            if (event.pointerId != pointerId) {
-                return false
-            }
-
-            if (event.action != PointerEvent.Action.Move) {
-                pointerId = -1
-                return event.action != PointerEvent.Action.Cancel
-            }
-
-            // Pointers move in window pixels, the element in the HUD's, and it's resized along its own axes.
-            val delta = editor.hud.toLocalDelta(event.x - lastX, event.y - lastY)
-            lastX = event.x
-            lastY = event.y
-
-            val inverse = element.localToHUDMatrix().apply { invert() }
-            val origin = inverse.transform(0f, 0f)
-            val local = inverse.transform(delta.x, delta.y) - origin
-
-            val size = element.measuredSize
-            if (size.x <= 0f || size.y <= 0f) {
-                return true
-            }
-
-            // How much the tip moved away from the origin, in fractions of the distance between them.
-            fun growth(local: Float, size: Float, point: Float, origin: Float): Float {
-                val span = (point - origin) * size
-                return if (abs(span) < 0.0001f) 0f else local / span
-            }
-
-            val growthX = if (point.x == 0.5f) 0f else growth(local.x, size.x, point.x, element.origin.x)
-            val growthY = if (point.y == 0.5f) 0f else growth(local.y, size.y, point.y, element.origin.y)
-
-            editor.transform(element) {
-                if (isCorner) {
-                    val factor = 1f + (growthX + growthY) / 2f
-                    val clamped = factor.coerceIn(
-                        max(MIN_SCALE / scaleX, MIN_SCALE / scaleY),
-                        min(MAX_SCALE / scaleX, MAX_SCALE / scaleY),
-                    )
-                    scaleX *= clamped
-                    scaleY *= clamped
-                } else {
-                    scaleX = (scaleX * (1f + growthX)).coerceIn(MIN_SCALE, MAX_SCALE)
-                    scaleY = (scaleY * (1f + growthY)).coerceIn(MIN_SCALE, MAX_SCALE)
-                }
-            }
-            return true
-        }
     }
 
 
@@ -343,7 +239,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
                 anchor = Anchor.Center
                 origin = Anchor.Center
                 iconSize = 22f.px
-                color = ACCENT
+                color = Colors.White
             }
         }
 
@@ -382,14 +278,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
 
     companion object {
         private val ACCENT = Color3(0xF27272)
-        private const val TIP_SIZE = 36f
         private const val BUTTON_SIZE = 46f
         private const val TOOLBAR_MARGIN = 10f
-
-        /**
-         * The scales an element can be resized to on each axis.
-         */
-        const val MIN_SCALE = 0.1f
-        const val MAX_SCALE = 10f
     }
 }

@@ -89,6 +89,14 @@ class HUDOverlay(
         keepEditorInFront()
     }
 
+    /**
+     * Adds [component] behind every element, e.g. the editor's outlines of the elements.
+     */
+    fun addBehindElements(component: Component) {
+        component.removeSelf()
+        add(0, component)
+    }
+
     private fun keepEditorInFront() {
         val editor = editor ?: return
         if (children.remove(editor)) {
