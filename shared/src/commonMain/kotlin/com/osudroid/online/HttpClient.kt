@@ -35,7 +35,7 @@ val NetworkJson = Json(LenientJson) {
 
 /**
  * The game's HTTP client, over Verktex's [Network]. Requests are suspend functions, made from a
- * coroutine (e.g. [com.osudroid.utils.async]):
+ * coroutine (e.g. one launched in [com.osudroid.OsuGame.scope]):
  *
  * ```
  * val room = httpClient.get(url) { parameter("id", id) }.body<Room>()

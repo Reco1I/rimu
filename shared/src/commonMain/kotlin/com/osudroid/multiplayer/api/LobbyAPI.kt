@@ -1,17 +1,13 @@
 package com.osudroid.multiplayer.api
 
-import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
 
 import com.osudroid.BuildSettings
 import com.osudroid.debug.MockRoom
 import com.osudroid.multiplayer.api.data.Room
 import com.osudroid.multiplayer.api.data.RoomBeatmap
-import com.osudroid.multiplayer.api.data.RoomMods
-import com.osudroid.multiplayer.api.data.RoomStatus
-import com.osudroid.multiplayer.api.data.TeamMode
-import com.osudroid.multiplayer.api.data.WinCondition
-import com.osudroid.multiplayer.api.data.parseGameplaySettings
+import com.osudroid.multiplayer.api.data.LobbyRoomPayload
+import com.osudroid.multiplayer.api.data.decodeEach
 import com.osudroid.online.httpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
@@ -58,7 +54,7 @@ object LobbyAPI {
             )
         }
 
-        // Read as JSON, the rooms are made as the socket's events make them.
+        // Read room by room, so that a malformed one is the only one left out.
         val rooms = httpClient.get("$HOST$GET_ROOMS") {
             if (sign != null || query != null) {
                 url {
@@ -71,29 +67,7 @@ object LobbyAPI {
             }
         }.body<JsonArray>()
 
-        return List(rooms.size) { i ->
-
-            val json = rooms.optJsonObject(i) ?: return@List null
-
-            try {
-                Room(
-                    id = json.getLong("id"),
-                    name = json.getString("name"),
-                    isLocked = json.getBoolean("isLocked"),
-                    maxPlayers = json.getInt("maxPlayers"),
-                    mods = RoomMods(json.getJsonArray("mods").toString()),
-                    gameplaySettings = parseGameplaySettings(json.getJsonObject("gameplaySettings")),
-                    teamMode = TeamMode.fromWire(json.getString("teamMode")) ?: TeamMode.HeadToHead,
-                    winCondition = WinCondition.fromWire(json.getString("winCondition")) ?: WinCondition.ScoreV1,
-                    playerCount = json.getInt("playerCount"),
-                    playerNames = json.optString("playerNames", ""),
-                    status = RoomStatus.fromWire(json.getString("status"))
-                )
-            } catch (_: Exception) {
-                null
-            }
-
-        }.filterNotNull()
+        return rooms.decodeEach<LobbyRoomPayload>().map { it.toRoom() }
     }
 
     /**

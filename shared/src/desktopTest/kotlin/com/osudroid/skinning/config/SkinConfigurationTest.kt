@@ -9,7 +9,9 @@ import com.reco1l.verktex.data.Vec2
 import java.io.File
 import java.nio.file.Files
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -174,5 +176,35 @@ class SkinConfigurationTest {
         val translucent = SkinJson.encodeToJsonElement(HexColorSerializer, Color4(255, 0, 0, 128)).toString().trim('"')
         assertEquals("#80FF0000", translucent)
         assertEquals(Color4(255, 0, 0, 128), Color4(translucent))
+    }
+
+    @Test
+    fun `Test lenient parsing`() {
+        val json = json(
+            """
+            {
+                // A comment
+                "a": 1,
+                b: "two",
+            }
+            """
+        )
+
+        assertEquals(1, json["a"]!!.jsonPrimitive.int)
+        assertEquals("two", json["b"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `Test merging missing keys`() {
+        val target = json("""{"a": 1, "nested": {"b": 2}}""")
+        val source = json("""{"a": 5, "c": 3, "nested": {"b": 9, "d": 4}}""")
+
+        val merged = mergeMissing(target, source)
+
+        assertEquals(1, merged["a"]!!.jsonPrimitive.int)
+        assertEquals(3, merged["c"]!!.jsonPrimitive.int)
+        val nested = merged["nested"]!!.jsonObject
+        assertEquals(2, nested["b"]!!.jsonPrimitive.int)
+        assertEquals(4, nested["d"]!!.jsonPrimitive.int)
     }
 }

@@ -5,28 +5,32 @@ import kotlin.jvm.JvmStatic
 import com.osudroid.OsuGame
 import com.osudroid.multiplayer.logMultiplayer
 
-import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
 
 import kotlinx.serialization.json.JsonObject
 import com.osudroid.BuildSettings
 import com.osudroid.debug.MockSocket
 import com.osudroid.multiplayer.*
+import com.osudroid.multiplayer.api.data.BeatmapPayload
+import com.osudroid.multiplayer.api.data.GameplaySettingsPayload
+import com.osudroid.multiplayer.api.data.LiveScorePayload
+import com.osudroid.multiplayer.api.data.MatchScorePayload
+import com.osudroid.multiplayer.api.data.PlayerPayload
 import com.osudroid.multiplayer.api.data.PlayerStatus
+import com.osudroid.multiplayer.api.data.RoomStatePayload
+import com.osudroid.multiplayer.api.data.decodeEach
+import com.osudroid.multiplayer.api.data.decodePayload
+import com.osudroid.online.NetworkJson
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.encodeToJsonElement
 import com.osudroid.multiplayer.api.data.Room
 import com.osudroid.multiplayer.api.data.RoomMods
 import com.osudroid.multiplayer.api.data.RoomStatus
 import com.osudroid.multiplayer.api.data.RoomTeam
 import com.osudroid.multiplayer.api.data.TeamMode
 import com.osudroid.multiplayer.api.data.WinCondition
-import com.osudroid.multiplayer.api.data.parseBeatmap
-import com.osudroid.multiplayer.api.data.parseGameplaySettings
-import com.osudroid.multiplayer.api.data.parsePlayer
-import com.osudroid.multiplayer.api.data.parsePlayers
 import com.osudroid.ui.scenes.multi.RoomScene
 import com.osudroid.online.SecurityUtils
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.put
 import com.osudroid.online.OnlineManager
 import kotlin.concurrent.Volatile
 import com.reco1l.verktex.Verktex
@@ -65,8 +69,12 @@ object RoomAPI {
     private val beatmapChanged = Listener {
         logMultiplayer("RECEIVED: beatmapChanged -> ${it.contentToString()}")
 
-        val json = it[0] as? JsonObject
-        val beatmap = parseBeatmap(json)
+        val beatmap = try {
+            (it[0] as? JsonObject)?.let { json -> decodePayload<BeatmapPayload>(json).toRoomBeatmap() }
+        } catch (e: Exception) {
+            logMultiplayer("WARNING: beatmapChanged — malformed beatmap: ${it.contentToString()}")
+            return@Listener
+        }
 
         roomEventListener?.onRoomBeatmapChange(beatmap)
     }
@@ -123,7 +131,13 @@ object RoomAPI {
             logMultiplayer("WARNING: roomGameplaySettingsChanged — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
-        roomEventListener?.onRoomGameplaySettingsChange(parseGameplaySettings(json))
+        val settings = try {
+            decodePayload<GameplaySettingsPayload>(json).toSettings()
+        } catch (e: Exception) {
+            logMultiplayer("WARNING: roomGameplaySettingsChanged — malformed settings: ${it.contentToString()}")
+            return@Listener
+        }
+        roomEventListener?.onRoomGameplaySettingsChange(settings)
     }
 
     private val playerStatusChanged = Listener {
@@ -237,10 +251,13 @@ object RoomAPI {
 
     private val liveScoreData = Listener {
 
-        val json = it[0] as JsonArray
+        val array = it[0] as? JsonArray ?: run {
+            logMultiplayer("WARNING: liveScoreData — unexpected payload type: ${it.contentToString()}")
+            return@Listener
+        }
 
         //logMultiplayer("RECEIVED: liveScoreData -> ${it.contentToString()}")
-        roomEventListener?.onRoomLiveLeaderboard(json)
+        roomEventListener?.onRoomLiveLeaderboard(array.decodeEach<LiveScorePayload>().map { score -> score.toScoreBoardItem() })
     }
 
     // Server-to-client events
@@ -258,27 +275,7 @@ object RoomAPI {
         logMultiplayer("RECEIVED: initialConnection\n${json}")
 
         try {
-            val players = parsePlayers(json.getJsonArray("players"), json.getInt("maxPlayers"))
-            val activePlayers = players.filterNotNull()
-
-            val room = Room(
-                id = json.getString("id").toLong(),
-                name = json.getString("name"),
-                isLocked = json.getBoolean("isLocked"),
-                maxPlayers = json.getInt("maxPlayers"),
-                mods = RoomMods(json.getJsonArray("mods").toString()),
-                gameplaySettings = parseGameplaySettings(json.getJsonObject("gameplaySettings")),
-                teamMode = TeamMode.fromWire(json.getString("teamMode")) ?: TeamMode.HeadToHead,
-                winCondition = WinCondition.fromWire(json.getString("winCondition")) ?: WinCondition.ScoreV1,
-                playerCount = activePlayers.size,
-                playerNames = activePlayers.joinToString(separator = ", ") { p -> p.name },
-                sessionID = json.getString("sessionId")
-            )
-
-            room.players = players
-            room.host = json.getJsonObject("host").getString("id").toLong()
-            room.beatmap = parseBeatmap(json.optJsonObject("beatmap"))
-            room.status = RoomStatus.fromWire(json.getString("status"))
+            val room = decodePayload<RoomStatePayload>(json).toRoom()
 
             val localPlayer = room.playersMap[OnlineManager.getInstance().userId]
 
@@ -368,7 +365,12 @@ object RoomAPI {
             logMultiplayer("WARNING: playerJoined — unexpected payload type: ${it.contentToString()}")
             return@Listener
         }
-        val player = parsePlayer(json)
+        val player = try {
+            decodePayload<PlayerPayload>(json).toRoomPlayer()
+        } catch (e: Exception) {
+            logMultiplayer("WARNING: playerJoined — malformed player: ${it.contentToString()}")
+            return@Listener
+        }
 
         playerEventListener?.onPlayerJoin(player)
     }
@@ -403,7 +405,7 @@ object RoomAPI {
         }
 
         logMultiplayer("RECEIVED: allPlayersScoreSubmitted\n${array}")
-        roomEventListener?.onRoomFinalLeaderboard(array)
+        roomEventListener?.onRoomFinalLeaderboard(array.decodeEach<MatchScorePayload>().map { score -> score.toScoreInfo() })
     }
 
     private fun createErrorListener(expectedSocket: RoomSocket) = Listener {
@@ -530,15 +532,8 @@ object RoomAPI {
     @JvmStatic
     fun changeBeatmap(md5: String? = null, title: String? = null, artist: String? = null, version: String? = null, creator: String? = null) {
 
-        val json = buildJsonObject {
-
-            putIfNotNull("md5", md5)
-            putIfNotNull("title", title)
-            putIfNotNull("artist", artist)
-            putIfNotNull("version", version)
-            putIfNotNull("creator", creator)
-
-        }
+        // The fields given alone.
+        val json = NetworkJson.encodeToJsonElement(BeatmapChange(md5, title, artist, version, creator))
 
         socket?.emit("beatmapChanged", json) ?: run {
             logMultiplayer("WARNING: Tried to emit event 'beatmapChanged' while socket is null.")
@@ -585,7 +580,7 @@ object RoomAPI {
      */
     @JvmStatic
     fun setRoomMods(mods: String) {
-        socket?.emit("roomModsChanged", (LenientJson.parseToJsonElement(mods) as JsonArray)) ?: run {
+        socket?.emit("roomModsChanged", NetworkJson.parseToJsonElement(mods) as JsonArray) ?: run {
 			logMultiplayer("WARNING: Tried to emit event 'roomModsChanged' while socket is null.")
 			return
 		}
@@ -596,9 +591,7 @@ object RoomAPI {
      * Change the remove slider lock setting.
      */
     fun setRoomRemoveSliderLock(isEnabled: Boolean) {
-        val json = buildJsonObject {
-            put("isRemoveSliderLock", isEnabled)
-        }
+        val json = NetworkJson.encodeToJsonElement(GameplaySettingsChange(isRemoveSliderLock = isEnabled))
 
         socket?.emit("roomGameplaySettingsChanged", json) ?: run {
             logMultiplayer("WARNING: Tried to emit event 'roomGameplaySettingsChanged' while socket is null.")
@@ -611,9 +604,7 @@ object RoomAPI {
      * Change `free mods` condition.
      */
     fun setRoomFreeMods(value: Boolean) {
-        val json = buildJsonObject {
-            put("isFreeMod", value)
-        }
+        val json = NetworkJson.encodeToJsonElement(GameplaySettingsChange(isFreeMod = value))
 
         socket?.emit("roomGameplaySettingsChanged", json) ?: run {
             logMultiplayer("WARNING: Tried to emit event 'roomGameplaySettingsChanged' while socket is null.")
@@ -755,7 +746,7 @@ object RoomAPI {
      */
     @JvmStatic
     fun setPlayerMods(mods: String) {
-        socket?.emit("playerModsChanged", (LenientJson.parseToJsonElement(mods) as JsonArray)) ?: run {
+        socket?.emit("playerModsChanged", NetworkJson.parseToJsonElement(mods) as JsonArray) ?: run {
 			logMultiplayer("WARNING: Tried to emit event 'playerModsChanged' while socket is null.")
 			return
 		}
@@ -774,4 +765,16 @@ object RoomAPI {
         logMultiplayer("EMITTED: teamChanged -> $team")
     }
 
+
+    @Serializable
+    private class BeatmapChange(
+        val md5: String? = null,
+        val title: String? = null,
+        val artist: String? = null,
+        val version: String? = null,
+        val creator: String? = null,
+    )
+
+    @Serializable
+    private class GameplaySettingsChange(val isRemoveSliderLock: Boolean? = null, val isFreeMod: Boolean? = null)
 }

@@ -5,11 +5,11 @@ import com.osudroid.ui.scenes.results.MultiplayerResultsScene
 import com.osudroid.library.LibraryImport
 import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
+import com.osudroid.online.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.utils.*
-import kotlinx.serialization.json.JsonArray
 
 import com.reco1l.verktex.Verktex
 import com.osudroid.ui.scenes.songselect.SongSelect
@@ -142,26 +142,24 @@ class MultiplayerClient {
 
     // Leaderboard
 
-    fun onLiveLeaderboard(array: JsonArray) {
+    fun onLiveLeaderboard(items: List<ScoreBoardItem>) {
 
         // Only for the attempt of the room shown, not one left.
         val hud = roomScene?.loader?.player?.takeIf { Verktex.scene === it }?.hud ?: return
 
         if (hud.hasElement(HUDLeaderboard::class)) {
 
-            val itemsList = MutableList(array.size) { i ->
-                jsonToScoreboardItem(array.getJsonObject(i)).apply { rank = i + 1 }
-            }
+            items.forEachIndexed { i, item -> item.rank = i + 1 }
 
             hud.forEachElement { element ->
                 if (element is HUDLeaderboard) {
-                    element.nextItems = itemsList
+                    element.nextItems = items
                 }
             }
         }
     }
 
-    fun onFinalLeaderboard(array: JsonArray) {
+    fun onFinalLeaderboard(scores: List<ScoreInfo>) {
 
         finalData = null
 
@@ -170,21 +168,12 @@ class MultiplayerClient {
             return
         }
 
-        if (array.size == 0) {
+        if (scores.isEmpty()) {
             logMultiplayer("WARNING: Server provided empty final leaderboard.")
             return
         }
 
-        val list = mutableListOf<ScoreInfo>()
-
-        for (i in 0 until array.size) {
-            val json = array.optJsonObject(i) ?: continue
-            list.add(jsonToScoreInfo(json))
-        }
-
-        if (list.isEmpty()) {
-            return
-        }
+        val list = scores.toMutableList()
 
         // Replace server statistics with local in Head-to-Head mode.
         if (room?.isTeamVersus == false) {

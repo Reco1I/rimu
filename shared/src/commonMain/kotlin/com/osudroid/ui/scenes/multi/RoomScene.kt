@@ -19,7 +19,8 @@ import com.osudroid.beatmaplisting.BeatmapDownloader
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.utils.*
-import kotlinx.serialization.json.JsonArray
+import com.osudroid.online.ScoreBoardItem
+import com.osudroid.scoring.ScoreInfo
 
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.BuildSettings
@@ -1263,12 +1264,12 @@ class RoomScene(
 
     // Leaderboard
 
-    override fun onRoomLiveLeaderboard(leaderboard: JsonArray) {
+    override fun onRoomLiveLeaderboard(leaderboard: List<ScoreBoardItem>) {
         client.onLiveLeaderboard(leaderboard)
     }
 
-    override fun onRoomFinalLeaderboard(leaderboard: JsonArray) {
-        client.onFinalLeaderboard(leaderboard)
+    override fun onRoomFinalLeaderboard(scores: List<ScoreInfo>) {
+        client.onFinalLeaderboard(scores)
     }
 
     // Player related events

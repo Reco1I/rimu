@@ -1,10 +1,9 @@
 package com.osudroid.multiplayer.api
 
-import com.osudroid.utils.*
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
 
 import com.osudroid.multiplayer.api.data.Room
+import com.osudroid.online.ScoreBoardItem
+import com.osudroid.scoring.ScoreInfo
 import com.osudroid.multiplayer.api.data.RoomBeatmap
 import com.osudroid.multiplayer.api.data.RoomGameplaySettings
 import com.osudroid.multiplayer.api.data.RoomMods
@@ -116,10 +115,10 @@ interface IRoomEventListener {
     /**
      * Emit when the player sends a live score data for real-time leaderboard.
      */
-    fun onRoomLiveLeaderboard(leaderboard: JsonArray)
+    fun onRoomLiveLeaderboard(leaderboard: List<ScoreBoardItem>)
 
     /**
      * Emitted when all players have submitted their score.
      */
-    fun onRoomFinalLeaderboard(leaderboard: JsonArray)
+    fun onRoomFinalLeaderboard(scores: List<ScoreInfo>)
 }
