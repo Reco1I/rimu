@@ -1,11 +1,12 @@
 package com.osudroid.mods
 
-import com.osudroid.math.roundBy
+import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModCreatesGameplayOverlay
 import com.osudroid.mods.settings.*
 import com.osudroid.ui.game.FlashLightEntity
 import kotlin.jvm.JvmName
 import kotlin.math.round
+import kotlin.math.roundToInt
 
 /**
  * Represents the Flashlight mod.
@@ -43,7 +44,7 @@ class ModFlashlight : Mod(), IModCreatesGameplayOverlay {
     var sizeMultiplier by FloatModSetting(
         name = "Flashlight size",
         key = "sizeMultiplier",
-        valueFormatter = { "${it.roundBy(1)}x" },
+        valueFormatter = { "${it.toDecimalString(1)}x" },
         defaultValue = DEFAULT_SIZE_MULTIPLIER,
         minValue = 0.5f,
         maxValue = 2f,
@@ -66,11 +67,11 @@ class ModFlashlight : Mod(), IModCreatesGameplayOverlay {
     override val extraInformation
         get() = if (usesDefaultSettings) super.extraInformation else buildString {
             if (followDelay != DEFAULT_FOLLOW_DELAY) {
-                append("${(followDelay * 1000).roundBy(0).toInt()}ms, ")
+                append("${(followDelay * 1000).roundToInt()}ms, ")
             }
 
             if (sizeMultiplier != DEFAULT_SIZE_MULTIPLIER) {
-                append("${sizeMultiplier.roundBy(1)}x, ")
+                append("${sizeMultiplier.toDecimalString(1)}x, ")
             }
         }.substringBeforeLast(", ")
 

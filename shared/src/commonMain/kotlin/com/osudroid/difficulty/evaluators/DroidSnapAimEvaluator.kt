@@ -6,7 +6,7 @@ import com.osudroid.difficulty.DifficultyHitObject
 import com.osudroid.difficulty.DroidDifficultyHitObject
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.math.Interpolation
-import com.osudroid.math.toRadians
+import com.reco1l.verktex.math.toRadians
 import kotlin.math.*
 import kotlin.jvm.JvmStatic
 

@@ -20,8 +20,7 @@ import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.reco1l.verktex.math.Path
 import com.reco1l.verktex.ui.shape.PathShape
-import com.osudroid.math.MathUtils
-import com.osudroid.math.Precision
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Vector2
 import com.osudroid.ui.skin.FollowCirclePiece
 import com.osudroid.ui.skin.MainCirclePiece
@@ -446,7 +445,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             val xi = path.getX(i) + position.x
             val yi = path.getY(i) + position.y
 
-            if (!Precision.almostEquals(currentPos.x, xi) || !Precision.almostEquals(currentPos.y, yi)) {
+            if (!currentPos.x.almostEquals(xi) || !currentPos.y.almostEquals(yi)) {
                 outTarget.set(xi, yi)
                 return true
             }
@@ -777,7 +776,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             }
 
             if (Settings[OsuSettings.SnakingInSliders]) {
-                val percentage = MathUtils.clamp((timePreempt + elapsedSpanTime).toFloat() / (timePreempt / 3), 0f, 1f)
+                val percentage = ((timePreempt + elapsedSpanTime).toFloat() / (timePreempt / 3)).coerceIn(0f, 1f)
 
                 if (percentage < 1) {
                     applySnakeBodyLength(false, superPathMaxLength * percentage, false)
@@ -849,10 +848,10 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         if (startHit) {
             approachCircle.alpha = 0f
         } else {
-            approachCircle.alpha = 1 - MathUtils.clamp(elapsedTime.toFloat() / 0.05f, 0f, 1f)
+            approachCircle.alpha = 1 - (elapsedTime.toFloat() / 0.05f).coerceIn(0f, 1f)
         }
 
-        val percentage = MathUtils.clamp((elapsedSpanTime / spanDuration).toFloat(), 0f, 1f)
+        val percentage = (elapsedSpanTime / spanDuration).toFloat().coerceIn(0f, 1f)
         val bodyProgress = if (reverse) 1 - percentage else percentage
 
         if (shouldSnakeOut && Settings[OsuSettings.SnakingOutSliders] && completedSpanCount == beatmapSlider.spanCount - 1) {
@@ -937,7 +936,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         // - If the cursor has at some point left the expanded follow area, miss those nested objects instead.
 
         // Get current ball position.
-        val progress = MathUtils.clamp(elapsedSpanTime / spanDuration, 0.0, 1.0).toFloat()
+        val progress = (elapsedSpanTime / spanDuration).coerceIn(0.0, 1.0).toFloat()
         val ballPos = getPositionAt(if (reverse) 1 - progress else progress, false, false)
 
         val distanceTrackingThresholdSquared = getTrackingDistanceThresholdSquared(true)

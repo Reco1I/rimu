@@ -5,7 +5,6 @@ import com.osudroid.beatmaps.*
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow.Companion.hitWindow300ToOverallDifficulty
 import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.data.*
-import com.osudroid.math.roundBy
 import com.osudroid.mods.*
 import com.osudroid.ui.StarRatingBadge
 import com.osudroid.utils.ModHashMap
@@ -245,10 +244,10 @@ class BeatmapInfoWedge(
         // Using difficulty circle size is quite inaccurate here as the real circle size changes
         // depending on the height of the running device, but for the sake of comparison across
         // players, we assume the height of the device to be fixed.
-        difficulty.difficultyCS = difficulty.difficultyCS.roundBy(2)
-        difficulty.ar = difficulty.ar.roundBy(2)
-        difficulty.od = difficulty.od.roundBy(2)
-        difficulty.hp = difficulty.hp.roundBy(2)
+        difficulty.difficultyCS = (difficulty.difficultyCS * 100).roundToInt() / 100f
+        difficulty.ar = (difficulty.ar * 100).roundToInt() / 100f
+        difficulty.od = (difficulty.od * 100).roundToInt() / 100f
+        difficulty.hp = (difficulty.hp * 100).roundToInt() / 100f
 
         val minBpm = (beatmapInfo.bpmMin * totalSpeedMultiplier).roundToInt()
         val maxBpm = (beatmapInfo.bpmMax * totalSpeedMultiplier).roundToInt()

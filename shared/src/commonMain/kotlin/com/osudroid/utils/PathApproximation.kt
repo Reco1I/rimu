@@ -1,6 +1,6 @@
 package com.osudroid.utils
 
-import com.osudroid.math.Precision.almostEquals
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Vector2
 import kotlin.math.*
 import kotlinx.coroutines.CoroutineScope
@@ -140,7 +140,7 @@ object PathApproximation {
 
         // If we have a degenerate triangle where a side-length is almost zero, then give up and fall
         // back to a more numerically stable method.
-        if (almostEquals(0f, (b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y))) {
+        if (((b.y - a.y) * (c.x - a.x) - (b.x - a.x) * (c.y - a.y)).almostEquals(0f)) {
             return approximateBezier(controlPoints, scope)
         }
 

@@ -3,7 +3,6 @@ package com.osudroid.mods
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.game.replay.AutoplayGenerator
-import com.osudroid.math.MathUtils
 import com.osudroid.mods.hooks.IModAutomatesAim
 import com.osudroid.mods.hooks.IModPreventsFail
 import com.osudroid.utils.isInstanceOfAny
@@ -24,7 +23,7 @@ class ModAutopilot : Mod(), IModPreventsFail, IModAutomatesAim {
 
     // Within the window of a 50, at least 200 milliseconds, at most the miss window.
     override fun hittableRange(hitWindow: HitWindow) =
-        MathUtils.clamp(hitWindow.mehWindow + 100, 200.0, HitWindow.MISS_WINDOW)
+        (hitWindow.mehWindow + 100).coerceIn(200.0, HitWindow.MISS_WINDOW)
 
     override fun isCompatibleWith(other: Mod) =
         !other.isInstanceOfAny(ModRelax::class, ModAutoplay::class, ModNoFail::class) && super.isCompatibleWith(other)

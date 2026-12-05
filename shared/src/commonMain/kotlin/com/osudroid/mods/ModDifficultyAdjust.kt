@@ -4,7 +4,7 @@ import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.math.roundBy
+import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToDifficultyWithMods
 import com.osudroid.mods.hooks.IModApplicableToHitObjectWithMods
 import com.osudroid.mods.settings.*
@@ -30,7 +30,7 @@ class ModDifficultyAdjust @JvmOverloads constructor(
     var cs by DifficultyAdjustModSetting(
         name = "Circle size",
         key = "cs",
-        valueFormatter = { (it ?: defaultValue)?.roundBy(1)?.toString() ?: "None" },
+        valueFormatter = { (it ?: defaultValue)?.toDecimalString(1) ?: "None" },
         minValue = 0f,
         maxValue = 15f,
         step = 0.1f,
@@ -44,7 +44,7 @@ class ModDifficultyAdjust @JvmOverloads constructor(
     var ar by DifficultyAdjustModSetting(
         name = "Approach rate",
         key = "ar",
-        valueFormatter = { (it ?: defaultValue)?.roundBy(1)?.toString() ?: "None" },
+        valueFormatter = { (it ?: defaultValue)?.toDecimalString(1) ?: "None" },
         minValue = 0f,
         maxValue = 12.5f,
         step = 0.1f,
@@ -58,7 +58,7 @@ class ModDifficultyAdjust @JvmOverloads constructor(
     var od by DifficultyAdjustModSetting(
         name = "Overall difficulty",
         key = "od",
-        valueFormatter = { (it ?: defaultValue)?.roundBy(1)?.toString() ?: "None" },
+        valueFormatter = { (it ?: defaultValue)?.toDecimalString(1) ?: "None" },
         minValue = 0f,
         maxValue = 11f,
         step = 0.1f,
@@ -72,7 +72,7 @@ class ModDifficultyAdjust @JvmOverloads constructor(
     var hp by DifficultyAdjustModSetting(
         name = "Health drain",
         key = "hp",
-        valueFormatter = { (it ?: defaultValue)?.roundBy(1)?.toString() ?: "None" },
+        valueFormatter = { (it ?: defaultValue)?.toDecimalString(1) ?: "None" },
         minValue = 0f,
         maxValue = 11f,
         step = 0.1f,

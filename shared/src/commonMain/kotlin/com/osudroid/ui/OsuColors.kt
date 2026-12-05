@@ -3,7 +3,6 @@ package com.osudroid.ui
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.ColorInterpolation
-import com.osudroid.math.roundBy
 import kotlin.math.ceil
 
 /**
@@ -47,7 +46,7 @@ object OsuColors {
      */
     fun getStarRatingColor(point: Double): Color3 {
         // Mimics the MidpointRounding.AwayFromZero rounding from C#
-        val sr = ceil(point).toFloat().roundBy(2)
+        val sr = ceil(point).toFloat()
 
         if (sr < 0.1f) {
             return Color3(0xAAAAAA)
@@ -61,7 +60,7 @@ object OsuColors {
      */
     fun getStarRatingTextColor(point: Double): Color3 {
         // Mimics the MidpointRounding.AwayFromZero rounding from C#
-        val sr = ceil(point).toFloat().roundBy(2)
+        val sr = ceil(point).toFloat()
 
         if (sr < 6.5) {
             return Colors.Black

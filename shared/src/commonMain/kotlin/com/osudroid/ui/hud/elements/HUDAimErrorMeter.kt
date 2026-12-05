@@ -16,7 +16,7 @@ import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.shape.circle
 
 import com.osudroid.math.Vector2
-import com.osudroid.math.toRadians
+import com.reco1l.verktex.math.toRadians
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.utils.*
 import com.reco1l.verktex.data.Anchor

@@ -2,7 +2,7 @@ package com.osudroid.mods
 
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.game.objects.ObjectAppearance
-import com.osudroid.math.roundBy
+import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToObjectAppearance
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.isInstanceOfAny
@@ -29,7 +29,7 @@ class ModApproachDifferent : Mod(), IModApplicableToObjectAppearance {
     var scale by FloatModSetting(
         name = "Initial size",
         key = "scale",
-        valueFormatter = { it.roundBy(1).toString() },
+        valueFormatter = { it.toDecimalString(1) },
         defaultValue = 3f,
         minValue = 1.5f,
         maxValue = 10f,

@@ -5,7 +5,6 @@ import com.osudroid.beatmaps.timings.EffectControlPointManager
 import com.osudroid.beatmaps.timings.SampleControlPointManager
 import com.osudroid.beatmaps.timings.TimingControlPoint
 import com.osudroid.beatmaps.timings.TimingControlPointManager
-import com.osudroid.math.Precision
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -55,7 +54,8 @@ class BeatmapControlPoints {
         for (divisor in PREDEFINED_DIVISORS) {
             val distanceFromSnap = abs(time - getClosestSnappedTime(timingPoint, time, divisor))
 
-            if (Precision.definitelyBigger(closestTime, distanceFromSnap)) {
+            // Definitely closer, with a tolerance for floating point errors.
+            if (closestTime - 1e-7 > distanceFromSnap) {
                 closestDivisor = divisor
                 closestTime = distanceFromSnap
             }

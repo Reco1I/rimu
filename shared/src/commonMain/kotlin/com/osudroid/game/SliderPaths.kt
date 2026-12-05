@@ -3,7 +3,7 @@ package com.osudroid.game
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.math.Interpolation
-import com.osudroid.math.Precision
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Vector2
 import com.osudroid.settings.OsuSettings
 import com.osudroid.utils.PathApproximation
@@ -151,7 +151,7 @@ class SliderPath(@JvmField val pathType: SliderPathType, anchorPointCount: Int) 
         val d0 = getLength(index - 1)
         val d1 = getLength(index)
 
-        if (Precision.almostEquals(d0, d1)) {
+        if (d0.almostEquals(d1)) {
             out.set(getX(index - 1), getY(index - 1))
             return
         }

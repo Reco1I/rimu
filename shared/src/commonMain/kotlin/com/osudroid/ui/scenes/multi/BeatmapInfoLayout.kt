@@ -3,7 +3,7 @@ package com.osudroid.ui.scenes.multi
 import com.osudroid.GameMode
 import com.osudroid.data.*
 import com.osudroid.library.BeatmapCache
-import com.osudroid.math.roundBy
+import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.multiplayer.api.data.*
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.StarRatingBadge
@@ -281,10 +281,10 @@ class BeatmapInfoLayout(
         bpmBadge.text = if (minBpm == maxBpm) commonBpm.toString() else "$minBpm-$maxBpm ($commonBpm)"
 
         // Round to 2 decimal places.
-        arText.value = difficulty.ar.roundBy(2).toString()
-        odText.value = difficulty.od.roundBy(2).toString()
-        csText.value = difficulty.difficultyCS.roundBy(2).toString()
-        hpText.value = difficulty.hp.roundBy(2).toString()
+        arText.value = difficulty.ar.toDecimalString(2)
+        odText.value = difficulty.od.toDecimalString(2)
+        csText.value = difficulty.difficultyCS.toDecimalString(2)
+        hpText.value = difficulty.hp.toDecimalString(2)
         starRatingBadge.rating = beatmapInfo.getStarRating().toDouble()
     }
 

@@ -7,8 +7,8 @@ import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.difficulty.DroidDifficultyHitObject
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.math.Interpolation
-import com.osudroid.math.toDegrees
-import com.osudroid.math.toRadians
+import com.reco1l.verktex.math.toDegrees
+import com.reco1l.verktex.math.toRadians
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModHidden
 import com.osudroid.mods.ModTraceable

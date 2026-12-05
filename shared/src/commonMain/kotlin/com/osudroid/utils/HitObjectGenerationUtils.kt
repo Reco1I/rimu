@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderHitObject
-import com.osudroid.math.Precision
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Random
 import com.osudroid.math.Vector2
 import com.osudroid.math.Vector4
@@ -396,7 +396,7 @@ object HitObjectGenerationUtils {
         val relativeRotation =
             atan2(centerOfMassModified.y, centerOfMassModified.x) - atan2(centerOfMassOriginal.y, centerOfMassOriginal.x)
 
-        if (!Precision.almostEquals(relativeRotation, 0f)) {
+        if (!relativeRotation.almostEquals(0f)) {
             rotateSlider(slider, relativeRotation, scope)
         }
     }

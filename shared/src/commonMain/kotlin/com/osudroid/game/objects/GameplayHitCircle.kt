@@ -7,7 +7,6 @@ import com.reco1l.verktex.settings.Settings
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
-import com.osudroid.math.MathUtils
 import com.osudroid.ui.skin.MainCirclePiece
 import com.osudroid.ui.skin.SkinComponent
 import com.reco1l.verktex.ui.transformsAt
@@ -219,7 +218,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         }
 
         approachCircle.clearTransforms()
-        approachCircle.alpha = 1 - MathUtils.clamp(passedTime / 0.05f, 0f, 1f)
+        approachCircle.alpha = 1 - (passedTime / 0.05f).coerceIn(0f, 1f)
 
         // If passed too much time, counting it as miss
         if (passedTime > mehWindow) {

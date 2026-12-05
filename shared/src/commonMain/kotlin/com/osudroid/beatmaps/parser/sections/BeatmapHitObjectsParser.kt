@@ -11,7 +11,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPath
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.math.Precision.almostEquals
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Vector2
 import kotlin.math.max
 import kotlin.math.min
@@ -135,10 +135,7 @@ object BeatmapHitObjectsParser : BeatmapSectionParser() {
                 if (beatmap.formatVersion < FIRST_LAZER_VERSION) {
                     if (it.size != 3) {
                         sliderType = SliderPathType.Bezier
-                    } else if (almostEquals(
-                        0f,
-                        (it[1].y - it[0].y) * (it[2].x - it[0].x) - (it[1].x - it[0].x) * (it[2].y - it[0].y)
-                    )) {
+                    } else if (((it[1].y - it[0].y) * (it[2].x - it[0].x) - (it[1].x - it[0].x) * (it[2].y - it[0].y)).almostEquals(0f)) {
                         // osu!stable special-cased co-linear perfect curves to a linear path
                         sliderType = SliderPathType.Linear
                     }

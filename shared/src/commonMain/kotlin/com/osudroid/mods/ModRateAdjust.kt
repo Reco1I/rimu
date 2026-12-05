@@ -1,6 +1,6 @@
 package com.osudroid.mods
 
-import com.osudroid.math.roundBy
+import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.mods.settings.*
 
@@ -15,7 +15,7 @@ sealed class ModRateAdjust(trackRateMultiplier: Float = 1f) : Mod(), IModApplica
     open var trackRateMultiplier by FloatModSetting(
         name = "Track rate multiplier",
         key = "rateMultiplier",
-        valueFormatter = { "${it.roundBy(2)}x" },
+        valueFormatter = { "${it.toDecimalString(2)}x" },
         defaultValue = 1f,
         minValue = 0.5f,
         maxValue = 2f,

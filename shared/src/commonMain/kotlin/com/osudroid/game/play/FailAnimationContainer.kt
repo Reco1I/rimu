@@ -2,7 +2,7 @@ package com.osudroid.game.play
 
 import com.osudroid.audio.MusicService
 import com.osudroid.game.objects.GameObject
-import com.osudroid.math.MathUtils
+import com.reco1l.verktex.math.PI_F
 import com.osudroid.ui.game.GameplayPlayfield
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
@@ -114,6 +114,6 @@ class FailAnimationContainer(
         const val MIN_FREQUENCY = 101f
 
         private const val FRAME_TIME = 1 / 60f
-        private const val DEGREES_PER_RADIAN = 180 / MathUtils.PI_F
+        private const val DEGREES_PER_RADIAN = 180 / PI_F
     }
 }

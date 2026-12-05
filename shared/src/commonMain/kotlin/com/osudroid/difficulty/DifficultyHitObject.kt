@@ -7,7 +7,7 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderRepeat
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.math.Interpolation
-import com.osudroid.math.Precision.almostEquals
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Vector2
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModHidden
@@ -481,7 +481,7 @@ abstract class DifficultyHitObject(
 
             // Stop here if the slider has very short duration, allowing the player to essentially
             // complete the slider without movement, making travel distance and time irrelevant.
-            if (almostEquals(obj.startTime, obj.endTime)) {
+            if (obj.startTime.almostEquals(obj.endTime)) {
                 return
             }
         }

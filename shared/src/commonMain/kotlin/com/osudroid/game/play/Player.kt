@@ -33,7 +33,6 @@ import com.osudroid.game.objects.PoolSizes
 import com.osudroid.ui.game.ReplayControls
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
-import com.osudroid.math.MathUtils
 import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.mods.hooks.IModShiftsPitch
 import com.osudroid.resources.Res
@@ -1475,7 +1474,7 @@ abstract class Player(
             return
         }
 
-        val target = MathUtils.clamp(targetTimeSeconds, firstObjectStartTime, lastObjectEndTime)
+        val target = targetTimeSeconds.coerceIn(firstObjectStartTime, lastObjectEndTime)
         val gameplay = tree.gameplay
 
         if (!gameplay.isFastForwarding) {

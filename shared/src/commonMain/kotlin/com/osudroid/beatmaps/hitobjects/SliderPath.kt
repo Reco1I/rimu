@@ -1,6 +1,6 @@
 package com.osudroid.beatmaps.hitobjects
 
-import com.osudroid.math.Precision.almostEquals
+import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Vector2
 import com.osudroid.utils.PathApproximation
 import kotlinx.coroutines.CoroutineScope
@@ -234,7 +234,7 @@ class SliderPath @JvmOverloads constructor(
         val d1 = cumulativeLength[i]
 
         // Avoid division by and almost-zero number in case two points are extremely close to each other.
-        if (almostEquals(d0, d1)) {
+        if (d0.almostEquals(d1)) {
             return p0
         }
 

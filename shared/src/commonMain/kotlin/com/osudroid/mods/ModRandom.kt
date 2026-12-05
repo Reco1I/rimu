@@ -4,7 +4,7 @@ import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.math.Random
-import com.osudroid.math.roundBy
+import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToBeatmap
 import com.osudroid.mods.settings.*
 import com.osudroid.utils.HitObjectGenerationUtils
@@ -44,7 +44,7 @@ class ModRandom : Mod(), IModApplicableToBeatmap {
     var angleSharpness by FloatModSetting(
         name = "Angle sharpness",
         key = "angleSharpness",
-        valueFormatter = { it.roundBy(1).toString() },
+        valueFormatter = { it.toDecimalString(1) },
         defaultValue = 7f,
         minValue = 1f,
         maxValue = 10f,
