@@ -13,6 +13,9 @@ platform (`verktex/docs/web-platform.md`), and `:webApp` is its page.
 ./gradlew :webApp:wasmJsBrowserDistribution
 ```
 
+The **Web** workflow (`.github/workflows/web.yml`) builds the distribution on every push to `main` and
+publishes it to GitHub Pages, at https://reco1i.github.io/rimu/ (`?uitests` for the UI test browser).
+
 The run configurations **rimu!: Game (Web)** and **rimu!: UI Tests (Web)** run these, with
 `--continuous` to rebuild on changes.
 

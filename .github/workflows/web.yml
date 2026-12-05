@@ -1,0 +1,70 @@
+name: Web
+
+# Builds the game for browsers (:webApp, Kotlin/Wasm, see docs/web.md) and publishes it to GitHub
+# Pages, at https://reco1i.github.io/rimu/ (the UI test browser at ?uitests). It runs on every push
+# to main, or by hand from the Actions tab ("Run workflow").
+#
+# The repository's Pages must be published from GitHub Actions (Settings > Pages > Source). The page
+# needs no special headers: the database's worker keeps it with the opfs-sahpool VFS, which works
+# without COOP/COEP, and every path the page loads (rimu.js, its .wasm, the worker, assets/) is
+# relative to it, so it works under /rimu/.
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time, the latest push winning, but a deployment that started is never cancelled.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the web application
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v6
+      with:
+        # Verktex, the engine.
+        submodules: recursive
+
+    - name: Setup JDK 17 and Gradle
+      uses: ./.github/actions/setup-java-gradle
+
+    # Production webpack bundle, with the assets (assets/ and its assets.txt) next to the page.
+    - name: Build the distribution
+      run: ./gradlew :webApp:wasmJsBrowserDistribution
+
+    - name: Check the distribution
+      run: |
+        dist=webApp/build/dist/wasmJs/productionExecutable
+        ls -la "$dist"
+        test -f "$dist/index.html"
+        test -f "$dist/rimu.js"
+        test -f "$dist/assets/assets.txt"
+        ls "$dist"/*.wasm
+
+    - name: Upload the page
+      uses: actions/upload-pages-artifact@v5
+      with:
+        path: webApp/build/dist/wasmJs/productionExecutable
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - name: Deploy
+      id: deployment
+      uses: actions/deploy-pages@v4
