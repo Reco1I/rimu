@@ -1,5 +1,11 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.ui.hud.HUDNumberText
+
+import com.osudroid.ui.hud.HUDFont
+
+import com.osudroid.ui.hud.HUDElementProperty
+
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Vec2
@@ -13,8 +19,6 @@ import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.transformSequence
 
 import com.osudroid.ui.hud.HUDElement
-import com.osudroid.ui.skin.SkinComponent
-import com.osudroid.ui.skin.SkinPieces
 import com.osudroid.ui.hud.GameplayState
 import com.osudroid.skinning.config.OsuSkin
 import kotlin.math.abs
@@ -33,8 +37,19 @@ import kotlin.math.roundToInt
  */
 class HUDComboCounter : HUDElement() {
 
+    override val properties
+        get() = listOf(HUDFont.ComboProperty)
 
-    private val popOutCount = if (Settings[OsuSettings.AnimateComboText]) SkinPieces.current.create(SkinComponent.ComboFont).also {
+    override fun onPropertyChanged(property: HUDElementProperty<*>) {
+        if (property === HUDFont.ComboProperty) {
+            val font = this[HUDFont.ComboProperty]
+            popOutCount?.font = font
+            displayedCountTextSprite.font = font
+        }
+    }
+
+
+    private val popOutCount = if (Settings[OsuSettings.AnimateComboText]) HUDNumberText(HUDFont.Combo).also {
 
         it.alpha = 0f
         it.text = "0x"
@@ -46,7 +61,7 @@ class HUDComboCounter : HUDElement() {
 
     } else null
 
-    private val displayedCountTextSprite = SkinPieces.current.create(SkinComponent.ComboFont).also {
+    private val displayedCountTextSprite = HUDNumberText(HUDFont.Combo).also {
 
         it.alpha = 0f
         it.text = "0x"

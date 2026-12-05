@@ -174,4 +174,8 @@
     <string name="notification_difficulty_text">During this process, the game may suffer performance degradation.</string>
     <string name="notification_difficulty_progress">%d%% of the beatmaps calculated.</string>
     <string name="multiplayer_room_click_to_change_beatmap">Click to change beatmap</string>
+    <string name="hudEditor_property_font">Font</string>
+    <string name="hudEditor_font_score">Skin: score</string>
+    <string name="hudEditor_font_combo">Skin: combo</string>
+    <string name="hudEditor_font_system">System</string>
 </resources>

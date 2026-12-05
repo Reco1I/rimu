@@ -1,10 +1,14 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.ui.hud.HUDNumberText
+
+import com.osudroid.ui.hud.HUDFont
+
+import com.osudroid.ui.hud.HUDElementProperty
+
 import com.reco1l.verktex.time.FrameClock
 
 import com.osudroid.ui.hud.HUDElement
-import com.osudroid.ui.skin.SkinComponent
-import com.osudroid.ui.skin.SkinPieces
 import com.osudroid.utils.RollingLongCounter
 import com.osudroid.ui.hud.GameplayState
 import com.osudroid.skinning.config.OsuSkin
@@ -12,7 +16,16 @@ import com.reco1l.verktex.localization.formatString
 
 class HUDScoreCounter : HUDElement() {
 
-    private val sprite = SkinPieces.current.create(SkinComponent.ScoreFont)
+    override val properties
+        get() = listOf(HUDFont.ScoreProperty)
+
+    override fun onPropertyChanged(property: HUDElementProperty<*>) {
+        if (property === HUDFont.ScoreProperty) {
+            sprite.font = this[HUDFont.ScoreProperty]
+        }
+    }
+
+    private val sprite = HUDNumberText(HUDFont.Score)
     // Eight digits, padded with zeros.
     // Formatted on every frame the counter rolls, without formatString's parsing and boxing.
     private fun format(value: Long) = if (value < 0) formatString("%08d", value) else value.toString().padStart(8, '0')

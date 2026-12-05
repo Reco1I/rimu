@@ -140,6 +140,38 @@ abstract class HUDElement : Container(), IGameplayEvents {
     private var skinExtra = JsonObject(emptyMap())
 
     /**
+     * The settings of its own this kind of element has, e.g. a counter's font: their values are kept in its skin
+     * data's `properties`, read with [get] and changed with [set].
+     */
+    open val properties: List<HUDElementProperty<*>>
+        get() = emptyList()
+
+    private val propertyValues = mutableMapOf<String, Any>()
+
+    /**
+     * The value of [property], its default unless the skin or the player changed it.
+     */
+    @Suppress("UNCHECKED_CAST")
+    operator fun <T : Any> get(property: HUDElementProperty<T>): T = propertyValues[property.key] as T? ?: property.default
+
+    /**
+     * Changes the value of [property], written to the skin data unless it's its default.
+     */
+    operator fun <T : Any> set(property: HUDElementProperty<T>, value: T) {
+        propertyValues[property.key] = value
+        skinProperties = JsonObject(
+            if (value == property.default) skinProperties - property.key
+            else skinProperties + (property.key to property.encode(value))
+        )
+        onPropertyChanged(property)
+    }
+
+    /**
+     * Applies the value of [property], called as the skin data is set and as the property changes.
+     */
+    protected open fun onPropertyChanged(property: HUDElementProperty<*>) {}
+
+    /**
      * Sets the skin data of the element.
      */
     open fun setSkinData(data: HUDElementSkinData?) {
@@ -162,6 +194,13 @@ abstract class HUDElement : Container(), IGameplayEvents {
         isOriginManual = data.isOriginManual
         skinProperties = data.properties
         skinExtra = data.extra
+
+        propertyValues.clear()
+        for (property in properties) {
+            // A value this version can't read stays in skinProperties as it was.
+            data.properties[property.key]?.let { property.decode(it) }?.let { propertyValues[property.key] = it }
+            onPropertyChanged(property)
+        }
     }
 
     /**

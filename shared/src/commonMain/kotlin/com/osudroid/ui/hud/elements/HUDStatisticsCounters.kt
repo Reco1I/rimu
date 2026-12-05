@@ -1,5 +1,11 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.ui.hud.HUDNumberText
+
+import com.osudroid.ui.hud.HUDFont
+
+import com.osudroid.ui.hud.HUDElementProperty
+
 import com.reco1l.verktex.data.Color3
 import com.osudroid.game.rules.ScoreProcessor
 import com.reco1l.verktex.bindables.BindableInt
@@ -8,8 +14,6 @@ import com.reco1l.verktex.data.px
 
 import com.reco1l.verktex.time.FrameClock
 
-import com.osudroid.ui.skin.SkinComponent
-import com.osudroid.ui.skin.SkinPieces
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.ui.text.Text
@@ -18,12 +22,21 @@ import com.osudroid.ui.hud.GameplayState
 @Suppress("LeakingThis")
 sealed class HUDStatisticCounter(label: String) : HUDElement() {
 
+    override val properties
+        get() = listOf(HUDFont.ScoreProperty)
+
+    override fun onPropertyChanged(property: HUDElementProperty<*>) {
+        if (property === HUDFont.ScoreProperty) {
+            valueText.font = this[HUDFont.ScoreProperty]
+        }
+    }
+
     protected val labelText = Text().apply {
         fontSize = 21f.px
         text = label
     }
 
-    protected val valueText = SkinPieces.current.create(SkinComponent.ScoreFont)
+    protected val valueText = HUDNumberText(HUDFont.Score)
 
     /**
      * The integer value displayed by [valueText].

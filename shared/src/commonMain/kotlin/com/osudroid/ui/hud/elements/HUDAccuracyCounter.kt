@@ -1,11 +1,15 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.ui.hud.HUDNumberText
+
+import com.osudroid.ui.hud.HUDFont
+
+import com.osudroid.ui.hud.HUDElementProperty
+
 import com.reco1l.verktex.time.FrameClock
 
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElementSkinData
-import com.osudroid.ui.skin.SkinComponent
-import com.osudroid.ui.skin.SkinPieces
 import com.reco1l.verktex.ui.text.TextAlign
 import com.osudroid.utils.RollingFloatCounter
 import com.osudroid.ui.hud.GameplayState
@@ -14,7 +18,16 @@ import kotlin.math.roundToInt
 
 class HUDAccuracyCounter : HUDElement() {
 
-    private val sprite = SkinPieces.current.create(SkinComponent.ScoreFont).apply {
+    override val properties
+        get() = listOf(HUDFont.ScoreProperty)
+
+    override fun onPropertyChanged(property: HUDElementProperty<*>) {
+        if (property === HUDFont.ScoreProperty) {
+            sprite.font = this[HUDFont.ScoreProperty]
+        }
+    }
+
+    private val sprite = HUDNumberText(HUDFont.Score).apply {
         useFixedDigitWidth()
 
         measureText = "100.00%"
