@@ -11,7 +11,7 @@ import com.osudroid.beatmaps.hitobjects.sliderobject.SliderHitObject
 import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Random
 import com.osudroid.math.Vector2
-import com.osudroid.math.Vector4
+import com.reco1l.verktex.data.Vec4
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -499,19 +499,19 @@ object HitObjectGenerationUtils {
     }
 
     /**
-     * Calculates a [Vector4] which contains all possible movements of a [Slider] (in relative X/Y coordinates) such
+     * Calculates a [Vec4] which contains all possible movements of a [Slider] (in relative X/Y coordinates) such
      * that the entire [Slider] is inside the playfield.
      *
-     * If the [Slider] is larger than the playfield, the returned [Vector4] may have a Z/W component that is smaller
+     * If the [Slider] is larger than the playfield, the returned [Vec4] may have a Z/W component that is smaller
      * than its X/Y component.
      *
      * @param slider The [Slider] whose movement bound is to be calculated.
      * @param scope The [CoroutineScope] to use for job cancellation.
-     * @return A [Vector4] which contains all possible movements of a [Slider] (in relative X/Y coordinates) such
+     * @return A [Vec4] which contains all possible movements of a [Slider] (in relative X/Y coordinates) such
      * that the entire [Slider] is inside the playfield.
      */
     @JvmOverloads
-    fun calculatePossibleMovementBounds(slider: Slider, scope: CoroutineScope? = null): Vector4 {
+    fun calculatePossibleMovementBounds(slider: Slider, scope: CoroutineScope? = null): Vec4 {
         val pathPositions = slider.path.getPathToProgress(0.0, 1.0, scope)
 
         var minX = Float.POSITIVE_INFINITY
@@ -548,7 +548,7 @@ object HitObjectGenerationUtils {
         val top = -minY
         val bottom = playfieldSize.y - maxY
 
-        return Vector4(left, top, right, bottom)
+        return Vec4(left, top, right, bottom)
     }
 
     /**
