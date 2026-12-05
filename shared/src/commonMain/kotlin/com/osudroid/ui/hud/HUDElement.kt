@@ -4,6 +4,7 @@ import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 
 import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.data.Mat2
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.LayoutConstraints
@@ -112,6 +113,37 @@ abstract class HUDElement : Container(), IGameplayEvents {
      */
     val transformedSize
         get() = Vec2(measuredSize.x * scaleX, measuredSize.y * scaleY)
+
+    /**
+     * The transformation from this element's space to the HUD's, as it's drawn, from its current values rather than
+     * those of its last frame: scaled, skewed and rotated around its [origin] (see [setTransformOrigin]), then placed.
+     */
+    fun localToHUDMatrix() = Mat2().apply {
+        val pivot = measuredSize * origin
+        translate(-pivot.x, -pivot.y)
+        scale(scaleX, scaleY)
+        skew(skewX, skewY)
+        rotate3D(rotationX, rotationY)
+        rotate(rotationZ)
+        translate(pivot.x, pivot.y)
+
+        val topLeft = anchoredPosition + position - pivot
+        translate(topLeft.x, topLeft.y)
+    }
+
+    /**
+     * The corners of the element as it's drawn, in the HUD's space: top left, top right, bottom right, bottom left.
+     */
+    fun transformedCorners(): List<Vec2> {
+        val matrix = localToHUDMatrix()
+        val size = measuredSize
+        return listOf(
+            matrix.transform(0f, 0f),
+            matrix.transform(size.x, 0f),
+            matrix.transform(size.x, size.y),
+            matrix.transform(0f, size.y),
+        )
+    }
 
 
     // Elements sized by their content take their natural size, as in stable, even past the HUD's

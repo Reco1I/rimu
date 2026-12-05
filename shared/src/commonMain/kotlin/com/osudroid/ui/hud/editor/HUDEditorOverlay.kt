@@ -19,7 +19,6 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.serialization.json.JsonObject
-import kotlin.math.abs
 import com.osudroid.OsuGame
 import kotlinx.coroutines.launch
 
@@ -92,7 +91,16 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
 
     private val handles = mutableMapOf<HUDElement, HUDElementOverlay>()
 
+    /**
+     * The handle of [element], null until the editor's next update after it's added.
+     */
+    fun handleOf(element: HUDElement) = handles[element]
+
     private val restoreData = mutableMapOf<HUDElement, HUDElementSkinData>()
+
+    // The fingers that pressed the editor: only their moves and releases are its, those of presses that started on
+    // something else (e.g. a button next to the HUD) are left to it.
+    private val pressedPointers = mutableSetOf<Int>()
 
     // The element pressed, dragged while it's selected.
     private var pressed: HUDElement? = null
@@ -318,36 +326,66 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     }
 
     private fun applyClosestAnchorOrigin(element: HUDElement) {
-        val drawSize = element.transformedSize
-        val drawPosition = element.anchoredPosition + element.position - drawSize * element.origin
-        val parentDrawSize = hud.measuredSize
-
-        val relativeTopLeft = drawPosition / parentDrawSize
-        val relativeTopRight = (drawPosition + Vec2(drawSize.x, 0f)) / parentDrawSize
-        val relativeBottomRight = (drawPosition + drawSize) / parentDrawSize
-        val relativeBottomLeft = (drawPosition + Vec2(0f, drawSize.y)) / parentDrawSize
-
-        val closest = Anchor.all.minBy {
-            minOf(
-                abs(relativeTopLeft.distance(it)),
-                abs(relativeTopRight.distance(it)),
-                abs(relativeBottomRight.distance(it)),
-                abs(relativeBottomLeft.distance(it))
-            )
+        if (element.isAnchorManual && element.isOriginManual) {
+            return
         }
 
-        if (element.anchor != closest) {
-            val previousAnchorOffset = element.anchoredPosition
-            element.anchor = closest
-            element.position -= element.anchoredPosition - previousAnchorOffset
-        }
+        val hudSize = hud.measuredSize
+        val corners = element.transformedCorners().map { Vec2(it.x / hudSize.x, it.y / hudSize.y) }
+        val closest = Anchor.all.minBy { anchor -> corners.minOf { it.distance(anchor) } }
 
-        if (element.origin != closest) {
-            val previousOriginOffset = -(drawSize * element.origin)
-            val originOffset = -(drawSize * closest)
-            element.setTransformOrigin(closest)
-            element.position -= originOffset - previousOriginOffset
+        if (!element.isAnchorManual) {
+            moveAnchor(element, closest)
         }
+        if (!element.isOriginManual) {
+            moveOrigin(element, closest)
+        }
+    }
+
+    /**
+     * Gives [element] the anchor [anchor], chosen by the player, or picks the closest one again when it's null (Auto).
+     * The element stays where it is.
+     */
+    fun setAnchor(element: HUDElement, anchor: Vec2?) {
+        element.isAnchorManual = anchor != null
+        if (anchor != null) moveAnchor(element, anchor) else applyClosestAnchorOrigin(element)
+        hasChanges = true
+    }
+
+    /**
+     * Gives [element] the origin [origin], chosen by the player, or picks the closest one again when it's null (Auto).
+     * The element stays where it is.
+     */
+    fun setOrigin(element: HUDElement, origin: Vec2?) {
+        element.isOriginManual = origin != null
+        if (origin != null) moveOrigin(element, origin) else applyClosestAnchorOrigin(element)
+        hasChanges = true
+    }
+
+    /**
+     * Changes the transforms of [element] through [change], e.g. its rotation, its anchor and origin picked again
+     * unless chosen by the player.
+     */
+    fun transform(element: HUDElement, change: HUDElement.() -> Unit) {
+        element.change()
+        applyClosestAnchorOrigin(element)
+        hasChanges = true
+    }
+
+    private fun moveAnchor(element: HUDElement, anchor: Vec2) {
+        if (element.anchor == anchor) return
+        val previous = element.anchoredPosition
+        element.anchor = anchor
+        element.position -= element.anchoredPosition - previous
+    }
+
+    // The element is transformed around its origin, so it's moved by the transformed offset between both.
+    private fun moveOrigin(element: HUDElement, origin: Vec2) {
+        if (element.origin == origin) return
+        val matrix = element.localToHUDMatrix()
+        val offset = element.measuredSize * (origin - element.origin)
+        element.position += matrix.transform(offset.x, offset.y) - matrix.transform(0f, 0f)
+        element.setTransformOrigin(origin)
     }
 
     //endregion
@@ -369,6 +407,17 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     override fun onInputEvent(event: InputEvent): Boolean {
         if (event !is PointerEvent) {
             return super.onInputEvent(event)
+        }
+
+        if (event.action == PointerEvent.Action.Down) {
+            if (!containsScenePoint(event.x, event.y)) {
+                return false
+            }
+            pressedPointers += event.pointerId
+        } else if (event.pointerId !in pressedPointers) {
+            return false
+        } else if (event.action != PointerEvent.Action.Move) {
+            pressedPointers -= event.pointerId
         }
 
         // The selected element's handle: its toolbar and resize tips.

@@ -1,34 +1,37 @@
 package com.osudroid.ui.hud.editor
 
-import com.reco1l.verktex.data.Color3
-import com.osudroid.skinning.skinTexture
-import com.reco1l.verktex.data.Border
-import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
-import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.pct
+import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
-import com.reco1l.verktex.ui.Sprite
+import com.reco1l.verktex.ui.FAIcon
+import com.reco1l.verktex.ui.Icon
 import com.reco1l.verktex.ui.clearTransforms
-import com.reco1l.verktex.ui.fadeTo
-import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
+import com.reco1l.verktex.ui.control.Dropdown
+import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.shape.Box
+import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.Verktex
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * The handle of an element in the [HUDEditorOverlay]: a tint over the element, and while it's selected its outline,
- * its name, the line to its anchor, its toolbar (delete, restore) and the tips that resize it.
+ * its name, the line to its anchor, its toolbar (delete, restore, properties) and the tips that resize it, all
+ * following the element as it's drawn, rotated and skewed. Corner tips keep its proportions, edge tips stretch it.
  */
 class HUDElementOverlay(private val element: HUDElement, private val editor: HUDEditorOverlay) : Container() {
 
@@ -45,82 +48,81 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
             tint.alpha = if (value) 0.5f else 0.15f
             selection.clearTransforms()
             selection.fadeTo(if (value) 1f else 0f, 0.1f)
+            if (!value) closeMenu()
         }
 
+    /**
+     * The button that opens the element's properties.
+     */
+    val propertiesButton: Container
 
     /**
-     * The position of the outline box that represents the element.
+     * The properties of the element while they're shown, see [propertiesButton].
      */
-    var outlinePosition = Vec2.Zero
+    var menu: Dropdown? = null
         private set
 
 
+    // Drawn as the element is, transformed the same way.
     private val tint = Box().apply {
-        color = Color3(0xF27272)
+        color = ACCENT
         alpha = 0.15f
     }
 
     private val connectionLine = Line().apply {
-        color = Color3(0xF27272)
-        lineWidth = 10f.px
+        color = ACCENT
+        lineWidth = 6f.px
     }
 
-    private val outline = Container().apply {
-        border = Border(8f.px, Color4(0xFFF27272))
+    private val outline = List(4) {
+        Line().apply {
+            color = ACCENT
+            lineWidth = 4f.px
+        }
     }
 
     private val toolbar = LinearContainer().apply {
         origin = Anchor.BottomCenter
         orientation = LinearContainer.Orientation.Horizontal
         spacing = 4f.px
-
-        // Toolbar buttons:
-
-        +Button("delete", Color3(0x260000)) {
-            Verktex.scheduleOnUpdate {
-                editor.remove(element)
-            }
-        }
-
-        +Button("restore") {
-            editor.restore(element)
-        }
-
     }
 
     private val nameText = Text().apply {
         origin = Anchor.TopCenter
         fontSize = 21f.px
-        color = Color3(0xF27272)
+        color = ACCENT
         text = element.name
     }
 
     private val tips = listOf(
-        Tip(Anchor.BottomLeft),
-        Tip(Anchor.BottomRight),
-        Tip(Anchor.TopLeft),
-        Tip(Anchor.TopRight),
+        Tip(Anchor.TopLeft), Tip(Anchor.TopRight), Tip(Anchor.BottomRight), Tip(Anchor.BottomLeft),
+        Tip(Anchor.TopCenter), Tip(Anchor.CenterRight), Tip(Anchor.BottomCenter), Tip(Anchor.CenterLeft),
     )
-
 
     // What's shown while the element is selected.
     private val selection = Container().apply {
         alpha = 0f
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
-
-        +connectionLine
-        +outline
-        +toolbar
-        +nameText
-
-        tips.forEach { +it }
     }
 
 
     init {
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
+
+        toolbar += Button(FAIcon.Trash, Color3(0x260000)) {
+            Verktex.scheduleOnUpdate { editor.remove(element) }
+        }
+        toolbar += Button(FAIcon.RotateLeft) { editor.restore(element) }
+        propertiesButton = Button(FAIcon.Sliders) { toggleMenu() }
+        toolbar += propertiesButton
+
+        selection += connectionLine
+        outline.forEach { selection += it }
+        selection += toolbar
+        selection += nameText
+        tips.forEach { selection += it }
 
         +tint
         +selection
@@ -130,29 +132,17 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
     /**
      * Closes the element's menu if it's open, returning whether it was.
      */
-    fun closeMenu(): Boolean = false
+    fun closeMenu(): Boolean {
+        val menu = menu?.takeIf { it.isExpanded } ?: return false
+        menu.hideAll()
+        return true
+    }
 
-    /**
-     * Updates the outline box to match the element's position and size.
-     */
-    fun updateOutline() {
-        val size = element.transformedSize
-
-        // We need to cancel scale center
-        outlinePosition = element.anchoredPosition + element.position - size * element.origin
-
-        outline.x = outlinePosition.x.px
-        outline.y = outlinePosition.y.px
-        outline.width = size.x.px
-        outline.height = size.y.px
-
-        tint.x = outline.x
-        tint.y = outline.y
-        tint.width = outline.width
-        tint.height = outline.height
-
-        connectionLine.fromPoint = element.anchoredPosition
-        connectionLine.toPoint = outlinePosition + size * element.origin
+    private fun toggleMenu() {
+        if (closeMenu()) {
+            return
+        }
+        menu = HUDElementMenu.create(propertiesButton, element, editor).also { it.show() }
     }
 
 
@@ -164,31 +154,60 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
     }
 
     override fun onUpdate(clock: FrameClock) {
-        updateOutline()
+        val matrix = element.localToHUDMatrix()
+        val size = element.measuredSize
+        val corners = element.transformedCorners()
 
-        val size = element.transformedSize
-        val centerX = outlinePosition.x + size.x / 2f
+        // The tint is the element's shape, transformed as it is.
+        val topLeft = element.anchoredPosition + element.position - size * element.origin
+        tint.x = topLeft.x.px
+        tint.y = topLeft.y.px
+        tint.width = size.x.px
+        tint.height = size.y.px
+        tint.scaleX = element.scaleX
+        tint.scaleY = element.scaleY
+        tint.skewX = element.skewX
+        tint.skewY = element.skewY
+        tint.rotationX = element.rotationX
+        tint.rotationY = element.rotationY
+        tint.rotationZ = element.rotationZ
+        tint.scaleOrigin = element.origin
+        tint.skewOrigin = element.origin
+        tint.rotationOrigin = element.origin
+
+        for (i in outline.indices) {
+            outline[i].fromPoint = corners[i]
+            outline[i].toPoint = corners[(i + 1) % corners.size]
+        }
+
+        connectionLine.fromPoint = element.anchoredPosition
+        connectionLine.toPoint = element.anchoredPosition + element.position
+
+        val left = corners.minOf { it.x }
+        val right = corners.maxOf { it.x }
+        val top = corners.minOf { it.y }
+        val bottom = corners.maxOf { it.y }
+        val centerX = (left + right) / 2f
 
         nameText.x = centerX.px
-        nameText.y = (outlinePosition.y + size.y).px
+        nameText.y = bottom.px
 
         toolbar.x = centerX.px
 
-        // Ensure that the toolbar does not go out of the screen.
-        if (outlinePosition.y - toolbar.measuredSize.y - TOOLBAR_MARGIN < 0f) {
+        // Kept in the HUD: below the element when there's no room above it.
+        if (top - toolbar.measuredSize.y - TOOLBAR_MARGIN < 0f) {
             toolbar.origin = Anchor.TopCenter
-            toolbar.y = (outlinePosition.y + size.y + TOOLBAR_MARGIN).px
+            toolbar.y = (bottom + nameText.measuredSize.y + TOOLBAR_MARGIN).px
         } else {
             toolbar.origin = Anchor.BottomCenter
-            toolbar.y = (outlinePosition.y - TOOLBAR_MARGIN).px
+            toolbar.y = (top - TOOLBAR_MARGIN).px
         }
 
-        tips.forEach { tip ->
-            tip.x = (outlinePosition.x + size.x * tip.corner.x).px
-            tip.y = (outlinePosition.y + size.y * tip.corner.y).px
-
-            // Show only the tips that are not at the origin.
-            tip.isVisible = tip.corner.x != element.origin.x && tip.corner.y != element.origin.y
+        for (tip in tips) {
+            val point = matrix.transform(size.x * tip.point.x, size.y * tip.point.y)
+            tip.x = point.x.px
+            tip.y = point.y.px
+            tip.isVisible = tip.isUsable
         }
 
         super.onUpdate(clock)
@@ -196,99 +215,117 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
 
 
     /**
-     * Represents a tip in the overlay toolbar.
+     * A handle at a [point] of the element (in fractions of its size) that resizes it around its origin: a corner
+     * keeps its proportions, the middle of an edge only stretches it across that edge.
      */
-    private inner class Tip(val corner: Vec2) : Container() {
+    private inner class Tip(val point: Vec2) : Container() {
 
-        private var initialX = 0f
-        private var initialY = 0f
-        private var isDragging = false
+        private val isCorner = point.x != 0.5f && point.y != 0.5f
 
+        private var pointerId = -1
+        private var lastX = 0f
+        private var lastY = 0f
+
+        /**
+         * Whether resizing from the tip moves it: not at the element's origin, which stays in place.
+         */
+        val isUsable: Boolean
+            get() = if (isCorner) {
+                point.x != element.origin.x && point.y != element.origin.y
+            } else if (point.x == 0.5f) {
+                point.y != element.origin.y
+            } else {
+                point.x != element.origin.x
+            }
 
         init {
             origin = Anchor.Center
             width = TIP_SIZE.px
             height = TIP_SIZE.px
 
-            // The tip container is bigger than the actual tip in order to make it easier to touch.
+            // Bigger than it's drawn, to be easier to touch.
             +Box().apply {
                 anchor = Anchor.Center
                 origin = Anchor.Center
-                color = Color3(0xF27272)
+                color = ACCENT
                 radius = CornerRadius(TIP_SIZE.px)
-                width = 0.5f.pct
-                height = 0.5f.pct
+                width = (if (isCorner) 0.5f else 0.4f).pct
+                height = (if (isCorner) 0.5f else 0.4f).pct
             }
         }
 
-
         override fun onInputEvent(event: InputEvent): Boolean {
-
             if (!isVisible || event !is PointerEvent) {
                 return false
             }
 
-            when (event.action) {
-                PointerEvent.Action.Down -> {
-                    if (!containsScenePoint(event.x, event.y)) {
-                        return false
-                    }
-
-                    initialX = event.x
-                    initialY = event.y
-                    isDragging = true
-                    return true
+            if (event.action == PointerEvent.Action.Down) {
+                if (pointerId != -1 || !containsScenePoint(event.x, event.y)) {
+                    return false
                 }
+                pointerId = event.pointerId
+                lastX = event.x
+                lastY = event.y
+                return true
+            }
 
-                PointerEvent.Action.Move -> {
-                    if (!isDragging) {
-                        return false
-                    }
+            if (event.pointerId != pointerId) {
+                return false
+            }
 
-                    // Pointers move in window pixels, the element is sized in the HUD's.
-                    val delta = editor.hud.toLocalDelta(event.x - initialX, event.y - initialY)
+            if (event.action != PointerEvent.Action.Move) {
+                pointerId = -1
+                return event.action != PointerEvent.Action.Cancel
+            }
 
-                    var deltaX = delta.x
-                    var deltaY = delta.y
+            // Pointers move in window pixels, the element in the HUD's, and it's resized along its own axes.
+            val delta = editor.hud.toLocalDelta(event.x - lastX, event.y - lastY)
+            lastX = event.x
+            lastY = event.y
 
-                    initialX = event.x
-                    initialY = event.y
+            val inverse = element.localToHUDMatrix().apply { invert() }
+            val origin = inverse.transform(0f, 0f)
+            val local = inverse.transform(delta.x, delta.y) - origin
 
-                    if (corner.x == 0f) {
-                        deltaX = -deltaX
-                    }
+            val size = element.measuredSize
+            if (size.x <= 0f || size.y <= 0f) {
+                return true
+            }
 
-                    if (corner.y == 0f) {
-                        deltaY = -deltaY
-                    }
+            // How much the tip moved away from the origin, in fractions of the distance between them.
+            fun growth(local: Float, size: Float, point: Float, origin: Float): Float {
+                val span = (point - origin) * size
+                return if (abs(span) < 0.0001f) 0f else local / span
+            }
 
-                    val size = element.transformedSize
+            val growthX = if (point.x == 0.5f) 0f else growth(local.x, size.x, point.x, element.origin.x)
+            val growthY = if (point.y == 0.5f) 0f else growth(local.y, size.y, point.y, element.origin.y)
 
-                    val scaleX = (element.scaleX + deltaX / size.x).coerceIn(0.5f, 5f)
-                    val scaleY = (element.scaleY + deltaY / size.y).coerceIn(0.5f, 5f)
-
-                    element.scale = (scaleX + scaleY) / 2f
-                    editor.onElementChanged()
-                    return true
-                }
-
-                else -> {
-                    val wasDragging = isDragging
-                    isDragging = false
-                    return wasDragging
+            editor.transform(element) {
+                if (isCorner) {
+                    val factor = 1f + (growthX + growthY) / 2f
+                    val clamped = factor.coerceIn(
+                        max(MIN_SCALE / scaleX, MIN_SCALE / scaleY),
+                        min(MAX_SCALE / scaleX, MAX_SCALE / scaleY),
+                    )
+                    scaleX *= clamped
+                    scaleY *= clamped
+                } else {
+                    scaleX = (scaleX * (1f + growthX)).coerceIn(MIN_SCALE, MAX_SCALE)
+                    scaleY = (scaleY * (1f + growthY)).coerceIn(MIN_SCALE, MAX_SCALE)
                 }
             }
+            return true
         }
     }
 
 
     /**
-     * Represents a button in the overlay toolbar.
+     * A button of the handle's toolbar.
      */
-    private inner class Button(texture: String, back: Color3 = Color3(0x002626), val action: () -> Unit) : Container() {
+    private inner class Button(icon: Int, back: Color3 = Color3(0x002626), val action: () -> Unit) : Container() {
 
         private var isPressed = false
-
 
         init {
             width = BUTTON_SIZE.px
@@ -302,17 +339,15 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
                 height = Dimension.FillAvailable
             }
 
-            +Sprite().apply {
-                this.texture = skinTexture(texture)
+            +Icon(icon).apply {
                 anchor = Anchor.Center
                 origin = Anchor.Center
-                width = 0.8f.pct
-                height = 0.8f.pct
+                iconSize = 22f.px
+                color = ACCENT
             }
         }
 
         override fun onInputEvent(event: InputEvent): Boolean {
-
             if (event !is PointerEvent) {
                 return false
             }
@@ -346,9 +381,15 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
 
 
     companion object {
+        private val ACCENT = Color3(0xF27272)
         private const val TIP_SIZE = 36f
         private const val BUTTON_SIZE = 46f
         private const val TOOLBAR_MARGIN = 10f
-    }
 
+        /**
+         * The scales an element can be resized to on each axis.
+         */
+        const val MIN_SCALE = 0.1f
+        const val MAX_SCALE = 10f
+    }
 }

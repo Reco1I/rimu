@@ -189,4 +189,11 @@
     <string name="hudEditor_confirm_discard_text">The changes made since the editor was opened are lost.</string>
     <string name="hudEditor_confirm_save_title">Save changes?</string>
     <string name="hudEditor_confirm_save_text">The layout is saved to the current skin.</string>
+    <string name="hudEditor_anchor">Anchor</string>
+    <string name="hudEditor_origin">Origin</string>
+    <string name="hudEditor_auto">Auto</string>
+    <string name="hudEditor_scale">Scale</string>
+    <string name="hudEditor_rotation">Rotation</string>
+    <string name="hudEditor_skew">Skew</string>
+    <string name="hudEditor_opacity">Opacity</string>
 </resources>

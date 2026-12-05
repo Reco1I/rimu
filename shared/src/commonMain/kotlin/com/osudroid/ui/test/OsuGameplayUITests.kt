@@ -1,8 +1,11 @@
 package com.osudroid.ui.test
 
+import com.osudroid.ui.hud.HUDFont
+import com.osudroid.ui.hud.editor.HUDElementMenu
 import com.reco1l.verktex.testing.findComponentWhere
 import com.osudroid.ui.hud.HUDSkinData
 import com.osudroid.ui.hud.elements.HUDBPMCounter
+import com.osudroid.ui.hud.elements.HUDAccuracyCounter
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -274,6 +277,44 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Drag it back") {
                 val element = element(1) ?: return@step log("The HUD has a single element")
                 input.drag(element, Anchor.Center, Vec2(-0.5f, -0.5f))
+            }
+            // Found by its kind: selecting an element brings it to the front, which changes the order.
+            fun first() = hud.elements.first { it is HUDAccuracyCounter }
+
+            fun menuButton(submenu: String, text: String) = HUDElementMenu.submenus[submenu]?.let { menu ->
+                findComponentWhere(menu) { it is TextButton && it.text.toString() == text }
+            }
+
+            step("Open the accuracy counter's scale") {
+                input.click { first() }
+                input.click { editor.handleOf(first())?.propertiesButton }
+                input.wait(0.3f)
+                input.click { HUDElementMenu.submenus["scale"]?.trigger }
+                input.wait(0.3f)
+            }
+            step("Stretch it horizontally") {
+                val slider = HUDElementMenu.sliders["scaleX"] ?: return@step log("Input failed: the scale menu isn't open")
+                input.drag(slider.control, Anchor.CenterLeft, Vec2(0.6f, 0.5f))
+                expect("it isn't stretched") { first().scaleX > first().scaleY }
+            }
+            step("Anchor it to the top left by hand") {
+                input.click { HUDElementMenu.submenus["anchor"]?.trigger }
+                input.wait(0.3f)
+                input.click { menuButton("anchor", "Top left") }
+                expect("the anchor isn't the top left") { first().anchor == Anchor.TopLeft && first().isAnchorManual }
+            }
+            step("Show it in Fredoka") {
+                input.click { HUDElementMenu.submenus["font"]?.trigger }
+                input.wait(0.3f)
+                input.click { menuButton("font", "Fredoka") }
+                expect("the font isn't Fredoka") { first()[HUDFont.ScoreProperty] == HUDFont.Fredoka }
+            }
+            step("Drag it, keeping its anchor") {
+                // Out of the menus, which closes them.
+                input.click(editor.toolbar.grip)
+                input.wait(0.3f)
+                input.drag(first(), Anchor.Center, Vec2(0.5f, 3f))
+                expect("the anchor changed") { first().anchor == Anchor.TopLeft }
             }
             step("Reset to the default layout") {
                 input.click(editor.toolbar.resetButton)
