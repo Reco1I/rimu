@@ -23,7 +23,10 @@ import com.reco1l.verktex.ui.transformSequence
 import kotlin.math.abs
 import kotlin.math.min
 
-class HUDElementPreview(private val element: HUDElement, private val editor: HUDEditorOverlay): Container() {
+/**
+ * A card of the [HUDElementPicker]: a live preview of [element], fit in it, and its name. Tapping it calls [onPick].
+ */
+class HUDElementPreview(val element: HUDElement, private val onPick: () -> Unit): Container() {
 
 
     private val label = Text().apply {
@@ -36,11 +39,11 @@ class HUDElementPreview(private val element: HUDElement, private val editor: HUD
 
     init {
         width = Dimension.FillAvailable
-        height = 120f.px
-        padding = Padding(12f.px)
+        height = 140f.dip
+        padding = Padding(12f.dip)
         scaleOrigin = Anchor.Center
         background = Background.Color(Color4(0xFF363653))
-        radius = CornerRadius(12f.px)
+        radius = CornerRadius(12f.dip)
 
         +element
         +label
@@ -100,7 +103,7 @@ class HUDElementPreview(private val element: HUDElement, private val editor: HUD
                     then()
                     scaleTo(1f, 0.1f)
                 }
-                editor.addElement(HUDElementSkinData(HUDElements[element::class].name))
+                onPick()
             }
         }
 

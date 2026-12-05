@@ -16,7 +16,7 @@ import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.container.Container
-import com.reco1l.verktex.ui.dialog.MessageDialog
+import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.serialization.json.JsonObject
 import kotlin.math.abs
@@ -29,9 +29,11 @@ import kotlinx.coroutines.launch
  * preview ([com.osudroid.game.play.EndlessPlayer]).
  *
  * It's added over the HUD's elements, sharing its space: each element gets a handle ([HUDElementOverlay]), and the
- * element pressed is selected, dragged, and snapped to the closest anchor. It takes every press while it's open but
- * those on the [selector], which adds elements. Back opens its menu ([onBackPress]): save, discard, reset to the
- * default layout or cancel. Once it's closed, the HUD is laid out again from the skin's layout.
+ * element pressed is selected, dragged, and snapped to the closest anchor unless its anchor and origin were chosen by
+ * hand. It takes every press while it's open. Its actions are on a floating [toolbar], over the window: adding an
+ * element from the [picker], and resetting to the default layout, discarding or saving the changes, each confirmed.
+ * Back closes what's open, then leaves, asking first when there are changes ([onBackPress]). Once it's closed, the
+ * HUD is laid out again from the skin's layout.
  *
  * @param hud The HUD edited.
  * @param onClosed Called once the editor is closed.
@@ -39,9 +41,20 @@ import kotlinx.coroutines.launch
 class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : Container() {
 
     /**
-     * The elements' list, which adds them to the HUD.
+     * The fullscreen grid elements are added from.
      */
-    val selector = HUDElementSelector(this)
+    val picker = HUDElementPicker(this)
+
+    /**
+     * The editor's actions, floating over the window.
+     */
+    val toolbar = HUDEditorToolbar(this)
+
+    /**
+     * Whether the layout changed since the editor was opened.
+     */
+    var hasChanges = false
+        private set
 
     /**
      * The element selected, null when none is.
@@ -68,7 +81,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
                         children.add(it)
                     }
                 }
-                selector.collapse()
             }
         }
 
@@ -109,12 +121,12 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         }
         isOpen = true
 
+        hasChanges = false
         hud.editor = this
         hud.setSkinData(OsuSkin.current.hud, showsHidden = true)
-        if (selector.parent == null) {
-            Verktex.addOverlay(selector)
+        if (toolbar.parent == null) {
+            Verktex.addOverlay(toolbar)
         }
-        Toasts.show(string.hudEditor_back_for_menu)
     }
 
     /**
@@ -127,63 +139,91 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         isOpen = false
 
         selected = null
-        Verktex.removeOverlay(selector)
+        picker.hide()
+        Verktex.removeOverlay(toolbar)
         hud.editor = null
         hud.setSkinData(OsuSkin.current.hud)
         onClosed()
     }
 
     /**
-     * Collapses the selector when it's expanded, otherwise shows the editor's menu.
+     * Closes the picker or the selected element's menu when one is open, otherwise deselects the element, otherwise
+     * leaves the editor, asking first when there are changes.
      */
     fun onBackPress() {
-        if (selector.isExpanded) {
-            selector.collapse()
-            return
+        when {
+            picker.isShown -> picker.hide()
+            selected?.let { handles[it]?.closeMenu() } == true -> Unit
+            selected != null -> selected = null
+            hasChanges -> confirmDiscard()
+            else -> close()
         }
-
-        MessageDialog().apply {
-            title = string.hudEditor_modal_title
-
-            addButton {
-                text = string.hudEditor_modal_save
-                onActionUp = {
-                    hide()
-                    Toasts.showLong(string.hudEditor_saving)
-                    save()
-                    Toasts.showLong(string.hudEditor_saved)
-                    close()
-                }
-            }
-            addButton {
-                text = string.hudEditor_modal_discard
-                onActionUp = {
-                    hide()
-                    Toasts.showLong(string.hudEditor_discarded)
-                    close()
-                }
-            }
-            addButton {
-                text = string.hudEditor_modal_reset
-                onActionUp = {
-                    hide()
-                    load(HUDSkinData.Default)
-                    Toasts.showLong(string.hudEditor_reset)
-                }
-            }
-            addButton {
-                text = string.hudEditor_modal_cancel
-                onActionUp = { hide() }
-            }
-        }.show()
     }
 
     /**
-     * Adds an element to the HUD, laid out from [data].
+     * Shows the [picker].
      */
-    fun addElement(data: HUDElementSkinData) {
-        hud.addElement(data, showsHidden = true)
-        selector.collapse()
+    fun showPicker() {
+        selected = null
+        picker.show()
+    }
+
+    /**
+     * Resets the layout to the default once confirmed, the editor staying open.
+     */
+    fun confirmReset() = confirm(string.hudEditor_confirm_reset_title, string.hudEditor_confirm_reset_text) {
+        load(HUDSkinData.Default)
+        hasChanges = true
+        Toasts.show(string.hudEditor_reset)
+    }
+
+    /**
+     * Leaves the editor without saving once confirmed.
+     */
+    fun confirmDiscard() = confirm(string.hudEditor_confirm_discard_title, string.hudEditor_confirm_discard_text) {
+        Toasts.show(string.hudEditor_discarded)
+        close()
+    }
+
+    /**
+     * Saves the layout to the skin and leaves the editor once confirmed.
+     */
+    fun confirmSave() = confirm(string.hudEditor_confirm_save_title, string.hudEditor_confirm_save_text) {
+        save()
+        Toasts.show(string.hudEditor_saved)
+        close()
+    }
+
+    /**
+     * The confirmation shown last, e.g. for the UI tests to answer it.
+     */
+    var confirmation: ConfirmDialog? = null
+        private set
+
+    private fun confirm(title: CharSequence, text: CharSequence, onConfirm: () -> Unit) {
+        confirmation = ConfirmDialog().apply {
+            this.title = title
+            this.text = text
+            this.onConfirm = onConfirm
+            show()
+        }
+    }
+
+    /**
+     * Adds an element of the type named [type] to the HUD, in its center, and selects it.
+     */
+    fun addElement(type: String) {
+        val element = hud.addElement(HUDElementSkinData(type), showsHidden = true) ?: return
+        hasChanges = true
+        updateHandles()
+        selected = element
+    }
+
+    /**
+     * Records that [element]'s layout was changed through its handle, e.g. resized.
+     */
+    fun onElementChanged() {
+        hasChanges = true
     }
 
     /**
@@ -191,6 +231,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
      */
     fun restore(element: HUDElement) {
         element.setSkinData(restoreData[element] ?: return)
+        hasChanges = true
     }
 
     /**
@@ -201,6 +242,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
             selected = null
         }
         element.removeSelf()
+        hasChanges = true
     }
 
     // Lays the HUD out from layout, every change forgotten.
@@ -272,6 +314,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun move(element: HUDElement, deltaX: Float, deltaY: Float) {
         element.position += Vec2(deltaX, deltaY)
         applyClosestAnchorOrigin(element)
+        hasChanges = true
     }
 
     private fun applyClosestAnchorOrigin(element: HUDElement) {
@@ -314,7 +357,8 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         super.onDetached()
 
         // Its HUD left the scene with it.
-        Verktex.removeOverlay(selector)
+        picker.hide()
+        Verktex.removeOverlay(toolbar)
     }
 
     override fun onUpdate(clock: FrameClock) {
@@ -325,11 +369,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     override fun onInputEvent(event: InputEvent): Boolean {
         if (event !is PointerEvent) {
             return super.onInputEvent(event)
-        }
-
-        // The selector takes the presses over it.
-        if (selector.isExpanded && event.x <= HUDElementSelector.SELECTOR_WIDTH) {
-            return false
         }
 
         // The selected element's handle: its toolbar and resize tips.

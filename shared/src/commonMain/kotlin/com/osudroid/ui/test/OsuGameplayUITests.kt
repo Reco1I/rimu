@@ -1,5 +1,8 @@
 package com.osudroid.ui.test
 
+import com.reco1l.verktex.testing.findComponentWhere
+import com.osudroid.ui.hud.HUDSkinData
+import com.osudroid.ui.hud.elements.HUDBPMCounter
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -233,6 +236,35 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             // Pressed as the player would, through the handles over the elements.
             fun element(index: Int) = hud.elements.getOrNull(index)
 
+            // Checked once the gestures queued before it played.
+            fun expect(message: String, condition: () -> Boolean) = input.waitUntil {
+                if (!condition()) log("Input failed: $message")
+                true
+            }
+
+            fun answer(yes: Boolean) {
+                input.wait(0.3f)
+                input.click {
+                    editor.confirmation?.let { dialog ->
+                        findComponentWhere(dialog) { it is TextButton && it.text.toString() == if (yes) "Yes" else "No" }
+                    }
+                }
+                input.wait(0.3f)
+            }
+
+            step("Drag the toolbar") {
+                var start = Vec2.Zero
+                input.waitUntil { start = editor.toolbar.toSceneSpace(0f, 0f); true }
+                input.drag(editor.toolbar.grip, Anchor.Center, Vec2(-4f, 6f))
+                expect("the toolbar didn't move") { editor.toolbar.toSceneSpace(0f, 0f) != start }
+            }
+            step("Add a BPM counter") {
+                input.click(editor.toolbar.addButton)
+                input.wait(0.4f)
+                input.click { editor.picker.previews.find { it.element is HUDBPMCounter } }
+                input.wait(0.4f)
+                expect("the BPM counter isn't selected") { editor.selected is HUDBPMCounter && !editor.picker.isShown }
+            }
             step("Select the first element") { input.click { element(0) } }
             step("Drag it") {
                 val element = element(0) ?: return@step log("The HUD has no elements")
@@ -242,6 +274,23 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Drag it back") {
                 val element = element(1) ?: return@step log("The HUD has a single element")
                 input.drag(element, Anchor.Center, Vec2(-0.5f, -0.5f))
+            }
+            step("Reset to the default layout") {
+                input.click(editor.toolbar.resetButton)
+                answer(yes = true)
+                expect("the layout isn't the default") {
+                    hud.elements.none { it is HUDBPMCounter } && hud.elements.size == HUDSkinData.Default.elements.size
+                }
+            }
+            step("Keep editing after discarding is cancelled") {
+                input.click(editor.toolbar.discardButton)
+                answer(yes = false)
+                expect("the editor closed") { editor.isOpen }
+            }
+            step("Discard the changes") {
+                input.click(editor.toolbar.discardButton)
+                answer(yes = true)
+                expect("the editor is still open") { !editor.isOpen }
             }
         }
 

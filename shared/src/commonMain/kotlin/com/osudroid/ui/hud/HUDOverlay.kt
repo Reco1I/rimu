@@ -106,18 +106,19 @@ class HUDOverlay(
     /**
      * Adds an element to the HUD, unless it's hidden ([HUDElement.shouldBeShown]) and [showsHidden] is false.
      */
-    fun addElement(data: HUDElementSkinData, showsHidden: Boolean = false) {
+    fun addElement(data: HUDElementSkinData, showsHidden: Boolean = false): HUDElement? {
         // Skins may name element types this version doesn't have.
-        val element = HUDElements[data.type]?.create?.invoke(game) ?: return
+        val element = HUDElements[data.type]?.create?.invoke(game) ?: return null
 
         if (!showsHidden && !element.shouldBeShown) {
-            return
+            return null
         }
 
         +element
         element.bindTo(game)
         element.setSkinData(data)
         keepEditorInFront()
+        return element
     }
 
     //region Skinning
@@ -205,27 +206,27 @@ class HUDOverlay(
 
     override fun onGameplayUpdate(game: GameplayState, secondsElapsed: Float) {
         forEachElement { it.onGameplayUpdate(game, secondsElapsed) }
-        editor?.selector?.onGameplayUpdate(game, secondsElapsed)
+        editor?.picker?.takeIf { it.isShown }?.onGameplayUpdate(game, secondsElapsed)
     }
 
     override fun onGameplayTouchDown(time: Float) {
         forEachElement { it.onGameplayTouchDown(time) }
-        editor?.selector?.onGameplayTouchDown(time)
+        editor?.picker?.takeIf { it.isShown }?.onGameplayTouchDown(time)
     }
 
     override fun onHitObjectLifetimeStart(obj: HitObject) {
         forEachElement { it.onHitObjectLifetimeStart(obj) }
-        editor?.selector?.onHitObjectLifetimeStart(obj)
+        editor?.picker?.takeIf { it.isShown }?.onHitObjectLifetimeStart(obj)
     }
 
     override fun onBreakStateChange(isBreak: Boolean) {
         forEachElement { it.onBreakStateChange(isBreak) }
-        editor?.selector?.onBreakStateChange(isBreak)
+        editor?.picker?.takeIf { it.isShown }?.onBreakStateChange(isBreak)
     }
 
     override fun onSeek() {
         forEachElement { it.onSeek() }
-        editor?.selector?.onSeek()
+        editor?.picker?.takeIf { it.isShown }?.onSeek()
     }
 
     //endregion

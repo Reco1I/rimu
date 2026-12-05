@@ -178,4 +178,15 @@
     <string name="hudEditor_font_score">Skin: score</string>
     <string name="hudEditor_font_combo">Skin: combo</string>
     <string name="hudEditor_font_system">System</string>
+    <string name="hudEditor_toolbar_add">Add</string>
+    <string name="hudEditor_toolbar_reset">Reset</string>
+    <string name="hudEditor_toolbar_discard">Discard</string>
+    <string name="hudEditor_toolbar_save">Save</string>
+    <string name="hudEditor_picker_title">Add an element</string>
+    <string name="hudEditor_confirm_reset_title">Reset to the default layout?</string>
+    <string name="hudEditor_confirm_reset_text">Every element is replaced by the default layout. It isn\'t saved until you save the changes.</string>
+    <string name="hudEditor_confirm_discard_title">Discard changes?</string>
+    <string name="hudEditor_confirm_discard_text">The changes made since the editor was opened are lost.</string>
+    <string name="hudEditor_confirm_save_title">Save changes?</string>
+    <string name="hudEditor_confirm_save_text">The layout is saved to the current skin.</string>
 </resources>

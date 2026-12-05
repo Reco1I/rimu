@@ -128,6 +128,11 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
 
 
     /**
+     * Closes the element's menu if it's open, returning whether it was.
+     */
+    fun closeMenu(): Boolean = false
+
+    /**
      * Updates the outline box to match the element's position and size.
      */
     fun updateOutline() {
@@ -263,6 +268,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
                     val scaleY = (element.scaleY + deltaY / size.y).coerceIn(0.5f, 5f)
 
                     element.scale = (scaleX + scaleY) / 2f
+                    editor.onElementChanged()
                     return true
                 }
 
