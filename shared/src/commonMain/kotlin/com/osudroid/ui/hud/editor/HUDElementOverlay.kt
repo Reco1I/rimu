@@ -120,7 +120,8 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
 
-        toolbar += Button(FAIcon.Trash, Color3(0x260000)) {
+        // Red, as the mod menu's Clear.
+        toolbar += Button(FAIcon.Trash, back = Color3(0x342121), tint = Color3(0xFFBFBF)) {
             Verktex.scheduleOnUpdate { editor.remove(element) }
         }
         toolbar += Button(FAIcon.RotateLeft) { editor.restore(element) }
@@ -219,7 +220,12 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
     /**
      * A button of the handle's toolbar.
      */
-    private inner class Button(icon: Int, back: Color3 = Color3(0x002626), val action: () -> Unit) : Container() {
+    private inner class Button(
+        icon: Int,
+        back: Color3 = Color3(0x002626),
+        tint: Color3 = Colors.White,
+        val action: () -> Unit,
+    ) : Container() {
 
         private var isPressed = false
 
@@ -239,7 +245,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
                 anchor = Anchor.Center
                 origin = Anchor.Center
                 iconSize = 22f.px
-                color = Colors.White
+                color = tint
             }
         }
 
