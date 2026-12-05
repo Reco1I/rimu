@@ -26,8 +26,6 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.StarRatingBadge
 import com.osudroid.ui.skin.DefaultJudgementPiece
 import com.osudroid.utils.async
-import com.osudroid.utils.formatDateTime
-import com.osudroid.utils.formatNumber
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Logger
@@ -76,6 +74,12 @@ import com.reco1l.verktex.localization.formatString
 import com.osudroid.utils.RollingLongCounter
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.time.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * The results of a score: its rank and score beside a scrolling column of everything else about it. As osu!lazer's
@@ -440,7 +444,7 @@ abstract class ResultsScene(
 
         // On the surface of the sections, as they're the first thing read.
         resultsTile(string.results_accuracy, formatString("%.2f%%", score.accuracy * 100f)) { onSurface() }
-        resultsTile(string.results_max_combo, "${formatNumber(score.maxCombo)}x") { onSurface() }
+        resultsTile(string.results_max_combo, "${formatString("%,d", score.maxCombo)}x") { onSurface() }
     }
 
     private fun Container.judgements() = resultsSection(string.results_judgements, FAIcon.Bullseye) {
@@ -605,7 +609,7 @@ abstract class ResultsScene(
         }
 
         text {
-            text = formatDateTime(score.time)
+            text = Instant.fromEpochMilliseconds(score.time).toLocalDateTime(TimeZone.currentSystemDefault()).format(dateTimeFormat)
             leadingIcon = faSolidIcon(FAIcon.CalendarDays)
             iconSpacing = 6f.dip
             fontSettings = themed { typography.smallBody }
@@ -787,4 +791,10 @@ abstract class ResultsScene(
         // Padded to eight digits as osu! shows scores.
         fun formatScore(score: Long) = score.toString().padStart(8, '0')
     }
+}
+
+private val dateTimeFormat = LocalDateTime.Format {
+    year(); char('/'); monthNumber(); char('/'); day()
+    char(' ')
+    hour(); char(':'); minute(); char(':'); second()
 }

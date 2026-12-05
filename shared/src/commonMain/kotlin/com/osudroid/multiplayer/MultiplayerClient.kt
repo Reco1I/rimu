@@ -22,7 +22,11 @@ import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.reco1l.verktex.*
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +36,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.online.OnlineManager
-import com.osudroid.utils.currentTimeMillis
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
@@ -115,16 +118,13 @@ class MultiplayerClient {
     private var attemptCount = 0
 
     @Volatile
-    private var reconnectionStartTimeMS = 0L
-
-    @Volatile
-    private var lastAttemptResponseTimeMS = 0L
+    private var lastAttemptResponse: TimeMark? = null
 
     @Volatile
     private var isWaitingAttemptResponse = false
 
     @Volatile
-    private var attemptStartTimeMS = 0L
+    private var attemptStart: TimeMark? = null
 
     private val abandonReconnectionLock = SynchronizedObject()
 
@@ -264,7 +264,7 @@ class MultiplayerClient {
 
     fun onReconnectAttempt(success: Boolean) {
 
-        lastAttemptResponseTimeMS = currentTimeMillis()
+        lastAttemptResponse = TimeSource.Monotonic.markNow()
 
         if (success) {
             isReconnecting = false
@@ -298,16 +298,14 @@ class MultiplayerClient {
         reconnectionScope = scope
 
         attemptCount = 0
-        reconnectionStartTimeMS = currentTimeMillis()
-        lastAttemptResponseTimeMS = 0L
+        val reconnectionStart = TimeSource.Monotonic.markNow()
+        lastAttemptResponse = null
 
         reconnectionJob = scope.launch {
 
             while (isReconnecting) {
-                val currentTime = currentTimeMillis()
-
                 // Absolute timeout exceeded — delegate to the shared exit path.
-                if (currentTime - reconnectionStartTimeMS >= 30000) {
+                if (reconnectionStart.elapsedNow() >= 30.seconds) {
                     abandonReconnection()
                     return@launch
                 }
@@ -316,7 +314,7 @@ class MultiplayerClient {
                 // If 8 seconds pass with no response (connect_error, disconnect, or initialConnection), treat it as a
                 // failure so the loop can retry rather than burning the entire 30s window on one unresponsive socket.
                 if (isWaitingAttemptResponse) {
-                    if (currentTime - attemptStartTimeMS >= 8000) {
+                    if (attemptStart.let { it == null || it.elapsedNow() >= 8.seconds }) {
                         onReconnectAttempt(false)
                     } else {
                         delay(250.milliseconds)
@@ -327,9 +325,9 @@ class MultiplayerClient {
 
                 // Inter-attempt cooldown: sleep for the exact remaining time rather than
                 // busy-spinning until the 5-second window has elapsed.
-                val msSinceLastResponse = currentTime - lastAttemptResponseTimeMS
-                if (msSinceLastResponse < 5000) {
-                    delay((5000 - msSinceLastResponse).milliseconds)
+                val sinceLastResponse = lastAttemptResponse?.elapsedNow() ?: Duration.INFINITE
+                if (sinceLastResponse < 5.seconds) {
+                    delay(5.seconds - sinceLastResponse)
                     continue
                 }
 
@@ -350,7 +348,7 @@ class MultiplayerClient {
                     )
 
                     isWaitingAttemptResponse = true
-                    attemptStartTimeMS = currentTimeMillis()
+                    attemptStart = TimeSource.Monotonic.markNow()
                 } catch (e: Exception) {
                     logMultiplayer(e)
 

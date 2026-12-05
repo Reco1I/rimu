@@ -14,12 +14,12 @@ import com.osudroid.multiplayer.api.data.RoomBeatmap
 import com.osudroid.multiplayer.api.data.RoomMods
 import com.osudroid.multiplayer.api.data.RoomPlayer
 import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.Platform
 import kotlin.random.Random
 import com.osudroid.online.RankedStatus
 import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
+import kotlin.time.Clock
 
 /**
  * Made up data for the UI tests, so components can be tried without a library, scores or a server.
@@ -96,7 +96,7 @@ object TestData {
                 hit100 = hit100,
                 hit50 = index,
                 misses = misses,
-                time = currentTimeMillis() - index * 86_400_000L,
+                time = Clock.System.now().toEpochMilliseconds() - index * 86_400_000L,
                 sliderHeadHits = null,
                 sliderTickHits = null,
                 sliderRepeatHits = null,

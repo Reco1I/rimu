@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.results
 
 import com.reco1l.verktex.data.Color3
 import com.osudroid.resources.Res.string
-import com.osudroid.utils.formatNumber
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.dip
@@ -71,14 +70,14 @@ class ScoreSubmissionCard(
         tiles.clearChildren()
 
         // The map rank is gold when the score beats the player's best on the beatmap.
-        tiles += tile(string.results_map_rank, "#${formatNumber(newMapRank)}", null, if (newScore > score) Color3("#FFCC22") else null)
+        tiles += tile(string.results_map_rank, "#${formatString("%,d", newMapRank)}", null, if (newScore > score) Color3("#FFCC22") else null)
 
         tiles += tile(
             string.results_overall_rank,
-            "#${formatNumber(newOverallRank)}",
+            "#${formatString("%,d", newOverallRank)}",
             when {
-                newOverallRank < overallRank -> "+${formatNumber(overallRank - newOverallRank)}"
-                newOverallRank > overallRank -> "-${formatNumber(newOverallRank - overallRank)}"
+                newOverallRank < overallRank -> "+${formatString("%,d", overallRank - newOverallRank)}"
+                newOverallRank > overallRank -> "-${formatString("%,d", newOverallRank - overallRank)}"
                 else -> null
             },
             null,
@@ -95,8 +94,8 @@ class ScoreSubmissionCard(
 
         tiles += tile(
             string.results_ranked_score,
-            formatNumber(newScore),
-            if (newScore == score) null else (if (newScore > score) "+" else "-") + formatNumber(abs(newScore - score)),
+            formatString("%,d", newScore),
+            if (newScore == score) null else (if (newScore > score) "+" else "-") + formatString("%,d", abs(newScore - score)),
             null,
             isGain = newScore > score
         )

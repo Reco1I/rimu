@@ -41,12 +41,4 @@ class FormattingTest {
         check("%02d:%02d", 3, 7)
         check("  %s(%s)", "1.2.3", "release")
     }
-
-    @Test
-    fun testHelpers() {
-        assertEquals("1,234,567", formatNumber(1234567))
-        assertEquals("03:07", formatDuration(187_000))
-        assertEquals("59:59", formatDuration(3_599_999))
-        assertEquals("01:00:01", formatDuration(3_601_000))
-    }
 }

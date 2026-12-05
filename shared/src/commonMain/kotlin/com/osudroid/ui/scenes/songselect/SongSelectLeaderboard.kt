@@ -41,7 +41,6 @@ import com.osudroid.online.ScoreBoardItem
 import kotlin.coroutines.cancellation.CancellationException
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
-import com.osudroid.utils.formatNumber
 import com.osudroid.OsuGame
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.resources.Res
@@ -456,7 +455,7 @@ class SongSelectLeaderboard : LinearContainer() {
                 avatarSprite.texture = (if (avatarUrl != null) CachedTextures[avatarUrl] else null)?.reference ?: skinTexture("offline-avatar")
             }
 
-            scoreText.text = formatNumber(data.score)
+            scoreText.text = formatString("%,d", data.score)
             maxComboText.text = "${data.maxCombo}x"
             accuracyText.text = formatString("%.2f%%", data.accuracy)
 

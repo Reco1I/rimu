@@ -11,7 +11,8 @@ import com.osudroid.ui.StarRatingBadge
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.applyMods
 import com.osudroid.utils.calculateRate
-import com.osudroid.utils.formatDuration
+import com.reco1l.verktex.localization.formatString
+import kotlin.time.Duration.Companion.milliseconds
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
@@ -254,7 +255,9 @@ class BeatmapInfoWedge(
         val commonBpm = (beatmapInfo.mostCommonBPM * totalSpeedMultiplier).roundToInt()
         val length = (beatmapInfo.length / totalSpeedMultiplier).toLong()
 
-        lengthText.text = formatDuration(length)
+        lengthText.text = length.milliseconds.toComponents { hours, minutes, seconds, _ ->
+            if (hours > 0) formatString("%02d:%02d:%02d", hours, minutes, seconds) else formatString("%02d:%02d", minutes, seconds)
+        }
 
         bpmText.text = (if (minBpm == maxBpm) commonBpm.toString() else "$minBpm-$maxBpm ($commonBpm)")
 

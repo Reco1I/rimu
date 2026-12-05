@@ -5,7 +5,9 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.text.faSolidIcon
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * A search input field for filtering mods and mod presets in the mod menu.
@@ -16,7 +18,7 @@ class ModMenuSearchInput : TextInput("") {
      */
     var onSearchTermUpdate: (searchTerm: String) -> Unit = {}
 
-    private var lastValueChange = Long.MAX_VALUE
+    private var lastValueChange: TimeMark? = null
 
     init {
         minWidth = 160f.dip
@@ -26,20 +28,20 @@ class ModMenuSearchInput : TextInput("") {
     }
 
     override fun onValueChanged() {
-        lastValueChange = currentTimeMillis()
+        lastValueChange = TimeSource.Monotonic.markNow()
         super.onValueChanged()
     }
 
     override fun onUpdate(clock: FrameClock) {
-        if (lastValueChange != Long.MAX_VALUE && currentTimeMillis() - lastValueChange >= DEBOUNCE_MS) {
+        if (lastValueChange.let { it != null && it.elapsedNow() >= DEBOUNCE }) {
             onSearchTermUpdate(value)
-            lastValueChange = Long.MAX_VALUE
+            lastValueChange = null
         }
 
         super.onUpdate(clock)
     }
 
     companion object {
-        private const val DEBOUNCE_MS = 200L
+        private val DEBOUNCE = 200.milliseconds
     }
 }

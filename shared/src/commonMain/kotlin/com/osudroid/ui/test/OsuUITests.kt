@@ -5,7 +5,6 @@ import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.FAIcon
-import com.osudroid.utils.currentTimeMillis
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.ui.notifications.NotificationCenter
@@ -82,6 +81,7 @@ import com.reco1l.verktex.testing.findComponent
 import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.TextButton
+import kotlin.time.Clock
 
 /**
  * Tests for the osu!droid components.
@@ -517,7 +517,7 @@ object OsuUITests : UITestSuite("osu!") {
             }
 
             stepLabel("The game")
-            step("Post a message") { Notifications.post("Message", "Posted at ${currentTimeMillis() % 100000}") }
+            step("Post a message") { Notifications.post("Message", "Posted at ${Clock.System.now().toEpochMilliseconds() % 100000}") }
             step("Start a task") { tasks += Notifications.startTask("Task", "Running", isIndeterminate = false) to floatArrayOf(0f) }
 
             stepLabel("The player")

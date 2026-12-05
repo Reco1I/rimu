@@ -3,7 +3,6 @@ package com.osudroid.ui.notifications
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
-import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ClipMode
@@ -26,6 +25,7 @@ import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
+import kotlin.time.Clock
 
 /**
  * The list of [Notifications], below the button that opens it ([trigger]): the tasks running, with
@@ -160,7 +160,7 @@ class NotificationCenter(private val trigger: Button) : Modal() {
         ageUpdateTime = 0f
 
         val entries = Notifications.entries
-        val now = currentTimeMillis()
+        val now = Clock.System.now().toEpochMilliseconds()
 
         // The order changes only when one is posted or removed.
         if (entries != rows.keys.toList()) {

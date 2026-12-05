@@ -54,7 +54,6 @@ import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
-import com.osudroid.utils.currentTimeMillis
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
@@ -80,6 +79,7 @@ import kotlinx.coroutines.ensureActive
 import com.osudroid.audio.Metronome
 import com.osudroid.replay.Replay
 import com.osudroid.skinning.BeatmapSkinManager
+import kotlin.time.Clock
 
 /**
  * One attempt at a [LoadedPlay], as osu!lazer's `Player`: the scene the play is shown in, and the simulation of its
@@ -1153,7 +1153,7 @@ abstract class Player(
      * @param replayFilename The name of its replay in the scores folder, empty when it has none.
      */
     fun populateScore(replayFilename: String = ""): ScoreInfo = scoreProcessor.populateScore(
-        playerName, currentTimeMillis(), loaded.beatmapInfo.md5, replayFilename, healthProcessor.isAlive
+        playerName, Clock.System.now().toEpochMilliseconds(), loaded.beatmapInfo.md5, replayFilename, healthProcessor.isAlive
     )
 
     /**

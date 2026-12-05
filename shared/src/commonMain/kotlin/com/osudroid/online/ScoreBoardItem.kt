@@ -7,7 +7,6 @@ import com.osudroid.multiplayer.api.data.WinCondition
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import com.osudroid.utils.formatNumber
 import com.reco1l.verktex.localization.formatString
 
 open class ScoreBoardItem() {
@@ -64,12 +63,12 @@ open class ScoreBoardItem() {
 
 
     fun get(): String {
-        var text = userName + "\n" + formatNumber(playScore) + "\n"
+        var text = userName + "\n" + formatString("%,d", playScore) + "\n"
 
         if (OsuGame.multiplayer?.isConnected == true && OsuGame.multiplayer!!.room!!.winCondition == WinCondition.Accuracy) {
             text += formatString("%2.2f%%", accuracy * 100f)
         } else
-            text += formatNumber(maxCombo) + "x"
+            text += formatString("%,d", maxCombo) + "x"
 
         return text
     }

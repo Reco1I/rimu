@@ -50,8 +50,13 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
-import com.osudroid.utils.currentTimeMillis
-import com.osudroid.utils.formatTimeOfDay
+import kotlin.time.Clock
+import kotlin.time.Instant
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.format
+import kotlinx.datetime.format.char
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * Because we're pros we want to highlight us.
@@ -468,7 +473,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
             when (message) {
                 is PlayerMessage -> {
-                    timeText.text = formatTimeOfDay(message.time)
+                    timeText.text = Instant.fromEpochMilliseconds(message.time).toLocalDateTime(TimeZone.currentSystemDefault()).time.format(timeOfDayFormat)
                     nameText.text = if (data.showSender) message.player.name else ""
                     nameText.color = getPlayerTagColor(message.player)
                     contentText.text = message.content
@@ -515,14 +520,18 @@ data class PlayerMessage(
     val player: RoomPlayer,
 
     override val content: String,
-    override val time: Long = currentTimeMillis(),
+    override val time: Long = Clock.System.now().toEpochMilliseconds(),
 ) : Message
 
 data class SystemMessage(
     val color: Color3,
 
     override val content: String,
-    override val time: Long = currentTimeMillis(),
+    override val time: Long = Clock.System.now().toEpochMilliseconds(),
 ) : Message
 
 //endregion
+
+private val timeOfDayFormat = LocalTime.Format {
+    hour(); char(':'); minute(); char(':'); second()
+}

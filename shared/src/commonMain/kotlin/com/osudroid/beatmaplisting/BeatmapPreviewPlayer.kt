@@ -3,7 +3,6 @@ package com.osudroid.beatmaplisting
 import com.osudroid.OsuGame
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.currentTimeMillis
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
@@ -16,6 +15,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 /**
  * Plays the audio previews of the beatmap sets of the listing, streamed from the selected mirror, one at a
@@ -39,7 +41,7 @@ class BeatmapPreviewPlayer(private val scope: CoroutineScope) {
     private var job: Job? = null
 
     private var recentStarts = 0
-    private var lastStartMillis = 0L
+    private var lastStart: TimeMark? = null
 
 
     /**
@@ -54,10 +56,8 @@ class BeatmapPreviewPlayer(private val scope: CoroutineScope) {
      */
     fun play(set: BeatmapSetModel) {
         val beatmap = set.beatmaps.firstOrNull() ?: return
-        val now = currentTimeMillis()
-
         // Mirrors limit how often previews are requested.
-        if (now - lastStartMillis > RATE_LIMIT_WINDOW_MILLIS) {
+        if (lastStart.let { it == null || it.elapsedNow() > RATE_LIMIT_WINDOW }) {
             recentStarts = 0
         }
 
@@ -67,7 +67,7 @@ class BeatmapPreviewPlayer(private val scope: CoroutineScope) {
         }
 
         recentStarts++
-        lastStartMillis = now
+        lastStart = TimeSource.Monotonic.markNow()
 
         stop(resumeMusic = false)
 
@@ -135,6 +135,6 @@ class BeatmapPreviewPlayer(private val scope: CoroutineScope) {
 
     companion object {
         private const val RATE_LIMIT_COUNT = 2
-        private const val RATE_LIMIT_WINDOW_MILLIS = 5000L
+        private val RATE_LIMIT_WINDOW = 5000.milliseconds
     }
 }

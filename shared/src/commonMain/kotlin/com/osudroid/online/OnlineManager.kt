@@ -1,5 +1,6 @@
 package com.osudroid.online
 
+import com.reco1l.verktex.Logger
 import com.osudroid.OsuGameHost
 import io.ktor.client.HttpClient
 import okio.Path
@@ -25,7 +26,6 @@ import com.osudroid.data.BeatmapInfo
 import com.reco1l.verktex.Platform
 import com.osudroid.utils.sha256Checksum
 
-import com.osudroid.utils.Debug
 
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmName
@@ -35,6 +35,8 @@ import okio.Path.Companion.toPath
 import com.osudroid.skinning.CachedTextures
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.scoring.BeatmapLeaderboardScoringMode
+
+private const val TAG = "OnlineManager"
 
 class OnlineManager {
     private val loginMutex = Mutex()
@@ -111,12 +113,12 @@ class OnlineManager {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Debug.e("request $url failed: " + e.message, e)
+                Logger.e(TAG, "request $url failed: " + e.message, e)
                 emptyList()
             }
 
-            Debug.i("request url=$url")
-            lines.forEachIndexed { i, line -> Debug.i("request [$i]: $line") }
+            Logger.i(TAG, "request url=$url")
+            lines.forEachIndexed { i, line -> Logger.i(TAG, "request [$i]: $line") }
 
             if (lines.firstOrNull() == "SUCCESS" || lines.firstOrNull() == "FAIL") {
                 break
@@ -134,25 +136,25 @@ class OnlineManager {
         failMessage = ""
 
         //TODO debug code
-        /*Debug.i("Received " + response.size() + " lines");
+        /*Logger.i(TAG, "Received " + response.size() + " lines");
         for(String str: response)
         {
-            Debug.i(str);
+            Logger.i(TAG, str);
         }*/
 
         if (response.size == 0 || response[0].length == 0) {
             failMessage = "Got empty response"
-            Debug.i("Received empty response!")
+            Logger.i(TAG, "Received empty response!")
             return null
         }
 
         if (response[0] != "SUCCESS") {
-            Debug.i("sendRequest response code:  " + response[0])
+            Logger.i(TAG, "sendRequest response code:  " + response[0])
             if (response.size >= 2) {
                 failMessage = response[1]
             } else
                 failMessage = "Unknown server error"
-            Debug.i("Received fail: $failMessage")
+            Logger.i(TAG, "Received fail: $failMessage")
             return null
         }
 
@@ -228,12 +230,12 @@ class OnlineManager {
 
     @Throws(OnlineManagerException::class)
     suspend fun sendRecord(beatmap: BeatmapInfo, scoreData: String, replayPath: String): Boolean {
-        Debug.i("Sending record...")
+        Logger.i(TAG, "Sending record...")
 
         val replayFile = replayPath.toPath()
         if (!Platform.fileSystem.exists(replayFile)) {
             failMessage = "Replay file not found"
-            Debug.e("Replay file not found")
+            Logger.e(TAG, "Replay file not found")
             return false
         }
 
@@ -295,7 +297,7 @@ class OnlineManager {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Debug.e("getBeatmapStatus: " + e.message, e)
+            Logger.e(TAG, "getBeatmapStatus: " + e.message, e)
         }
 
         return null
@@ -315,8 +317,8 @@ class OnlineManager {
         if (avatarURL == null || avatarURL.isEmpty()) return false
 
         val filename = MD5Calculator.getStringMD5(avatarURL)
-        Debug.i("Loading avatar from $avatarURL")
-        Debug.i("filename = $filename")
+        Logger.i(TAG, "Loading avatar from $avatarURL")
+        Logger.i(TAG, "filename = $filename")
         val picfile = GameFolders.cachePath.toPath() / filename
         OnlineFileOperator.downloadFile(avatarURL, picfile.toString(), true)
 
@@ -339,7 +341,7 @@ class OnlineManager {
             }
         }
 
-        Debug.i("Success!")
+        Logger.i(TAG, "Success!")
         return false
     }
 
@@ -351,7 +353,7 @@ class OnlineManager {
         }
 
         val filename = MD5Calculator.getStringMD5(bannerURL)
-        Debug.i("Loading profile banner from $bannerURL")
+        Logger.i(TAG, "Loading profile banner from $bannerURL")
         val bannerFile = GameFolders.cachePath.toPath() / filename
         OnlineFileOperator.downloadFile(bannerURL, bannerFile.toString(), true)
 

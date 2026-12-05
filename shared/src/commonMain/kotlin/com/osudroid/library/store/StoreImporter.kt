@@ -7,7 +7,6 @@ import com.osudroid.data.DatabaseManager
 import com.osudroid.data.SkinFile
 import com.osudroid.data.StoredBeatmapSet
 import com.osudroid.data.StoredSkin
-import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import kotlin.coroutines.cancellation.CancellationException
@@ -16,6 +15,7 @@ import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import com.reco1l.verktex.io.openZipArchive
+import kotlin.time.Clock
 
 /**
  * The files of a beatmap set or skin to import: those of a zip archive, or of a folder.
@@ -110,7 +110,7 @@ object StoreImporter {
 
         table.findBeatmapSetByContent(contentHash)?.let { return it }
 
-        val dateImported = currentTimeMillis()
+        val dateImported = Clock.System.now().toEpochMilliseconds()
         val beatmaps = hashes.filterKeys { it.endsWith(".osu", ignoreCase = true) }.mapNotNull { (filename, hash) ->
             parseBeatmap(store.pathOf(hash).toString(), directory, filename, dateImported)
         }
@@ -147,7 +147,7 @@ object StoreImporter {
         table.findSkinByContent(contentHash)?.let { return it }
 
         val files = hashes.map { (filename, hash) -> SkinFile(name, filename, StoryboardFiles.normalize(filename), hash) }
-        table.putSkin(StoredSkin(name, contentHash, currentTimeMillis()), files)
+        table.putSkin(StoredSkin(name, contentHash, Clock.System.now().toEpochMilliseconds()), files)
         LibraryFiles.setSkinFiles(name, files)
 
         return name
@@ -160,7 +160,7 @@ object StoreImporter {
     suspend fun rescanBeatmapSets() {
         val store = LibraryFiles.store
         val table = DatabaseManager.storedFilesTable
-        val dateImported = currentTimeMillis()
+        val dateImported = Clock.System.now().toEpochMilliseconds()
 
         val beatmaps = table.getAllBeatmapSetFiles()
             .filter { it.filenameLower.endsWith(".osu") }

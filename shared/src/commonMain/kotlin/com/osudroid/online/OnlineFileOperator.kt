@@ -1,5 +1,6 @@
 package com.osudroid.online
 
+import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import io.ktor.client.request.header
 import kotlin.jvm.JvmStatic
@@ -13,7 +14,8 @@ import kotlinx.coroutines.CancellationException
 import okio.IOException
 import okio.Path.Companion.toPath
 
-import com.osudroid.utils.Debug
+private const val TAG = "OnlineFileOperator"
+
 
 object OnlineFileOperator {
 
@@ -24,18 +26,18 @@ object OnlineFileOperator {
      * @return Whether the file is there, downloaded or not.
      */
     suspend fun downloadFile(urlstr: String, filename: String, checkModificationDate: Boolean = false): Boolean {
-        Debug.i("Starting download $urlstr")
+        Logger.i(TAG, "Starting download $urlstr")
         val file = filename.toPath()
         try {
             val lastModified = Platform.fileSystem.metadataOrNull(file)?.lastModifiedAtMillis
             val exists = Platform.fileSystem.exists(file)
 
             if (!checkModificationDate && exists) {
-                Debug.i(file.name + " already exists")
+                Logger.i(TAG, file.name + " already exists")
                 return true
             }
             // Cheching for errors
-            Debug.i("Connected to $urlstr")
+            Logger.i(TAG, "Connected to $urlstr")
 
             httpClient.downloadTo(urlstr, file, configure = {
                 if (checkModificationDate && exists) {
@@ -47,10 +49,10 @@ object OnlineFileOperator {
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            Debug.e("downloadFile IOException " + e.message, e)
+            Logger.e(TAG, "downloadFile IOException " + e.message, e)
             return false
         } catch (e: Exception) {
-            Debug.e("downloadFile Exception " + e.message, e)
+            Logger.e(TAG, "downloadFile Exception " + e.message, e)
             return false
         }
     }

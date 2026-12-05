@@ -74,7 +74,7 @@ import com.reco1l.verktex.ui.textButton
 import kotlin.math.*
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transformSequence
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.Duration.Companion.milliseconds
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.input.KeyboardEvent
@@ -463,7 +463,7 @@ class PlayerLoader : Scene() {
         return false
     }
 
-    private var lastTimeTouched = currentTimeMillis()
+    private var lastTouch = TimeSource.Monotonic.markNow()
     private var isStarting = false
     private var multiplayerLoadElapsed = 0f
 
@@ -501,7 +501,7 @@ class PlayerLoader : Scene() {
         this.beatmapInfo = beatmapInfo
         this.isRestart = isRestart
 
-        lastTimeTouched = currentTimeMillis()
+        lastTouch = TimeSource.Monotonic.markNow()
         isStarting = false
         multiplayerLoadElapsed = 0f
         hasTakenPreview = false
@@ -741,7 +741,7 @@ class PlayerLoader : Scene() {
             if (isReadyToStart && isBeatmapOptionsLoaded) {
 
                 // Multiplayer will skip the minimum timeout if it's ready to start.
-                if (currentTimeMillis() - lastTimeTouched > minimumTimeout || OsuGame.multiplayer != null) {
+                if (lastTouch.elapsedNow() > minimumTimeout.milliseconds || OsuGame.multiplayer != null) {
                     isStarting = true
 
                     val backgroundBrightness = Settings[OsuSettings.BackgroundBrightness]
@@ -770,7 +770,7 @@ class PlayerLoader : Scene() {
                 }
 
             } else {
-                lastTimeTouched = currentTimeMillis()
+                lastTouch = TimeSource.Monotonic.markNow()
             }
         }
 
@@ -908,7 +908,7 @@ class PlayerLoader : Scene() {
 
         override fun onInputEvent(event: InputEvent): Boolean {
             alpha = 1f
-            lastTimeTouched = currentTimeMillis()
+            lastTouch = TimeSource.Monotonic.markNow()
 
             // When the player is restarting, and they touch the layout, assume they want to change settings.
             // In that case, show this loading scene longer.
@@ -922,9 +922,7 @@ class PlayerLoader : Scene() {
 
         override fun onUpdate(clock: FrameClock) {
 
-            val elapsed = currentTimeMillis() - lastTimeTouched
-
-            if (alpha > 0.5f && elapsed > fadeTimeout) {
+            if (alpha > 0.5f && lastTouch.elapsedNow() > fadeTimeout.milliseconds) {
                 alpha -= clock.elapsedFrameTime * 1.5f
             }
 

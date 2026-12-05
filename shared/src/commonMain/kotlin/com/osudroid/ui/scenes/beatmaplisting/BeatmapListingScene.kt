@@ -16,7 +16,9 @@ import com.osudroid.data.DatabaseManager
 import com.osudroid.resources.Res
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.songselect.SongSelect
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
@@ -96,7 +98,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
         }
 
     // When the query was last typed, it's searched once it stays the same for a moment.
-    private var queryChangeMillis = -1L
+    private var queryChange: TimeMark? = null
 
     // Whether a set was imported while the listing was shown, song select loads the library again.
     private var importedAnySet = false
@@ -216,7 +218,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
                 key = "query"
                 placeholder = Res.string.beatmap_listing_search
                 trailingIcon = faSolidIcon(FAIcon.MagnifyingGlass)
-                onValueChange = { queryChangeMillis = currentTimeMillis() }
+                onValueChange = { queryChange = TimeSource.Monotonic.markNow() }
                 onConfirm = { submitQuery() }
             }
 
@@ -321,7 +323,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
     //region Searching
 
     private fun submitQuery() {
-        queryChangeMillis = -1L
+        queryChange = null
         changeSearch(search.copy(query = searchInput.value.trim()))
     }
 
@@ -459,7 +461,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
     }
 
     override fun onUpdate(clock: FrameClock) {
-        if (queryChangeMillis > 0L && currentTimeMillis() - queryChangeMillis > QUERY_DEBOUNCE_MILLIS) {
+        if (queryChange.let { it != null && it.elapsedNow() > QUERY_DEBOUNCE }) {
             submitQuery()
         }
         super.onUpdate(clock)
@@ -509,7 +511,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
 
     companion object {
         private const val PAGE_SIZE = 50
-        private const val QUERY_DEBOUNCE_MILLIS = 500L
+        private val QUERY_DEBOUNCE = 500.milliseconds
         private const val STATUS_ALL = "all"
     }
 }

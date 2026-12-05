@@ -12,7 +12,7 @@ import com.osudroid.multiplayer.api.data.RoomTeam
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.utils.deserializeMods
 import com.osudroid.online.ScoreBoardItem
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.Clock
 
 
 // Statistics
@@ -41,7 +41,7 @@ fun jsonToScoreInfo(json: JsonObject): ScoreInfo {
         rawScore = score,
         totalScore = score,
         hasFinalScore = true,
-        time = currentTimeMillis(),
+        time = Clock.System.now().toEpochMilliseconds(),
         mods = deserializeMods(json.optJsonArray("mods")?.toString() ?: ""),
         maxCombo = json.optInt("maxCombo"),
         hit300k = json.optInt("geki"),

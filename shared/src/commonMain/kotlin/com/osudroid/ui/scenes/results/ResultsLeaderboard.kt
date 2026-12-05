@@ -5,7 +5,6 @@ import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Color3
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.formatNumber
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Background
@@ -98,7 +97,7 @@ class ResultsLeaderboard(
                 }
 
                 text {
-                    text = formatNumber(stat.totalScore)
+                    text = formatString("%,d", stat.totalScore)
                     fontSettings = themed { typography.smallCaption }
                     color = themed { palette.accent }
                     alpha = 0.75f
@@ -107,7 +106,7 @@ class ResultsLeaderboard(
                 text {
                     text = when (OsuGame.multiplayer?.room?.winCondition) {
                         WinCondition.Accuracy -> formatString("%.2f%%", stat.accuracy * 100f)
-                        else -> "${formatNumber(stat.maxCombo)}x"
+                        else -> "${formatString("%,d", stat.maxCombo)}x"
                     }
                     fontSettings = themed { typography.smallCaption }
                     color = themed { palette.accent }

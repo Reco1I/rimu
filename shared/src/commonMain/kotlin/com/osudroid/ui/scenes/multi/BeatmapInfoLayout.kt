@@ -11,7 +11,8 @@ import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.applyMods
 import com.osudroid.utils.async
 import com.osudroid.utils.calculateRate
-import com.osudroid.utils.formatDuration
+import com.reco1l.verktex.localization.formatString
+import kotlin.time.Duration.Companion.milliseconds
 import com.osudroid.utils.updateThread
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.data.ClipMode
@@ -273,7 +274,9 @@ class BeatmapInfoLayout(
         val commonBpm = (beatmapInfo.mostCommonBPM * totalSpeedMultiplier).roundToInt()
         val length = (beatmapInfo.length / totalSpeedMultiplier).toLong()
 
-        lengthBadge.text = formatDuration(length)
+        lengthBadge.text = length.milliseconds.toComponents { hours, minutes, seconds, _ ->
+            if (hours > 0) formatString("%02d:%02d:%02d", hours, minutes, seconds) else formatString("%02d:%02d", minutes, seconds)
+        }
 
         bpmBadge.text = if (minBpm == maxBpm) commonBpm.toString() else "$minBpm-$maxBpm ($commonBpm)"
 

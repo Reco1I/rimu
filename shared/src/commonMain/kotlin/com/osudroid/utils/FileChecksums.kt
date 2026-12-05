@@ -2,6 +2,7 @@
 
 package com.osudroid.utils
 
+import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmName
 import okio.use
@@ -10,6 +11,8 @@ import okio.IOException
 import okio.Path.Companion.toPath
 import okio.blackholeSink
 import okio.buffer
+
+private const val TAG = "FileChecksums"
 
 /**
  * Computes the MD5 checksum of the file at [path], as lowercase hexadecimal digits, or an empty string
@@ -31,7 +34,7 @@ private fun checksum(path: String, createSink: (okio.Sink) -> HashingSink): Stri
         }
         hashingSink.hash.hex()
     } catch (e: IOException) {
-        Debug.e("getFileChecksum " + e.message, e)
+        Logger.e(TAG, "getFileChecksum " + e.message, e)
         ""
     }
 }

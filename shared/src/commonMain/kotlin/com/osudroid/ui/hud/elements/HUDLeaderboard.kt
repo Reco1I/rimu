@@ -16,7 +16,9 @@ import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.text.Text
 import com.osudroid.online.ScoreBoardItem
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.DurationUnit
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
 
@@ -25,7 +27,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
 
     private var playerSprite: BoardItem? = null
 
-    private var lastTimeDataChange = 0L
+    private var lastDataChange: TimeMark? = null
 
 
     private val score = game.scoreProcessor
@@ -80,7 +82,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
         player.apply {
 
             // Animating rank change
-            val elapsed = (currentTimeMillis() - lastTimeDataChange) * 0.001f
+            val elapsed = lastDataChange?.elapsedNow()?.toDouble(DurationUnit.SECONDS)?.toFloat() ?: Float.POSITIVE_INFINITY
 
             when {
                 elapsed < 1 -> setColor(
@@ -127,7 +129,7 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
                     sprite.updateRank()
                     player.updateRank()
 
-                    lastTimeDataChange = currentTimeMillis()
+                    lastDataChange = TimeSource.Monotonic.markNow()
                 }
                 --i
             }
@@ -250,13 +252,13 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
                 // This is only used for multiplayer when the list gets invalidated we try to figure if the rank was
                 // changed by referencing the old player sprite.
                 if (playerSprite?.data?.rank != it.rank) {
-                    lastTimeDataChange = currentTimeMillis()
+                    lastDataChange = TimeSource.Monotonic.markNow()
                 }
 
                 // Determining if the player 'isAlive' was changed from the last time the leaderboard was invalidated,
                 // this is only used for multiplayer.
                 if (playerSprite?.data?.isAlive != it.isAlive) {
-                    lastTimeDataChange = currentTimeMillis()
+                    lastDataChange = TimeSource.Monotonic.markNow()
                 }
 
                 playerSprite = sprite

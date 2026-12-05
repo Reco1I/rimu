@@ -2,13 +2,13 @@ package com.osudroid.replay
 
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.toStoredScore
-import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmStatic
 import okio.FileNotFoundException
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
+import kotlin.time.Clock
 
 /**
  * Imports replay files into the local scores: the score it records goes into the database, and the
@@ -44,7 +44,7 @@ object ReplayImporter {
         // A file that isn't named as a replay (such as a picked file's temporary copy) is named after
         // the play, which doesn't conflict with other replays.
         if (!Replay.isReplayFilename(scoreInfo.replayFilename)) {
-            val name = "${scoreInfo.playerName}_${replay.beatmapsetName}_${replay.beatmapName}_${currentTimeMillis()}"
+            val name = "${scoreInfo.playerName}_${replay.beatmapsetName}_${replay.beatmapName}_${Clock.System.now().toEpochMilliseconds()}"
             scoreInfo.replayFilename = name.replace(ILLEGAL_CHARACTERS, "_") + Replay.FILE_EXTENSION
         }
 

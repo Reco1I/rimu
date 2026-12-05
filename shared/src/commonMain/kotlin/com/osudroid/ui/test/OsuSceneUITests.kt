@@ -19,7 +19,6 @@ import com.osudroid.ui.scenes.results.RankText
 import com.osudroid.ui.scenes.results.ResultsLeaderboard
 import com.osudroid.ui.scenes.results.ResultsScene
 import com.osudroid.ui.scenes.results.ScoreSubmissionCard
-import com.osudroid.utils.currentTimeMillis
 import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.osudroid.utils.ModHashMap
 import com.osudroid.ui.scenes.mainmenu.MusicPlayer
@@ -64,6 +63,7 @@ import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.control.SeekBar
 import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
+import kotlin.time.Clock
 
 /**
  * Tests for the scenes of the game and the components that need the game around them, which runs
@@ -431,7 +431,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         if (isPerfect) {
             return ScoreInfo(
                 playerName = name,
-                time = currentTimeMillis(),
+                time = Clock.System.now().toEpochMilliseconds(),
                 hit300 = notes,
                 hit300k = notes / 2,
                 mods = ModHashMap().apply { put(ModHidden::class) },
@@ -454,7 +454,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         return ScoreInfo(
             playerName = name,
-            time = currentTimeMillis(),
+            time = Clock.System.now().toEpochMilliseconds(),
             hit300 = hit300,
             hit300k = hit300 / 3,
             hit100 = hit100,

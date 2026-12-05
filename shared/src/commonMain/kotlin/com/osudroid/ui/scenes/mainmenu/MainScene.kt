@@ -85,7 +85,6 @@ import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.transformSequence
 import kotlin.math.*
 import com.reco1l.verktex.ui.themed
-import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
 import com.osudroid.library.LibraryManager

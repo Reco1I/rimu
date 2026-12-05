@@ -22,7 +22,9 @@ import com.reco1l.verktex.ui.form.FormCheckbox
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.themed
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import com.osudroid.utils.async
 import com.osudroid.utils.updateThread
 
@@ -75,7 +77,7 @@ class SongSelectFilterBar : LinearContainer() {
 
                 +object : TextInput("") {
 
-                    private var lastValueChangeMillis = -1L
+                    private var lastValueChange: TimeMark? = null
 
                     init {
                         key = "query"
@@ -87,19 +89,19 @@ class SongSelectFilterBar : LinearContainer() {
 
                     override fun onValueChanged() {
                         super.onValueChanged()
-                        lastValueChangeMillis = currentTimeMillis()
+                        lastValueChange = TimeSource.Monotonic.markNow()
                     }
 
                     override fun onUpdate(clock: FrameClock) {
                         super.onUpdate(clock)
 
-                        if (lastValueChangeMillis > 0L && currentTimeMillis() - lastValueChangeMillis > 300) {
+                        if ((lastValueChange ?: return).elapsedNow() > 300.milliseconds) {
                             submit()
                         }
                     }
 
                     private fun submit() {
-                        lastValueChangeMillis = -1L
+                        lastValueChange = null
                         filter = filter.copy(query = value.trim())
                     }
                 }

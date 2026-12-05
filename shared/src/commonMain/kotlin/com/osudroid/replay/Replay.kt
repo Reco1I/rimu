@@ -1,7 +1,7 @@
 package com.osudroid.replay
 
+import com.reco1l.verktex.Logger
 import com.osudroid.data.BeatmapInfo
-import com.osudroid.utils.currentTimeMillis
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.math.Vector2
 import com.osudroid.resources.Res
@@ -24,7 +24,9 @@ import com.reco1l.verktex.io.gunzipped
 import com.reco1l.verktex.io.gzipped
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.utils.Utils
-import com.osudroid.utils.Debug
+import kotlin.time.Clock
+
+private const val TAG = "Replay"
 
 class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
     private var pointsSkipped = 0
@@ -96,8 +98,8 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         isSaving = true
 
         for (i in cursorMoves.indices)
-            Debug.i("Replay contains " + cursorMoves[i].size + " moves for finger " + i)
-        Debug.i("Skipped " + pointsSkipped + " points")
+            Logger.i(TAG, "Replay contains " + cursorMoves[i].size + " moves for finger " + i)
+        Logger.i(TAG, "Skipped " + pointsSkipped + " points")
 
         try {
             val stat = score
@@ -128,7 +130,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
                 it.writeUtf8(ReplayJson.encodeToString(ReplayFile.serializer(), file))
             }
         } catch (e: IOException) {
-            Debug.e("IOException: " + e.message, e)
+            Logger.e(TAG, "IOException: " + e.message, e)
         } finally {
             isSaving = false
         }
@@ -140,7 +142,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
         val source = try {
             Platform.fileSystem.source(path)
         } catch (e: IOException) {
-            Debug.e("Cannot load replay: " + e.message, e)
+            Logger.e(TAG, "Cannot load replay: " + e.message, e)
             return false
         }
 
@@ -159,13 +161,13 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
             }
         } catch (e: Exception) {
             Toasts.showLong(Res.string.replay_corrupted)
-            Debug.e("Cannot load replay: " + e.message, e)
+            Logger.e(TAG, "Cannot load replay: " + e.message, e)
             return false
         }
 
         if (withGameplayData) {
             for (i in cursorMoves.indices)
-                Debug.i("Loaded " + cursorMoves[i].size + " moves for finger " + i)
+                Logger.i(TAG, "Loaded " + cursorMoves[i].size + " moves for finger " + i)
         }
 
         return true
@@ -397,7 +399,7 @@ class Replay @JvmOverloads constructor(allocateMoves: Boolean = false) {
          */
         @JvmStatic
         fun newFilename(beatmapInfo: BeatmapInfo): String {
-            val time = currentTimeMillis().toString()
+            val time = Clock.System.now().toEpochMilliseconds().toString()
             return MD5Calculator.getStringMD5(beatmapInfo.filename + time) +
                 time.substring(0, min(3, time.length)) + FILE_EXTENSION
         }

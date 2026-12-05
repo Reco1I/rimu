@@ -1,12 +1,12 @@
 package com.osudroid.notifications
 
-import com.osudroid.utils.currentTimeMillis
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
+import kotlin.time.Clock
 
 /**
  * What the game tells the player outside of a scene: messages and the progress of the tasks that
@@ -174,7 +174,7 @@ class Notification internal constructor(title: CharSequence, text: CharSequence,
      * When it was posted or, for a task that ended, when it did, in milliseconds since the epoch.
      */
     @Volatile
-    var time = currentTimeMillis()
+    var time = Clock.System.now().toEpochMilliseconds()
         private set
 
     /**
@@ -281,7 +281,7 @@ class Notification internal constructor(title: CharSequence, text: CharSequence,
         }
 
         this.state = state
-        time = currentTimeMillis()
+        time = Clock.System.now().toEpochMilliseconds()
         actionLabel = null
         onAction = {}
         progress = null

@@ -1,5 +1,6 @@
 package com.osudroid.online
 
+import com.reco1l.verktex.Logger
 import kotlin.jvm.JvmStatic
 import com.osudroid.scoring.ScoreInfo
 import kotlin.time.Duration.Companion.seconds
@@ -14,8 +15,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.notifications.Notifications
-import com.osudroid.utils.Debug
 import kotlin.coroutines.cancellation.CancellationException
+
+private const val TAG = "OnlineScoring"
 
 class OnlineScoring {
     private val onlineMutex = Mutex()
@@ -43,7 +45,7 @@ class OnlineScoring {
                         ensureActive()
                         success = OnlineManager.getInstance().logIn()
                     } catch (e: OnlineManager.OnlineManagerException) {
-                        Debug.e("Login error: " + e.message)
+                        Logger.e(TAG, "Login error: " + e.message)
                         delay(3.seconds)
                         continue
                     }
@@ -67,7 +69,7 @@ class OnlineScoring {
         if (!OnlineManager.getInstance().isStayOnline)
             return
 
-        Debug.i("Sending score")
+        Logger.i(TAG, "Sending score")
 
         val recordData = record.compile()
 
@@ -77,14 +79,14 @@ class OnlineScoring {
                 var i = 0
                 while (i < attemptCount) {
                     if (!record.isValid) {
-                        Debug.e("Detected illegal actions.")
+                        Logger.e(TAG, "Detected illegal actions.")
                         break
                     }
 
                     try {
                         success = OnlineManager.getInstance().sendRecord(beatmap, recordData, replayPath!!)
                     } catch (e: OnlineManager.OnlineManagerException) {
-                        Debug.e("Login error: " + e.message)
+                        Logger.e(TAG, "Login error: " + e.message)
                         success = false
                     }
 

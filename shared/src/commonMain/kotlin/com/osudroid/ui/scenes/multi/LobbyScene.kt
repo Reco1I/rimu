@@ -24,7 +24,9 @@ import kotlinx.coroutines.*
 import com.osudroid.online.SecurityUtils
 import com.osudroid.online.OnlineManager
 import kotlin.coroutines.cancellation.CancellationException
-import com.osudroid.utils.currentTimeMillis
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
 
@@ -45,13 +47,13 @@ class LobbyScene : ScaffoldScene() {
 
     private var isFetching = false
     private var shouldFetch = true
-    private var lastTimeUpdateMillis: Long = 0L
+    private var lastUpdate: TimeMark? = null
 
     private var searchQuery: String? = null
         set(value) {
             if (field != value) {
                 field = value
-                lastTimeUpdateMillis = currentTimeMillis()
+                lastUpdate = TimeSource.Monotonic.markNow()
                 shouldFetch = true
             }
         }
@@ -169,13 +171,13 @@ class LobbyScene : ScaffoldScene() {
 
     override fun onUpdate(clock: FrameClock) {
 
-        val currentTimeMillis = currentTimeMillis()
+        val timedOut = lastUpdate.let { it == null || it.elapsedNow() > FETCH_TIMEOUT }
 
-        refreshButton.isEnabled = !isFetching && currentTimeMillis - lastTimeUpdateMillis > FETCH_TIMEOUT
+        refreshButton.isEnabled = !isFetching && timedOut
 
-        if (shouldFetch && currentTimeMillis - lastTimeUpdateMillis > FETCH_TIMEOUT) {
+        if (shouldFetch && timedOut) {
             shouldFetch = false
-            lastTimeUpdateMillis = currentTimeMillis
+            lastUpdate = TimeSource.Monotonic.markNow()
             fetchRooms()
         }
 
@@ -292,6 +294,6 @@ class LobbyScene : ScaffoldScene() {
 
 
     companion object {
-        private const val FETCH_TIMEOUT = 1000L
+        private val FETCH_TIMEOUT = 1000.milliseconds
     }
 }
