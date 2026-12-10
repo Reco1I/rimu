@@ -101,6 +101,24 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                 alignment = Anchor.CenterLeft
                 onActionUp = { back() }
             }
+
+            searchInput = textInput {
+                width = 280f.dip
+                anchor = Anchor.CenterRight
+                origin = Anchor.CenterRight
+                key = "search"
+                placeholder = Res.string.settings_search_hint
+                trailingIcon = faSolidIcon(FAIcon.MagnifyingGlass)
+                onValueChange = { value ->
+                    // A query typed is searched once it stays the same, one cleared shows the section at once.
+                    if (value.isBlank()) {
+                        search("")
+                    } else {
+                        queryAge = 0f
+                    }
+                }
+                onConfirm = { search(searchInput.value) }
+            }
         }
 
         body {
@@ -121,22 +139,6 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                         width = fill()
                         orientation = Orientation.Vertical
                         spacing = themed { gap.xs }
-
-                        searchInput = textInput {
-                            width = fill()
-                            key = "search"
-                            placeholder = Res.string.settings_search_hint
-                            trailingIcon = faSolidIcon(FAIcon.MagnifyingGlass)
-                            onValueChange = { value ->
-                                // A query typed is searched once it stays the same, one cleared shows the section at once.
-                                if (value.isBlank()) {
-                                    search("")
-                                } else {
-                                    queryAge = 0f
-                                }
-                            }
-                            onConfirm = { search(searchInput.value) }
-                        }
 
                         // In a room its settings come first, and the ones only meant for the menu are hidden.
                         if (OsuGame.multiplayer != null) {
