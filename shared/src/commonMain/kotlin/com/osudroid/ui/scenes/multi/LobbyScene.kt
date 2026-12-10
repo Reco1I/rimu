@@ -20,8 +20,6 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.coroutines.*
-import com.osudroid.online.SecurityUtils
-import com.osudroid.online.OnlineManager
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeMark
@@ -253,12 +251,7 @@ class LobbyScene : ScaffoldScene() {
                 roomContainer.clearChildren()
             }
 
-            val list = LobbyAPI.getRooms(
-                query = searchQuery,
-                sessionId = OnlineManager.getInstance().sessionId,
-                uid = OnlineManager.getInstance().userId,
-                sign = SecurityUtils.signRequest("${searchQuery ?: ""}_${OnlineManager.getInstance().userId}_${OnlineManager.getInstance().sessionId}")
-            )
+            val list = LobbyAPI.getRooms(query = searchQuery)
 
             withContext(UpdateDispatcher) {
 

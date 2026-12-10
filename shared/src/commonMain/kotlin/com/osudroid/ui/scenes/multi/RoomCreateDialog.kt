@@ -1,10 +1,9 @@
 package com.osudroid.ui.scenes.multi
 
+import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.BeatmapSelection
 import com.osudroid.multiplayer.api.*
 import com.osudroid.multiplayer.api.data.*
-import com.osudroid.online.OnlineManager
-import com.osudroid.online.SecurityUtils
 import com.osudroid.resources.Res.string
 import com.osudroid.ui.scenes.LoaderScene
 import com.reco1l.verktex.Verktex
@@ -43,7 +42,7 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
                 OsuGame.scope.launch {
                     LoaderScene().show()
 
-                    val name = data["name"]?.toString() ?: string.multiplayer_lobby_create_room_name_default.format(OnlineManager.getInstance().username).toString()
+                    val name = data["name"]?.toString() ?: string.multiplayer_lobby_create_room_name_default.format(MultiplayerIdentity.current.username).toString()
                     val password = data["password"]?.toString().orEmpty().takeUnless(String::isBlank)
                     val capacity = (data["capacity"] as Number).toInt()
 
@@ -58,28 +57,17 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
                         )
                     }
 
-                    var signStr = "${OnlineManager.getInstance().userId}_${name}_${capacity}"
-                    if (password != null) {
-                        signStr += "_${password}"
-                    }
-                    signStr += "_${RoomAPI.API_VERSION}_${OnlineManager.getInstance().sessionId}"
-
                     try {
 
                         val roomId = LobbyAPI.createRoom(
                             name = name,
                             beatmap = beatmap,
-                            hostUID = OnlineManager.getInstance().userId,
-                            sessionId = OnlineManager.getInstance().sessionId,
-                            sign = SecurityUtils.signRequest(signStr),
                             password = password,
                             maxPlayers = capacity
                         )
 
                         RoomAPI.connectToRoom(
                             roomId = roomId,
-                            userId = OnlineManager.getInstance().userId,
-                            gameSessionId = OnlineManager.getInstance().sessionId,
                             roomPassword = password
                         )
 
@@ -93,7 +81,7 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
                 }
             }
 
-            +FormInput(string.multiplayer_lobby_create_room_name_default.format(OnlineManager.getInstance().username).toString()).apply {
+            +FormInput(string.multiplayer_lobby_create_room_name_default.format(MultiplayerIdentity.current.username).toString()).apply {
                 key = "name"
                 width = Dimension.FillAvailable
                 label = string.multiplayer_lobby_room_name

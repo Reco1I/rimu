@@ -1,5 +1,8 @@
 package com.osudroid.ui.scenes.multi
 
+import com.osudroid.online.ProfileAssets
+import com.osudroid.online.OnlineServer
+import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.multiplayer.MultiplayerClient
 
 import com.reco1l.verktex.data.Color3
@@ -42,7 +45,6 @@ import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
-import com.osudroid.online.OnlineManager
 import com.reco1l.verktex.ui.themed
 import com.osudroid.skinning.CachedTextures
 import com.osudroid.ui.ModsIndicator
@@ -84,7 +86,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
                 null -> Verktex.theme.palette.contentMuted
             })
 
-            if (player.id == OnlineManager.getInstance().userId) {
+            if (player.id == MultiplayerIdentity.current.userId) {
                 teamColorBar.onActionUp = { showTeamDropdown() }
             } else {
                 teamColorBar.onActionUp = null
@@ -283,7 +285,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
                     addButton {
                         text = Res.string.multiplayer_room_player_menu_view_profile
                         onActionUp = {
-                            Platform.openWebPage(OnlineManager.profileEndpoint + player.id, OnlineManager.profileUserAgent)
+                            Platform.openWebPage(OsuGame.online.server.profileUrl(player.id), OnlineServer.PROFILE_USER_AGENT)
                             this@dropdown.hide()
                         }
                     }
@@ -339,7 +341,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
         }
 
         private fun loadAvatar(userId: Long) {
-            val avatarUrl = OnlineManager.getAvatarURL(userId)
+            val avatarUrl = OsuGame.online.server.avatarUrl(userId)
 
             avatarJob?.cancel()
             avatarJob = null
@@ -354,7 +356,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
                 avatarJob = OsuGame.scope.launch {
                     ensureActive()
 
-                    if (OnlineManager.getInstance().loadAvatarToTextureManager(avatarUrl)) {
+                    if (ProfileAssets.load(avatarUrl)) {
                         ensureActive()
 
                         withContext(UpdateDispatcher) {

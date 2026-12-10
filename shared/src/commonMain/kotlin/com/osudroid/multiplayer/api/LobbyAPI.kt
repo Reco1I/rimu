@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer.api
 
+import com.osudroid.online.api.SignPayloads
 import kotlinx.serialization.json.JsonArray
 
 import com.osudroid.BuildSettings
@@ -44,7 +45,7 @@ object LobbyAPI {
     /**
      * Get room list.
      */
-    suspend fun getRooms(query: String?, uid: Long, sessionId: String, sign: String?): List<Room> {
+    suspend fun getRooms(query: String?): List<Room> {
 
         if (BuildSettings.MOCK_MULTIPLAYER) {
             return listOf(
@@ -54,16 +55,18 @@ object LobbyAPI {
             )
         }
 
+        val identity = MultiplayerIdentity.authorized()
+        val query = query?.takeUnless { it.isBlank() }
+        val sign = identity.sign(SignPayloads.getRooms(query, identity.userId, identity.sessionId))
+
         // Read room by room, so that a malformed one is the only one left out.
         val rooms = httpClient.get("$HOST$GET_ROOMS") {
-            if (sign != null || query != null) {
-                url {
-                    // A null value is sent as a name alone, as it always was.
-                    parameters.appendAll("sign", listOfNotNull(sign))
-                    parameters.appendAll("query", listOfNotNull(query))
-                    parameters.append("uid", uid.toString())
-                    parameters.append("sessionId", sessionId)
-                }
+            url {
+                if (query != null) parameters.append("query", query)
+                parameters.append("uid", identity.userId.toString())
+                parameters.append("sessionId", identity.sessionId)
+                parameters.append("version", RoomAPI.API_VERSION.toString())
+                if (sign != null) parameters.append("sign", sign)
             }
         }.body<JsonArray>()
 
@@ -73,21 +76,24 @@ object LobbyAPI {
     /**
      * Create room and get the ID.
      */
-    suspend fun createRoom(name: String, beatmap: RoomBeatmap?, hostUID: Long, sessionId: String, sign: String?, password: String? = null, maxPlayers: Int = 8): Long {
+    suspend fun createRoom(name: String, beatmap: RoomBeatmap?, password: String? = null, maxPlayers: Int = 8): Long {
 
         if (BuildSettings.MOCK_MULTIPLAYER) {
             return 1
         }
 
+        val identity = MultiplayerIdentity.authorized()
+        val password = password?.takeUnless { it.isBlank() }
+
         val request = CreateRoomRequest(
-            hostUid = hostUID,
+            hostUid = identity.userId,
             name = name,
             maxPlayers = maxPlayers,
             beatmap = beatmap?.let { CreateRoomRequest.Beatmap(it.md5, it.title, it.artist, it.creator, it.version) },
-            password = password?.takeUnless { it.isBlank() },
+            password = password,
             version = RoomAPI.API_VERSION,
-            sessionId = sessionId,
-            sign = sign,
+            sessionId = identity.sessionId,
+            sign = identity.sign(SignPayloads.createRoom(identity.userId, name, maxPlayers, beatmap?.md5, password, identity.sessionId)),
         )
 
         return httpClient.post("$HOST$CREATE_ROOM") {

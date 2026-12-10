@@ -1,7 +1,6 @@
 package com.osudroid.online
 
 import com.osudroid.beatmaplisting.mirrors.MirrorBeatmapSet
-import com.osudroid.online.model.LeaderboardResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.mock.MockEngine
@@ -74,12 +73,7 @@ class HttpClientTest {
     }
 
     @Test
-    fun `the leaderboard and the mirrors are read`() = runBlocking {
-        val leaderboard = client(body = """{ "Leaderboard": [ { "Id": "3", "Username": "a", "Mods": [], "Score": 10,
-            "Pp": 1.5, "Combo": 2, "Accuracy": 0.9, "Avatar": null } ] }""").get("https://a.b").body<LeaderboardResponse>()
-        assertEquals(3L, leaderboard.leaderboard[0].toModel().scoreId)
-        assertEquals("", leaderboard.leaderboard[0].mark)
-
+    fun `the mirrors are read`() = runBlocking {
         val sets = client(contentType = "application/json", body = """[ { "id": 1, "title": "t", "title_unicode": "t", "artist": "a",
             "artist_unicode": "a", "ranked": 1, "creator": "c", "video": false, "covers": { "card": "x" }, "beatmaps": [
             { "id": 2, "version": "v", "difficulty_rating": 5.1, "ar": 9, "cs": 4, "drain": 5, "accuracy": 8, "bpm": 180,

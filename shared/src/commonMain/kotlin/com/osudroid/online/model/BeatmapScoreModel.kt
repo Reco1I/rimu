@@ -2,11 +2,15 @@ package com.osudroid.online.model
 
 import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
+import com.osudroid.online.api.model.LeaderboardEntry
 
 import com.osudroid.data.*
 
+/**
+ * A score of a beatmap's leaderboard, as song select lists it.
+ *
+ * @param accuracy From 0 to 1.
+ */
 data class BeatmapScoreModel(
     val scoreId: Long,
     val rank: Int,
@@ -21,39 +25,21 @@ data class BeatmapScoreModel(
 )
 
 /**
- * A score of the global leaderboard of a beatmap, as the server sends it.
+ * A score of a beatmap's global leaderboard, at its [position] in the list from 1. The player's own best score
+ * outside the scores listed has its rank on the beatmap instead.
  */
-@Serializable
-class LeaderboardScore(
-    @SerialName("Id") val id: Long,
-    @SerialName("Mark") val mark: String = "",
-    @SerialName("Username") val username: String,
-    @SerialName("Mods") val mods: JsonArray,
-    @SerialName("Score") val score: Long,
-    @SerialName("Pp") val pp: Double,
-    @SerialName("Combo") val combo: Int,
-    @SerialName("Accuracy") val accuracy: Double,
-    @SerialName("Avatar") val avatar: String? = null,
-) {
-    fun toModel() = BeatmapScoreModel(
-        scoreId = id,
-        rank = -1,
-        mark = mark,
-        playerName = username,
-        mods = mods,
-        score = score,
-        pp = pp.toFloat(),
-        maxCombo = combo,
-        accuracy = accuracy.toFloat(),
-        avatarUrl = avatar,
-    )
-}
-
-/**
- * The global leaderboard of a beatmap, as the server sends it.
- */
-@Serializable
-class LeaderboardResponse(@SerialName("Leaderboard") val leaderboard: List<LeaderboardScore>)
+fun LeaderboardEntry.toModel(position: Int) = BeatmapScoreModel(
+    scoreId = scoreId,
+    rank = beatmapRank ?: position,
+    mark = mark,
+    playerName = username,
+    mods = runCatching { LenientJson.parseToJsonElement(mods) as JsonArray }.getOrDefault(JsonArray(emptyList())),
+    score = score,
+    pp = pp,
+    maxCombo = combo,
+    accuracy = accuracy,
+    avatarUrl = avatarUrl.takeIf { it.isNotBlank() },
+)
 
 fun BeatmapScore(info: StoredScore): BeatmapScoreModel {
     return BeatmapScoreModel(

@@ -3,8 +3,6 @@ package com.osudroid.ui
 import com.osudroid.online.httpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.coroutines.CancellationException
 import com.osudroid.settings.GameFolders
 import com.reco1l.verktex.Platform
@@ -21,7 +19,8 @@ import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.ui.scaleTo
-import com.osudroid.online.OnlineManager
+import com.osudroid.OsuGame
+import com.osudroid.online.api.ApiResult
 import okio.Path.Companion.toPath
 
 object BannerManager {
@@ -29,12 +28,6 @@ object BannerManager {
     /**
      * A banner, as the server sends it.
      */
-    @Serializable
-    private class BannerResponse(
-        @SerialName("Url") val url: String,
-        @SerialName("ImageLink") val imageLink: String,
-    )
-
     private const val BANNER_DURATION = 10f // Seconds
 
 
@@ -47,7 +40,13 @@ object BannerManager {
             val bannersFolder = GameFolders.cachePath.toPath() / "banners"
             Platform.fileSystem.createDirectories(bannersFolder)
 
-            val responses = httpClient.get(OnlineManager.endpoint + "game/banner.php").body<List<BannerResponse>>()
+            val responses = when (val result = OsuGame.online.banners()) {
+                is ApiResult.Success -> result.value
+                is ApiResult.Failure -> {
+                    Logger.w("BannerManager", "Failed to get banners from server: ${result.error.message}")
+                    return null
+                }
+            }
 
             for ((i, banner) in responses.withIndex()) {
 

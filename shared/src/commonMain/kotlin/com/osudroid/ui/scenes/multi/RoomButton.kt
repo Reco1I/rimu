@@ -22,7 +22,6 @@ import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.text.spans
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.toast.Toasts
-import com.osudroid.online.OnlineManager
 import com.osudroid.OsuGame
 import kotlinx.coroutines.launch
 
@@ -168,8 +167,6 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
             try {
                 RoomAPI.connectToRoom(
                     roomId = room.id,
-                    userId = OnlineManager.getInstance().userId,
-                    gameSessionId = OnlineManager.getInstance().sessionId,
                     roomPassword = password
                 )
             } catch (e: Exception) {

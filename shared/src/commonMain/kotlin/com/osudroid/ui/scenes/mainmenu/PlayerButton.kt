@@ -17,8 +17,10 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.sprite
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
-import com.osudroid.online.OnlineManager
-import com.osudroid.online.OnlineScoring
+import com.osudroid.OsuGame
+import com.osudroid.online.OnlineServer
+import com.osudroid.online.SessionState
+import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Platform
 import com.osudroid.resources.Res
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
@@ -28,8 +30,7 @@ import com.reco1l.verktex.localization.formatString
 
 class PlayerButton : ClickableContainer() {
 
-    private val onlineManager = OnlineManager.getInstance()
-    private val onlineScoring = OnlineScoring.getInstance()
+    private val online = OsuGame.online
 
     private var avatarUri = ""
     private var avatarLoaded = false
@@ -42,12 +43,13 @@ class PlayerButton : ClickableContainer() {
     init {
         onActionUp = {
             // Like the old online panel, the profile is only reachable while logged in.
-            if (onlineManager.isStayOnline) {
+            val profile = online.session.profile
+            if (profile != null) {
                 ConfirmDialog().apply {
-                    title = onlineManager.username
+                    title = profile.username
                     text = Res.string.dialog_visit_osudroid_profile_page
                     onConfirm = {
-                        Platform.openWebPage(OnlineManager.profileEndpoint + onlineManager.userId, OnlineManager.profileUserAgent)
+                        Platform.openWebPage(online.server.profileUrl(profile.userId), OnlineServer.PROFILE_USER_AGENT)
                     }
                 }.show()
             }
@@ -90,21 +92,28 @@ class PlayerButton : ClickableContainer() {
     }
 
     override fun onUpdate(clock: FrameClock) {
-        nameText.text = onlineManager.username
+        val state = online.session.state.value
+        val profile = (state as? SessionState.LoggedIn)?.profile
+
+        nameText.text = profile?.username ?: OsuSettings.onlineUsername
 
         // Logged in it shows the player's statistics, otherwise why it isn't.
-        if (onlineManager.isStayOnline && onlineManager.userId > 0) {
-            informationText.text = formatString("#%,d · %,dpp · %.2f%%", onlineManager.rank,
-                onlineManager.pp.roundToInt(),
-                onlineManager.accuracy * 100f
+        informationText.text = when (state) {
+            is SessionState.LoggedIn -> formatString("#%,d · %,dpp · %.2f%%", state.profile.rank,
+                state.profile.pp.roundToInt(),
+                state.profile.accuracy * 100f
             )
-        } else {
-            informationText.text = onlineManager.failMessage
+            is SessionState.LoggingIn -> "Logging in..."
+            is SessionState.Failed -> state.error.message
+            is SessionState.LoggedOut -> "Offline"
         }
 
-        if (avatarUri != onlineManager.avatarURL || avatarLoaded != onlineScoring.isAvatarLoaded) {
-            avatarUri = onlineManager.avatarURL
-            avatarLoaded = onlineScoring.isAvatarLoaded
+        val avatarUrl = profile?.avatarUrl.orEmpty()
+        val isAvatarLoaded = online.isAvatarLoaded.value
+
+        if (avatarUri != avatarUrl || avatarLoaded != isAvatarLoaded) {
+            avatarUri = avatarUrl
+            avatarLoaded = isAvatarLoaded
 
             avatarSprite.texture = if (!avatarLoaded || avatarUri.isEmpty()) {
                 skinTexture("emptyavatar")

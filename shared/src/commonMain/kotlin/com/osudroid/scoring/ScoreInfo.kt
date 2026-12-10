@@ -1,5 +1,7 @@
 package com.osudroid.scoring
 
+import com.osudroid.online.api.model.ScoreDetails
+import com.osudroid.online.api.model.ScoreLine
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModFlashlight
@@ -116,28 +118,28 @@ data class ScoreInfo(
     }
 
     /**
-     * The score as the server of osu!droid reads it when it's submitted.
+     * The score as the server of osu!droid reads it when it's submitted (its `data`).
      */
-    fun compile(): String = buildString {
-        append(mods.serializeMods(false)).append(' ')
-        append(rawScore).append(' ')
-        append(maxCombo).append(' ')
-        append(rank).append(' ')
-        append(hit300k).append(' ')
-        append(hit300).append(' ')
-        append(hit100k).append(' ')
-        append(hit100).append(' ')
-        append(hit50).append(' ')
-        append(misses).append(' ')
-        append(sliderHeadHits).append(' ')
-        append(sliderTickHits).append(' ')
-        append(sliderRepeatHits).append(' ')
-        append(sliderEndHits).append(' ')
-        append(accuracy).append(' ')
-        append(time).append(' ')
-        append(if (isPerfect) 1 else 0).append(' ')
-        append(playerName)
-    }
+    fun toScoreLine() = ScoreLine(
+        mods = mods.serializeMods(false),
+        score = rawScore,
+        maxCombo = maxCombo,
+        mark = rank,
+        geki = hit300k,
+        perfect = hit300,
+        katu = hit100k,
+        good = hit100,
+        bad = hit50,
+        misses = misses,
+        sliderHeadHits = sliderHeadHits,
+        sliderTickHits = sliderTickHits,
+        sliderRepeatHits = sliderRepeatHits,
+        sliderEndHits = sliderEndHits,
+        accuracy = accuracy,
+        time = time,
+        isPerfect = isPerfect,
+        playerName = playerName,
+    )
 
     /**
      * The score as the multiplayer server reads it.
@@ -206,34 +208,28 @@ data class ScoreInfo(
         }
 
         /**
-         * A score of the global leaderboard, from the fields the server of osu!droid sends: its score already has
-         * the mods' multiplier. Its mods are migrated when the beatmap's [originalDifficulty] is given.
+         * A score of an online leaderboard, as the server details it, by [playerName]. Its score is final: the
+         * server applied its mods' multiplier. The [originalDifficulty] of the beatmap migrates its mods.
          */
-        fun fromOnline(params: Array<String>, originalDifficulty: BeatmapDifficulty? = null): ScoreInfo {
-            if (params.size < 10) {
-                return ScoreInfo()
-            }
-
-            val score = params[1].toLong()
-
+        fun fromOnline(details: ScoreDetails, playerName: String, originalDifficulty: BeatmapDifficulty? = null): ScoreInfo {
             val info = ScoreInfo(
-                mods = deserializeMods(params[0]),
-                rawScore = score,
-                totalScore = score,
-                maxCombo = params[2].toInt(),
-                rank = params[3],
-                hit300k = params[4].toInt(),
-                hit300 = params[5].toInt(),
-                hit100k = params[6].toInt(),
-                hit100 = params[7].toInt(),
-                hit50 = params[8].toInt(),
-                misses = params[9].toInt(),
-                // params[10] tells whether a replay is available, which isn't kept here.
-                time = params.getOrNull(11)?.toLong() ?: 0,
-                sliderHeadHits = params.getOrNull(12)?.toInt() ?: -1,
-                sliderTickHits = params.getOrNull(13)?.toInt() ?: -1,
-                sliderRepeatHits = params.getOrNull(14)?.toInt() ?: -1,
-                sliderEndHits = params.getOrNull(15)?.toInt() ?: -1,
+                playerName = playerName,
+                mods = deserializeMods(details.mods),
+                rawScore = details.score,
+                totalScore = details.score,
+                maxCombo = details.maxCombo,
+                rank = details.mark,
+                hit300k = details.geki,
+                hit300 = details.perfect,
+                hit100k = details.katu,
+                hit100 = details.good,
+                hit50 = details.bad,
+                misses = details.misses,
+                time = details.time,
+                sliderHeadHits = details.sliderHeadHits,
+                sliderTickHits = details.sliderTickHits,
+                sliderRepeatHits = details.sliderRepeatHits,
+                sliderEndHits = details.sliderEndHits,
                 hasFinalScore = true
             )
 

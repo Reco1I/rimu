@@ -5,6 +5,7 @@ import com.reco1l.verktex.Platform
 import com.reco1l.verktex.network.Network
 import io.ktor.client.HttpClient
 import io.ktor.client.HttpClientConfig
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -52,6 +53,9 @@ val httpClient: HttpClient by lazy { Network.createClient { configureGameClient(
  */
 internal fun HttpClientConfig<*>.configureGameClient() {
     expectSuccess = true
+
+    // No limit by default: the requests that need one set it (e.g. a score's submission).
+    install(HttpTimeout)
 
     install(ContentNegotiation) {
         json(NetworkJson, ContentType.Any)

@@ -1,6 +1,8 @@
 package com.osudroid
 
+import com.osudroid.online.auth.SessionKey
 import com.reco1l.verktex.GameHost
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.ITextInput
 
@@ -27,6 +29,29 @@ interface OsuGameHost : GameHost {
     fun verifyFileIntegrity(): Boolean = true
 
 
+    /**
+     * The device, as the online login reports it.
+     */
+    val deviceInfo: DeviceInfo
+        get() = DeviceInfo(Platform.target.name, Platform.target.name, 0)
+
+
+    /**
+     * Whether [createAttestedSessionKey] may succeed.
+     */
+    val canAttestSessionKeys: Boolean
+        get() = false
+
+
+    /**
+     * Makes a session key in the device's secure hardware, attested with the server's [challenge] (see
+     * [SessionKey.attestationChainPem]). Hosts that can't throw, and the login falls back to a key in memory with the
+     * exception's message as the reason.
+     */
+    suspend fun createAttestedSessionKey(challenge: ByteArray): SessionKey =
+        throw UnsupportedOperationException("Key attestation isn't available on ${Platform.target.name}")
+
+
     companion object {
 
         /**
@@ -44,3 +69,8 @@ interface OsuGameHost : GameHost {
         override fun detachTextInput() = Unit
     }
 }
+
+/**
+ * A device's [manufacturer], [model] and Android version ([sdk], `0` elsewhere).
+ */
+class DeviceInfo(val manufacturer: String, val model: String, val sdk: Int)

@@ -6,8 +6,6 @@ import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.settings.SettingKey
 import com.osudroid.settings.OsuSettings
-import com.osudroid.online.OnlineManager
-import com.osudroid.online.OnlineScoring
 import com.osudroid.ui.scenes.ScaffoldScene
 import com.osudroid.ui.scenes.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex
@@ -217,8 +215,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
 
             // The account may have changed, the player button follows the login by itself. Headless (e.g. in the UI test browser) it never logs in.
             if (!OsuGame.isHeadless) {
-                OnlineManager.getInstance().init()
-                OnlineScoring.getInstance().login()
+                OsuGame.online.loginFromSettings()
             }
         }
 

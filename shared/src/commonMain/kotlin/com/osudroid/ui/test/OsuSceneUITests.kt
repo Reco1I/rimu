@@ -1,5 +1,7 @@
 package com.osudroid.ui.test
 
+import kotlinx.coroutines.launch
+import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.multiplayer.MultiplayerClient
 
 import com.osudroid.OsuGame
@@ -41,7 +43,6 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 import com.osudroid.ui.scenes.mainmenu.RythimManager
 import com.reco1l.verktex.ui.text.text
 import com.osudroid.library.LibraryManager
-import com.osudroid.online.OnlineManager
 import com.osudroid.mods.Mod
 import com.osudroid.mods.ModHardRock
 import com.osudroid.resources.Res
@@ -208,7 +209,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
             subsection("Multiplayer") {
                 // A free mod room this player doesn't host, so only the mods of the player can change.
-                val player = TestData.roomPlayer(OnlineManager.getInstance().userId)
+                val player = TestData.roomPlayer(MultiplayerIdentity.current.userId)
                 MultiplayerClient.enter()
                 OsuGame.multiplayer?.player = player
                 OsuGame.multiplayer?.room = MockRoom().apply {
@@ -276,8 +277,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
             // The mock socket of debug builds answers as the server would, it ends up showing the
             // room scene, the first scene pushed into the stage.
-            val online = OnlineManager.getInstance()
-            RoomAPI.connectToRoom(1, online.userId, online.sessionId)
+            OsuGame.scope.launch { RoomAPI.connectToRoom(1) }
 
             roomEvents()
         }

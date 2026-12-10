@@ -1,5 +1,8 @@
 package com.osudroid.android
 
+import android.os.Build
+import com.osudroid.online.auth.SessionKey
+import com.osudroid.DeviceInfo
 import android.content.ContentResolver
 import android.content.Intent
 import android.content.res.Configuration
@@ -311,7 +314,15 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     override val platformApplication: PlatformApplication
         get() = super.platformApplication.copy(buildType = buildType)
 
-    override fun verifyFileIntegrity() = AndroidSecurityUtils.verifyFileIntegrity(this)
+    override fun verifyFileIntegrity() = AndroidAssetIntegrity.verify(this)
+
+    override val deviceInfo: DeviceInfo
+        get() = DeviceInfo(Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT)
+
+    override val canAttestSessionKeys: Boolean
+        get() = true
+
+    override suspend fun createAttestedSessionKey(challenge: ByteArray): SessionKey = AndroidSessionKey.generate(challenge)
 
     //endregion
 

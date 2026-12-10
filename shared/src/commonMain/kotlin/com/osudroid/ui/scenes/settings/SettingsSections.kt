@@ -45,7 +45,6 @@ import com.reco1l.verktex.ui.control.Select
 import kotlinx.coroutines.Job
 import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.ui.toast.Toasts
-import com.osudroid.online.OnlineManager
 import com.osudroid.skinning.BeatmapSkinManager
 import com.reco1l.verktex.localization.formatString
 import okio.IOException
@@ -252,6 +251,13 @@ val generalSection = listOf(
                 summary = Res.string.opt_stayonline_summary
             ),
             SettingsOption(
+                type = Type.Input,
+                key = "onlineServer",
+                setting = OsuSettings.OnlineServerUrl,
+                title = "Server",
+                summary = "The address of the online server, osu!droid's when empty (e.g. http://localhost:3000 for the mock server)"
+            ),
+            SettingsOption(
                 type = Type.Checkbox,
                 key = "loadAvatar",
                 setting = OsuSettings.LoadAvatar,
@@ -303,7 +309,7 @@ val generalSection = listOf(
                 title = Res.string.opt_register_title,
                 summary = Res.string.opt_register_summary,
                 onClick = {
-                    Platform.openUrl(REGISTER_URL)
+                    Platform.openUrl(OsuGame.online.server.registerUrl)
                 }
             )
         )
@@ -1129,7 +1135,6 @@ val advancedSection = listOf(
 
 // Constants
 
-const val REGISTER_URL: String = "https://${OnlineManager.hostname}/user/?action=register"
 
 // Helper functions
 fun loadSkin(name: String): Job {

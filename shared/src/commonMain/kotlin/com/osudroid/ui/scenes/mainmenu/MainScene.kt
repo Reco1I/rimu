@@ -88,8 +88,6 @@ import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
 import com.osudroid.library.LibraryManager
-import com.osudroid.online.OnlineManager
-import com.osudroid.online.OnlineScoring
 import com.osudroid.ui.scenes.multi.LobbyScene
 import kotlinx.coroutines.launch
 
@@ -292,7 +290,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                     }
 
                     +menuButton(FAIcon.UserGroup, "Multi") action@{
-                        if (!OnlineManager.getInstance().isStayOnline && !BuildSettings.MOCK_MULTIPLAYER) {
+                        if (!OsuGame.online.isLoggedIn && !BuildSettings.MOCK_MULTIPLAYER) {
                             Toasts.showLong(Res.string.multiplayer_not_online.format())
                             return@action
                         }
@@ -547,7 +545,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         addFireworksWithPeriod(backgroundLayer)
 
         // Only logs in when staying online is enabled.
-        OnlineScoring.getInstance().login()
+        OsuGame.online.loginFromSettings()
 
         onIntroFinished?.invoke()
         onIntroFinished = null

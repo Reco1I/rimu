@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer
 
+import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.ui.scenes.results.MultiplayerResultsScene
 
 import com.osudroid.library.LibraryImport
@@ -33,7 +34,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.reco1l.verktex.ui.toast.Toasts
-import com.osudroid.online.OnlineManager
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
@@ -178,7 +178,7 @@ class MultiplayerClient {
         // Replace server statistics with local in Head-to-Head mode.
         if (room?.isTeamVersus == false) {
             val ownScore = roomScene?.loader?.player?.score
-            val ownScoreIndex = list.indexOfFirst { it.uid == OnlineManager.getInstance().userId }.takeUnless { it == -1 }
+            val ownScoreIndex = list.indexOfFirst { it.uid == MultiplayerIdentity.current.userId }.takeUnless { it == -1 }
 
             if (ownScore != null) {
                 if (ownScoreIndex == null) {
@@ -330,8 +330,6 @@ class MultiplayerClient {
                 try {
                     RoomAPI.connectToRoom(
                         roomId = room.id,
-                        userId = OnlineManager.getInstance().userId,
-                        gameSessionId = OnlineManager.getInstance().sessionId,
                         roomPassword = RoomAPI.lastRoomPassword,
                         multiplayerSessionID = room.sessionID
                     )
@@ -386,8 +384,6 @@ class MultiplayerClient {
 
                     RoomAPI.connectToRoom(
                         roomId = roomID,
-                        userId = OnlineManager.getInstance().userId,
-                        gameSessionId = OnlineManager.getInstance().sessionId,
                         roomPassword = password
                     )
 

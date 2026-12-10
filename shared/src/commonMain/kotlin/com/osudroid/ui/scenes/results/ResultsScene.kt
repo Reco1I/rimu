@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.results
 
+import com.osudroid.online.api.ApiResult
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -15,8 +16,6 @@ import com.osudroid.resources.Res
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.toast.Toasts
 import okio.Path.Companion.toPath
-import com.osudroid.online.OnlineManager
-import com.osudroid.online.OnlineScoring
 import com.osudroid.resources.Res.string
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.ui.scenes.ScaffoldScene
@@ -289,7 +288,8 @@ abstract class ResultsScene(
         }
 
         // Upload score
-        if (!OnlineManager.getInstance().isStayOnline || !canSubmit) {
+        val profile = OsuGame.online.session.profile
+        if (profile == null || !canSubmit || replayPath == null) {
             return
         }
 
@@ -297,11 +297,18 @@ abstract class ResultsScene(
             return
         }
 
-        val online = OnlineManager.getInstance()
-        val card = ScoreSubmissionCard(online.rank, online.score, online.accuracy, online.pp)
+        val card = ScoreSubmissionCard(profile.rank, profile.score, profile.accuracy, profile.pp)
         showSubmission(card)
 
-        OnlineScoring.getInstance().sendRecord(beatmap, score, card, replayPath)
+        OsuGame.scope.launch {
+            when (val result = OsuGame.online.submitter.submit(beatmap, score, replayPath)) {
+                is ApiResult.Success -> with(result.value) { card.show(beatmapRank.toLong(), rank, this.score, accuracy, pp) }
+                is ApiResult.Failure -> {
+                    Toasts.showLong(result.error.message)
+                    card.setFail()
+                }
+            }
+        }
     }
 
     //endregion

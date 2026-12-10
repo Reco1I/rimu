@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.osudroid.online.model.toModel
+import com.osudroid.online.api.ApiResult
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
 import com.reco1l.verktex.texture.reference
@@ -53,7 +55,6 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.ui.toast.Toasts
 import okio.Path.Companion.toPath
-import com.osudroid.online.OnlineManager
 import com.osudroid.skinning.CachedTextures
 import com.osudroid.ui.ModsIndicator
 import com.osudroid.UpdateDispatcher
@@ -247,14 +248,21 @@ class SongSelectLeaderboard : LinearContainer() {
                     }
 
                     Global -> {
-                        if (!OnlineManager.getInstance().isStayOnline) {
+                        if (!OsuGame.online.isLoggedIn) {
                             ensureActive()
                             withContext(UpdateDispatcher) { showMessage("You must be online to view global leaderboard.") }
                             return@launch
                         }
 
                         ensureActive()
-                        itemModels = IBanchoAPI.getBeatmapLeaderboard(beatmapInfo.md5)
+                        when (val result = OsuGame.online.leaderboard(beatmapInfo.md5)) {
+                            is ApiResult.Success -> itemModels = result.value.mapIndexed { i, entry -> entry.toModel(i + 1) }
+                            is ApiResult.Failure -> {
+                                ensureActive()
+                                withContext(UpdateDispatcher) { showMessage(result.error.message) }
+                                return@launch
+                            }
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -312,16 +320,18 @@ class SongSelectLeaderboard : LinearContainer() {
                     Global -> {
                         withContext(UpdateDispatcher) { Toasts.show(Res.string.online_loadrecord) }
 
-                        val onlineScore = IBanchoAPI.getScoreStatistic(score.scoreId, difficulty = beatmap.getBeatmapDifficulty())
+                        val online = OsuGame.online
+                        val type = online.leaderboardType
+                        val details = online.scoreDetails(score.scoreId, type).getOrNull()
 
-                        if (onlineScore == null) {
+                        if (details == null) {
                             withContext(UpdateDispatcher) { Toasts.show("Could not load score") }
                             return@launch
                         }
 
                         // Its score already has the mods' multiplier.
-                        stat = onlineScore.score.copy(playerName = score.playerName, beatmapMD5 = beatmap.md5)
-                        replay = if (onlineScore.hasReplay) IBanchoAPI.getReplayUrl(score.scoreId) else null
+                        stat = ScoreInfo.fromOnline(details, score.playerName, beatmap.getBeatmapDifficulty()).copy(beatmapMD5 = beatmap.md5)
+                        replay = if (details.hasReplay) online.server.replayUrl(score.scoreId, type) else null
                     }
                 }
             } catch (e: Exception) {
@@ -457,7 +467,7 @@ class SongSelectLeaderboard : LinearContainer() {
 
             scoreText.text = formatString("%,d", data.score)
             maxComboText.text = "${data.maxCombo}x"
-            accuracyText.text = formatString("%.2f%%", data.accuracy)
+            accuracyText.text = formatString("%.2f%%", data.accuracy * 100f)
 
             rankText.text = if (data.rank > 0) data.rank.toString() else "?"
         }

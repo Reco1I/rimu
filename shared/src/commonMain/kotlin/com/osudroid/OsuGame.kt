@@ -1,5 +1,6 @@
 package com.osudroid
 
+import com.osudroid.online.OnlineServices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -39,7 +40,6 @@ import kotlin.jvm.JvmStatic
 import okio.IOException
 import okio.Path.Companion.toPath
 import com.osudroid.library.LibraryManager
-import com.osudroid.online.OnlineManager
 
 /**
  * The game: its startup and the services every scene shares.
@@ -69,6 +69,11 @@ object OsuGame {
      */
     @Volatile
     var multiplayer: MultiplayerClient? = null
+
+    /**
+     * The game's online features: the session on the server, score submission and leaderboards.
+     */
+    val online = OnlineServices()
 
     /**
      * The scope of the game's background work that belongs to no scene, which lives as long as the game:
@@ -133,7 +138,6 @@ object OsuGame {
         if (Platform.application.isDebug) {
             PerformanceStats.slowFrameThreshold = 50f
         }
-        OnlineManager.getInstance().init()
         isHeadless = false
 
         val splashScene = SplashScene()

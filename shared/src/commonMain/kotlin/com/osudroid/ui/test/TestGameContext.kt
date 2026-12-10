@@ -8,7 +8,6 @@ import com.reco1l.verktex.Platform
 import com.reco1l.verktex.testing.UITestStage
 import okio.Path.Companion.toPath
 import com.osudroid.library.LibraryManager
-import com.osudroid.online.OnlineManager
 
 /**
  * Sets up what the game would, for the scenes and components shown in the UI test browser, which
@@ -43,8 +42,8 @@ object TestGameContext {
         music = FakeMusicService()
         OsuGame.music = music
 
-        // It's on until the account is loaded, which is never done here.
-        OnlineManager.getInstance().isStayOnline = false
+        // The scenes are shown logged out.
+        OsuGame.online.session.logout()
     }
 
     /**

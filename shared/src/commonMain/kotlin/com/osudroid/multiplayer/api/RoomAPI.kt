@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer.api
 
+import com.osudroid.online.api.SignPayloads
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 import com.osudroid.OsuGame
@@ -30,8 +31,6 @@ import com.osudroid.multiplayer.api.data.RoomTeam
 import com.osudroid.multiplayer.api.data.TeamMode
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.ui.scenes.multi.RoomScene
-import com.osudroid.online.SecurityUtils
-import com.osudroid.online.OnlineManager
 import kotlin.concurrent.Volatile
 import com.reco1l.verktex.Verktex
 
@@ -277,7 +276,7 @@ object RoomAPI {
         try {
             val room = decodePayload<RoomStatePayload>(json).toRoom()
 
-            val localPlayer = room.playersMap[OnlineManager.getInstance().userId]
+            val localPlayer = room.playersMap[MultiplayerIdentity.current.userId]
 
             if (localPlayer == null) {
                 logMultiplayer("ERROR: initialConnection — local player UID not found in server player list. Disconnecting.")
@@ -463,9 +462,14 @@ object RoomAPI {
      * Connect to the specified room, if success it'll call [IRoomEventListener.onRoomConnect] if not
      * [IRoomEventListener.onRoomConnectFail]
      */
-    fun connectToRoom(roomId: Long, userId: Long, gameSessionId: String, roomPassword: String? = null,
-                      multiplayerSessionID: String? = null) {
+    suspend fun connectToRoom(roomId: Long, roomPassword: String? = null, multiplayerSessionID: String? = null) {
         lastRoomPassword = roomPassword
+
+        val identity = MultiplayerIdentity.authorized()
+        val userId = identity.userId
+        val gameSessionId = identity.sessionId
+        val password = roomPassword?.takeUnless { it.isBlank() }
+        val sign = identity.sign(SignPayloads.connect(roomId, userId, gameSessionId, multiplayerSessionID, password))
 
         val oldSocket = socket
         socket = null
@@ -475,8 +479,6 @@ object RoomAPI {
 
         val url = "${LobbyAPI.HOST}/$roomId"
         val auth = mutableMapOf<String, String>()
-        val sign = SecurityUtils.signRequest("${userId}_$gameSessionId")
-
         auth["uid"] = userId.toString()
         auth["gameSessionID"] = gameSessionId
         auth["version"] = API_VERSION.toString()
@@ -486,11 +488,11 @@ object RoomAPI {
         }
 
         if (sign != null) {
-            auth["authSign"] = sign
+            auth["sign"] = sign
         }
 
-        if (!roomPassword.isNullOrBlank()) {
-            auth["password"] = roomPassword
+        if (password != null) {
+            auth["password"] = password
         }
 
         logMultiplayer("Starting connection -> $roomId, $userId")
