@@ -69,6 +69,7 @@ import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
 import kotlinx.coroutines.withContext
 import com.osudroid.UpdateDispatcher
+import com.reco1l.verktex.data.extendIntoSafeArea
 
 /**
  * The mod menu, shown over the scene it was opened from. It shows and changes [mods], which its
@@ -227,6 +228,7 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
 
         // Tabs: the mod sections or the customization
         body {
+            padding = extendIntoSafeArea()
             sectionsView = ModSectionsView(this@ModMenu)
             +sectionsView
 
