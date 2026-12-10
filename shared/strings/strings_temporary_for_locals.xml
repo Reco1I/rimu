@@ -179,9 +179,10 @@
     <string name="hudEditor_font_combo">Skin: combo</string>
     <string name="hudEditor_font_system">System</string>
     <string name="hudEditor_toolbar_add">Add</string>
-    <string name="hudEditor_toolbar_reset">Reset</string>
-    <string name="hudEditor_toolbar_discard">Discard</string>
     <string name="hudEditor_toolbar_save">Save</string>
+    <string name="hudEditor_toolbar_elements">Elements</string>
+    <string name="hudEditor_toolbar_back">Back</string>
+    <string name="hudEditor_elements_title">Elements</string>
     <string name="hudEditor_picker_title">Add an element</string>
     <string name="hudEditor_confirm_reset_title">Reset to the default layout?</string>
     <string name="hudEditor_confirm_reset_text">Every element is replaced by the default layout. It isn\'t saved until you save the changes.</string>
@@ -196,6 +197,11 @@
     <string name="hudEditor_size_restoreAspectRatio">Restore aspect ratio</string>
     <string name="hudEditor_size_restoreNatural">Restore natural size</string>
     <string name="hudEditor_size_keepAspectRatio">Keep aspect ratio</string>
+    <string name="hudEditor_order">Order</string>
+    <string name="hudEditor_order_front">Bring to front</string>
+    <string name="hudEditor_order_forward">Bring forward</string>
+    <string name="hudEditor_order_backward">Send backward</string>
+    <string name="hudEditor_order_back">Send to back</string>
     <string name="hudEditor_rotation">Rotation</string>
     <string name="hudEditor_skew">Skew</string>
     <string name="hudEditor_opacity">Opacity</string>

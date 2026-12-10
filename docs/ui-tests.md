@@ -82,8 +82,10 @@ Gameplay objects are played by the harness (`GameplayObjectHarness`), not by emu
 "Played by" step chooses Autoplay, a miss or a spin, and its "Effects" steps turn the bursts and the
 hit lighting on and off.
 
-To check a test's steps without watching them, run them headless with `--run`:
+To check a test's steps without watching them, run them with `--run`, which exits once they ran, four times faster
+with `--rate 4`, on a virtual display so the window stays off the screen:
 
 ```bash
-./gradlew :desktopApp:runUITests --args="--test 'Scenes/Mod menu/No mods' --run --screenshot build/mods.png --delay 30"
+env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1600x900x24" \
+    ./gradlew :desktopApp:runUITests --args="--test 'Scenes/Mod menu/No mods' --run --rate 4 --screenshot build/mods.png --delay 60"
 ```

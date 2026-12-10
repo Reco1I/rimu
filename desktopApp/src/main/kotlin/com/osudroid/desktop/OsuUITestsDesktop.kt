@@ -22,7 +22,8 @@ import kotlinx.coroutines.runBlocking
  *
  * `--backend` opens it with a graphics backend, e.g. `Vulkan`, and `--safe-area` simulates a phone's
  * safe area (a `SimulatedSafeArea`, e.g. `CutoutLeft`), and `--run` runs the test's steps in sequence once
- * it's shown, printing their log.
+ * it's shown, printing their log, and closes once they ran (after the screenshot, if one is asked, `--delay` then
+ * being the longest they're waited for); `--rate 4` plays them four times faster.
  */
 class OsuUITestsDesktop(
     initialTest: String?,
@@ -31,7 +32,8 @@ class OsuUITestsDesktop(
     backend: String? = null,
     safeArea: SimulatedSafeArea? = null,
     runsSteps: Boolean = false,
-) : UITestApplication(initialTest, screenshot, screenshotDelay = screenshotDelay, backend = backend, safeArea = safeArea, runsSteps = runsSteps), OsuGameHost {
+    rate: Float = 1f,
+) : UITestApplication(initialTest, screenshot, screenshotDelay = screenshotDelay, backend = backend, safeArea = safeArea, runsSteps = runsSteps, rate = rate), OsuGameHost {
 
     override val platformApplication = DESKTOP_APPLICATION
 
@@ -53,6 +55,7 @@ fun main(args: Array<String>) {
     var backend: String? = null
     var safeArea: SimulatedSafeArea? = null
     var runsSteps = false
+    var rate = 1f
 
     var i = 0
     while (i < args.size) {
@@ -63,13 +66,14 @@ fun main(args: Array<String>) {
             "--backend" -> backend = args.getOrNull(++i)
             "--safe-area" -> safeArea = UITestApplication.parseSafeArea(args.getOrNull(++i))
             "--run" -> runsSteps = true
+            "--rate" -> rate = UITestApplication.parseRate(args.getOrNull(++i))
             else -> {
-                System.err.println("Unknown argument: ${args[i]}. Usage: [--test <suite/test>] [--screenshot <file.png> [--delay <seconds>]] [--backend <name>] [--safe-area <name>] [--run]")
+                System.err.println("Unknown argument: ${args[i]}. Usage: [--test <suite/test>] [--screenshot <file.png> [--delay <seconds>]] [--backend <name>] [--safe-area <name>] [--run [--rate <x>]]")
                 exitProcess(2)
             }
         }
         i++
     }
 
-    OsuUITestsDesktop(test, screenshot, delay, backend, safeArea, runsSteps).run()
+    OsuUITestsDesktop(test, screenshot, delay, backend, safeArea, runsSteps, rate).run()
 }

@@ -17,9 +17,9 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 
 /**
  * The menu of an element's properties in the HUD editor, opened from its handle: its anchor and origin (chosen, or
- * Auto), its size (its aspect ratio or natural size restored, and whether the corner tips keep its proportions),
- * rotation, skew and opacity, then the properties of its own kind ([HUDElement.properties]), each in a
- * submenu. Changes apply as they're made, through the [HUDEditorOverlay].
+ * Auto), its size (its aspect ratio or natural size restored, and whether the corner tips keep its proportions), its
+ * place in the drawing order, rotation, skew and opacity, then the properties of its own kind
+ * ([HUDElement.properties]), each in a submenu. Changes apply as they're made, through the [HUDEditorOverlay].
  */
 object HUDElementMenu {
 
@@ -29,7 +29,7 @@ object HUDElementMenu {
     val sliders = mutableMapOf<String, FormSeekBar>()
 
     /**
-     * The submenus of the last menu made, by their key: anchor, origin, size, rotation, skew, opacity, or a property's.
+     * The submenus of the last menu made, by their key: anchor, origin, size, order, rotation, skew, opacity, or a property's.
      */
     val submenus = mutableMapOf<String, Dropdown>()
 
@@ -65,6 +65,29 @@ object HUDElementMenu {
                     defaultValue = false
                     onValueChanged = { editor.keepsAspectRatio = it }
                 })
+            }
+
+            submenus["order"] = addSubmenu({ text = string.hudEditor_order }) {
+                addButton {
+                    text = string.hudEditor_order_front
+                    leadingIcon = faSolidIcon(FAIcon.AnglesUp)
+                    onActionUp = { editor.bringToFront(element) }
+                }
+                addButton {
+                    text = string.hudEditor_order_forward
+                    leadingIcon = faSolidIcon(FAIcon.AngleUp)
+                    onActionUp = { editor.bringForward(element) }
+                }
+                addButton {
+                    text = string.hudEditor_order_backward
+                    leadingIcon = faSolidIcon(FAIcon.AngleDown)
+                    onActionUp = { editor.sendBackward(element) }
+                }
+                addButton {
+                    text = string.hudEditor_order_back
+                    leadingIcon = faSolidIcon(FAIcon.AnglesDown)
+                    onActionUp = { editor.sendToBack(element) }
+                }
             }
 
             submenus["rotation"] = addSubmenu({ text = string.hudEditor_rotation }) {

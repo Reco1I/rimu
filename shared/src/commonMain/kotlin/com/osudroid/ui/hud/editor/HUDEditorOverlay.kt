@@ -13,6 +13,7 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.container.Container
@@ -31,7 +32,7 @@ import kotlinx.coroutines.launch
  * element pressed is selected, dragged, and snapped to the closest anchor unless its anchor and origin were chosen by
  * hand. It takes every press while it's open. Its actions are on a floating [toolbar], over the window: adding an
  * element from the [picker], and resetting to the default layout, discarding or saving the changes, each confirmed.
- * Back closes what's open, then leaves, asking first when there are changes ([onBackPress]). Once it's closed, the
+ * The [layers] panel lists them, frontmost first. Back closes what's open, then leaves, asking first when there are changes ([onBackPress]). Once it's closed, the
  * HUD is laid out again from the skin's layout.
  *
  * @param hud The HUD edited.
@@ -50,10 +51,19 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     val toolbar = HUDEditorToolbar(this)
 
     /**
-     * Whether the layout changed since the editor was opened.
+     * The panel listing the elements, frontmost first, opened from the [toolbar].
      */
-    var hasChanges = false
-        private set
+    val layers = HUDLayerPanel(this)
+
+    /**
+     * Whether the layout differs from the one the editor was opened with: a change undone, by hand or restoring the
+     * element, isn't one.
+     */
+    val hasChanges
+        get() = isOpen && openedData.let { it != null && hud.getSkinData() != it }
+
+    // The layout as the editor laid it out when it was opened, once the default layout placed its elements.
+    private var openedData: HUDSkinData? = null
 
     /**
      * The element selected, null when none is.
@@ -73,7 +83,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
                 // The element's layout as it was before it was first changed, which it can be restored to.
                 restoreData.getOrPut(value) { value.getSkinData() }
 
-                hud.bringToFront(value)
+                // The drawing order isn't changed by selecting: its handle alone is brought above the others.
                 handles[value]?.let {
                     // Above the other handles.
                     if (children.remove(it)) {
@@ -140,13 +150,14 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         }
         isOpen = true
 
-        hasChanges = false
         hud.editor = this
         hud.setSkinData(OsuSkin.current.hud, showsHidden = true)
+        openedData = null
         hud.addBehindElements(underlay)
         if (toolbar.parent == null) {
             Verktex.addOverlay(toolbar)
         }
+        toolbar.wake()
     }
 
     /**
@@ -160,6 +171,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
 
         selected = null
         picker.hide()
+        layers.dismiss()
         Verktex.removeOverlay(toolbar)
         underlay.removeSelf()
         hud.editor = null
@@ -174,11 +186,18 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun onBackPress() {
         when {
             picker.isShown -> picker.hide()
+            layers.isShown -> layers.hide()
             selected?.let { handles[it]?.closeMenu() } == true -> Unit
             selected != null -> selected = null
-            hasChanges -> confirmDiscard()
-            else -> close()
+            else -> leave()
         }
+    }
+
+    /**
+     * Leaves the editor, asking first whether to discard the changes when there are.
+     */
+    fun leave() {
+        if (hasChanges) confirmDiscard() else close()
     }
 
     /**
@@ -190,11 +209,17 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     }
 
     /**
+     * Shows or hides the [layers] panel.
+     */
+    fun toggleLayers() {
+        if (layers.isShown) layers.hide() else layers.show()
+    }
+
+    /**
      * Resets the layout to the default once confirmed, the editor staying open.
      */
     fun confirmReset() = confirm(string.hudEditor_confirm_reset_title, string.hudEditor_confirm_reset_text) {
         load(HUDSkinData.Default)
-        hasChanges = true
         Toasts.show(string.hudEditor_reset)
     }
 
@@ -235,7 +260,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
      */
     fun addElement(type: String) {
         val element = hud.addElement(HUDElementSkinData(type), showsHidden = true) ?: return
-        hasChanges = true
         updateHandles()
         selected = element
     }
@@ -245,7 +269,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
      */
     fun restore(element: HUDElement) {
         element.setSkinData(restoreData[element] ?: return)
-        hasChanges = true
     }
 
     /**
@@ -256,7 +279,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
             selected = null
         }
         element.removeSelf()
-        hasChanges = true
     }
 
     // Lays the HUD out from layout, every change forgotten.
@@ -312,8 +334,14 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         }
     }
 
-    // The topmost element at the given point of the window.
+    // The element at the given point of the window: the selected one when it's there, so it can be dragged when others
+    // cover it, otherwise the topmost one.
     private fun elementAt(x: Float, y: Float, except: HUDElement? = null): HUDElement? {
+        selected?.let {
+            if (except == null && it.containsScenePoint(x, y)) {
+                return it
+            }
+        }
         val elements = hud.elements
         for (i in elements.indices.reversed()) {
             val element = elements[i]
@@ -330,8 +358,38 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun move(element: HUDElement, deltaX: Float, deltaY: Float) {
         element.position += Vec2(deltaX, deltaY)
         applyClosestAnchorOrigin(element)
-        hasChanges = true
     }
+
+    /**
+     * Moves [element] to [index] in the drawing order (0 is drawn first, at the back).
+     */
+    fun reorder(element: HUDElement, index: Int) {
+        val from = hud.elements.indexOf(element)
+        if (from == -1 || from == index.coerceIn(0, hud.elements.size - 1)) {
+            return
+        }
+        hud.moveElement(element, index)
+    }
+
+    /**
+     * Draws [element] over every other element.
+     */
+    fun bringToFront(element: HUDElement) = reorder(element, hud.elements.size - 1)
+
+    /**
+     * Draws [element] over the element right above it.
+     */
+    fun bringForward(element: HUDElement) = reorder(element, hud.elements.indexOf(element) + 1)
+
+    /**
+     * Draws [element] under the element right below it.
+     */
+    fun sendBackward(element: HUDElement) = reorder(element, (hud.elements.indexOf(element) - 1).coerceAtLeast(0))
+
+    /**
+     * Draws [element] under every other element.
+     */
+    fun sendToBack(element: HUDElement) = reorder(element, 0)
 
     private fun applyClosestAnchorOrigin(element: HUDElement) {
         if (element.isAnchorManual && element.isOriginManual) {
@@ -357,7 +415,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun setAnchor(element: HUDElement, anchor: Vec2?) {
         element.isAnchorManual = anchor != null
         if (anchor != null) moveAnchor(element, anchor) else applyClosestAnchorOrigin(element)
-        hasChanges = true
     }
 
     /**
@@ -367,7 +424,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun setOrigin(element: HUDElement, origin: Vec2?) {
         element.isOriginManual = origin != null
         if (origin != null) moveOrigin(element, origin) else applyClosestAnchorOrigin(element)
-        hasChanges = true
     }
 
     /**
@@ -377,7 +433,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun transform(element: HUDElement, change: HUDElement.() -> Unit) {
         element.change()
         applyClosestAnchorOrigin(element)
-        hasChanges = true
     }
 
     /**
@@ -387,7 +442,6 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     fun resize(element: HUDElement, drawn: Vec2, fixed: Vec2) {
         element.resize(drawn, fixed)
         applyClosestAnchorOrigin(element)
-        hasChanges = true
     }
 
     /**
@@ -443,15 +497,43 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
 
         // Its HUD left the scene with it.
         picker.hide()
+        layers.dismiss()
         Verktex.removeOverlay(toolbar)
     }
 
     override fun onUpdate(clock: FrameClock) {
+        if (openedData == null && isOpen && !hud.isLayoutPending) {
+            openedData = hud.getSkinData()
+        }
         updateHandles()
         super.onUpdate(clock)
     }
 
+    // The arrow keys move the selected element a pixel at a time, ten with Shift.
+    private fun onKeyboardEvent(event: KeyboardEvent): Boolean {
+        val element = selected ?: return false
+        val direction = when (event.key) {
+            KeyboardEvent.Key.Left -> Vec2(-1f, 0f)
+            KeyboardEvent.Key.Right -> Vec2(1f, 0f)
+            KeyboardEvent.Key.Up -> Vec2(0f, -1f)
+            KeyboardEvent.Key.Down -> Vec2(0f, 1f)
+            else -> return false
+        }
+        if (event.action == KeyboardEvent.Action.Down) {
+            nudge(element, direction * if (event.shiftPressed) 10f else 1f)
+        }
+        return true
+    }
+
+    /**
+     * Moves [element] by [delta], in the HUD's pixels, as the arrow pad and keys do.
+     */
+    fun nudge(element: HUDElement, delta: Vec2) = move(element, delta.x, delta.y)
+
     override fun onInputEvent(event: InputEvent): Boolean {
+        if (event is KeyboardEvent) {
+            return onKeyboardEvent(event) || super.onInputEvent(event)
+        }
         if (event !is PointerEvent) {
             return super.onInputEvent(event)
         }

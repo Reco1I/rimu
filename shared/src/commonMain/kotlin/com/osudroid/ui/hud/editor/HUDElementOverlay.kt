@@ -26,11 +26,13 @@ import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.Verktex
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  * The handle of an element in the [HUDEditorOverlay]: behind the element ([backdrop]) a tint, and while it's selected
  * its outline and the line to its anchor; in front of it, while it's selected, its name, its toolbar (delete, restore,
- * properties) and the tips that size it ([tips]), all following the element as it's drawn, rotated and skewed. A tip
+ * properties) and the tips that size it ([tips]), all following the element as it's drawn, rotated and skewed, but
+ * for the toolbar while the element's menu is open. A tip
  * moves its corner or edge while the opposite one stays in place: the element is laid out in its new size, or stretched
  * to it (see [HUDElement.isLaidOutInBox]).
  */
@@ -218,37 +220,37 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         nameText.x = centerX.px
         nameText.y = bottom.px
 
-        toolbar.x = centerX.px
+        // The menu opens from the toolbar and follows it: while it's open the toolbar holds still, so the menu doesn't
+        // slip from under the finger as what it changes (e.g. the rotation) moves the element. It catches up once the
+        // menu is closed.
+        if (menu?.isExpanded != true) {
+            // Kept in the HUD horizontally too, so its buttons can be pressed when the element is at an edge.
+            val halfToolbar = toolbar.measuredSize.x / 2f
+            val hudWidth = editor.hud.measuredSize.x
+            toolbar.x = (if (hudWidth > halfToolbar * 2f) centerX.coerceIn(halfToolbar, hudWidth - halfToolbar) else centerX).px
 
-        // Kept in the HUD: below the element when there's no room above it.
-        if (top - toolbar.measuredSize.y - TOOLBAR_MARGIN < 0f) {
-            toolbar.origin = Anchor.TopCenter
-            toolbar.y = (bottom + nameText.measuredSize.y + TOOLBAR_MARGIN).px
-        } else {
-            toolbar.origin = Anchor.BottomCenter
-            toolbar.y = (top - TOOLBAR_MARGIN).px
+            // Kept in the HUD: below the element when there's no room above it.
+            if (top - toolbar.measuredSize.y - TOOLBAR_MARGIN < 0f) {
+                toolbar.origin = Anchor.TopCenter
+                toolbar.y = (bottom + nameText.measuredSize.y + TOOLBAR_MARGIN).px
+            } else {
+                toolbar.origin = Anchor.BottomCenter
+                toolbar.y = (top - TOOLBAR_MARGIN).px
+            }
         }
 
-        // On an edge too short for its tip to clear the corners' tips, it's pushed out of the element, away from its
-        // center, so every tip can be grabbed.
+        // Placed on a box at least two tips wide and tall around the element's center, so on a small element the tips
+        // don't cover one another nor the element itself, which can still be dragged.
         val matrix = element.localToHUDMatrix()
         val drawn = element.transformedSize
-        val center = matrix.transform(size.x / 2f, size.y / 2f)
+        val minimum = TIP_SIZE * 2f
+        val spreadX = if (element.scaleX != 0f) max(abs(drawn.x), minimum) / abs(element.scaleX) else size.x
+        val spreadY = if (element.scaleY != 0f) max(abs(drawn.y), minimum) / abs(element.scaleY) else size.y
         for ((point, tip) in tips) {
-            var position = matrix.transform(size.x * point.x, size.y * point.y)
-
-            val edgeLength = when {
-                point.x == 0.5f -> abs(drawn.x)
-                point.y == 0.5f -> abs(drawn.y)
-                else -> Float.POSITIVE_INFINITY
-            }
-            if (edgeLength < TIP_SIZE * 2f) {
-                val outward = position - center
-                if (outward.x != 0f || outward.y != 0f) {
-                    position += outward.normalized() * (TIP_SIZE - edgeLength / 2f)
-                }
-            }
-
+            val position = matrix.transform(
+                size.x / 2f + (point.x - 0.5f) * spreadX,
+                size.y / 2f + (point.y - 0.5f) * spreadY,
+            )
             tip.x = position.x.px
             tip.y = position.y.px
         }

@@ -25,6 +25,7 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.Verktex
 import com.osudroid.ui.hud.HUDElement
+import com.reco1l.verktex.input.KeyboardEvent
 import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.hud.HUDElementSkinData
@@ -287,7 +288,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 val element = element(1) ?: return@step log("The HUD has a single element")
                 input.drag(element, Anchor.Center, Vec2(-0.5f, -0.5f))
             }
-            // Found by its kind: selecting an element brings it to the front, which changes the order.
+            // Found by its kind: the order changes as elements are added and reordered.
             fun first() = hud.elements.first { it is HUDAccuracyCounter }
 
             fun menuButton(submenu: String, text: String) = HUDElementMenu.submenus[submenu]?.let { menu ->
@@ -296,6 +297,15 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
             // The tip of a handle at a point of its element, e.g. its right edge.
             fun tip(element: HUDElement, point: Vec2) = editor.handleOf(element)?.tips?.get(point)
+
+            // Selects an element from the layers, which reach the ones other elements cover, then closes them.
+            fun selectFromLayers(predicate: (HUDElement) -> Boolean) {
+                input.click(editor.toolbar.elementsButton)
+                input.wait(0.3f)
+                input.click { editor.layers.rows.find { predicate(it.element) } }
+                input.click(editor.layers.closeButton)
+                input.wait(0.3f)
+            }
 
             // Where a point of an element is, in the HUD.
             fun pointOf(element: HUDElement, point: Vec2): Vec2 {
@@ -306,7 +316,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Stretch the accuracy counter from its left edge") {
                 val tip = tip(first(), Anchor.CenterLeft) ?: return@step log("Input failed: the counter has no handle")
                 var right = Vec2.Zero
-                input.click { first() }
+                selectFromLayers { it is HUDAccuracyCounter }
                 input.waitUntil { right = pointOf(first(), Anchor.CenterRight); true }
                 input.drag(tip, Anchor.Center, Vec2(-2f, 0.5f))
                 expect("it isn't stretched") { first().scaleX > first().scaleY }
@@ -316,14 +326,14 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 val meter = hud.elements.firstOrNull { it is HUDBarHitErrorMeter } ?: return@step log("The HUD has no hit error meter")
                 val tip = tip(meter, Anchor.TopLeft) ?: return@step log("Input failed: the meter has no handle")
                 var corner = Vec2.Zero
-                input.click(meter)
+                selectFromLayers { it == meter }
                 input.waitUntil { corner = pointOf(meter, Anchor.BottomRight); true }
                 input.drag(tip, Anchor.Center, Vec2(-1.5f, -1f))
                 expect("it isn't laid out in its size") { meter.layoutSize != null && meter.scaleX == 1f && meter.scaleY == 1f }
                 expect("its bottom right corner moved") { pointOf(meter, Anchor.BottomRight).distance(corner) < 1f }
             }
             step("Open the accuracy counter's properties") {
-                input.click { first() }
+                selectFromLayers { it is HUDAccuracyCounter }
                 input.click { editor.handleOf(first())?.propertiesButton }
                 input.wait(0.3f)
             }
@@ -345,6 +355,16 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 input.click { menuButton("font", "Fredoka") }
                 expect("the font isn't Fredoka") { first()[HUDFont.ScoreProperty] == HUDFont.Fredoka }
             }
+            step("Rotate it, the menu holding still") {
+                input.click { HUDElementMenu.submenus["rotation"]?.trigger }
+                input.wait(0.3f)
+                var menuPosition = Vec2.Zero
+                input.waitUntil { menuPosition = HUDElementMenu.submenus["rotation"]?.toSceneSpace(0f, 0f) ?: Vec2.Zero; true }
+                val slider = HUDElementMenu.sliders["rotationZ"] ?: return@step log("Input failed: the menu has no rotation")
+                input.drag(slider.control, Anchor.Center, Vec2(0.8f, 0.5f))
+                expect("it isn't rotated") { first().rotationZ > 0f }
+                expect("the menu moved") { HUDElementMenu.submenus["rotation"]?.toSceneSpace(0f, 0f)?.distance(menuPosition)?.let { it < 1f } == true }
+            }
             step("Drag it, keeping its anchor") {
                 // Out of the menus, which closes them.
                 input.click(editor.toolbar.grip)
@@ -352,9 +372,66 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 input.drag(first(), Anchor.Center, Vec2(0.5f, 3f))
                 expect("the anchor changed") { first().anchor == Anchor.TopLeft }
             }
-            step("Reset to the default layout") {
-                input.click(editor.toolbar.resetButton)
+            step("Nudge it with the arrow pad") {
+                var start = Vec2.Zero
+                input.waitUntil { start = first().position; true }
+                input.click { editor.toolbar.nudgeButtons[Vec2(1f, 0f)] }
+                expect("it didn't move a pixel right") { first().position - start == Vec2(1f, 0f) }
+                input.longPress(editor.toolbar.nudgeButtons.getValue(Vec2(0f, 1f)), seconds = 1f)
+                expect("holding the arrow didn't repeat") { first().position.y - start.y > 2f }
+            }
+            step("Nudge it with the keys") {
+                var start = Vec2.Zero
+                input.waitUntil { start = first().position; true }
+                input.press(KeyboardEvent.Key.Left)
+                expect("it didn't move a pixel left") { first().position - start == Vec2(-1f, 0f) }
+            }
+            step("Open the layers") {
+                input.click(editor.toolbar.elementsButton)
+                input.wait(0.3f)
+                expect("the layers don't list every element") {
+                    editor.layers.isShown && editor.layers.rows.map { it.element } == hud.elements.asReversed()
+                }
+            }
+            step("Select the backmost element from the layers") {
+                input.click { editor.layers.rows.lastOrNull() }
+                expect("it isn't selected") { editor.selected == hud.elements.first() }
+            }
+            step("Drag it to the front") {
+                var element: HUDElement? = null
+                input.waitUntil { element = editor.selected; true }
+                val grip = editor.layers.rows.lastOrNull()?.grip ?: return@step log("Input failed: the layers have no rows")
+                input.drag(grip, Anchor.Center, Vec2(0.5f, -editor.layers.rows.size * 2f))
+                expect("it isn't at the front") { hud.elements.last() == element && editor.layers.rows.first().element == element }
+            }
+            step("Send the accuracy counter to the back") {
+                input.click { editor.layers.rows.find { it.element is HUDAccuracyCounter } }
+                input.click { editor.handleOf(first())?.propertiesButton }
+                input.wait(0.3f)
+                input.click { HUDElementMenu.submenus["order"]?.trigger }
+                input.wait(0.3f)
+                input.click { menuButton("order", "Send to back") }
+                expect("it isn't at the back") { hud.elements.first() == first() }
+            }
+            step("Select another element, keeping the order") {
+                var order = emptyList<HUDElement>()
+                // Out of the menus, which closes them.
+                input.click(editor.toolbar.grip)
+                input.wait(0.3f)
+                input.waitUntil { order = hud.elements; true }
+                input.click { editor.layers.rows.firstOrNull() }
+                expect("the order changed") { hud.elements == order }
+            }
+            step("Close the layers") {
+                input.click(editor.layers.closeButton)
+                expect("the layers are shown") { !editor.layers.isShown }
+            }
+            step("Reset to the default layout from the elements") {
+                input.click(editor.toolbar.elementsButton)
+                input.wait(0.3f)
+                input.click(editor.layers.resetButton)
                 answer(yes = true)
+                input.click(editor.layers.closeButton)
                 expect("the layout isn't the default") {
                     hud.elements.none { it is HUDPPCounter } && hud.elements.size == HUDSkinData.Default.elements.size
                 }
@@ -362,16 +439,29 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Keep editing after discarding is cancelled") {
                 var before = 0
                 input.waitUntil { before = closes; true }
-                input.click(editor.toolbar.discardButton)
+                input.click(editor.toolbar.backButton)
                 answer(yes = false)
                 expect("the editor closed") { closes == before }
             }
             step("Discard the changes") {
                 var before = 0
                 input.waitUntil { before = closes; true }
-                input.click(editor.toolbar.discardButton)
+                input.click(editor.toolbar.backButton)
                 answer(yes = true)
                 expect("the editor didn't close") { closes == before + 1 }
+            }
+            step("Leave at once after undoing a change") {
+                var before = 0
+                input.waitUntil { before = closes; true }
+                input.click(editor.toolbar.grip)
+                selectFromLayers { it is HUDAccuracyCounter }
+                input.click(editor.toolbar.nudgeButtons.getValue(Vec2(1f, 0f)))
+                expect("moving it isn't a change") { editor.hasChanges }
+                input.click(editor.toolbar.nudgeButtons.getValue(Vec2(-1f, 0f)))
+                expect("moving it back is still a change") { !editor.hasChanges }
+                input.click(editor.toolbar.backButton)
+                input.wait(0.3f)
+                expect("the editor didn't close without asking") { closes == before + 1 }
             }
         }
 

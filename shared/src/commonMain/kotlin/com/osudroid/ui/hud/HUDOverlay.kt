@@ -90,6 +90,33 @@ class HUDOverlay(
     }
 
     /**
+     * Moves [element] to [index] in the drawing order of the [elements] (0 is drawn first, at the back), below the
+     * editor and above what's behind the elements.
+     */
+    fun moveElement(element: HUDElement, index: Int) {
+        val elements = elements
+        val from = elements.indexOf(element)
+        if (from == -1) {
+            return
+        }
+        val to = index.coerceIn(0, elements.size - 1)
+        if (from == to) {
+            return
+        }
+
+        // The child the element is placed before (or after, at the front), among the elements alone.
+        children.remove(element)
+        // Not `elements - element`: a container is iterable, which would remove its children instead.
+        val others = elements.filter { it !== element }
+        if (to < others.size) {
+            children.add(children.indexOf(others[to]), element)
+        } else {
+            children.add(children.indexOf(others.last()) + 1, element)
+        }
+        keepEditorInFront()
+    }
+
+    /**
      * Adds [component] behind every element, e.g. the editor's outlines of the elements.
      */
     fun addBehindElements(component: Component) {
