@@ -1,7 +1,5 @@
 package com.osudroid.game
 
-import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.utils.IPoolable
@@ -62,11 +60,11 @@ class CursorEvent : IPoolable {
         get() = action == PointerEvent.Action.Up
 
     /**
-     * The time at which this [CursorEvent] occurred, accounting for [com.osudroid.settings.OsuSettings.FixFrameOffset], in the gameplay time
-     * base (milliseconds since the start of the track).
+     * The time at which this [CursorEvent] occurred, in the gameplay time base (milliseconds since the start of the
+     * track): its [trackTime] plus its [offset] from the last frame, as the replay records it.
      */
     val hitTime
-        get() = trackTime + if (Settings[OsuSettings.FixFrameOffset]) offset else 0.0
+        get() = trackTime + offset
 
     /**
      * The position of the cursor in the playfield, in osu!pixels, where it's shown, kept within the part of the

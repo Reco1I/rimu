@@ -44,8 +44,6 @@ class LibraryImportTest {
         Settings[OsuSettings.CorePath] = folder.path
         Settings[OsuSettings.BeatmapPath] = songs.path
         Settings[OsuSettings.SkinTopPath] = skins.path
-        Settings[OsuSettings.ScanDownload] = false
-        Settings[OsuSettings.DeleteOsz] = true
 
         DatabaseManager.openInMemory()
         LibraryFiles.store = FileStore(File(folder, "files").toOkioPath())
@@ -104,25 +102,15 @@ class LibraryImportTest {
         assertNotNull(audio)
         assertEquals("audio", File(audio!!).readText())
 
-        // Nothing is extracted into osu!droid's folder, and the archive is deleted with the setting on.
+        // Nothing is extracted into osu!droid's folder, and the archive is kept.
         assertTrue(songs.listFiles()!!.isEmpty())
-        assertFalse(osz.exists())
+        assertTrue(osz.exists())
 
         LibraryManager.loadFromDatabase()
         val beatmap = LibraryManager.getLibrary().single().beatmaps.single()
         assertEquals("1 Kenji Ninuma - DISCOPRINCE", beatmap.setDirectory)
         assertEquals("audio", File(beatmap.audioPath).readText())
         assertEquals("background", File(beatmap.backgroundPath!!).readText())
-    }
-
-    @Test
-    fun testKeepsTheArchiveWithoutTheSetting() = runBlocking {
-        Settings[OsuSettings.DeleteOsz] = false
-        val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
-
-        LibraryImport.importBeatmapSet(osz.toOkioPath())
-
-        assertTrue(osz.exists())
     }
 
     @Test
@@ -134,7 +122,6 @@ class LibraryImportTest {
 
     @Test
     fun testTheSameSetIsImportedOnce() = runBlocking {
-        Settings[OsuSettings.DeleteOsz] = false
         val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
         val copy = osz.copyTo(File(folder, "Another Name.osz"))
 
@@ -171,7 +158,7 @@ class LibraryImportTest {
         assertEquals("My Skin", LibraryImport.importSkin(osk.toOkioPath()))
 
         assertEquals(setOf("skin.ini", "hitcircle.png"), storedFiles().getSkinFiles("My Skin").map { it.filename }.toSet())
-        assertFalse(osk.exists())
+        assertTrue(osk.exists())
 
         Skins.load()
         assertEquals(listOf("My Skin"), Skins.all.map { it.name })
@@ -219,7 +206,6 @@ class LibraryImportTest {
 
     @Test
     fun testRefreshesRunInTheBackgroundOneAtATime() = runBlocking {
-        Settings[OsuSettings.DeleteOsz] = false
 
         // Kept outside osu!droid's folder, whose archives are offered to import.
         val elsewhere = File(folder, "Elsewhere").apply { mkdirs() }

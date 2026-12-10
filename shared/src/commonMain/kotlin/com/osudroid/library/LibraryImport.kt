@@ -5,7 +5,6 @@ import com.osudroid.OsuGame
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
-import com.osudroid.settings.OsuSettings
 import com.osudroid.library.store.ImportSource
 import com.osudroid.library.store.LibraryFiles
 import com.osudroid.library.store.StoreImporter
@@ -18,7 +17,6 @@ import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
-import com.reco1l.verktex.settings.Settings
 import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmOverloads
@@ -42,9 +40,8 @@ import kotlinx.coroutines.launch
  * each named as the archive: only the files the game reads are kept, see
  * [com.osudroid.library.store.ImportFilter].
  *
- * Archives are found, with [OsuSettings.ScanDownload], in the host's
- * [downloads directory][com.reco1l.verktex.PlatformStorage.downloadsDirectory], or are the file the
- * game was opened with or a download. osu!droid's folder is only imported when the player asks to
+ * Archives are the file the game was opened with, the files the player picks or a download; an
+ * import never deletes them, whoever made a copy of one deletes it. osu!droid's folder is only imported when the player asks to
  * ([OsuDroidImport]). An archive that isn't valid is renamed to `<name>.badzip`, and one that fails
  * to import to `<name>.bad<extension>`, so they aren't tried again.
  *
@@ -82,9 +79,8 @@ object LibraryImport {
 
 
     /**
-     * Brings the library up to date in the background: imports the skins and the beatmap sets of
-     * the downloads folder, or only [openedFile] (a beatmap set or skin archive the game was opened
-     * with) if there's one, loads the library and calculates the difficulties it lacks. The first
+     * Brings the library up to date in the background: imports [openedFile] (a beatmap set or skin
+     * archive the game was opened with) if there's one, loads the library and calculates the difficulties it lacks. The first
      * one then tells whether osu!droid's folder has anything to import ([OsuDroidImport]).
      *
      * Refreshes run one after the other; one asked for while another of the whole library is
@@ -195,18 +191,6 @@ object LibraryImport {
 
         try {
             when (openedFile?.extension) {
-                null -> {
-                    importArchives(downloadsFolder()?.let { findArchives(it, "osk") }.orEmpty(),
-                        onProgress = { done, total -> report(Res.string.notification_importing_skins.format(done, total), done, total) },
-                        import = { importSkin(it) }
-                    ).let { importedSkins += it }
-
-                    importArchives(downloadsFolder()?.let { findArchives(it, "osz") }.orEmpty(),
-                        onProgress = { done, total -> report(Res.string.notification_importing_beatmaps.format(done, total), done, total) },
-                        import = { importBeatmapSet(it) }
-                    ).let { importedSets += it }
-                }
-
                 "osk" -> importSkin(openedFile)?.let { importedSkins += it }
                 "osz" -> importBeatmapSet(openedFile)?.let { importedSets += it }
             }
@@ -304,34 +288,24 @@ object LibraryImport {
 
 
     /**
-     * Imports the beatmap set [archive] into the file store, deleting the archive afterwards if the
-     * setting says so.
+     * Imports the beatmap set [archive] into the file store, keeping the archive.
      *
      * @return Its name in the library, `null` if it couldn't be imported.
      */
     @JvmStatic
     suspend fun importBeatmapSet(archive: Path): String? {
         val name = beatmapSetName(archive.name.substringBeforeLast('.'))
-        val imported = importArchive(archive) { StoreImporter.importBeatmapSet(it, name) } ?: return null
-
-        if (Settings[OsuSettings.DeleteOsz]) {
-            deleteSafely(archive)
-        }
-
-        return imported
+        return importArchive(archive) { StoreImporter.importBeatmapSet(it, name) }
     }
 
     /**
-     * Imports the skin [archive] into the file store, deleting the archive afterwards: the store
-     * has the skin.
+     * Imports the skin [archive] into the file store, keeping the archive.
      *
      * @return Its name, `null` if it couldn't be imported.
      */
     @JvmStatic
     suspend fun importSkin(archive: Path): String? {
-        val imported = importArchive(archive) { StoreImporter.importSkin(it, archive.name.substringBeforeLast('.')) } ?: return null
-        deleteSafely(archive)
-        return imported
+        return importArchive(archive) { StoreImporter.importSkin(it, archive.name.substringBeforeLast('.')) }
     }
 
     /**
@@ -379,13 +353,6 @@ object LibraryImport {
                 fileSystem.metadataOrNull(file)?.isRegularFile == true &&
                 runCatching { fileSystem.openZipArchive(file) }.isSuccess
         }
-    }
-
-    private fun downloadsFolder(): Path? {
-        if (!Settings[OsuSettings.ScanDownload]) {
-            return null
-        }
-        return Platform.storage.downloadsDirectory
     }
 
     private fun deleteSafely(file: Path) = try {

@@ -2,8 +2,6 @@ package com.osudroid.game.objects
 
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
-import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.settings.Settings
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
@@ -117,7 +115,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
             circlePiece.transformsAt(hitTime + okWindow) { fadeOut(mehWindow - okWindow) }
         }
 
-        if (Settings[OsuSettings.DimHitObjects] && circlePiece.isVisible) {
+        if (circlePiece.isVisible) {
             // Source: https://github.com/peppy/osu/blob/60271fb0f7e091afb754455f93180094c63fc3fb/osu.Game.Rulesets.Osu/Objects/Drawables/DrawableOsuHitObject.cs#L101
             val colorDim = 195f / 255f
 

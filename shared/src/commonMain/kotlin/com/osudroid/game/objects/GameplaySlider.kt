@@ -371,11 +371,9 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         // Ticks are scaled as the objects are, as osu!lazer's and osu!stable's.
         tickContainer.init(hitObject, objectScale, appearance.fadesOut)
 
-        if (Settings[OsuSettings.DimHitObjects]) {
-            applyDim(tailCirclePiece)
-            applyDim(endArrow)
-            applyDim(sliderBody)
-        }
+        applyDim(tailCirclePiece)
+        applyDim(endArrow)
+        applyDim(sliderBody)
 
         sliderBody.transformsAt(hitTime - timePreempt) {
             val fadeInDuration = hitObject.timeFadeIn.toFloat() / 1000
@@ -720,19 +718,11 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         if (isTracking && !isInRadius) {
             playSlidingSamples()
 
-            if (Settings[OsuSettings.AnimateFollowCircle]) {
-                followCircle.playTrackingStart(scale, max(0.0, duration - elapsedSpanTime).toFloat())
-            } else {
-                followCircle.alpha = 1f
-            }
+            followCircle.playTrackingStart(scale, max(0.0, duration - elapsedSpanTime).toFloat())
         } else if (!isTracking && isInRadius) {
             stopSlidingSamples()
 
-            if (Settings[OsuSettings.AnimateFollowCircle]) {
-                followCircle.playTrackingEnd(scale)
-            } else {
-                followCircle.alpha = 0f
-            }
+            followCircle.playTrackingEnd(scale)
         }
 
         isInRadius = isTracking
@@ -834,9 +824,6 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             ball.alpha = 1f
 
             followCircle.alpha = 0f
-            if (!Settings[OsuSettings.AnimateFollowCircle]) {
-                followCircle.scale = scale
-            }
 
             // isInRadius may already be true if the slider head was hit during the approach phase,
             // before this block ran. Reset it so updateFollowCircleTrackingState correctly enters
@@ -1100,9 +1087,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             val isTracking = this.isTracking
 
             if (isTracking) {
-                if (Settings[OsuSettings.AnimateFollowCircle]) {
-                    followCircle.playTick(scale)
-                }
+                followCircle.playTick(scale)
 
                 playCurrentNestedObjectHitSound()
                 ticksGot++
@@ -1228,9 +1213,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             }
         }
 
-        if (Settings[OsuSettings.DimHitObjects]) {
-            applyDim(headCirclePiece)
-        }
+        applyDim(headCirclePiece)
     }
 
     private fun applyDim(piece: Component) {
@@ -1303,12 +1286,8 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         // the same.
         val STATES = timedStates<ArmedState, GameplaySlider> {
             otherwise { time ->
-                if (Settings[OsuSettings.AnimateFollowCircle]) {
-                    if (isInRadius) {
-                        followCircle.playSliderEnd(hitObject.gameplayScale, time)
-                    }
-                } else {
-                    followCircle.removeSelf()
+                if (isInRadius) {
+                    followCircle.playSliderEnd(hitObject.gameplayScale, time)
                 }
 
                 if (appearance.fadesOut) {

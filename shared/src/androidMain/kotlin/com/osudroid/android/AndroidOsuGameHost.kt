@@ -236,12 +236,14 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         file ?: return
 
         OsuGame.scope.launch {
-            val path = if (file.scheme == ContentResolver.SCHEME_FILE) file.path else copyContentUriToCache(file)
+            val isCopy = file.scheme != ContentResolver.SCHEME_FILE
+            val path = if (isCopy) copyContentUriToCache(file) else file.path
 
             when {
                 path == null -> Unit
                 Replay.isReplayFilename(path) -> withContext(UpdateDispatcher) { MainScene.watchReplay(path) }
-                else -> LibraryImport.refresh(path)
+                // Imports keep the archive: the copy in the cache is only kept until it's imported.
+                else -> LibraryImport.refresh(path).invokeOnCompletion { if (isCopy) File(path).delete() }
             }
         }
     }

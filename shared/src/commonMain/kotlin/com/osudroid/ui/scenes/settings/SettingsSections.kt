@@ -256,13 +256,6 @@ val generalSection = listOf(
                 }
             ),
             SettingsOption(
-                type = Type.Checkbox,
-                key = "loadAvatar",
-                setting = OsuSettings.LoadAvatar,
-                title = Res.string.opt_loadavatar_title,
-                summary = Res.string.opt_loadavatar_summary
-            ),
-            SettingsOption(
                 type = Type.Select,
                 key = "difficultyAlgorithm",
                 setting = OsuSettings.DifficultyAlgorithmSetting,
@@ -501,13 +494,6 @@ val gameplaySection = listOf(
                 summary = Res.string.opt_fps_summary,
                 // Shows the engine's performance overlay.
                 onChange = { value -> Settings[VerktexSettings.ShowPerformanceOverlay] = value as Boolean }
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "displayScoreStatistics",
-                setting = OsuSettings.DisplayScoreStatistics,
-                title = Res.string.opt_display_score_statistics_title,
-                summary = Res.string.opt_display_score_statistics_summary,
             )
         )
     )
@@ -648,27 +634,6 @@ val graphicsSection = listOfNotNull(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "dimHitObjects",
-                setting = OsuSettings.DimHitObjects,
-                title = Res.string.opt_dim_hit_objects_title,
-                summary = Res.string.opt_dim_hit_objects_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "animateFollowCircle",
-                setting = OsuSettings.AnimateFollowCircle,
-                title = Res.string.opt_animate_follow_circle_title,
-                summary = Res.string.opt_animate_follow_circle_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "animateComboText",
-                setting = OsuSettings.AnimateComboText,
-                title = Res.string.opt_animate_combo_text_title,
-                summary = Res.string.opt_animate_combo_text_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
                 key = "snakingInSliders",
                 setting = OsuSettings.SnakingInSliders,
                 title = Res.string.opt_snakingInSliders_title,
@@ -800,17 +765,6 @@ val audioSection = listOfNotNull(
                 onClick = {
                     CalibrationScene(offsetMin = -750, offsetMax = 750).show()
                 }
-            ),
-            SettingsOption(
-                type = Type.Slider,
-                key = "gameAudioSynchronizationThreshold",
-                setting = OsuSettings.GameAudioSynchronizationThreshold,
-                title = Res.string.opt_gameAudioSynchronizationThreshold_title,
-                summary = Res.string.opt_gameAudioSynchronizationThreshold_summary,
-                min = 0f,
-                max = 100f,
-                step = 1f,
-                valueFormatter = { "${it.toInt()}ms" }
             )
         )
     ),
@@ -870,32 +824,11 @@ val librarySection = listOf(
                 summary = Res.string.opt_prefer_no_video_downloads_summary,
             ),
             SettingsOption(
-                type = Type.Checkbox,
-                key = "deleteosz",
-                setting = OsuSettings.DeleteOsz,
-                title = Res.string.opt_deleteosz_title,
-                summary = Res.string.opt_deleteosz_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "scandownload",
-                setting = OsuSettings.ScanDownload,
-                title = Res.string.opt_scandownload_title,
-                summary = Res.string.opt_scandownload_summary,
-            ),
-            SettingsOption(
                 type = Type.Button,
                 key = "importOsuDroid",
                 title = Res.string.opt_import_osudroid_title,
                 summary = Res.string.opt_import_osudroid_summary,
                 onClick = { OsuDroidImport.importAll() }
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "deleteUnsupportedVideos",
-                setting = OsuSettings.DeleteUnsupportedVideos,
-                title = Res.string.opt_delete_unsupported_videos_title,
-                summary = Res.string.opt_delete_unsupported_videos_summary,
             ),
             SettingsOption(
                 type = Type.Button,
@@ -954,13 +887,6 @@ val inputSection = listOf(
         title = Res.string.opt_category_gameplay,
         options = listOf(
             SettingsOption(
-                type = Type.Checkbox,
-                key = "highPrecisionInput",
-                setting = OsuSettings.HighPrecisionInput,
-                title = Res.string.opt_highPrecisionInput_title,
-                summary = Res.string.opt_highPrecisionInput_summary,
-            ),
-            SettingsOption(
                 type = Type.Slider,
                 key = "back_button_press_time",
                 setting = OsuSettings.BackButtonPressTime,
@@ -977,19 +903,6 @@ val inputSection = listOf(
                 setting = OsuSettings.RemoveSliderLock,
                 title = "Remove slider and spinner lock",
                 summary = "[UNRANKED] Allow circles and sliders to be hittable when another slider or spinner is currently active.",
-            )
-        )
-    ),
-
-    SettingsCategory(
-        title = Res.string.opt_category_synchronization,
-        options = listOf(
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "fixFrameOffset",
-                setting = OsuSettings.FixFrameOffset,
-                title = Res.string.opt_fix_frame_offset_title,
-                summary = Res.string.opt_fix_frame_offset_summary,
             )
         )
     )

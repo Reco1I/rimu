@@ -27,7 +27,7 @@ class SoloResultsScene(
     score = score,
     beatmapInfo = beatmapInfo,
     isFreshPlay = beatmapInfo.md5 == mapMD5,
-    showStatistics = Settings[OsuSettings.DisplayScoreStatistics],
+    showStatistics = true,
     replayPath = replayPath,
     mapMD5 = mapMD5,
     beatmapToReplay = null,

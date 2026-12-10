@@ -37,7 +37,7 @@ class MultiplayerResultsScene(
     score = score,
     beatmapInfo = beatmapInfo,
     isFreshPlay = beatmapInfo.md5 == mapMD5,
-    showStatistics = Settings[OsuSettings.DisplayScoreStatistics] && context(client) { !score.isTeamStatistic() },
+    showStatistics = context(client) { !score.isTeamStatistic() },
     replayPath = replayPath,
     mapMD5 = mapMD5,
     beatmapToReplay = null,

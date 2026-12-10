@@ -13,7 +13,6 @@ import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
-import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
@@ -36,7 +35,6 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
-import com.reco1l.verktex.ui.control.Checkbox
 import com.reco1l.verktex.ui.control.IntegerTextInput
 import com.reco1l.verktex.ui.dialog.PromptDialog
 import com.reco1l.verktex.ui.fadeOut
@@ -100,7 +98,6 @@ class CalibrationScene(
     private lateinit var tapFeedbackText: Text
     private lateinit var judgementText: Text
     private lateinit var streakText: Text
-    private lateinit var highPrecisionToggle: Checkbox
 
     init {
         // Background
@@ -372,72 +369,6 @@ class CalibrationScene(
             }
 
         }
-
-        linearContainer {
-            width = 400f.px
-            anchor = Anchor.BottomLeft
-            origin = Anchor.BottomLeft
-            translationX = (20f).px
-            translationY = (-20f).px
-            orientation = LinearContainer.Orientation.Vertical
-            padding = Padding(14f.px)
-            radius = CornerRadius(16f.px)
-            background = Background.Color(themed { palette.surfaceHigh })
-
-            // Header
-            text {
-                text = string.opt_offset_calibration_settings
-                fontSize = 14f.dip
-                alignment = Anchor.TopCenter
-                anchor = Anchor.TopCenter
-                origin = Anchor.TopCenter
-                color = themed { palette.accent }
-            }
-
-            // Divider
-            box {
-                width = Dimension.FillAvailable
-                height = 1f.px
-                color = themed { palette.border }
-            }
-
-            // Setting row: label (left) + ON/OFF toggle (right)
-            linearContainer {
-                orientation = LinearContainer.Orientation.Horizontal
-                anchor = Anchor.TopLeft
-                origin = Anchor.TopLeft
-                spacing = 8f.px
-                width = Dimension.FillAvailable
-
-                text {
-                    text = string.opt_highPrecisionInput_title
-                    fontSize = 14f.dip
-                    alignment = Anchor.CenterLeft
-                    anchor = Anchor.CenterLeft
-                    origin = Anchor.CenterLeft
-                    color = themed { palette.contentPrimary }
-                }
-
-                highPrecisionToggle = Checkbox(Settings[OsuSettings.HighPrecisionInput]).apply {
-                    onValueChange =  {
-                        Settings[OsuSettings.HighPrecisionInput] = value
-                    }
-                }
-                +highPrecisionToggle
-            }
-
-            // Description below the row
-            text {
-                text = string.opt_highPrecisionInput_summary
-                fontSize = 14f.dip
-                width = Dimension.FillAvailable
-                clipping = ClipMode.Bounds
-                alignment = Anchor.TopLeft
-                anchor = Anchor.TopLeft
-                origin = Anchor.TopLeft
-                color = themed { palette.contentSubtle }
-            }
-        }
     }
 
     fun show() {
@@ -448,7 +379,6 @@ class CalibrationScene(
         tapOffsets.clear()
         updateOffsetDisplay()
         updateTapFeedback()
-        highPrecisionToggle.value = Settings[OsuSettings.HighPrecisionInput]
 
         val music = OsuGame.music
         wasMusicPlaying = music.status == Status.PLAYING

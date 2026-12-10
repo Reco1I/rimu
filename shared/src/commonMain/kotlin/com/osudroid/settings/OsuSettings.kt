@@ -62,14 +62,11 @@ object OsuSettings {
     @JvmField val ShowFirstApproachCircle = key("showfirstapproachcircle", false)
     @JvmField val EnableVideo = key("enableVideo", false)
     @JvmField val NoChangeDimInBreaks = key("noChangeDimInBreaks", false)
-    @JvmField val DimHitObjects = key("dimHitObjects", true)
     @JvmField val ForceMaxRefreshRate = key("forceMaxRefreshRate", false)
     @JvmField val PlayfieldSize = key("playfieldSize", 100, bounds = 50..100)
     @JvmField val PlayfieldHorizontalPosition = key("playfieldHorizontalPosition", 50, bounds = 0..100)
     @JvmField val PlayfieldVerticalPosition = key("playfieldVerticalPosition", 50, bounds = 0..100)
     @JvmField val DisplayPlayfieldBorder = key("displayPlayfieldBorder", false)
-    @JvmField val AnimateFollowCircle = key("animateFollowCircle", true)
-    @JvmField val AnimateComboText = key("animateComboText", true)
     @JvmField val SnakingInSliders = key("snakingInSliders", true)
     @JvmField val SnakingOutSliders = key("snakingOutSliders", true)
     @JvmField val BackgroundBrightness = key("bgbrightness", 25f, bounds = 0..100)
@@ -78,7 +75,6 @@ object OsuSettings {
     @JvmField val HitLighting = key("hitlighting", false)
     @JvmField val ShowCursor = key("showcursor", false)
     @JvmField val HideInGameUI = key("hideInGameUI", false)
-    @JvmField val DisplayScoreStatistics = key("displayScoreStatistics", false)
     @JvmField val ShowScoreboard = key("showscoreboard", true)
     @JvmField val SafeBeatmapBackground = key("safebeatmapbg", false)
 
@@ -102,7 +98,6 @@ object OsuSettings {
     @JvmField val MusicVolume = key("bgmvolume", 100f, bounds = 0..100)
     @JvmField val SoundVolume = key("soundvolume", 100f, bounds = 0..100)
     @JvmField val Offset = key("offset", 0, bounds = -750..750)
-    @JvmField val GameAudioSynchronizationThreshold = key("gameAudioSynchronizationThreshold", 20)
     @JvmField val MetronomeSwitch = key("metronomeswitch", "1")
     @JvmField val ShiftPitchInRateChange = key("shiftPitchInRateChange", false)
     @JvmField val PlayMusicPreview = key("musicpreview", true)
@@ -116,9 +111,6 @@ object OsuSettings {
     @JvmField val SkinName = key("skinName", "")
     @JvmField val SkinTopPath = key("skinTopPath", "")
     @JvmField val BeatmapPath = key("directory", "")
-    @JvmField val DeleteOsz = key("deleteosz", true)
-    @JvmField val ScanDownload = key("scandownload", false)
-    @JvmField val DeleteUnsupportedVideos = key("deleteUnsupportedVideos", true)
     @JvmField val ForceRomanized = key("forceromanized", false)
     @JvmField val PreferNoVideoDownloads = key("preferNoVideoDownloads", false)
     @JvmField val BeatmapMirror = key("beatmapMirror", 0)
@@ -129,9 +121,7 @@ object OsuSettings {
 
     //region Gameplay and input
 
-    @JvmField val FixFrameOffset = key("fixFrameOffset", true)
     @JvmField val RemoveSliderLock = key("removeSliderLock", false)
-    @JvmField val HighPrecisionInput = key("highPrecisionInput", false)
     @JvmField val BackButtonPressTime = key("back_button_press_time", 300, bounds = 0..300)
 
     //endregion
@@ -142,7 +132,6 @@ object OsuSettings {
     @JvmField val OnlinePassword = key("onlinePassword", "", isSensitive = true)
     /** Plays without connecting, keeping the account: unlike signing out, it remembers the password. */
     @JvmField val OfflineMode = key("offlineMode", false)
-    @JvmField val LoadAvatar = key("loadAvatar", false)
     @JvmField val DifficultyAlgorithmSetting = key("difficultyAlgorithm", "0")
     @JvmField val BeatmapLeaderboardScoringModeSetting = key("beatmapLeaderboardScoringMode", "0")
     @JvmField val UseNightcoreOnMultiplayer = key("player_nightcore", false)

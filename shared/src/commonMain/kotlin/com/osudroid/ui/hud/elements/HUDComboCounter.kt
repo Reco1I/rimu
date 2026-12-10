@@ -6,8 +6,6 @@ import com.osudroid.ui.hud.HUDFont
 
 import com.osudroid.ui.hud.HUDElementProperty
 
-import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.BlendMode
@@ -43,13 +41,13 @@ class HUDComboCounter : HUDElement() {
     override fun onPropertyChanged(property: HUDElementProperty<*>) {
         if (property === HUDFont.ComboProperty) {
             val font = this[HUDFont.ComboProperty]
-            popOutCount?.font = font
+            popOutCount.font = font
             displayedCountTextSprite.font = font
         }
     }
 
 
-    private val popOutCount = if (Settings[OsuSettings.AnimateComboText]) HUDNumberText(HUDFont.Combo).also {
+    private val popOutCount = HUDNumberText(HUDFont.Combo).also {
 
         it.alpha = 0f
         it.text = "0x"
@@ -58,8 +56,7 @@ class HUDComboCounter : HUDElement() {
         it.useFixedDigitWidth()
 
         +it
-
-    } else null
+    }
 
     private val displayedCountTextSprite = HUDNumberText(HUDFont.Combo).also {
 
@@ -100,14 +97,6 @@ class HUDComboCounter : HUDElement() {
 
         val previous = current
         current = value
-
-        // Means the animation is disabled by the user.
-        if (popOutCount == null) {
-            displayedCount = value
-            displayedCountTextSprite.text = "${value}x"
-            setDisplayedAlpha(if (value == 0) 0f else 1f)
-            return
-        }
 
         if (value == 0) {
             onCountRolling(displayedCount, value)
@@ -203,8 +192,6 @@ class HUDComboCounter : HUDElement() {
 
 
     private fun transformPopOut(newValue: Int) {
-        val popOutCount = popOutCount ?: return
-
         popOutCount.clearTransforms()
         popOutCount.text = "${newValue}x"
 
@@ -292,7 +279,6 @@ class HUDComboCounter : HUDElement() {
 
         displayedCountTextSprite.scaleOrigin = Vec2(anchor.x, originY)
 
-        val popOutCount = popOutCount ?: return
         val popOutWidth = popOutCount.measuredSize.x
         val isLeft = anchor.x <= 0f && popOutWidth > 0f
 
