@@ -1,12 +1,13 @@
 package com.osudroid.online
 
+import com.osudroid.BuildConfig
 import com.osudroid.online.api.model.LeaderboardType
 
 /**
  * The servers the game is online with: the game API, the web side (pages and images) and multiplayer, see
  * docs/online-api.md. They're osu!droid's unless the game was built for another, such as the mock server, which
- * serves the three from one address: `./gradlew … -PonlineServer=http://localhost:3000` (or the `RIMU_ONLINE_SERVER`
- * environment variable), see [OnlineBuildConfig].
+ * serves the three from one address: `./gradlew … -PonlineServer=http://localhost:3000` (or the `ONLINE_SERVER`
+ * environment variable, or in local.properties), see [BuildConfig].
  *
  * @param api The game API's address, ending with `/`.
  * @param web The website's address, ending with `/`.
@@ -60,6 +61,6 @@ class OnlineServer(val api: String, val web: String, val multiplayer: String) {
         /**
          * The server the game was built for: osu!droid's unless another was given.
          */
-        val current: OnlineServer = OnlineBuildConfig.SERVER_URL.takeIf { it.isNotBlank() }?.let(::at) ?: Official
+        val current: OnlineServer = BuildConfig.ONLINE_SERVER_URL.takeIf { it.isNotBlank() }?.let(::at) ?: Official
     }
 }
