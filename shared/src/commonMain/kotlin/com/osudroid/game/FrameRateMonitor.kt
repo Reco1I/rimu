@@ -249,6 +249,11 @@ object FrameRateMonitor {
     }
 
     private fun suggest() {
+        // Where the resolution can't be lowered there's nothing to suggest.
+        if (!Platform.canScaleResolution) {
+            return
+        }
+
         val scale = Settings[OsuSettings.ResolutionScale]
         val minScale = minResolutionScale() ?: return
 

@@ -590,9 +590,13 @@ fun minResolutionScale(): Int? {
 
 /**
  * The resolution scale option, from [minResolutionScale] up to the resolution of the display. Null
- * if the display isn't larger than [MIN_RESOLUTION].
+ * where the platform can't scale the resolution or the display isn't larger than [MIN_RESOLUTION].
  */
 private fun resolutionScaleOption(): SettingsOption? {
+    if (!Platform.canScaleResolution) {
+        return null
+    }
+
     val display = Platform.currentDisplay
     val minPercentage = minResolutionScale()?.toFloat() ?: return null
 
@@ -669,12 +673,10 @@ private fun graphicsBackendOption(): SettingsOption? {
     )
 }
 
-val graphicsSection = listOfNotNull(
-    SettingsCategory(
-        title = Res.string.opt_category_rendering,
-        options = listOfNotNull(graphicsBackendOption(), resolutionScaleOption())
-    )
-)
+// Empty where the platform has neither a choice of backend nor a resolution scale, the section isn't shown then.
+val graphicsSection = listOfNotNull(graphicsBackendOption(), resolutionScaleOption()).let { options ->
+    if (options.isEmpty()) emptyList() else listOf(SettingsCategory(title = Res.string.opt_category_rendering, options = options))
+}
 
 private fun audioBackendOption(): SettingsOption? {
     // Oboe is Android's, desktop has BASS alone.

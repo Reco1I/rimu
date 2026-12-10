@@ -153,7 +153,9 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                         }
 
                         +SectionButton(SettingsSection.Gameplay, FAIcon.Gamepad)
-                        +SectionButton(SettingsSection.Graphics, FAIcon.Display)
+                        if (graphicsSection.isNotEmpty()) {
+                            +SectionButton(SettingsSection.Graphics, FAIcon.Display)
+                        }
                         +SectionButton(SettingsSection.Audio, FAIcon.Headphones)
                         if (OsuGame.multiplayer == null) {
                             +SectionButton(SettingsSection.Library, FAIcon.Book)

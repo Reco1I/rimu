@@ -36,6 +36,7 @@ import com.osudroid.ui.scenes.multi.LobbyScene
 import kotlinx.coroutines.delay
 import com.osudroid.ui.scenes.multi.RoomChat
 import com.osudroid.ui.scenes.settings.SettingsMenu
+import com.osudroid.ui.scenes.settings.graphicsSection
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.dip
@@ -153,7 +154,8 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             useGameContext()
             val settings = scene(SettingsMenu())
 
-            for (section in listOf("Gameplay", "Graphics", "Audio", "Input", "General")) {
+            // Graphics has nothing to show where the platform offers neither a backend nor a resolution scale.
+            for (section in listOfNotNull("Gameplay", "Graphics".takeIf { graphicsSection.isNotEmpty() }, "Audio", "Input", "General")) {
                 step("Open $section") { clickButton(section) { settings } }
             }
             step("Scroll down") {
