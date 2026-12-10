@@ -207,14 +207,28 @@ abstract class GameObject(
         samples.clear()
     }
 
+    // The results checkPresses returns, reused so that judging allocates nothing.
+    private val hitResult = PressResult.Hit()
+    private val shakeResult = PressResult.Shake()
+
     /**
-     * Obtains the [CursorEvent] that hits this [GameObject], if any.
+     * Checks the presses of the current frame against this [GameObject].
+     *
+     * While the object can be hit (the context's [com.osudroid.game.GameplayContext.hitPolicy]), it consumes the
+     * presses not processed yet, even those that don't hit it, which enforces the start time ordered hit policy
+     * (notelock). Otherwise it consumes nothing and only looks at the presses on it, which shake it, as osu!lazer's
+     * objects do. A press that hits the object or shakes it is claimed ([CursorEvent.isClaimed]), so that the objects
+     * under it, locked behind it and updated after it, don't shake for it.
      *
      * @param hitObject The [HitObject] hit: this object's, or a part of it (the head of a slider).
      * @param objectElapsedTime The elapsed time since the start of this [GameObject], in seconds.
-     * @return The [CursorEvent] that hits this [GameObject], or `null` if none.
+     * @return What the presses do: a [PressResult.Hit] or [PressResult.Shake] is only valid until the next check.
      */
-    protected fun getHittingCursor(hitObject: HitObject, objectElapsedTime: Double): CursorEvent? {
+    protected fun checkPresses(hitObject: HitObject, objectElapsedTime: Double): PressResult {
+        if (!context.hitPolicy.isHittable(this)) {
+            return checkNotelockedPresses(hitObject)
+        }
+
         val cursorCount = context.cursors.size
 
         // When the aim is automated, we only need to check if a cursor is pressed.
@@ -228,12 +242,12 @@ abstract class GameObject(
                     val event = events[cursor.latestProcessedDownEventIndex++]
 
                     if (canHit(event, hitObject.hitWindow!!)) {
-                        return event
+                        return hitResult.with(event)
                     }
                 }
             }
 
-            return null
+            return PressResult.Ignore
         }
 
         // When the presses are automated, we need to check two cases:
@@ -260,12 +274,12 @@ abstract class GameObject(
 
                         // Case 1
                         if (event.isActionDown && isHit && canHit(event, hitObject.hitWindow!!)) {
-                            return event
+                            return hitResult.with(event)
                         }
 
                         // Case 2
                         if (objectElapsedTime >= -leniency && isHit) {
-                            return event
+                            return hitResult.with(event)
                         }
                     }
                 } else {
@@ -275,16 +289,18 @@ abstract class GameObject(
                     // Only consider case 2 in this scenario, as the event should logically be marked as a move event
                     // even if it's a down event (no new events mean the user keeps pressing on the same spot).
                     if (event != null && !event.isActionUp && objectElapsedTime >= -leniency && isHit(hitObject, event)) {
-                        return event
+                        return hitResult.with(event)
                     }
                 }
             }
 
-            return null
+            return PressResult.Ignore
         }
 
         // In regular gameplay, we need to iteratively check whether one or more cursors is on the object while a cursor
         // is being pressed.
+        var earlyPressTime = Float.NaN
+
         for (i in 0 until cursorCount) {
             val cursor = context.cursor(i)
             val downEvents = cursor.downEvents
@@ -296,35 +312,84 @@ abstract class GameObject(
                 val downEvent = downEvents[cursor.latestProcessedDownEventIndex++]
 
                 if (!canHit(downEvent, hitObject.hitWindow!!)) {
+                    // Too early to hit the object, but it shakes it if it landed on it.
+                    if (!downEvent.isClaimed && isPressOnObject(hitObject, i, downEvent)) {
+                        downEvent.isClaimed = true
+                        earlyPressTime = pressTime(downEvent)
+                    }
                     continue
                 }
 
-                for (j in 0 until cursorCount) {
-                    if (i == j) {
-                        // For the cursor that generated the down event, check if the event position is on the object.
-                        if (isHit(hitObject, downEvent)) {
-                            return downEvent
-                        }
-                    } else {
-                        // For the other case, we need to check the event closest to the down event and check if it is
-                        // on the object.
-                        val otherCursor = context.cursor(j)
-                        val closestEvent = otherCursor.getClosestEventBefore(downEvent.systemTime)
-
-                        if (closestEvent == null || closestEvent.isActionUp) {
-                            continue
-                        }
-
-                        if (isHit(hitObject, closestEvent)) {
-                            return downEvent
-                        }
-                    }
+                if (isPressOnObject(hitObject, i, downEvent)) {
+                    downEvent.isClaimed = true
+                    return hitResult.with(downEvent)
                 }
             }
         }
 
-        return null
+        return if (earlyPressTime.isNaN()) PressResult.Ignore else shakeResult.at(earlyPressTime)
     }
+
+    /**
+     * Checks the presses of the current frame against this [GameObject] while it's locked behind an earlier one
+     * (notelock): those that landed on it, whether or not they're in its hit window, shake it. It consumes none
+     * ([com.osudroid.game.Cursor.latestProcessedDownEventIndex] is left alone) but claims those.
+     */
+    private fun checkNotelockedPresses(hitObject: HitObject): PressResult {
+        // Automated aim or presses never shake objects.
+        if (context.aimAutomation != null || context.pressAutomation != null || hitObject.hitWindow == null) {
+            return PressResult.Ignore
+        }
+
+        var pressTime = Float.NaN
+
+        for (i in 0 until context.cursors.size) {
+            // The down events are the frame's: they're cleared as each frame starts (Cursor.reset).
+            val downEvents = context.cursor(i).downEvents
+
+            for (j in downEvents.indices) {
+                val downEvent = downEvents[j]
+
+                if (!downEvent.isClaimed && isPressOnObject(hitObject, i, downEvent)) {
+                    downEvent.isClaimed = true
+                    pressTime = pressTime(downEvent)
+                }
+            }
+        }
+
+        return if (pressTime.isNaN()) PressResult.Ignore else shakeResult.at(pressTime)
+    }
+
+    /**
+     * Whether a press landed on this [GameObject]: the press itself, or another cursor held down at its time.
+     *
+     * @param hitObject The [HitObject] associated with this [GameObject].
+     * @param cursorIndex The index of the cursor that pressed.
+     * @param downEvent The press.
+     */
+    private fun isPressOnObject(hitObject: HitObject, cursorIndex: Int, downEvent: CursorEvent): Boolean {
+        for (j in 0 until context.cursors.size) {
+            if (cursorIndex == j) {
+                // For the cursor that generated the down event, check if the event position is on the object.
+                if (isHit(hitObject, downEvent)) {
+                    return true
+                }
+            } else {
+                // For the other case, we need to check the event closest to the down event and check if it is
+                // on the object.
+                val closestEvent = context.cursor(j).getClosestEventBefore(downEvent.systemTime)
+
+                if (closestEvent != null && !closestEvent.isActionUp && isHit(hitObject, closestEvent)) {
+                    return true
+                }
+            }
+        }
+
+        return false
+    }
+
+    // The time of a press, in seconds since the start of the beatmap.
+    private fun pressTime(event: CursorEvent) = (event.hitTime / 1000).toFloat()
 
     /**
      * Determines whether a [CursorEvent] can hit this [GameObject].

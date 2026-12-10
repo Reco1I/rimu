@@ -1,5 +1,8 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.data.px
+import com.osudroid.ui.game.SHAKE_MAGNITUDE
+import com.osudroid.ui.game.shake
 import com.reco1l.verktex.math.toDegrees
 import kotlin.math.atan2
 import com.osudroid.game.GameplayContext
@@ -526,6 +529,9 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     override fun onFree(entry: HitObjectLifetimeEntry) {
         context.pools.pieces.releaseSliderBody(sliderBody)
         tickContainer.removeSelf()
+        // It isn't a pooled piece: what a shake left is reset here.
+        tickContainer.clearTransforms()
+        tickContainer.translationX = 0f.px
 
         // removeFromScene() stops looping sounds and releases hit samples, but during a seek, the slider is freed
         // without removeFromScene(): looping sounds would keep playing after a seek.
@@ -748,12 +754,12 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         // If the slider head is not judged yet
         if (!startHit) {
             if (elapsedTime <= getLateHitThreshold()) {
-                if (context.hitPolicy.isHittable(this)) {
-                    val hittingCursor = getHittingCursor(beatmapSlider.head, elapsedTime)
+                val press = checkPresses(beatmapSlider.head, elapsedTime)
 
-                    if (hittingCursor != null) {
-                        onSliderHeadHit((hittingCursor.hitTime - beatmapSlider.startTime) / 1000)
-                    }
+                if (press is PressResult.Hit) {
+                    onSliderHeadHit((press.event.hitTime - beatmapSlider.startTime) / 1000)
+                } else if (press is PressResult.Shake) {
+                    shake(press.time)
                 }
             } else {
                 // If it's too late, mark this hit missing.
@@ -776,6 +782,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             if (startHit) {
                 // Hide the approach circle if the slider is already hit.
                 approachCircle.clearTransforms()
+                approachCircle.translationX = 0f.px
                 approachCircle.alpha = 0f
             }
 
@@ -848,6 +855,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
 
         approachCircle.clearTransforms()
+        approachCircle.translationX = 0f.px
 
         if (startHit) {
             approachCircle.alpha = 0f
@@ -1022,6 +1030,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         if (beatmapSlider.spanCount - completedSpanCount > 1) {
             // The head stays visible as the end of the next span, so it must not fade out for being missed.
             headCirclePiece.clearTransforms()
+            headCirclePiece.translationX = 0f.px
             choreographHead(fadesOutWhenMissed = false)
 
             // Change the head circle to the end circle piece.
@@ -1031,6 +1040,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             startArrow.alpha = 1f
         } else if (headCirclePiece.isVisible) {
             headCirclePiece.clearTransforms()
+            headCirclePiece.translationX = 0f.px
 
             if (hitOffset >= -mehWindow || headCirclePiece.alpha == 0f) {
                 headCirclePiece.removeSelf()
@@ -1039,6 +1049,24 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
                 headCirclePiece.transformsNow { fadeOut(0.1f) }
             }
         }
+    }
+
+    /**
+     * Shakes the slider, as a press on its head can't hit it, as osu!lazer's: the whole slider by
+     * [SHAKE_MAGNITUDE] osu!pixels, and its head by as much again in its own space, the head's shake adding up with
+     * the slider's in lazer.
+     */
+    private fun shake(time: Float) {
+        val headMagnitude = SHAKE_MAGNITUDE + SHAKE_MAGNITUDE * objectScale
+
+        headCirclePiece.shake(time, headMagnitude)
+        approachCircle.shake(time, headMagnitude)
+
+        sliderBody.shake(time, SHAKE_MAGNITUDE)
+        tickContainer.shake(time, SHAKE_MAGNITUDE)
+        tailCirclePiece.shake(time, SHAKE_MAGNITUDE)
+        startArrow.shake(time, SHAKE_MAGNITUDE)
+        endArrow.shake(time, SHAKE_MAGNITUDE)
     }
 
     private fun getLateHitThreshold(): Double {

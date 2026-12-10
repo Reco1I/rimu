@@ -83,6 +83,13 @@ class CursorEvent : IPoolable {
     var trackPosition = Vec2(0f)
 
     /**
+     * Whether a hit object took this press, by being hit or shaken by it, so that the objects locked behind it (see
+     * [com.osudroid.game.objects.StartTimeOrderedHitPolicy]) don't shake for it as well. Only presses are claimed.
+     */
+    @JvmField
+    var isClaimed = false
+
+    /**
      * Releases this [CursorEvent] back to the pool for reuse.
      */
     fun release() {
@@ -134,7 +141,7 @@ class CursorEvent : IPoolable {
          * @return An instance of [CursorEvent].
          */
         @JvmStatic
-        fun obtain() = pool.acquire() ?: CursorEvent()
+        fun obtain() = pool.acquire()?.also { it.isClaimed = false } ?: CursorEvent()
 
         /**
          * Obtains an instance of [CursorEvent] from the pool or creates a new one if the pool is empty.

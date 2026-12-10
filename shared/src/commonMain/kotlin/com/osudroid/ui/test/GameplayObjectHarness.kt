@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
@@ -73,6 +74,11 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
          * A finger spinning around the center of the playfield, for spinners.
          */
         Spin("Spin"),
+
+        /**
+         * Tapped too early to be hit, before each one's hit window, then missed: they shake, as osu!lazer's do.
+         */
+        EarlyTap("Tapped too early"),
     }
 
     /**
@@ -161,6 +167,10 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     private var replayInput: ReplayInputSource? = null
 
     private var spinAngle = 0.0
+
+    // The objects tapped too early so far, and whether the cursor is to be released.
+    private val tappedEarly = HashSet<HitObject>()
+    private var releaseEarlyTap = false
 
     private var current = emptyList<Spawned>()
 
@@ -264,6 +274,8 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         context = createContext(isAutoplay = play == Play.Autoplay)
         cursor = Cursor()
         cursors[0] = cursor
+        tappedEarly.clear()
+        releaseEarlyTap = false
 
         // The clock only goes forward, effects of the previous objects are timed on it.
         val spawns = spawn(clock.time * 1000.0 + SPAWN_DELAY)
@@ -305,6 +317,8 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
 
         if (play == Play.Spin) {
             moveSpinningCursor(deltaTime)
+        } else if (play == Play.EarlyTap) {
+            tapEarly()
         }
 
         replayInput?.update(clock.time, deltaTime)
@@ -350,6 +364,38 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
             Playfield.HEIGHT / 2 + SPIN_RADIUS * sin(spinAngle).toFloat()
         )
         event.trackPosition = event.playfieldPosition
+        cursor.addEvent(event)
+    }
+
+    // A tap on each object before its hit window, released in the next frame.
+    private fun tapEarly() {
+        val time = clock.time * 1000
+
+        if (releaseEarlyTap) {
+            releaseEarlyTap = false
+            addEvent(PointerEvent.Action.Up, cursor.latestEvent?.playfieldPosition ?: Vec2.Zero)
+        }
+
+        for (spawned in current) {
+            val hitObject = spawned.hitObject
+
+            if (hitObject !in tappedEarly && time >= hitObject.startTime - EARLY_TAP_OFFSET) {
+                tappedEarly += hitObject
+                releaseEarlyTap = true
+                addEvent(PointerEvent.Action.Down, hitObject.gameplayStackedPosition)
+                stage.log("Tapped too early")
+                return
+            }
+        }
+    }
+
+    private fun addEvent(action: PointerEvent.Action, position: Vec2) {
+        val event = CursorEvent.obtain()
+        event.action = action
+        event.systemTime = Platform.uptimeMillis
+        event.trackTime = clock.time * 1000
+        event.playfieldPosition = position
+        event.trackPosition = position
         cursor.addEvent(event)
     }
 
@@ -438,6 +484,9 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         private const val SPAWN_DELAY = 1000.0
 
         private const val SPIN_RADIUS = 80f
+
+        // How long before an object starts it's tapped too early, in milliseconds: before its hit window.
+        private const val EARLY_TAP_OFFSET = HitWindow.MISS_WINDOW + 100
 
         private const val SPIN_ROTATIONS_PER_SECOND = 3.0
 

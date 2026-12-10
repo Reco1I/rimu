@@ -17,6 +17,9 @@ import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.Component
+import com.reco1l.verktex.data.px
+import com.osudroid.ui.game.SHAKE_MAGNITUDE
+import com.osudroid.ui.game.shake
 
 /**
  * A hit circle, pooled: it's applied to the entry of each hit circle it shows, and borrows its pieces from the
@@ -158,6 +161,9 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         releaseHitSamples(hitSamples)
         circlePiece.clearTransforms()
         approachCircle.clearTransforms()
+        // Clearing them may have cut a shake short.
+        circlePiece.translationX = 0f.px
+        approachCircle.translationX = 0f.px
         approachCircle.removeSelf()
 
         applyState(if (judgement != null && judgement != "hit0") ArmedState.Hit else ArmedState.Miss)
@@ -169,6 +175,14 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
 
     override fun playState(state: ArmedState, time: Float) {
         STATES.play(this, state, time)
+    }
+
+    // Shakes the circle, as a press on it can't hit it: by osu!lazer's magnitude in the circle's own space.
+    private fun shake(time: Float) {
+        val magnitude = SHAKE_MAGNITUDE * objectScale
+
+        circlePiece.shake(time, magnitude)
+        approachCircle.shake(time, magnitude)
     }
 
     private fun playHitSamples() {
@@ -184,22 +198,22 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
 
         val mehWindow = hitObject.hitWindow!!.mehWindow / 1000
 
-        if (context.hitPolicy.isHittable(this)) {
-            val hittingCursor = getHittingCursor(hitObject, passedTime.toDouble())
+        val press = checkPresses(hitObject, passedTime.toDouble())
 
-            if (hittingCursor != null) {
-                hitOffset = (hittingCursor.hitTime - hitObject.startTime).toFloat() / 1000
-                judgements.registerAccuracy(HitObjectType.Normal, hitOffset.toDouble())
-                startHit = true
-                successfulHit = abs(hitOffset).toDouble() <= mehWindow
-                // Remove circle and register hit in update thread
-                judgement = judgements.onCircleJudged(id, hitOffset, position, endsCombo)
-                if (successfulHit) {
-                    playHitSamples()
-                }
-                removeFromScene()
-                return
+        if (press is PressResult.Shake) {
+            shake(press.time)
+        } else if (press is PressResult.Hit) {
+            hitOffset = (press.event.hitTime - hitObject.startTime).toFloat() / 1000
+            judgements.registerAccuracy(HitObjectType.Normal, hitOffset.toDouble())
+            startHit = true
+            successfulHit = abs(hitOffset).toDouble() <= mehWindow
+            // Remove circle and register hit in update thread
+            judgement = judgements.onCircleJudged(id, hitOffset, position, endsCombo)
+            if (successfulHit) {
+                playHitSamples()
             }
+            removeFromScene()
+            return
         }
 
         if (circlePiece.isVisible) {
@@ -218,6 +232,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         }
 
         approachCircle.clearTransforms()
+        approachCircle.translationX = 0f.px
         approachCircle.alpha = 1 - (passedTime / 0.05f).coerceIn(0f, 1f)
 
         // If passed too much time, counting it as miss

@@ -73,7 +73,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
     init {
         test("Gameplay circles") {
             val harness = GameplayObjectHarness(this)
-            harness.playStep(Play.Autoplay, Play.Miss)
+            harness.playStep(Play.Autoplay, Play.Miss, Play.EarlyTap)
             var index = 0
 
             harness.loop { startTime ->
@@ -135,7 +135,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
 
         test("Sliders") {
             val harness = GameplayObjectHarness(this)
-            harness.playStep(Play.Autoplay, Play.Miss)
+            harness.playStep(Play.Autoplay, Play.Miss, Play.EarlyTap)
             var index = 0
 
             harness.loop { startTime ->
