@@ -294,10 +294,9 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
             add(0, endArrow)
 
-            // We can use headFadeIn here since the tail's fade in time is the same as the head.
             endArrow.transformsAt(initialModifierTime) {
                 delay(fadeInDelay)
-                    .fadeIn(headFadeIn) }
+                    .fadeIn(ARROW_FADE_IN_DURATION) }
         }
 
         add(0, tailCirclePiece)
@@ -744,7 +743,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
         val elapsedTime = completedSpanCount * spanDuration + elapsedSpanTime
 
-        pulseReverseArrows(timing.time, beatmapSlider.gameplayScale)
+        pulseReverseArrows(beatmapSlider.gameplayScale)
 
         // If the slider head is not judged yet
         if (!startHit) {
@@ -1145,23 +1144,32 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     }
 
     /**
-     * Pulses the reverse arrows with the beat, from 1.3 times their size back to it over a beat.
+     * Pulses the reverse arrows as osu!lazer's do: up to [ARROW_PULSE_SCALE] times their size in
+     * [ARROW_PULSE_OUT_DURATION], then back over [ARROW_PULSE_IN_DURATION], every [ARROW_PULSE_PERIOD] seconds since
+     * the slider appears, or since the span before the current one started. It depends on the time alone, so a seek
+     * shows it as it was.
      *
-     * Reference: https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Skinning/Legacy/LegacyReverseArrow.cs
+     * Reference: https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Skinning/Default/DefaultReverseArrow.cs
      */
-    private fun pulseReverseArrows(time: Float, scale: Float) {
-        val timingPoint = context.controlPoints.timing.controlPointAt(time * 1000.0)
-        val beatLength = timingPoint.msPerBeat
+    private fun pulseReverseArrows(scale: Float) {
+        val time = elapsedSpanTime + if (completedSpanCount == 0) timePreempt.toDouble() else spanDuration
 
-        if (beatLength <= 0) {
+        if (time < 0) {
             return
         }
 
-        val beatTime = (time * 1000.0 - timingPoint.time).mod(beatLength)
-        val progress = (beatTime / beatLength).toFloat()
+        val loopTime = time.mod(ARROW_PULSE_PERIOD)
 
-        startArrow.scale = scale * (1f + ARROW_PULSE * (1f - Easing.OutQuad.interpolate(progress)))
-        endArrow.scale = startArrow.scaleX
+        val pulse = if (loopTime < ARROW_PULSE_OUT_DURATION) {
+            val progress = (loopTime / ARROW_PULSE_OUT_DURATION).toFloat()
+            1f + (ARROW_PULSE_SCALE - 1f) * Easing.OutQuad.interpolate(progress)
+        } else {
+            val progress = ((loopTime - ARROW_PULSE_OUT_DURATION) / ARROW_PULSE_IN_DURATION).toFloat().coerceAtMost(1f)
+            ARROW_PULSE_SCALE - (ARROW_PULSE_SCALE - 1f) * Easing.OutQuad.interpolate(progress)
+        }
+
+        startArrow.scale = scale * pulse
+        endArrow.scale = scale * pulse
     }
 
     /**
@@ -1303,7 +1311,14 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
         // The part of the whole width of the body that its shadow takes, as osu!lazer's LegacySliderBody.
         // How much larger reverse arrows are at the start of each beat.
-        private const val ARROW_PULSE = 0.3f
+        // osu!lazer's reverse arrow pulse, see pulseReverseArrows.
+        private const val ARROW_PULSE_PERIOD = 0.3
+        private const val ARROW_PULSE_OUT_DURATION = 0.035
+        private const val ARROW_PULSE_IN_DURATION = 0.25
+        private const val ARROW_PULSE_SCALE = 1.3f
+
+        // How long the repeat arrow at the end fades in, as osu!lazer's ApplyRepeatFadeIn.
+        private const val ARROW_FADE_IN_DURATION = 0.15f
 
         // Avoid rebuilding slider body mesh for tiny length deltas every frame.
         private const val snakeLengthUpdateThreshold = 0.75f
