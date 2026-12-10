@@ -653,13 +653,26 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             return
         }
 
+        updateTrackingCursor(position, false)
+        updateFollowCircleTrackingState()
+    }
+
+    /**
+     * Updates [isTracking] and the cursor tracking the slider, without updating the follow circle.
+     *
+     * @param position The position of the slider ball.
+     * @param useExpandedFollowArea Whether a cursor not tracking yet may start tracking anywhere within the expanded
+     * follow area rather than only within the slider ball, as when the head is hit late and the ball has moved on.
+     */
+    private fun updateTrackingCursor(position: Vec2, useExpandedFollowArea: Boolean) {
+
         if (trackingCursorId != -1) {
             // If the slider is being tracked, we only want to check if the tracking cursor is still tracking it.
             val trackingCursor = context.cursor(trackingCursorId)
             val latestEvent = trackingCursor.latestEvent
 
             if (latestEvent != null && !latestEvent.isActionUp) {
-                isTracking = isCursorTracking(position, latestEvent)
+                isTracking = isCursorTracking(position, latestEvent, useExpandedFollowArea || isTracking)
             } else {
                 trackingCursorId = -1
                 isTracking = false
@@ -672,18 +685,16 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
                 val cursor = context.cursor(i)
                 val latestEvent = cursor.latestEvent
 
-                if (latestEvent != null && isCursorTracking(position, latestEvent)) {
+                if (latestEvent != null && isCursorTracking(position, latestEvent, useExpandedFollowArea || isTracking)) {
                     trackingCursorId = i
                     isTracking = true
                     break
                 }
             }
         }
-
-        updateFollowCircleTrackingState()
     }
 
-    private fun isCursorTracking(trackingPosition: Vec2, cursorEvent: CursorEvent): Boolean {
+    private fun isCursorTracking(trackingPosition: Vec2, cursorEvent: CursorEvent, useExpandedFollowArea: Boolean): Boolean {
         if (cursorEvent.isActionUp) {
             return false
         }
@@ -693,7 +704,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             return true
         }
 
-        val trackingDistanceThresholdSquared = getTrackingDistanceThresholdSquared(this.isTracking)
+        val trackingDistanceThresholdSquared = getTrackingDistanceThresholdSquared(useExpandedFollowArea)
         return trackingPosition.distanceSquared(cursorEvent.playfieldPosition) <= trackingDistanceThresholdSquared
     }
 
@@ -935,8 +946,10 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
         val distanceTrackingThresholdSquared = getTrackingDistanceThresholdSquared(true)
 
-        // Check whether the cursor is within the follow area.
-        updateTracking(ballPos)
+        // Check whether a cursor is within the follow area: the ball may be more than its radius away from the cursor
+        // by now, so a cursor not tracking yet may start anywhere in the expanded follow area.
+        updateTrackingCursor(ballPos, true)
+        updateFollowCircleTrackingState()
 
         val currentTime = getGameplayPassedTimeMilliseconds()
         var allTicksInRange = false
