@@ -106,11 +106,8 @@ object OsuSettings {
 
     //region Library
 
-    @JvmField val CorePath = key("corePath", "")
     // The skin in use, by name, empty for the default skin, see Skins.
     @JvmField val SkinName = key("skinName", "")
-    @JvmField val SkinTopPath = key("skinTopPath", "")
-    @JvmField val BeatmapPath = key("directory", "")
     @JvmField val ForceRomanized = key("forceromanized", false)
     @JvmField val PreferNoVideoDownloads = key("preferNoVideoDownloads", false)
     @JvmField val BeatmapMirror = key("beatmapMirror", 0)
@@ -266,17 +263,12 @@ object OsuSettings {
 
 
     /**
-     * Prepares the settings on start: a new installation keeps its folders and gets its identifier,
-     * then the language and the viewport follow the settings.
+     * Prepares the settings on start: a new installation gets its identifier, then the language
+     * follows the settings.
      */
     @JvmStatic
     fun load() {
-        if (!Settings.contains(InstallId)) {
-            // The folders of a new installation are kept, they'd move if the storage changed.
-            Settings[CorePath] = GameFolders.corePath
-            Settings[SkinTopPath] = GameFolders.skinPath
-            installId
-        }
+        installId
 
         Languages.apply(Settings[Language])
     }

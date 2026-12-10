@@ -1,6 +1,7 @@
 package com.osudroid.settings
 
 import com.reco1l.verktex.settings.Settings
+import okio.Path.Companion.toOkioPath
 import java.nio.file.Files
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -18,11 +19,12 @@ class OsuSettingsTest {
 
     @Before
     fun setUp() {
-        Settings[OsuSettings.CorePath] = folder.path
+        GameFolders.rootOverride = folder.path
     }
 
     @After
     fun tearDown() {
+        GameFolders.rootOverride = null
         folder.deleteRecursively()
         OsuSettings.all.values.forEach { Settings.remove(it) }
     }
@@ -32,14 +34,14 @@ class OsuSettingsTest {
     fun `backups leave out sensitive settings and keep numbers in range`() {
         Settings[OsuSettings.OnlinePassword] = "secret"
         Settings[OsuSettings.CursorSize] = 80
-        assertTrue(SettingsBackup.export())
-
         val backup = folder.resolve("rimu.cfg")
+        assertTrue(SettingsBackup.export(backup.toOkioPath()))
+
         assertFalse("secret" in backup.readText())
 
         // A backup of the old preferences, with a value out of range and one of the wrong type.
         backup.writeText("""{ "cursorSize": 1000, "playfieldSize": "big", "onlinePassword": "other", "bgmvolume": 30 }""")
-        assertTrue(SettingsBackup.import())
+        assertTrue(SettingsBackup.import(backup.toOkioPath()))
 
         assertEquals(300, Settings[OsuSettings.CursorSize])
         assertEquals(100, Settings[OsuSettings.PlayfieldSize])
@@ -48,9 +50,10 @@ class OsuSettingsTest {
     }
 
     @Test
-    fun `folders end with a slash and follow the game folder`() {
-        assertEquals(folder.path + "/", GameFolders.corePath)
-        assertEquals(folder.path + "/Songs/", GameFolders.beatmapPath)
-        assertEquals(folder.path + "/Scores/", GameFolders.scorePath)
+    fun `folders end with a slash`() {
+        assertEquals(folder.path + "/", GameFolders.osuDroidPath)
+        assertEquals(folder.path + "/Songs/", GameFolders.osuDroidBeatmapPath)
+        assertEquals(folder.path + "/Skin/", GameFolders.osuDroidSkinPath)
+        assertEquals(folder.path + "/replays/", GameFolders.scorePath)
     }
 }

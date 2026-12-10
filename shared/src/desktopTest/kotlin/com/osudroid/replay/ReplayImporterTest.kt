@@ -5,6 +5,7 @@ import com.osudroid.data.OsuDatabase
 import com.osudroid.data.StoredScore
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.scoring.ScoreInfo
+import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import java.io.File
@@ -22,18 +23,16 @@ import org.junit.Test
 class ReplayImporterTest {
 
     private lateinit var folder: File
-    private var previousCorePath = ""
     private lateinit var database: OsuDatabase
 
 
     @Before
     fun setUp() {
         folder = Files.createTempDirectory("replay-import").toFile()
-        File(folder, "Scores").mkdirs()
+        File(folder, "replays").mkdirs()
 
-        // The setting itself: the folder it resolves to without one needs a host.
-        previousCorePath = Settings[OsuSettings.CorePath]
-        Settings[OsuSettings.CorePath] = folder.path + "/"
+        // The folder it resolves to without one needs a host.
+        GameFolders.rootOverride = folder.path
 
         DatabaseManager.openInMemory()
         database = DatabaseManager.database
@@ -42,7 +41,7 @@ class ReplayImporterTest {
     @After
     fun tearDown() {
         database.close()
-        Settings[OsuSettings.CorePath] = previousCorePath
+        GameFolders.rootOverride = null
         folder.deleteRecursively()
     }
 
@@ -84,7 +83,7 @@ class ReplayImporterTest {
         assertEquals("my replay.odr", score.replayFilename)
 
         // Copied into the scores folder, the original kept.
-        assertTrue(File(folder, "Scores/my replay.odr").isFile)
+        assertTrue(File(folder, "replays/my replay.odr").isFile)
         assertTrue(file.isFile)
     }
 
@@ -93,7 +92,7 @@ class ReplayImporterTest {
         import(savedReplay("my replay.rmr"))
 
         assertEquals("my replay.rmr", storedScores().single().replayFilename)
-        assertTrue(File(folder, "Scores/my replay.rmr").isFile)
+        assertTrue(File(folder, "replays/my replay.rmr").isFile)
     }
 
     @Test
@@ -104,12 +103,12 @@ class ReplayImporterTest {
 
         val name = storedScores().single().replayFilename
         assertTrue(name, name.startsWith("player_Artist - Title_Hard_") && name.endsWith(".rmr"))
-        assertTrue(File(folder, "Scores/$name").isFile)
+        assertTrue(File(folder, "replays/$name").isFile)
     }
 
     @Test
     fun testDoesNotCopyAReplayAlreadyInTheScoresFolder() {
-        val file = savedReplay("Scores/already.odr")
+        val file = savedReplay("replays/already.odr")
 
         import(file)
 
@@ -130,7 +129,7 @@ class ReplayImporterTest {
 
         assertTrue(error.toString(), error is IllegalArgumentException)
         assertTrue(storedScores().isEmpty())
-        assertFalse(File(folder, "Scores/notes.odr").exists())
+        assertFalse(File(folder, "replays/notes.odr").exists())
     }
 
     private companion object {

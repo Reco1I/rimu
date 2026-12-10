@@ -283,8 +283,9 @@ val generalSection = listOf(
                 title = Res.string.opt_config_backup_title,
                 summary = Res.string.opt_config_backup_summary,
                 onClick = {
-                    val success = SettingsBackup.export()
-                    Toasts.showLong(if (success) Res.string.config_backup_info_success else Res.string.config_backup_info_fail)
+                    val file = SettingsBackup.defaultFile
+                    val success = SettingsBackup.export(file)
+                    Toasts.showLong(if (success) Res.string.config_backup_exported_to.format(file.toString()) else Res.string.config_backup_info_fail)
                 }
             ),
             SettingsOption(
@@ -292,17 +293,16 @@ val generalSection = listOf(
                 key = "restore",
                 title = Res.string.opt_config_backup_restore_title,
                 summary = Res.string.opt_config_backup_restore_summary,
+                // From a backup the player picks, or the one exported where the platform can't pick files.
                 onClick = {
-                    val success = SettingsBackup.import()
-
-                    if (success) {
-                        OsuGame.music.volume = OsuSettings.musicVolume
-
-                        loadSkin(Skins.current).invokeOnCompletion {
-                            Toasts.showLong(Res.string.config_backup_restore_info_success)
+                    if (Platform.canPickFiles) {
+                        Platform.pickFiles("*/*") { files ->
+                            val success = files.firstOrNull()?.let { SettingsBackup.import(it) } ?: false
+                            files.forEach { Platform.fileSystem.delete(it, mustExist = false) }
+                            Verktex.scheduleOnUpdate { onBackupRestored(success) }
                         }
                     } else {
-                        Toasts.showLong(Res.string.config_backup_restore_info_fail)
+                        onBackupRestored(SettingsBackup.import())
                     }
                 }
             )
@@ -917,45 +917,6 @@ val inputSection = listOf(
 
 val advancedSection = listOf(
     SettingsCategory(
-        title = Res.string.opt_category_directories,
-        options = listOf(
-            SettingsOption(
-                type = Type.Input,
-                key = "corePath",
-                setting = OsuSettings.CorePath,
-                title = Res.string.opt_corepath_title,
-                summary = Res.string.opt_corepath_summary
-            ),
-            SettingsOption(
-                type = Type.Input,
-                key = "skinTopPath",
-                setting = OsuSettings.SkinTopPath,
-                title = Res.string.opt_skin_top_path_title,
-                summary = Res.string.opt_skin_top_path_summary,
-                onChange = { value ->
-                    val newValue = value as String
-
-                    if (newValue.trim { it <= ' ' }.isEmpty()) {
-                        return@SettingsOption
-                    }
-
-                    // osu!droid's skins, imported from there when asked to.
-                    if (!Platform.fileSystem.exists(newValue.toPath())) {
-                        Toasts.showLong(Res.string.message_error_dir_not_found)
-                    }
-                }
-            ),
-            SettingsOption(
-                type = Type.Input,
-                key = "directory",
-                setting = OsuSettings.BeatmapPath,
-                title = Res.string.opt_directory_title,
-                summary = Res.string.opt_directory_summary,
-            )
-        )
-    ),
-
-    SettingsCategory(
         title = Res.string.opt_category_miscellaneous,
         options = listOf(
             SettingsOption(
@@ -988,6 +949,21 @@ val advancedSection = listOf(
 
 
 // Helper functions
+
+// Applies the settings a backup restored, or tells it couldn't be.
+private fun onBackupRestored(success: Boolean) {
+    if (!success) {
+        Toasts.showLong(Res.string.config_backup_restore_info_fail)
+        return
+    }
+
+    OsuGame.music.volume = OsuSettings.musicVolume
+
+    loadSkin(Skins.current).invokeOnCompletion {
+        Toasts.showLong(Res.string.config_backup_restore_info_success)
+    }
+}
+
 fun loadSkin(name: String): Job {
     val loading = LoaderScene()
     loading.show()

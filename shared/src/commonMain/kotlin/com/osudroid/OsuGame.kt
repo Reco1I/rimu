@@ -197,28 +197,13 @@ object OsuGame {
         }
     }
 
-    // The game's folder, which keeps the replays (shared with osu!droid's): the beatmap sets and skins
-    // are in the file store, in the application's private folder.
+    // The folder of the replays, in the application's private folder as the file store is.
     private fun createGameFolders() {
-        val fileSystem = Platform.fileSystem
-        val core = GameFolders.corePath.toPath()
-        val existed = fileSystem.exists(core)
-
         try {
-            fileSystem.createDirectories(GameFolders.scorePath.toPath())
+            Platform.fileSystem.createDirectories(GameFolders.scorePath.toPath())
         } catch (e: IOException) {
             Logger.e("OsuGame", "Failed to create ${GameFolders.scorePath}", e)
             Toasts.showLong(Res.string.message_error_createdir.format(GameFolders.scorePath))
-            return
-        }
-
-        // Keeps the game's files out of the gallery and the music players on Android.
-        if (!existed) {
-            try {
-                fileSystem.write(core / ".nomedia") {}
-            } catch (e: IOException) {
-                Logger.e("OsuGame", "Failed to create the .nomedia file", e)
-            }
         }
     }
 

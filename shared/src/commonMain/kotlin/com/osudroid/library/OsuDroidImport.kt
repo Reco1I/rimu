@@ -17,8 +17,8 @@ import okio.Path
 import okio.Path.Companion.toPath
 
 /**
- * Imports the beatmap sets and skins of osu!droid's folder ([GameFolders.beatmapPath],
- * [GameFolders.skinPath], and the archives of [GameFolders.corePath]) into rimu!'s library, only
+ * Imports the beatmap sets and skins of osu!droid's folder ([GameFolders.osuDroidBeatmapPath],
+ * [GameFolders.osuDroidSkinPath], and the archives of [GameFolders.osuDroidPath]) into rimu!'s library, only
  * when the player asks to: as the game starts, a notification tells when there's something to
  * import ([notifyIfPending]), and the settings import it at any time ([importAll]).
  *
@@ -158,9 +158,9 @@ object OsuDroidImport {
             !it.name.startsWith(".") && fileSystem.metadataOrNull(it)?.isDirectory == true
         }
 
-        val songs = GameFolders.beatmapPath.toPath()
-        val skins = GameFolders.skinPath.toPath()
-        val core = GameFolders.corePath.toPath()
+        val songs = GameFolders.osuDroidBeatmapPath.toPath()
+        val skins = GameFolders.osuDroidSkinPath.toPath()
+        val core = GameFolders.osuDroidPath.toPath()
 
         folders(songs).forEach { add(it, isSkin = false) }
         (LibraryImport.findArchives(songs, "osz") + LibraryImport.findArchives(core, "osz")).forEach { add(it, isSkin = false) }

@@ -5,6 +5,7 @@ import com.osudroid.library.store.FileStore
 import com.osudroid.library.store.LibraryFiles
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
+import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.Skins
 import com.reco1l.verktex.settings.Settings
@@ -41,9 +42,7 @@ class LibraryImportTest {
         songs = File(folder, "Songs").apply { mkdirs() }
         skins = File(folder, "Skin").apply { mkdirs() }
 
-        Settings[OsuSettings.CorePath] = folder.path
-        Settings[OsuSettings.BeatmapPath] = songs.path
-        Settings[OsuSettings.SkinTopPath] = skins.path
+        GameFolders.rootOverride = folder.path
 
         DatabaseManager.openInMemory()
         LibraryFiles.store = FileStore(File(folder, "files").toOkioPath())
@@ -57,6 +56,7 @@ class LibraryImportTest {
     fun tearDown() {
         DatabaseManager.database.close()
         Notifications.reset()
+        GameFolders.rootOverride = null
         folder.deleteRecursively()
         OsuSettings.all.values.forEach { Settings.remove(it) }
     }

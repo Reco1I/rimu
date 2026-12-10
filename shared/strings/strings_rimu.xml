@@ -16,4 +16,8 @@
         <item>When a mod enables it</item>
         <item>Always</item>
     </string-array>
+    <string name="opt_config_backup_title">Export settings</string>
+    <string name="opt_config_backup_summary">Exports the settings, without your account, to \"rimu.cfg\" in the downloads folder</string>
+    <string name="opt_config_backup_restore_title">Import settings</string>
+    <string name="opt_config_backup_restore_summary">Imports the settings from a \"rimu.cfg\" backup</string>
 </resources>

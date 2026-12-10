@@ -440,7 +440,7 @@ object OsuUITests : UITestSuite("osu!") {
         test("Video") {
             // The first beatmap video found, there's none bundled.
             val fileSystem = Platform.fileSystem
-            val file = fileSystem.listOrNull(GameFolders.beatmapPath.toPath()).orEmpty()
+            val file = fileSystem.listOrNull(GameFolders.osuDroidBeatmapPath.toPath()).orEmpty()
                 .filter { fileSystem.metadataOrNull(it)?.isDirectory == true }
                 .flatMap { fileSystem.listOrNull(it).orEmpty() }
                 .filter { it.name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS }
@@ -453,7 +453,7 @@ object OsuUITests : UITestSuite("osu!") {
                     color = themed { palette.accent }
                     anchor = Anchor.Center
                     origin = Anchor.Center
-                    text = "No beatmap video found in ${GameFolders.beatmapPath}"
+                    text = "No beatmap video found in ${GameFolders.osuDroidBeatmapPath}"
                 }
                 return@test
             }

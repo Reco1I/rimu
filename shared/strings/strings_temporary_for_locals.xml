@@ -208,4 +208,5 @@
     <string name="hudEditor_rotation">Rotation</string>
     <string name="hudEditor_skew">Skew</string>
     <string name="hudEditor_opacity">Opacity</string>
+    <string name="config_backup_exported_to">Settings exported to %s</string>
 </resources>
