@@ -126,7 +126,7 @@ Engine commit `d9bc5b9`.
      target back to its parent. One proxy per target, the last attached.
    - The target's transformation chain is brought up to date before it's drawn (`validateTransformationChain`), so a
      layer drawn before the owner doesn't use last frame's matrices.
-   - Alpha and tint: the proxy pushes the accumulated alpha, and the tint of `tintChildren` ancestors, of the
+   - Alpha and tint: the proxy pushes the accumulated alpha, and the tint of the ancestors, of the
      target's parent chain, on top of its own layer's. An invisible ancestor hides the target.
    - Culling goes through the target's bounds. A layer of proxies must be laid out over its targets (`fill()`).
    - `ProxyTest`, `ChoreographyTransitionsTest`, and the `Verktex/Proxies` UI test: cards whose dots overlap the

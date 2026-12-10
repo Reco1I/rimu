@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.multiplayer.logMultiplayer
 
 import com.reco1l.verktex.data.Background
@@ -43,6 +44,7 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
                 spacing = 8f.dip
 
                 text {
+                    color = themed { palette.accent }
                     width = fill()
                     spans {
                         icon(if (room.isLocked) FAIcon.Lock else FAIcon.LockOpen)
@@ -52,6 +54,7 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
                 }
 
                 text {
+                    color = themed { palette.accent }
                     scale = 0.85f
                     fontSize = themed { typography.smallBody.size }
                     text = when (room.status) {

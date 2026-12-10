@@ -446,6 +446,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
                     // Keeps its width without the sender, so the messages of a player line up.
                     nameText = text {
+                        color = themed { palette.accent }
                         width = NAME_WIDTH
                         anchor = Anchor.CenterLeft
                         origin = Anchor.CenterLeft
@@ -460,6 +461,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
                 }
 
                 systemText = text {
+                    color = themed { palette.accent }
                     width = Dimension.FillAvailable
                     padding = Padding(0f.dip, 8f.dip)
                     alignment = Anchor.Center

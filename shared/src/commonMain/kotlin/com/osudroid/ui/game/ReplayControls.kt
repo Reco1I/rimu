@@ -144,6 +144,7 @@ class ReplayControls : Container() {
     }
 
     private val timeText = Text().apply {
+        color = themed { palette.accent }
         width = 104f.dip
         alignment = Anchor.Center
         anchor = Anchor.CenterLeft
@@ -252,6 +253,7 @@ class ReplayControls : Container() {
             spacing = 8f.dip
 
             text {
+                color = themed { palette.accent }
                 anchor = Anchor.CenterLeft
                 origin = Anchor.CenterLeft
                 text = "2x"
@@ -649,6 +651,7 @@ class ReplayControls : Container() {
                 color = Colors.White
             }
             label = column.text {
+                color = themed { palette.accent }
                 anchor = Anchor.TopCenter
                 origin = Anchor.TopCenter
             }

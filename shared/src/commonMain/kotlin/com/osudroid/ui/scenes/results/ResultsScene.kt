@@ -338,6 +338,7 @@ abstract class ResultsScene(
                 width = fill()
 
                 text {
+                    color = themed { palette.accent }
                     width = fill()
                     text = "${beatmapInfo.artistText} - ${beatmapInfo.titleText}"
                     fontSettings = themed { typography.h3 }

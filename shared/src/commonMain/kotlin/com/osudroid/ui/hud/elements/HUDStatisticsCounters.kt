@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.ui.hud.HUDNumberText
 
 import com.osudroid.ui.hud.HUDFont
@@ -32,6 +33,7 @@ sealed class HUDStatisticCounter(label: String) : HUDElement() {
     }
 
     protected val labelText = Text().apply {
+        color = themed { palette.accent }
         fontSize = 21f.px
         text = label
     }

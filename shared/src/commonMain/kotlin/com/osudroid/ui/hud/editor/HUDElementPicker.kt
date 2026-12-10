@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.editor
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.resources.Res.string
 import com.osudroid.ui.FadingEdges
@@ -73,6 +74,7 @@ class HUDElementPicker(private val editor: HUDEditorOverlay) : Modal(), IGamepla
                 padding = Padding(horizontal = 12f.dip, vertical = 4f.dip)
 
                 +Text().apply {
+                    color = themed { palette.accent }
                     anchor = Anchor.CenterLeft
                     origin = Anchor.CenterLeft
                     fontSize = 20f.dip

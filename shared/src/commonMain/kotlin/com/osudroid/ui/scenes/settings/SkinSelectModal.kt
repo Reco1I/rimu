@@ -237,6 +237,7 @@ class SkinSelectModal(
         }
 
         private val nameText = Text().apply {
+            color = themed { palette.accent }
             width = fill()
             alignment = Anchor.Center
             maxLines = 1

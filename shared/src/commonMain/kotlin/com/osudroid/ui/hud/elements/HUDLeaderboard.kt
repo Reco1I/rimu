@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Color3
@@ -280,12 +281,14 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
         }
 
         val info = Text().apply {
+            color = themed { palette.accent }
             x = 10f.px
             y = 15f.px
             fontSize = (28f * 0.65f).px
         }
 
         val rank = Text().apply {
+            color = themed { palette.accent }
             origin = Anchor.TopRight
             x = 100f.px
             y = 30f.px

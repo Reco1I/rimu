@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.OsuGame
 
 import com.osudroid.data.*
@@ -164,6 +165,7 @@ class ModMenuPresetsSection(val menu: ModMenu) : ModMenuSection("Presets") {
                 spacing = 8f.px
 
                 text {
+                    color = themed { palette.accent }
                     text = preset.name
                     fontSize = 14f.dip
                 }

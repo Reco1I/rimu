@@ -249,6 +249,7 @@ class ModCustomizationView(
                 }
 
                 text {
+                    color = themed { palette.accent }
                     anchor = Anchor.CenterLeft
                     origin = Anchor.CenterLeft
                     text = mod.name
@@ -296,11 +297,13 @@ class ModCustomizationView(
                     spacing = 2f.dip
 
                     text {
+                        color = themed { palette.accent }
                         text = mod.name
                         fontSettings = themed { typography.h3 }
                     }
 
                     text {
+                        color = themed { palette.accent }
                         width = fill()
                         wrapText = true
                         text = mod.description

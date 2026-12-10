@@ -167,6 +167,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     spacing = 1f.dip
 
                     titleText = text {
+                        color = themed { palette.accent }
                         text = "Unknown"
                         fontSettings = themed { typography.h3 }
                         fontSize = themed { typography.body.size }

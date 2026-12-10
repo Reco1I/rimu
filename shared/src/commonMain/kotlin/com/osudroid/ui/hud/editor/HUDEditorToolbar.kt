@@ -119,6 +119,7 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
             +Icon(FAIcon.GripVertical).apply {
+                color = themed { palette.accent }
                 anchor = Anchor.Center
                 origin = Anchor.Center
             }

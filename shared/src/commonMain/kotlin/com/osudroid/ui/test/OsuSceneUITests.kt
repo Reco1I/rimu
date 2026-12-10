@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.reco1l.verktex.ui.themed
 import kotlinx.coroutines.launch
 import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.multiplayer.MultiplayerClient
@@ -84,15 +85,15 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             scene(ScaffoldScene().apply {
 
                 topBar {
-                    text { text = "Top bar" }
+                    text { color = themed { palette.accent }; text = "Top bar" }
                 }
 
                 body {
-                    text { text = "Content" }
+                    text { color = themed { palette.accent }; text = "Content" }
                 }
 
                 bottomBar {
-                    text { text = "Bottom bar" }
+                    text { color = themed { palette.accent }; text = "Bottom bar" }
                 }
             })
         }

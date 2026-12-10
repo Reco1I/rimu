@@ -543,11 +543,13 @@ class PlayerLoader : Scene() {
                     linearContainer {
                         spacing = 12f.dip
                         icon {
+                            color = themed { palette.accent }
                             iconCode = FAIcon.TriangleExclamation
                             anchor = Anchor.CenterLeft
                             origin = Anchor.CenterLeft
                         }
                         text {
+                            color = themed { palette.accent }
                             text = Res.string.epilepsy_warning
                         }
                     }

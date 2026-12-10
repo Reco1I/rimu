@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.fill
 import com.osudroid.OsuGame
@@ -230,6 +231,7 @@ class LobbyScene : ScaffoldScene() {
                     clearChildren()
 
                     text {
+                        color = themed { palette.accent }
                         fontSize = themed { typography.smallBody.size }
                         text = string.multiplayer_lobby_fetch_error
                     }
@@ -266,6 +268,7 @@ class LobbyScene : ScaffoldScene() {
                         clearChildren()
 
                         text {
+                            color = themed { palette.accent }
                             fontSize = themed { typography.smallBody.size }
                             text =
                                 if (searchQuery.isNullOrEmpty()) string.multiplayer_lobby_no_rooms else string.multiplayer_lobby_no_results

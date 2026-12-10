@@ -195,6 +195,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
     }
 
     private fun LinearContainer.sidebarCaption(caption: String) = text {
+        color = themed { palette.accent }
         text = caption
         alpha = 0.6f
         fontSettings = themed { typography.caption }
@@ -240,6 +241,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                     width = fill()
 
                     text {
+                        color = themed { palette.accent }
                         width = fill()
                         text = category.title
                         fontSettings = themed { typography.h3 }
@@ -294,6 +296,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
         val summary = option.summary ?: return
 
         text {
+            color = themed { palette.accent }
             width = fill()
             wrapText = true
             text = summary

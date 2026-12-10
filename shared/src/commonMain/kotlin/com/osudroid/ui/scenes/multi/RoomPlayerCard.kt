@@ -382,6 +382,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
         }
 
         private fun statusIcon(code: Int) = Icon(code).apply {
+            color = themed { palette.accent }
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
             iconSize = themed { typography.h3.size }

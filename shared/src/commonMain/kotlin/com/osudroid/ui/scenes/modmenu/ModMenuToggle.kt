@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.reco1l.verktex.ui.themed
 import kotlin.jvm.JvmOverloads
 import com.osudroid.OsuGame
 
@@ -59,6 +60,7 @@ class ModMenuToggle(var mod: Mod, private val selectedMods: ModHashMap) : Button
             }
 
             text {
+                color = themed { palette.accent }
                 text = mod.name
                 width = fill()
                 anchor = Anchor.CenterLeft

@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.ui.iconButton
@@ -334,6 +335,7 @@ object OsuUITests : UITestSuite("osu!") {
                                 border = Border(3f.dip, top = Colors.Red400.alpha(1f), right = Colors.Green400.alpha(1f), bottom = Colors.Blue400.alpha(1f), left = Colors.Yellow400.alpha(1f))
 
                                 text {
+                                    color = themed { palette.accent }
                                     text = scaleType.name
                                     anchor = Anchor.Center
                                     origin = Anchor.Center
@@ -448,6 +450,7 @@ object OsuUITests : UITestSuite("osu!") {
 
             if (file == null) {
                 text {
+                    color = themed { palette.accent }
                     anchor = Anchor.Center
                     origin = Anchor.Center
                     text = "No beatmap video found in ${GameFolders.beatmapPath}"
@@ -459,6 +462,7 @@ object OsuUITests : UITestSuite("osu!") {
 
             if (!Platform.canPlayVideos) {
                 text {
+                    color = themed { palette.accent }
                     anchor = Anchor.Center
                     origin = Anchor.Center
                     text = "This platform can't play videos"

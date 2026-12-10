@@ -40,6 +40,7 @@ open class ModMenuSection(name: String, private val toggles: List<Button> = list
             padding = verticalPadding(8f.dip)
 
             text {
+                color = themed { palette.accent }
                 width = fill()
                 text = name.uppercase()
                 alignment = Anchor.Center

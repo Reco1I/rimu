@@ -64,6 +64,7 @@ class SkipOverlay(onSkip: () -> Unit) : ClickableContainer() {
         background = Background.Color(Color4(0f, 0f, 0f, 0.5f))
 
         +Text().apply {
+            color = themed { palette.accent }
             anchor = Anchor.Center
             origin = Anchor.Center
             fontSize = 32f.px

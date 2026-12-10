@@ -45,6 +45,7 @@ class ScoreSubmissionCard(
             }
 
             statusText = text {
+                color = themed { palette.accent }
                 anchor = Anchor.CenterLeft
                 origin = Anchor.CenterLeft
                 text = string.results_submitting

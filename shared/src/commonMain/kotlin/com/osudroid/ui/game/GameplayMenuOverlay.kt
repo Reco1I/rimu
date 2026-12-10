@@ -1,5 +1,6 @@
 package com.osudroid.ui.game
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
 import com.reco1l.verktex.data.ScaleType
@@ -100,6 +101,7 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
      */
     protected fun addTextItem(text: CharSequence, onClick: () -> Unit) {
         items += MenuItem(Text().apply {
+            color = themed { palette.accent }
             this.text = text
             fontSize = 36f.px
             padding = Padding(top = 24f.px, bottom = 24f.px)

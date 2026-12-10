@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.reco1l.verktex.ui.themed
 import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -145,6 +146,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
                 +recycler
 
                 messageText = text {
+                    color = themed { palette.accent }
                     anchor = Anchor.Center
                     origin = Anchor.Center
                     fontSize = themed { typography.smallBody.size }

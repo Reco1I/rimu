@@ -207,7 +207,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
                 anchor = Anchor.CenterLeft
                 origin = Anchor.CenterLeft
 
-                +Text().apply { text = name }
+                +Text().apply { color = themed { palette.accent }; text = name }
                 +countText
             }
 

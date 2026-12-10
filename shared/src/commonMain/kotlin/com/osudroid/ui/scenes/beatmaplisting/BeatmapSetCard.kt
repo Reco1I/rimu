@@ -106,6 +106,7 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
             spacing = 2f.dip
 
             titleText = text {
+                color = themed { palette.accent }
                 width = fill()
                 alignment = Anchor.TopCenter
                 maxLines = 1

@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.data.px
 
 import com.reco1l.verktex.ui.text.Text
@@ -14,6 +15,7 @@ class HUDUnstableRateCounter : HUDElement() {
     private fun format(value: Double) = formatString("UR: %.2f", value)
 
     private val text = Text().apply {
+        color = themed { palette.accent }
         fontSize = 21f.px
         text = format(0.0)
     }

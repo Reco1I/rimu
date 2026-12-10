@@ -189,6 +189,7 @@ class CalibrationScene(
         +circleContainer
 
         text {
+            color = themed { palette.accent }
             fontSize = 14f.dip
             alignment = Anchor.Center
             anchor = Anchor.Center
@@ -200,6 +201,7 @@ class CalibrationScene(
         }
 
         text {
+            color = themed { palette.accent }
             fontSize = 14f.dip
             alignment = Anchor.Center
             anchor = Anchor.Center
@@ -209,6 +211,7 @@ class CalibrationScene(
         }
 
         text {
+            color = themed { palette.accent }
             fontSize = 14f.dip
             alignment = Anchor.Center
             anchor = Anchor.Center

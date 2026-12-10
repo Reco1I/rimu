@@ -99,6 +99,7 @@ class BeatmapSetDetails(private val state: BeatmapListingState) : Modal() {
                         spacing = 8f.dip
 
                         versionText = text {
+                            color = themed { palette.accent }
                             anchor = Anchor.CenterLeft
                             origin = Anchor.CenterLeft
                             maxLines = 1

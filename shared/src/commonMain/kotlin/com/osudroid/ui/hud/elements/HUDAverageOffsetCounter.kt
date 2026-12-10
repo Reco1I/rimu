@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.data.px
 
 import com.reco1l.verktex.ui.text.Text
@@ -12,6 +13,7 @@ class HUDAverageOffsetCounter : HUDElement() {
     override val name = "Average offset counter"
 
     private val text = Text().apply {
+        color = themed { palette.accent }
         fontSize = 21f.px
         text = "Avg offset: 0ms"
     }
