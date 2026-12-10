@@ -1,5 +1,7 @@
 package com.osudroid.multiplayer.api
 
+import kotlin.time.Duration
+
 /**
  * A Socket.IO connection to a multiplayer room, see [KtorRoomSocket].
  *
@@ -21,6 +23,12 @@ interface RoomSocket {
      * Sends [event] with [args].
      */
     fun emit(event: String, vararg args: Any?)
+
+    /**
+     * Sends [event] with [args], asking the server to acknowledge it: [onAck] is called with the acknowledgement's
+     * arguments, or with null when none came within [timeout] or the connection ended first.
+     */
+    fun emitWithAck(event: String, args: List<Any?>, timeout: Duration, onAck: (Array<out Any?>?) -> Unit)
 
     fun connect()
 

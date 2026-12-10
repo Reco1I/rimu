@@ -189,6 +189,40 @@ class MatchScorePayload(
 }
 
 /**
+ * What `initialConnection` tells of the match, for a client joining again to catch up: the current round, what the
+ * server received of it, the last round's results and the recent chat. See "Multiplayer" in docs/online-api.md.
+ */
+@Serializable
+class RecoveryPayload(
+    val roundId: Long? = null,
+    val round: RoundPayload? = null,
+    val lastResults: LastResultsPayload? = null,
+    val recentChat: List<ChatPayload> = emptyList(),
+    val latestChatId: Long? = null,
+) {
+    /**
+     * The state of the round in progress.
+     */
+    @Serializable
+    class RoundPayload(
+        val allLoaded: Boolean = false,
+        val allSkipped: Boolean = false,
+        val loadReceived: Boolean = false,
+        val skipReceived: Boolean = false,
+        val scoreReceived: Boolean = false,
+    )
+
+    @Serializable
+    class LastResultsPayload(val roundId: Long, val scores: JsonArray = JsonArray(emptyList()))
+
+    /**
+     * A chat message, from the player [uid] or the server when it's null.
+     */
+    @Serializable
+    class ChatPayload(val id: Long, val uid: Long? = null, val message: String)
+}
+
+/**
  * Decodes [element] as a [T] with [NetworkJson].
  */
 inline fun <reified T> decodePayload(element: JsonElement): T = NetworkJson.decodeFromJsonElement<T>(element)

@@ -1,5 +1,6 @@
 package com.osudroid.debug
 
+import kotlin.time.Duration
 import com.osudroid.OsuGame
 
 import com.osudroid.settings.OsuSettings
@@ -71,7 +72,7 @@ class MockSocket(private val uid: Long) : RoomSocket {
             "skipRequested" -> "allPlayersSkipRequested" to arrayOf()
 
             // In these events the client expects to receive the uid of the player as the first argument.
-            "chatMessage" -> "chatMessage" to arrayOf(uid.toString(), args[0])
+            "chatMessage" -> "chatMessage" to arrayOf(uid.toString(), args[0], nextChatId++)
             "teamChanged" -> "teamChanged" to arrayOf(uid.toString(), args[0])
             "playerModsChanged" -> "playerModsChanged" to arrayOf(uid.toString(), args[0])
             "playerStatusChanged" -> "playerStatusChanged" to arrayOf(uid.toString(), args[0])
@@ -101,6 +102,13 @@ class MockSocket(private val uid: Long) : RoomSocket {
         }
     }
 
+
+    override fun emitWithAck(event: String, args: List<Any?>, timeout: Duration, onAck: (Array<out Any?>?) -> Unit) {
+        emit(event, *args.toTypedArray())
+        onAck(arrayOf(buildJsonObject { put("ok", true) }))
+    }
+
+    private var nextChatId = 1L
 
     override fun connect() {
         emit(RoomSocket.EVENT_CONNECT)

@@ -11,6 +11,7 @@ import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import kotlin.concurrent.Volatile
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.TimeSource
 import kotlinx.atomicfu.locks.SynchronizedObject
@@ -62,6 +63,10 @@ class KtorRoomSocket(private val url: String, private val auth: Map<String, Stri
 
     private var job: Job? = null
 
+    // The acknowledgements awaited, by their packet's id.
+    private val acks = mutableMapOf<Int, (Array<out Any?>?) -> Unit>()
+    private var nextAckId = 0
+
     @Volatile
     private var isConnected = false
 
@@ -84,6 +89,24 @@ class KtorRoomSocket(private val url: String, private val auth: Map<String, Stri
         val packet = JsonArray(listOf(JsonPrimitive(event)) + args.map(::toJson))
         pending.trySend("$MESSAGE$EVENT$namespacePrefix$packet")
     }
+
+    override fun emitWithAck(event: String, args: List<Any?>, timeout: Duration, onAck: (Array<out Any?>?) -> Unit) {
+        val id = synchronized(lock) {
+            val id = nextAckId++
+            acks[id] = onAck
+            id
+        }
+
+        val packet = JsonArray(listOf(JsonPrimitive(event)) + args.map(::toJson))
+        pending.trySend("$MESSAGE$EVENT$namespacePrefix$id$packet")
+
+        scope.launch {
+            delay(timeout)
+            takeAck(id)?.invoke(null)
+        }
+    }
+
+    private fun takeAck(id: Int) = synchronized(lock) { acks.remove(id) }
 
     override fun connect() {
         if (job != null) return
@@ -173,6 +196,10 @@ class KtorRoomSocket(private val url: String, private val auth: Map<String, Stri
             disconnectReason = "transport error"
         }
 
+        // The acknowledgements awaited won't come anymore.
+        val unanswered = synchronized(lock) { acks.values.toList().also { acks.clear() } }
+        unanswered.forEach { it(null) }
+
         if (isConnected) {
             isConnected = false
             dispatch(RoomSocket.EVENT_DISCONNECT, arrayOf(disconnectReason))
@@ -195,7 +222,9 @@ class KtorRoomSocket(private val url: String, private val auth: Map<String, Stri
         }
 
         // An acknowledgement id, which this client doesn't answer.
+        val idStart = i
         while (i < packet.length && packet[i].isDigit()) i++
+        val id = packet.substring(idStart, i).toIntOrNull()
 
         val data = packet.substring(i).takeIf { it.isNotEmpty() }?.let(Json::parseToJsonElement)
 
@@ -219,6 +248,16 @@ class KtorRoomSocket(private val url: String, private val auth: Map<String, Stri
             CONNECT_ERROR -> {
                 dispatch(RoomSocket.EVENT_CONNECT_ERROR, arrayOf(data?.let(::fromJson)))
                 return false
+            }
+
+            ACK -> {
+                val array = data as? JsonArray ?: JsonArray(emptyList())
+                val onAck = id?.let(::takeAck) ?: return true
+                try {
+                    onAck(Array(array.size) { fromJson(array[it]) })
+                } catch (e: Exception) {
+                    Logger.e("KtorRoomSocket", "An acknowledgement's callback failed", e)
+                }
             }
         }
         return true
@@ -260,6 +299,7 @@ class KtorRoomSocket(private val url: String, private val auth: Map<String, Stri
         private const val CONNECT = '0'
         private const val DISCONNECT = '1'
         private const val EVENT = '2'
+        private const val ACK = '3'
         private const val CONNECT_ERROR = '4'
 
         /**

@@ -1,5 +1,7 @@
 package com.osudroid.multiplayer.api
 
+import kotlin.uuid.Uuid
+import com.osudroid.multiplayer.api.data.RecoveryPayload
 import com.osudroid.online.api.SignPayloads
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
@@ -60,6 +62,23 @@ object RoomAPI {
 
     @Volatile
     internal var lastRoomPassword: String? = null
+
+    /**
+     * The match in the room joined, kept across reconnections to catch up with what they missed.
+     */
+    @Volatile
+    private var match = MatchSession()
+
+    /**
+     * The acknowledged events waiting for the server's acknowledgement.
+     */
+    private val outbox = Outbox(onRejected = { event, reason -> logMultiplayer("WARNING: the server rejected $event: $reason") })
+
+    private fun Array<out Any?>.longAt(index: Int): Long? = when (val value = getOrNull(index)) {
+        is Number -> value.toLong()
+        is String -> value.toLongOrNull()
+        else -> null
+    }
 
 
     // https://gist.github.com/Rian8337/ceab4d3b179cbeee7dd548cfcf145b95
@@ -234,6 +253,11 @@ object RoomAPI {
     private val playBeatmap = Listener {
 
         logMultiplayer("RECEIVED: playBeatmap -> ${it.contentToString()}")
+
+        val roundId = it.longAt(0)
+        match.startRound(roundId)
+        outbox.keepRound(roundId)
+
         roomEventListener?.onRoomMatchPlay()
     }
 
@@ -245,7 +269,23 @@ object RoomAPI {
             logMultiplayer("WARNING: chatMessage — unexpected message type: ${it.contentToString()}")
             return@Listener
         }
+        if (!match.receiveChat(it.longAt(2))) {
+            return@Listener
+        }
         roomEventListener?.onRoomChatMessage((it[0] as? String)?.toLongOrNull(), message)
+    }
+
+    private val roomStatusChanged = Listener {
+        val status = when (val value = it.getOrNull(0)) {
+            is String -> RoomStatus.fromWire(value) ?: value.toIntOrNull()?.let(RoomStatus.entries::getOrNull)
+            is Number -> RoomStatus.entries.getOrNull(value.toInt())
+            else -> null
+        } ?: run {
+            logMultiplayer("WARNING: roomStatusChanged — unexpected status: ${it.contentToString()}")
+            return@Listener
+        }
+
+        OsuGame.multiplayer?.room?.status = status
     }
 
     private val liveScoreData = Listener {
@@ -275,6 +315,7 @@ object RoomAPI {
 
         try {
             val room = decodePayload<RoomStatePayload>(json).toRoom()
+            val recovery = match.recover(decodePayload<RecoveryPayload>(json))
 
             val localPlayer = room.playersMap[MultiplayerIdentity.current.userId]
 
@@ -303,6 +344,7 @@ object RoomAPI {
                 on("roomNameChanged", roomNameChanged)
                 on("maxPlayersChanged", maxPlayersChanged)
                 on("playBeatmap", playBeatmap)
+                on("roomStatusChanged", roomStatusChanged)
                 on("chatMessage", chatMessage)
                 on("liveScoreData", liveScoreData)
                 on("playerJoined", playerJoined)
@@ -341,9 +383,26 @@ object RoomAPI {
             client.player = localPlayer
             client.roomScene = scene
 
+            // What the server received isn't sent again, nor what's left of a round that's over, and the rest is.
+            if (recovery.roundInProgress) {
+                outbox.received(match.roundId!!, recovery.received)
+            } else {
+                outbox.keepRound(null)
+            }
+            outbox.resend(expectedSocket)
+
             // onRoomConnect triggers UI mutations (updateInformation, updatePlayerList, show, etc.), so we move its
-            // operations to the update thread.
-            Verktex.scheduleOnUpdate { scene.onRoomConnect(room) }
+            // operations to the update thread, and then what the reconnection missed.
+            Verktex.scheduleOnUpdate {
+                scene.onRoomConnect(room)
+
+                recovery.chat.forEach { message -> scene.onRoomChatMessage(message.uid, message.message) }
+                if (recovery.matchStart) scene.onRoomMatchStart()
+                if (recovery.matchSkip) scene.onRoomMatchSkip()
+                recovery.finalScores?.let { scores ->
+                    scene.onRoomFinalLeaderboard(scores.decodeEach<MatchScorePayload>().map { score -> score.toScoreInfo() })
+                }
+            }
         } catch (e: Exception) {
             logMultiplayer("ERROR: initialConnection handler threw an exception: ${e::class.simpleName} — ${e.message}")
             logMultiplayer(e)
@@ -387,12 +446,14 @@ object RoomAPI {
     private val allPlayersBeatmapLoadComplete = Listener {
 
         logMultiplayer("RECEIVED: allPlayersBeatmapLoadComplete")
+        match.allLoaded = true
         roomEventListener?.onRoomMatchStart()
     }
 
     private val allPlayersSkipRequested = Listener {
 
         logMultiplayer("RECEIVED: allPlayersSkipRequested")
+        match.allSkipped = true
         roomEventListener?.onRoomMatchSkip()
     }
 
@@ -404,6 +465,11 @@ object RoomAPI {
         }
 
         logMultiplayer("RECEIVED: allPlayersScoreSubmitted\n${array}")
+
+        // The round is over: what's left of it isn't sent anymore.
+        match.resultsReceived = true
+        outbox.keepRound(null)
+
         roomEventListener?.onRoomFinalLeaderboard(array.decodeEach<MatchScorePayload>().map { score -> score.toScoreInfo() })
     }
 
@@ -465,6 +531,11 @@ object RoomAPI {
     suspend fun connectToRoom(roomId: Long, roomPassword: String? = null, multiplayerSessionID: String? = null) {
         lastRoomPassword = roomPassword
 
+        if (multiplayerSessionID == null) {
+            match = MatchSession()
+            outbox.clear()
+        }
+
         val identity = MultiplayerIdentity.authorized()
         val userId = identity.userId
         val gameSessionId = identity.sessionId
@@ -493,6 +564,12 @@ object RoomAPI {
 
         if (password != null) {
             auth["password"] = password
+        }
+
+        // Not signed: the server sends the chat messages after it.
+        val lastChatId = match.latestChatId
+        if (multiplayerSessionID != null && lastChatId != null) {
+            auth["lastChatId"] = lastChatId.toString()
         }
 
         logMultiplayer("Starting connection -> $roomId, $userId")
@@ -677,10 +754,8 @@ object RoomAPI {
      */
     @JvmStatic
     fun submitFinalScore(json: JsonObject?) {
-        socket?.emit("scoreSubmission", json) ?: run {
-            logMultiplayer("WARNING: Tried to emit event 'scoreSubmission' while socket is null.")
-            return
-        }
+        match.scoreSent = true
+        outbox.send(socket, "scoreSubmission", listOf(json), match.roundId)
         logMultiplayer("EMITTED: scoreSubmission\n$json")
     }
 
@@ -702,10 +777,8 @@ object RoomAPI {
      * Notify beatmap finish load.
      */
     fun notifyBeatmapLoaded() {
-        socket?.emit("beatmapLoadComplete") ?: run {
-            logMultiplayer("WARNING: Tried to emit event 'beatmapLoadComplete' while socket is null.")
-            return
-        }
+        match.loadSent = true
+        outbox.send(socket, "beatmapLoadComplete", emptyList(), match.roundId)
         logMultiplayer("EMITTED: beatmapLoadComplete")
     }
 
@@ -713,10 +786,8 @@ object RoomAPI {
      * Request skip.
      */
     fun requestSkip() {
-        socket?.emit("skipRequested") ?: run {
-            logMultiplayer("WARNING: Tried to emit event 'skipRequested' while socket is null.")
-            return
-        }
+        match.skipSent = true
+        outbox.send(socket, "skipRequested", emptyList(), match.roundId)
         logMultiplayer("EMITTED: skipRequested")
     }
 
@@ -724,10 +795,8 @@ object RoomAPI {
      * Send chat message.
      */
     fun sendMessage(message: String) {
-        socket?.emit("chatMessage", message) ?: run {
-            logMultiplayer("WARNING: Tried to emit event 'chatMessage' while socket is null.")
-            return
-        }
+        // Its id lets the server drop it when it's sent again after a reconnection.
+        outbox.send(socket, "chatMessage", listOf(message, Uuid.random().toString()))
         //logMultiplayer("EMITTED: chatMessage -> $message")
     }
 

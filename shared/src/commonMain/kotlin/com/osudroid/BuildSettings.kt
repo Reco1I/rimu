@@ -1,13 +1,13 @@
 package com.osudroid
 
-import com.reco1l.verktex.Platform
-
 object BuildSettings {
 
     /**
-     * Whether to use fake multiplayer mode or not.
+     * Whether multiplayer is made up (`MockSocket`): only in the UI test browsers, where the game runs without its
+     * host. A debug build of the game plays multiplayer on a server, such as the mock server (Online → Server).
      */
-    val MOCK_MULTIPLAYER = Platform.application.isDebug
+    val MOCK_MULTIPLAYER: Boolean
+        get() = OsuGame.isHeadless
 
     /**
      * Whether to use the debug playground scene or not.

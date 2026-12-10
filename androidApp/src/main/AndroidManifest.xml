@@ -24,6 +24,7 @@
         android:allowAudioPlaybackCapture="true"
         android:requestLegacyExternalStorage="true"
         android:resizeableActivity="false"
+        android:usesCleartextTraffic="${cleartext}"
         tools:ignore="UnusedAttribute">
         <profileable android:shell="${profileable}" tools:targetApi="29"/>
 

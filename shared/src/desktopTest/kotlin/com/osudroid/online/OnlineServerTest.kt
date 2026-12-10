@@ -1,5 +1,13 @@
 package com.osudroid.online
 
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.serialization.json.JsonObject
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.CompletableDeferred
+import io.ktor.client.statement.bodyAsText
+import com.osudroid.multiplayer.api.RoomSocket
+import com.osudroid.multiplayer.api.KtorRoomSocket
 import com.osudroid.DeviceInfo
 import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineApi
@@ -131,6 +139,54 @@ class OnlineServerTest {
 
         assertTrue(session.login("Rhythm_Cat", "secret") is SessionState.LoggedIn)
         assertEquals(listOf(Duration.parse("3s")), waits)
+    }
+
+    @Test
+    fun `a room is created, joined with a signed connection, and its chat acknowledged`() = runBlocking {
+        val logged = session.login("Rhythm_Cat", "secret") as SessionState.LoggedIn
+        val server = OnlineServer.at(serverUrl!!)
+
+        val createSign = logged.sign(SignPayloads.createRoom(logged.userId, "Test room", 4, null, null, logged.sessionId))
+        val created = client.post("${server.multiplayer}/createroom") {
+            contentType(ContentType.Application.Json)
+            setBody("""{ "hostUid": ${logged.userId}, "name": "Test room", "maxPlayers": 4, "version": ${SignPayloads.MULTIPLAYER_VERSION},
+                "sessionId": "${logged.sessionId}", "sign": "$createSign" }""")
+        }.bodyAsText()
+        val roomId = Regex("\"id\"\\s*:\\s*\"?(\\d+)").find(created)!!.groupValues[1].toLong()
+
+        val auth = mapOf(
+            "uid" to logged.userId.toString(),
+            "gameSessionID" to logged.sessionId,
+            "version" to SignPayloads.MULTIPLAYER_VERSION.toString(),
+            "sign" to logged.sign(SignPayloads.connect(roomId, logged.userId, logged.sessionId, null, null)),
+        )
+        val socket = KtorRoomSocket("${server.multiplayer}/$roomId", auth)
+
+        val joined = CompletableDeferred<JsonObject>()
+        val chat = CompletableDeferred<Array<out Any?>>()
+        val failed = CompletableDeferred<Any?>()
+        socket.on("initialConnection") { joined.complete(it[0] as JsonObject) }
+        socket.on("chatMessage") { if (it.getOrNull(1) == "hello") chat.complete(it) }
+        socket.on(RoomSocket.EVENT_CONNECT_ERROR) { failed.complete(it.firstOrNull()) }
+        socket.connect()
+
+        try {
+            val room = withTimeout(5.seconds) { select { joined.onAwait { it }; failed.onAwait { error("Refused: $it") } } }
+            assertEquals(roomId.toString(), room["id"].toString().trim('"'))
+
+            val ack = CompletableDeferred<Array<out Any?>?>()
+            socket.emitWithAck("chatMessage", listOf("hello", "uuid-1"), 5.seconds) { ack.complete(it) }
+
+            val answer = withTimeout(5.seconds) { ack.await() }!!.first() as JsonObject
+            assertEquals("true", answer["ok"].toString())
+
+            // The room sends it to everyone, with its id.
+            val message = withTimeout(5.seconds) { chat.await() }
+            assertEquals(logged.userId.toString(), message[0].toString())
+            assertTrue(message[2] is Number)
+        } finally {
+            socket.disconnect()
+        }
     }
 
     @Test

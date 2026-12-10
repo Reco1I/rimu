@@ -35,7 +35,7 @@ android {
 
     defaultConfig {
         applicationId = 'com.reco1l.rimu'
-        manifestPlaceholders = [uiTestsEnabled: "false", profileable: "false"]
+        manifestPlaceholders = [uiTestsEnabled: "false", profileable: "false", cleartext: "false"]
         minSdk = 24
         targetSdk = 29
         versionCode = getReleaseVersionCode()
@@ -71,7 +71,7 @@ android {
         debug {
             resValue "string", "app_name", "rimu!-debug"
             applicationIdSuffix = '.debug'
-            manifestPlaceholders = [uiTestsEnabled: "true", profileable: "false"]
+            manifestPlaceholders = [uiTestsEnabled: "true", profileable: "false", cleartext: "true"]
         }
 
         release {
@@ -89,7 +89,7 @@ android {
             initWith debug
             debuggable = false
             matchingFallbacks = ['release']
-            manifestPlaceholders = [uiTestsEnabled: "true", profileable: "true"]
+            manifestPlaceholders = [uiTestsEnabled: "true", profileable: "true", cleartext: "true"]
             signingConfig = signingConfigs.debug
         }
     }
