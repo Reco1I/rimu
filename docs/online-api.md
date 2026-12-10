@@ -173,7 +173,7 @@ Values: ids are numbers sent as strings; `teamMode` is `HeadToHead` or `TeamVS`,
 | `playBeatmap` | roundId |
 | `allPlayersBeatmapLoadComplete`, `allPlayersSkipRequested` | none |
 | `liveScoreData` | the live leaderboard (`live_scores.json`): `[{username, score, combo, accuracy, isAlive}]` |
-| `allPlayersScoreSubmitted` | the final leaderboard (`final_scores.json`): `[{uid?, username, score, mods?, maxCombo?, geki?, perfect?, katu?, good?, bad?, miss?, isAlive}]` (a team's total in team mode, without `uid`), roundId |
+| `allPlayersScoreSubmitted` | the final leaderboard (`final_scores.json`): `[{uid?, username, score, mods?, maxCombo?, geki?, perfect?, katu?, good?, bad?, miss?, isAlive}]`, roundId |
 | `chatMessage` | uid or `null` (the server), message, id |
 
 **Client to server:**
