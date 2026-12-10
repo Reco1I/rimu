@@ -27,6 +27,7 @@ import com.osudroid.ui.scenes.results.ResultsLeaderboard
 import com.osudroid.ui.scenes.results.ResultsScene
 import com.osudroid.ui.scenes.results.ScoreSubmissionCard
 import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.osudroid.ui.scenes.mainmenu.PlayerButton
 import com.osudroid.utils.ModHashMap
 import com.osudroid.ui.scenes.mainmenu.MusicPlayer
 import com.osudroid.ui.scenes.modmenu.ModMenu
@@ -536,6 +537,8 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         step("Press Solo") { menuButton("Solo") }
         step("Press Exit") { menuButton("Exit") }
         step("Stay") { clickButton("No") { findOverlay<ConfirmDialog>() } }
+        // Offline in the browser, it shows the login form.
+        step("Open the player panel") { input.click { findComponent<PlayerButton>(menu) } }
     }
 
     // The mod menu over the stage, as song select shows it, and steps choosing mods in it.

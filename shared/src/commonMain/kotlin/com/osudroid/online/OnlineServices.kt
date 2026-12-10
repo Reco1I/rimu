@@ -64,13 +64,13 @@ class OnlineServices(
         get() = if (OsuSettings.beatmapLeaderboardScoringMode == BeatmapLeaderboardScoringMode.PP) LeaderboardType.Pp else LeaderboardType.Score
 
     /**
-     * Logs in with the account of the settings, or logs out when staying online is off. Runs in the background,
+     * Logs in with the account of the settings, or logs out without one or in offline mode. Runs in the background,
      * replacing a login running; a failure to reach the server is posted as a notification.
      */
     fun loginFromSettings() {
         loginJob?.cancel(CancellationException("Login replaced"))
 
-        if (!OsuSettings.isStayOnline) {
+        if (!OsuSettings.isOnline) {
             session.logout()
             _isAvatarLoaded.value = false
             return
@@ -91,6 +91,35 @@ class OnlineServices(
                 else -> Unit
             }
         }
+    }
+
+    /**
+     * Logs in as [username], remembering the account and leaving offline mode, see [loginFromSettings].
+     */
+    fun login(username: String, password: String) {
+        Settings[OsuSettings.OnlineUsername] = username
+        Settings[OsuSettings.OnlinePassword] = password
+        Settings[OsuSettings.OfflineMode] = false
+        loginFromSettings()
+    }
+
+    /**
+     * Turns offline mode on, disconnecting but keeping the account, or off, logging in again with it.
+     */
+    fun setOfflineMode(isEnabled: Boolean) {
+        Settings[OsuSettings.OfflineMode] = isEnabled
+        loginFromSettings()
+    }
+
+    /**
+     * Signs out, forgetting the password but not the username, which the login form then shows: without the account
+     * the game stays offline from now on.
+     */
+    fun logout() {
+        loginJob?.cancel(CancellationException("Logged out"))
+        Settings[OsuSettings.OnlinePassword] = ""
+        session.logout()
+        _isAvatarLoaded.value = false
     }
 
     /**

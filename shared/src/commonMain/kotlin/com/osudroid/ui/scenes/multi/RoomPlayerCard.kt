@@ -12,6 +12,7 @@ import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.CornerRadius
+import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Platform
 import com.osudroid.multiplayer.api.RoomAPI
@@ -135,6 +136,8 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
             width = fill()
             height = fill()
             radius = themed { CornerRadius(radius.lg) }
+            // A radius alone rounds the background, the texture is only rounded by the clip.
+            clipping = ClipMode.Bounds
             scaleType = ScaleType.Crop
             isVisible = false
         }

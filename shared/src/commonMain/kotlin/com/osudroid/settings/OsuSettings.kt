@@ -144,7 +144,8 @@ object OsuSettings {
 
     @JvmField val OnlineUsername = key("onlineUsername", "", isSensitive = true)
     @JvmField val OnlinePassword = key("onlinePassword", "", isSensitive = true)
-    @JvmField val StayOnline = key("stayOnline", false)
+    /** Plays without connecting, keeping the account: unlike signing out, it remembers the password. */
+    @JvmField val OfflineMode = key("offlineMode", false)
     @JvmField val LoadAvatar = key("loadAvatar", false)
     @JvmField val DifficultyAlgorithmSetting = key("difficultyAlgorithm", "0")
     @JvmField val BeatmapLeaderboardScoringModeSetting = key("beatmapLeaderboardScoringMode", "0")
@@ -227,12 +228,21 @@ object OsuSettings {
         get() = Settings[MetronomeSwitch].toIntOrNull() ?: 1
 
     /**
-     * Whether to stay logged in, only possible in builds with online access.
+     * Whether to be logged in: an account is remembered and offline mode is off, only possible in builds with online
+     * access.
      */
     @JvmStatic
-    val isStayOnline: Boolean
+    val isOnline: Boolean
         // Builds other than release only go online when built for another server than osu!droid's, such as the mock.
-        get() = Settings[StayOnline] && (BuildType.hasOnlineAccess() || !OnlineServer.current.isOfficial)
+        get() = hasAccount && !Settings[OfflineMode] && (BuildType.hasOnlineAccess() || !OnlineServer.current.isOfficial)
+
+    /**
+     * Whether an account is remembered: logged in once and not signed out since, which forgets the password. Offline
+     * mode keeps it without connecting.
+     */
+    @JvmStatic
+    val hasAccount: Boolean
+        get() = Settings[OnlineUsername].isNotBlank() && Settings[OnlinePassword].isNotEmpty()
 
     /**
      * The name of the account, or "Guest" without one.

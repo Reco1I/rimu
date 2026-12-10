@@ -245,10 +245,16 @@ val generalSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "stayOnline",
-                setting = OsuSettings.StayOnline,
-                title = Res.string.opt_stayonline_title,
-                summary = Res.string.opt_stayonline_summary
+                key = "offlineMode",
+                setting = OsuSettings.OfflineMode,
+                title = "Offline mode",
+                summary = "Play without connecting to the server. Your account is kept, and scores aren't submitted.",
+                onChange = {
+                    // Headless (e.g. in the UI test browser) it never logs in.
+                    if (!OsuGame.isHeadless) {
+                        OsuGame.online.loginFromSettings()
+                    }
+                }
             ),
             SettingsOption(
                 type = Type.Checkbox,
@@ -271,38 +277,6 @@ val generalSection = listOf(
                         val newValue = (value as List<String>)[0]
                         OsuGame.multiplayer?.roomScene?.updateBeatmapInfo()
                     }
-                }
-            )
-        )
-    ),
-
-    SettingsCategory(
-        title = Res.string.opt_category_account,
-        options = listOf(
-            SettingsOption(
-                type = Type.Input,
-                key = "onlineUsername",
-                setting = OsuSettings.OnlineUsername,
-                title = Res.string.opt_login_title,
-                summary = Res.string.opt_login_summary
-            ),
-            SettingsOption(
-                type = Type.Input,
-                key = "onlinePassword",
-                setting = OsuSettings.OnlinePassword,
-                title = Res.string.opt_password_title,
-                summary = Res.string.opt_password_summary,
-                onAttach = {
-                    (it as PreferenceInput).control.isPassword = true
-                }
-            ),
-            SettingsOption(
-                type = Type.Button,
-                key = "registerAcc",
-                title = Res.string.opt_register_title,
-                summary = Res.string.opt_register_summary,
-                onClick = {
-                    Platform.openUrl(OsuGame.online.server.registerUrl)
                 }
             )
         )

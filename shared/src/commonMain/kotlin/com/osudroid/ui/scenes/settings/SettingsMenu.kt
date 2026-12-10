@@ -264,11 +264,6 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
             }
         } else {
             OsuGame.music.isGaming = false
-
-            // The account may have changed, the player button follows the login by itself. Headless (e.g. in the UI test browser) it never logs in.
-            if (!OsuGame.isHeadless) {
-                OsuGame.online.loginFromSettings()
-            }
         }
 
         Verktex.withTreeLock { Verktex.popScene() }

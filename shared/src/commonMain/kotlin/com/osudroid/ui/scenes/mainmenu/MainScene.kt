@@ -544,7 +544,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         addSnowfallWithPeriod(backgroundLayer)
         addFireworksWithPeriod(backgroundLayer)
 
-        // Only logs in when staying online is enabled.
+        // Only logs in with an account and offline mode off.
         OsuGame.online.loginFromSettings()
 
         onIntroFinished?.invoke()
