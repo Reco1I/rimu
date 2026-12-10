@@ -158,6 +158,22 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             step("Scroll down") {
                 input.scroll(findComponents<ScrollableContainer>(settings).lastOrNull() ?: return@step log("Nothing to scroll"), -8f)
             }
+            step("Search \"snaking\"") {
+                input.click { findComponent<TextInput>(settings) }
+                input.type("snaking")
+                // Searched once the query stays the same for a moment.
+                input.wait(0.5f)
+            }
+            step("Search something no setting has") {
+                input.click { findComponent<TextInput>(settings) }
+                input.erase()
+                input.type("zzz")
+                input.wait(0.5f)
+            }
+            step("Clear the search") {
+                input.click { findComponent<TextInput>(settings) }
+                input.erase()
+            }
             step("Go back") { input.press(KeyboardEvent.Key.Escape) }
         }
 

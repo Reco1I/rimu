@@ -1,5 +1,8 @@
 package com.osudroid.ui.scenes.settings
 
+import com.osudroid.resources.Res
+import com.reco1l.verktex.ui.control.textInput
+import com.reco1l.verktex.ui.control.TextInput
 import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -75,6 +78,18 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
 
     private val playfieldAreaDisplay = PlayfieldAreaDisplay()
 
+    // The sections of the sidebar, in its order, which a search looks through.
+    private val shownSections = ArrayList<SettingsSection>()
+
+    private lateinit var searchInput: TextInput
+
+    // The query whose results are shown, empty while a section is.
+    private var searchQuery = ""
+
+    // How long the query typed has stayed the same, in seconds on the scene's clock, NaN when it was searched: it's
+    // searched once it stays the same for a moment.
+    private var queryAge = Float.NaN
+
 
     init {
         background = Background.Color(themed { palette.surface })
@@ -106,6 +121,22 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                         width = fill()
                         orientation = Orientation.Vertical
                         spacing = themed { gap.xs }
+
+                        searchInput = textInput {
+                            width = fill()
+                            key = "search"
+                            placeholder = Res.string.settings_search_hint
+                            trailingIcon = faSolidIcon(FAIcon.MagnifyingGlass)
+                            onValueChange = { value ->
+                                // A query typed is searched once it stays the same, one cleared shows the section at once.
+                                if (value.isBlank()) {
+                                    search("")
+                                } else {
+                                    queryAge = 0f
+                                }
+                            }
+                            onConfirm = { search(searchInput.value) }
+                        }
 
                         // In a room its settings come first, and the ones only meant for the menu are hidden.
                         if (OsuGame.multiplayer != null) {
@@ -165,10 +196,25 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
     }
 
 
+    override fun onUpdate(clock: FrameClock) {
+        if (!queryAge.isNaN()) {
+            queryAge += clock.elapsedFrameTime
+
+            if (queryAge > QUERY_DEBOUNCE) {
+                search(searchInput.value)
+            }
+        }
+        super.onUpdate(clock)
+    }
+
     // Values may have changed elsewhere meanwhile, e.g. the offset in its calibration.
     override fun onEnter() {
         super.onEnter()
-        generateSection(contentOf(selectedSection))
+        if (searchQuery.isEmpty()) {
+            generateSection(contentOf(selectedSection))
+        } else {
+            showSearchResults()
+        }
 
         // Entrance: the sidebar and then the section rise.
         listOf(sidebar, sectionScroll).forEachIndexed { index, part ->
@@ -227,67 +273,123 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
     }
 
 
-    fun generateSection(content: List<SettingsCategory>) {
+    fun generateSection(content: List<SettingsCategory>) = showContent { addCategories(content.filter { it.isVisible }) }
+
+    /**
+     * Shows the options of every section of the sidebar matching [query], grouped by section, or the selected section
+     * when it's empty.
+     */
+    private fun search(query: String) {
+        queryAge = Float.NaN
+        val trimmed = query.trim()
+
+        if (trimmed == searchQuery) {
+            return
+        }
+        searchQuery = trimmed
+
+        if (trimmed.isEmpty()) {
+            generateSection(contentOf(selectedSection))
+        } else {
+            showSearchResults()
+        }
+    }
+
+    private fun showSearchResults() {
+        val results = filterSettings(shownSections.map { it to contentOf(it) }, searchQuery)
+
+        showContent {
+            if (results.isEmpty()) {
+                text {
+                    color = themed { palette.accent }
+                    width = fill()
+                    text = Res.string.settings_search_no_results
+                    alpha = 0.6f
+                    padding = themed { Padding(gap.sm) }
+                }
+            }
+
+            results.forEachIndexed { index, (section, categories) ->
+                text {
+                    color = themed { palette.accent }
+                    width = fill()
+                    text = section.name
+                    fontSettings = themed { typography.h2 }
+                    padding = themed { Padding(gap.sm) }
+                }
+                addCategories(categories)
+
+                if (index != results.lastIndex) {
+                    divider()
+                }
+            }
+        }
+    }
+
+    private fun showContent(block: LinearContainer.() -> Unit) {
         sectionContainer.alpha = 0f
         sectionContainer.fadeIn(0.2f, Easing.OutQuint)
         sectionContainer.clearChildren()
         sectionScroll.scrollY = 0f
+        sectionContainer.apply(block)
+    }
 
-        sectionContainer.apply {
-            content.filter { it.isVisible }.forEachIndexed { index, category ->
+    private fun LinearContainer.divider() = box {
+        width = fill()
+        height = 2f.dip
+        color = themed { palette.divider }
+    }
 
-                linearContainer {
-                    orientation = Orientation.Vertical
+    private fun LinearContainer.addCategories(content: List<SettingsCategory>) {
+        content.forEachIndexed { index, category ->
+
+            linearContainer {
+                orientation = Orientation.Vertical
+                width = fill()
+
+                text {
+                    color = themed { palette.accent }
                     width = fill()
+                    text = category.title
+                    fontSettings = themed { typography.h3 }
+                    padding = themed { Padding(gap.sm) }
+                }
 
-                    text {
-                        color = themed { palette.accent }
-                        width = fill()
-                        text = category.title
-                        fontSettings = themed { typography.h3 }
-                        padding = themed { Padding(gap.sm) }
-                    }
+                category.options.forEach { option ->
+                    val title = option.title
 
-                    category.options.forEach { option ->
-                        val title = option.title
-
-                        if (option.type == Type.Button) {
-                            val button = TextButton().apply {
-                                width = fill()
-                                text = title
-                                onActionUp = { option.onClick?.invoke() }
-                            }
-
-                            container {
-                                width = fill()
-                                padding = themed { Padding(gap.sm) }
-                                +button
-                            }
-
-                            option.onAttach(button)
-                            addSummary(option)
-                        } else {
-                            val control = createControl(option)
-                            control.key = option.key
-                            control.label = title
-
-                            @Suppress("UNCHECKED_CAST")
-                            (control as FormControl<Any, *>).onValueChanged = option.onChange
-
-                            +control
-                            option.onAttach(control)
-                            addSummary(option)
+                    if (option.type == Type.Button) {
+                        val button = TextButton().apply {
+                            width = fill()
+                            text = title
+                            onActionUp = { option.onClick?.invoke() }
                         }
-                    }
-                }
 
-                if (index != content.lastIndex) {
-                    box {
-                        width = fill()
-                        height = 2f.dip
-                        color = themed { palette.divider }
+                        container {
+                            width = fill()
+                            padding = themed { Padding(gap.sm) }
+                            +button
+                        }
+
+                        option.onAttach(button)
+                        addSummary(option)
+                    } else {
+                        val control = createControl(option)
+                        control.key = option.key
+                        control.label = title
+
+                        @Suppress("UNCHECKED_CAST")
+                        (control as FormControl<Any, *>).onValueChanged = option.onChange
+
+                        +control
+                        option.onAttach(control)
+                        addSummary(option)
                     }
                 }
+            }
+
+            if (index != content.lastIndex) {
+                divider()
             }
         }
     }
@@ -407,9 +509,16 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
     }
 
 
+    private companion object {
+        // How long the query must stay the same to be searched, in seconds, as osu!droid's.
+        const val QUERY_DEBOUNCE = 0.25f
+    }
+
+
     inner class SectionButton(private val section: SettingsSection, icon: Int) : TextButton() {
 
         init {
+            shownSections += section
             width = fill()
             leadingIcon = faSolidIcon(icon)
             // The icons are of different widths, the sections' names line up after them.
@@ -419,15 +528,19 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
             text = section.name
 
             onActionUp = {
-                if (selectedSection != section) {
+                if (selectedSection != section || searchQuery.isNotEmpty()) {
                     selectedSection = section
+                    // Picking a section leaves the search.
+                    searchQuery = ""
+                    queryAge = Float.NaN
+                    searchInput.value = ""
                     generateSection(contentOf(section))
                 }
             }
         }
 
         override fun onUpdate(clock: FrameClock) {
-            isSelected = selectedSection == section
+            isSelected = searchQuery.isEmpty() && selectedSection == section
             super.onUpdate(clock)
         }
     }
