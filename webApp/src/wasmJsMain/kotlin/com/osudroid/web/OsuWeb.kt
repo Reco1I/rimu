@@ -34,9 +34,12 @@ class OsuWeb : WebGameHost(), OsuGameHost {
     // What's dropped on the page is opened as Android opens what the game was opened with: a replay
     // is watched, archives (beatmap sets, skins) are imported.
     override fun onFilesDropped(files: List<Path>) {
-        val (replays, archives) = files.map { it.toString() }.partition { Replay.isReplayFilename(it) }
-        replays.firstOrNull()?.let { MainScene.watchReplay(it) }
-        archives.forEach { LibraryImport.refresh(it) }
+        val (replays, archives) = files.partition { Replay.isReplayFilename(it.name) }
+        replays.firstOrNull()?.let { MainScene.watchReplay(it.toString()) }
+        // Copies in the cache, which lives in memory.
+        if (archives.isNotEmpty()) {
+            LibraryImport.importFiles(archives, deleteAfter = true)
+        }
     }
 }
 

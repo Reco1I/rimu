@@ -3,17 +3,36 @@ package com.osudroid.ui.scenes.settings
 import com.osudroid.replay.ReplayImporter
 import com.osudroid.resources.Res
 import com.reco1l.verktex.Logger
+import com.reco1l.verktex.FileFilter
 import com.reco1l.verktex.Platform
+import com.osudroid.replay.Replay
+import com.osudroid.library.LibraryImport
 import com.osudroid.notifications.Notifications
 import okio.Path
 import com.osudroid.OsuGame
 import kotlinx.coroutines.launch
 
+// rimu!'s replays and osu!droid's.
+private val REPLAY_FILES = FileFilter(extensions = listOf(Replay.FILE_EXTENSION, Replay.LEGACY_FILE_EXTENSION).map { it.removePrefix(".") })
+
+// Beatmap set and skin archives, with the types they're shared as where the picker filters by type.
+internal val ARCHIVE_FILES = FileFilter(
+    extensions = listOf("osz", "osk"),
+    mimeTypes = listOf("application/x-osu-beatmap-archive", "application/x-osu-skin-archive", "application/zip", "application/octet-stream")
+)
+
 /**
  * Asks the user for replay files and imports them.
  */
 fun pickAndImportReplays() {
-    Platform.pickFiles("application/octet-stream") { files -> OsuGame.scope.launch { importReplays(files) } }
+    Platform.pickFiles(REPLAY_FILES) { files -> OsuGame.scope.launch { importReplays(files) } }
+}
+
+/**
+ * Asks the user for beatmap set and skin archives and imports them.
+ */
+fun pickAndImportArchives() {
+    Platform.pickFiles(ARCHIVE_FILES) { files -> LibraryImport.importFiles(files, deleteAfter = true) }
 }
 
 // Called in a coroutine with copies of the picked files, deleted once imported.

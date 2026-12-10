@@ -205,6 +205,22 @@ class LibraryImportTest {
     }
 
     @Test
+    fun testImportsPickedFilesAndDeletesTheCopies() = runBlocking {
+        val picked = File(folder, "Picked").apply { mkdirs() }
+        val osz = archive(File(picked, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet)
+        val osk = archive(File(picked, "My Skin.OSK"), mapOf("skin.ini" to "[General]", "hitcircle.png" to "image"))
+        val other = File(picked, "notes.txt").apply { writeText("text") }
+
+        withTimeout(30_000) {
+            LibraryImport.importFiles(listOf(osz, osk, other).map { it.toOkioPath() }, deleteAfter = true).join()
+        }
+
+        assertEquals(listOf("1 Kenji Ninuma - DISCOPRINCE"), LibraryManager.getLibrary().map { it.directory })
+        assertEquals(listOf("My Skin"), Skins.all.map { it.name })
+        assertFalse(osz.exists() || osk.exists() || other.exists())
+    }
+
+    @Test
     fun testRefreshesRunInTheBackgroundOneAtATime() = runBlocking {
 
         // Kept outside osu!droid's folder, whose archives are offered to import.

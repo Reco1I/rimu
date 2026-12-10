@@ -33,6 +33,7 @@ import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.ui.toast.Toasts
 import java.io.File
 import java.io.IOException
+import okio.Path.Companion.toPath
 import okio.buffer
 import okio.sink
 import okio.source
@@ -243,7 +244,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
                 path == null -> Unit
                 Replay.isReplayFilename(path) -> withContext(UpdateDispatcher) { MainScene.watchReplay(path) }
                 // Imports keep the archive: the copy in the cache is only kept until it's imported.
-                else -> LibraryImport.refresh(path).invokeOnCompletion { if (isCopy) File(path).delete() }
+                else -> LibraryImport.importFiles(listOf(path.toPath()), deleteAfter = isCopy)
             }
         }
     }

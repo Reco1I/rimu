@@ -102,7 +102,7 @@ object LibraryImport {
                         queuedRefresh = null
                     }
                 }
-                runRefresh(openedFile?.toPath())
+                runRefresh(listOfNotNull(openedFile?.toPath()))
             }
 
             if (!hasCheckedOsuDroid) {
@@ -112,6 +112,27 @@ object LibraryImport {
         }
 
         track(job, isRefresh = openedFile == null)
+    }
+
+    /**
+     * Imports the beatmap set (`.osz`) and skin (`.osk`) archives [files] in the background, as a
+     * refresh does with the file the game was opened with, e.g. the ones the player picked. Other
+     * files are skipped.
+     *
+     * @param deleteAfter Whether the files are deleted once imported, when they're copies.
+     */
+    @JvmStatic
+    fun importFiles(files: List<Path>, deleteAfter: Boolean = false): Job = synchronized(jobsLock) {
+        val job = OsuGame.scope.launch {
+            try {
+                mutex.withLock { runRefresh(files) }
+            } finally {
+                if (deleteAfter) {
+                    files.forEach { deleteSafely(it) }
+                }
+            }
+        }
+        track(job, isRefresh = false)
     }
 
     /**
@@ -167,7 +188,8 @@ object LibraryImport {
     }
 
 
-    private suspend fun runRefresh(openedFile: Path?) {
+    // Imports the archives of [files] (none for a refresh of the library alone), then shows what's new.
+    private suspend fun runRefresh(files: List<Path>) {
         // Archives take a while to import: listed in the notification center while they do,
         // without popping up, and told at once when they're all imported.
         var notification: Notification? = null
@@ -190,10 +212,15 @@ object LibraryImport {
         val importedSets = ArrayList<String>()
 
         try {
-            when (openedFile?.extension) {
-                "osk" -> importSkin(openedFile)?.let { importedSkins += it }
-                "osz" -> importBeatmapSet(openedFile)?.let { importedSets += it }
-            }
+            importArchives(files.filter { it.extension == "osk" },
+                onProgress = { done, total -> report(Res.string.notification_importing_skins.format(done, total), done, total) },
+                import = { importSkin(it) }
+            ).let { importedSkins += it }
+
+            importArchives(files.filter { it.extension == "osz" },
+                onProgress = { done, total -> report(Res.string.notification_importing_beatmaps.format(done, total), done, total) },
+                import = { importBeatmapSet(it) }
+            ).let { importedSets += it }
 
             notification?.dismiss()
             notification = null

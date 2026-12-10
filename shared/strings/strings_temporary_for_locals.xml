@@ -209,4 +209,6 @@
     <string name="hudEditor_skew">Skew</string>
     <string name="hudEditor_opacity">Opacity</string>
     <string name="config_backup_exported_to">Settings exported to %s</string>
+    <string name="opt_import_archives_title">Import beatmaps and skins</string>
+    <string name="opt_import_archives_summary">Import beatmap sets (.osz) and skins (.osk) from files on your device</string>
 </resources>

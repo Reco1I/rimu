@@ -9,6 +9,7 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.Skins
 import com.osudroid.library.OsuDroidImport
 import com.osudroid.resources.Languages
+import com.reco1l.verktex.FileFilter
 import com.reco1l.verktex.Platform
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.LoaderScene
@@ -296,7 +297,7 @@ val generalSection = listOf(
                 // From a backup the player picks, or the one exported where the platform can't pick files.
                 onClick = {
                     if (Platform.canPickFiles) {
-                        Platform.pickFiles("*/*") { files ->
+                        Platform.pickFiles(FileFilter(extensions = listOf("cfg"))) { files ->
                             val success = files.firstOrNull()?.let { SettingsBackup.import(it) } ?: false
                             files.forEach { Platform.fileSystem.delete(it, mustExist = false) }
                             Verktex.scheduleOnUpdate { onBackupRestored(success) }
@@ -829,6 +830,14 @@ val librarySection = listOf(
                 setting = OsuSettings.PreferNoVideoDownloads,
                 title = Res.string.opt_prefer_no_video_downloads_title,
                 summary = Res.string.opt_prefer_no_video_downloads_summary,
+            ),
+            SettingsOption(
+                type = Type.Button,
+                key = "importArchives",
+                title = Res.string.opt_import_archives_title,
+                summary = Res.string.opt_import_archives_summary,
+                onAttach = { it.isVisible = Platform.canPickFiles },
+                onClick = { pickAndImportArchives() }
             ),
             SettingsOption(
                 type = Type.Button,
