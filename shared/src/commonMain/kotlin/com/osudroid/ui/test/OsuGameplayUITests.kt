@@ -346,7 +346,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Anchor it to the top left by hand") {
                 input.click { HUDElementMenu.submenus["anchor"]?.trigger }
                 input.wait(0.3f)
-                input.click { menuButton("anchor", "Top left") }
+                input.click { HUDElementMenu.anchorButtons["anchor"]?.get(Anchor.TopLeft) }
                 expect("the anchor isn't the top left") { first().anchor == Anchor.TopLeft && first().isAnchorManual }
             }
             step("Show it in Fredoka") {

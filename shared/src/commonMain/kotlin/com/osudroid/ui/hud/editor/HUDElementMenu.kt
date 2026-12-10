@@ -9,15 +9,20 @@ import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.FAIcon
-import com.reco1l.verktex.ui.TextButton
+import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.IconButton
+import com.reco1l.verktex.ui.container.GridContainer
+import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.form.FormCheckbox
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.text.faSolidIcon
+import kotlin.math.PI
+import kotlin.math.atan2
 
 /**
- * The menu of an element's properties in the HUD editor, opened from its handle: its anchor and origin (chosen, or
- * Auto), its size (its aspect ratio or natural size restored, and whether the corner tips keep its proportions), its
+ * The menu of an element's properties in the HUD editor, opened from its handle: its anchor and origin (Auto, or one
+ * of the nine points of a grid), its size (its aspect ratio or natural size restored, and whether the corner tips keep its proportions), its
  * place in the drawing order, rotation, skew and opacity, then the properties of its own kind
  * ([HUDElement.properties]), each in a submenu. Changes apply as they're made, through the [HUDEditorOverlay].
  */
@@ -34,17 +39,24 @@ object HUDElementMenu {
     val submenus = mutableMapOf<String, Dropdown>()
 
     /**
+     * The buttons of the anchor and origin submenus of the last menu made, by submenu and by the point they choose,
+     * null for Auto.
+     */
+    val anchorButtons = mutableMapOf<String, Map<Vec2?, Button>>()
+
+    /**
      * The menu of [element]'s properties, opened from [trigger].
      */
     fun create(trigger: Component, element: HUDElement, editor: HUDEditorOverlay): Dropdown {
         sliders.clear()
         submenus.clear()
+        anchorButtons.clear()
 
         return Dropdown(trigger).apply {
-            submenus["anchor"] = anchorSubmenu(string.hudEditor_anchor, { element.anchor.takeIf { element.isAnchorManual } }) {
+            submenus["anchor"] = anchorSubmenu("anchor", string.hudEditor_anchor, { element.anchor.takeIf { element.isAnchorManual } }) {
                 editor.setAnchor(element, it)
             }
-            submenus["origin"] = anchorSubmenu(string.hudEditor_origin, { element.origin.takeIf { element.isOriginManual } }) {
+            submenus["origin"] = anchorSubmenu("origin", string.hudEditor_origin, { element.origin.takeIf { element.isOriginManual } }) {
                 editor.setOrigin(element, it)
             }
 
@@ -168,30 +180,64 @@ object HUDElementMenu {
         })
     }
 
-    // Auto, then the nine points of the element and the HUD; selected is null for Auto.
-    private fun Dropdown.anchorSubmenu(label: CharSequence, selected: () -> Vec2?, onSelect: (Vec2?) -> Unit) =
+    // Auto, then the nine points of the element and the HUD in a grid, each where it is; selected is null for Auto.
+    private fun Dropdown.anchorSubmenu(key: String, label: CharSequence, selected: () -> Vec2?, onSelect: (Vec2?) -> Unit) =
         addSubmenu({ text = label }) {
-            val buttons = mutableMapOf<Vec2?, TextButton>()
+            val buttons = mutableMapOf<Vec2?, Button>()
 
             fun update() = buttons.forEach { (anchor, button) -> button.isSelected = anchor == selected() }
 
-            fun option(anchor: Vec2?, text: CharSequence) {
-                buttons[anchor] = addButton {
-                    this.text = text
-                    leadingIcon = faSolidIcon(if (anchor == null) FAIcon.Expand else FAIcon.Anchor)
-                    onActionUp = {
-                        onSelect(anchor)
-                        update()
-                    }
+            fun Button.selects(anchor: Vec2?) = also {
+                buttons[anchor] = it
+                onActionUp = {
+                    onSelect(anchor)
+                    update()
                 }
             }
 
-            option(null, string.hudEditor_auto)
-            for (anchor in Anchor.all) {
-                option(anchor, anchorLabel(anchor))
-            }
+            addButton {
+                text = string.hudEditor_auto
+                leadingIcon = faSolidIcon(FAIcon.Expand)
+            }.selects(null)
+
+            addItem(GridContainer().apply {
+                anchor = Anchor.TopCenter
+                origin = Anchor.TopCenter
+                columns = 3
+                columnSpacing = GRID_SPACING.dip
+                rowSpacing = GRID_SPACING.dip
+                padding = Padding(0f.dip, GRID_SPACING.dip)
+
+                for (anchor in Anchor.all) {
+                    +AnchorButton(anchor).selects(anchor)
+                }
+            })
+
+            anchorButtons[key] = buttons
             update()
         }
+
+    /**
+     * A button of the grid of anchors, an arrow pointing towards its point, or a dot for the center.
+     */
+    private class AnchorButton(anchor: Vec2) : IconButton() {
+        init {
+            variant = Variant.Surface
+            density = Density.Small
+            width = GRID_BUTTON_SIZE.dip
+            height = GRID_BUTTON_SIZE.dip
+
+            val dx = anchor.x - 0.5f
+            val dy = anchor.y - 0.5f
+            if (dx == 0f && dy == 0f) {
+                icon = FAIcon.CircleDot
+            } else {
+                icon = FAIcon.ArrowUp
+                // Up is towards negative y: the angle from it, clockwise.
+                iconComponent.rotationZ = atan2(dx, -dy) * 180f / PI.toFloat()
+            }
+        }
+    }
 
     private fun <T : Any> Dropdown.choiceSubmenu(element: HUDElement, editor: HUDEditorOverlay, property: HUDElementProperty.Choice<T>) =
         addSubmenu({ text = property.label }) {
@@ -210,11 +256,9 @@ object HUDElementMenu {
             update()
         }
 
-    // "TopLeft" as "Top left".
-    private fun anchorLabel(anchor: Vec2): String {
-        val name = Anchor.getName(anchor)
-        return name.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ").lowercase().replaceFirstChar { it.uppercase() }
-    }
-
     private const val MENU_WIDTH = 260f
+
+    // The side of the anchor grid's buttons, and the space between them.
+    private const val GRID_BUTTON_SIZE = 40f
+    private const val GRID_SPACING = 4f
 }
