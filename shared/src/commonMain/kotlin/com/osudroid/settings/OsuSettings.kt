@@ -1,5 +1,6 @@
 package com.osudroid.settings
 
+import com.osudroid.online.OnlineServer
 import com.osudroid.resources.Languages
 import com.reco1l.verktex.settings.VerktexSettings
 import com.reco1l.verktex.settings.SettingKey
@@ -144,8 +145,6 @@ object OsuSettings {
     @JvmField val OnlineUsername = key("onlineUsername", "", isSensitive = true)
     @JvmField val OnlinePassword = key("onlinePassword", "", isSensitive = true)
     @JvmField val StayOnline = key("stayOnline", false)
-    /** The online server's address, osu!droid's when empty, see [com.osudroid.online.OnlineServer]. */
-    @JvmField val OnlineServerUrl = key("onlineServer", "")
     @JvmField val LoadAvatar = key("loadAvatar", false)
     @JvmField val DifficultyAlgorithmSetting = key("difficultyAlgorithm", "0")
     @JvmField val BeatmapLeaderboardScoringModeSetting = key("beatmapLeaderboardScoringMode", "0")
@@ -232,8 +231,8 @@ object OsuSettings {
      */
     @JvmStatic
     val isStayOnline: Boolean
-        // Builds other than release only go online with another server than osu!droid's, such as the mock.
-        get() = Settings[StayOnline] && (BuildType.hasOnlineAccess() || Settings[OnlineServerUrl].isNotBlank())
+        // Builds other than release only go online when built for another server than osu!droid's, such as the mock.
+        get() = Settings[StayOnline] && (BuildType.hasOnlineAccess() || !OnlineServer.current.isOfficial)
 
     /**
      * The name of the account, or "Guest" without one.

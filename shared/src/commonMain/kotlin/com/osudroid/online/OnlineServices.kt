@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The game's online features, reached through [OsuGame.online]: the [session], the submission of scores, the
- * leaderboards and the profile's images, on the server the settings choose ([OnlineServer.current]).
+ * leaderboards and the profile's images, on the server the game was built for ([OnlineServer.current]).
  */
 class OnlineServices(
     private val serverProvider: () -> OnlineServer = { OnlineServer.current },

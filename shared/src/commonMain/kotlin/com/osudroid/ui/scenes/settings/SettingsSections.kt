@@ -251,13 +251,6 @@ val generalSection = listOf(
                 summary = Res.string.opt_stayonline_summary
             ),
             SettingsOption(
-                type = Type.Input,
-                key = "onlineServer",
-                setting = OsuSettings.OnlineServerUrl,
-                title = "Server",
-                summary = "The address of the online server, osu!droid's when empty (e.g. http://localhost:3000 for the mock server)"
-            ),
-            SettingsOption(
                 type = Type.Checkbox,
                 key = "loadAvatar",
                 setting = OsuSettings.LoadAvatar,
