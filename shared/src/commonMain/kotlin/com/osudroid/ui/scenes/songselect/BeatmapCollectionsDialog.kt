@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.osudroid.data.DatabaseManager
@@ -34,6 +35,7 @@ import com.osudroid.UpdateDispatcher
  */
 class BeatmapCollectionsDialog(private val directory: String) : Dialog<ScrollableContainer>(
     ScrollableContainer().apply {
+        fadingEdge = FadingEdges.Vertical
         scrollAxes = Axis.Y
         width = fill()
         maxHeight = 0.55f.pct

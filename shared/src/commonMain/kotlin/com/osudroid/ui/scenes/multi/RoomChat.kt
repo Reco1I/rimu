@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.osudroid.ui.FadingEdges
 import kotlin.jvm.JvmOverloads
 import com.osudroid.multiplayer.MultiplayerClient
 
@@ -158,6 +159,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
                         width = Dimension.FillAvailable
                         height = Dimension.FillAvailable
                         scrollAxes = Axis.Y
+                        fadingEdge = FadingEdges.Vertical
                         clipping = ClipMode.Bounds
                         isAnchoredToEnd = true
                         onCreateComponent = { MessageRow() }

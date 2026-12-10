@@ -5,6 +5,7 @@ import com.osudroid.library.store.LibraryFiles
 import com.osudroid.skinning.Skins
 import com.osudroid.skinning.config.SkinConfiguration
 import com.osudroid.skinning.config.SkinConfigurationLoader
+import com.osudroid.ui.FadingEdges
 import com.osudroid.ui.skin.DefaultCursorPiece
 import com.osudroid.ui.skin.DefaultMainCirclePiece
 import com.osudroid.ui.skin.SkinDimensions
@@ -89,6 +90,7 @@ class SkinSelectModal(
         minColumnWidth = CARD_WIDTH.dip
         columnSpacing = 8f.dip
         spacing = 8f.dip
+        fadingEdge = FadingEdges.Vertical
         onCreateComponent = { SkinPreviewCard() }
     }
 

@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.settings
 
+import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.OsuGame
@@ -96,6 +97,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                 // Sections
                 sidebar = scrollableContainer {
                     minWidth = 240f.dip
+                    fadingEdge = FadingEdges.Vertical
                     height = fill()
                     scrollAxes = Axis.Y
                     padding = Padding(16f.px)
@@ -129,6 +131,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                 }
 
                 sectionScroll = scrollableContainer {
+                    fadingEdge = FadingEdges.Vertical
                     scrollAxes = Axis.Y
                     width = fill()
                     height = fill()

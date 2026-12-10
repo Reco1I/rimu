@@ -2,6 +2,7 @@ package com.osudroid.ui.scenes.modmenu
 
 import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModType
+import com.osudroid.ui.FadingEdges
 import com.osudroid.utils.allModsInstances
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.dip
@@ -36,6 +37,7 @@ class ModSectionsView(menu: ModMenu) : ScrollableContainer() {
     init {
         width = fill()
         height = fill()
+        fadingEdge = FadingEdges.Horizontal
         scrollAxes = Axis.X
 
         lateinit var presets: ModMenuPresetsSection

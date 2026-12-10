@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.osudroid.ui.FadingEdges
 import kotlinx.coroutines.cancelChildren
 import kotlin.time.TimeSource
 import com.osudroid.OsuGame
@@ -793,6 +794,7 @@ class PlayerLoader : Scene() {
             anchor = Anchor.TopRight
             origin = Anchor.TopRight
             scrollAxes = Axis.Y
+            fadingEdge = FadingEdges.Vertical
             alpha = 0.5f
 
             linearContainer {

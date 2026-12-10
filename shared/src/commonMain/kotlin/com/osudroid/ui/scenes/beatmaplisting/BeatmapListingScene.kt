@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
@@ -132,6 +133,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
                     columnSpacing = 8f.dip
                     spacing = 8f.dip
                     endThreshold = 400f.dip
+                    fadingEdge = FadingEdges.Vertical
 
                     onCreateComponent = { BeatmapSetCard(state) }
                     onScrolledToEnd = {
