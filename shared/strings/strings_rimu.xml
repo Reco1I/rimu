@@ -5,4 +5,15 @@
      :shared:generateStringResources (brandedStrings) instead. -->
 
     <string name="opt_import_replay_summary">Import a replay file: one of rimu!\'s (.rmr), or one of osu!droid\'s (.odr, from version 1.6.7 onwards)</string>
+    <string name="opt_hide_ingame_ui_title">Hide HUD</string>
+    <string name="opt_hide_ingame_ui_summary">Hide the HUD (score, combo, health and the other counters) during gameplay</string>
+    <string name="opt_fps_title">Show FPS</string>
+    <string name="opt_fps_summary">Show the frame rate and the performance overlay</string>
+    <string name="opt_bursts_title">Hit explosions</string>
+    <string name="opt_bursts_summary">Hit circles, slider ends and reverse arrows expand and fade out when they\'re hit</string>
+    <string-array name="metronome_switch_names">
+        <item>Off</item>
+        <item>When a mod enables it</item>
+        <item>Always</item>
+    </string-array>
 </resources>

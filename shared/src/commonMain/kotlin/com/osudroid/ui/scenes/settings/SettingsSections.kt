@@ -331,6 +331,20 @@ val generalSection = listOf(
                 }
             )
         )
+    ),
+
+    SettingsCategory(
+        title = Res.string.opt_category_miscellaneous,
+        options = listOf(
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "safebeatmapbg",
+                setting = OsuSettings.SafeBeatmapBackground,
+                title = Res.string.opt_safe_beatmap_bg_title,
+                summary = Res.string.opt_safe_beatmap_bg_summary,
+                onChange = { BeatmapBackground.refresh() },
+            )
+        )
     )
 )
 
@@ -380,6 +394,71 @@ val gameplaySection = listOf(
                 setting = OsuSettings.UseCustomSkins,
                 title = Res.string.opt_skin_title,
                 summary = Res.string.opt_skin_summary,
+            )
+        )
+    ),
+
+    SettingsCategory(
+        title = Res.string.opt_category_cursor,
+        options = listOf(
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "showcursor",
+                setting = OsuSettings.ShowCursor,
+                title = Res.string.opt_showcursor_title,
+                summary = Res.string.opt_showcursor_summary,
+            ),
+            SettingsOption(
+                type = Type.Slider,
+                key = "cursorSize",
+                setting = OsuSettings.CursorSize,
+                title = Res.string.opt_cursor_size,
+                summary = Res.string.opt_cursor_size_summary,
+                min = 25f,
+                max = 300f,
+                step = 1f,
+                valueFormatter = { "${it / 100f}x" }
+            ),
+        )
+    ),
+
+    SettingsCategory(
+        title = Res.string.opt_category_animations,
+        options = listOf(
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "snakingInSliders",
+                setting = OsuSettings.SnakingInSliders,
+                title = Res.string.opt_snakingInSliders_title,
+                summary = Res.string.opt_snakingInSliders_summary,
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "snakingOutSliders",
+                setting = OsuSettings.SnakingOutSliders,
+                title = Res.string.opt_snakingOutSliders_title,
+                summary = Res.string.opt_snakingOutSliders_summary,
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "noChangeDimInBreaks",
+                setting = OsuSettings.NoChangeDimInBreaks,
+                title = Res.string.opt_noChangeDimInBreaks_title,
+                summary = Res.string.opt_noChangeDimInBreaks_summary,
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "bursts",
+                setting = OsuSettings.BurstEffects,
+                title = Res.string.opt_bursts_title,
+                summary = Res.string.opt_bursts_summary,
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "hitlighting",
+                setting = OsuSettings.HitLighting,
+                title = Res.string.opt_hitlighting_title,
+                summary = Res.string.opt_hitlighting_summary,
             )
         )
     ),
@@ -485,15 +564,6 @@ val gameplaySection = listOf(
                 setting = OsuSettings.HideInGameUI,
                 title = Res.string.opt_hide_ingame_ui_title,
                 summary = Res.string.opt_hide_ingame_ui_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "fps",
-                setting = OsuSettings.ShowFps,
-                title = Res.string.opt_fps_title,
-                summary = Res.string.opt_fps_summary,
-                // Shows the engine's performance overlay.
-                onChange = { value -> Settings[VerktexSettings.ShowPerformanceOverlay] = value as Boolean }
             )
         )
     )
@@ -603,71 +673,6 @@ val graphicsSection = listOfNotNull(
     SettingsCategory(
         title = Res.string.opt_category_rendering,
         options = listOfNotNull(graphicsBackendOption(), resolutionScaleOption())
-    ),
-
-    SettingsCategory(
-        title = Res.string.opt_category_cursor,
-        options = listOf(
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "showcursor",
-                setting = OsuSettings.ShowCursor,
-                title = Res.string.opt_showcursor_title,
-                summary = Res.string.opt_showcursor_summary,
-            ),
-            SettingsOption(
-                type = Type.Slider,
-                key = "cursorSize",
-                setting = OsuSettings.CursorSize,
-                title = Res.string.opt_cursor_size,
-                summary = Res.string.opt_cursor_size_summary,
-                min = 25f,
-                max = 300f,
-                step = 1f,
-                valueFormatter = { "${it / 100f}x" }
-            ),
-        )
-    ),
-
-    SettingsCategory(
-        title = Res.string.opt_category_animations,
-        options = listOf(
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "snakingInSliders",
-                setting = OsuSettings.SnakingInSliders,
-                title = Res.string.opt_snakingInSliders_title,
-                summary = Res.string.opt_snakingInSliders_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "snakingOutSliders",
-                setting = OsuSettings.SnakingOutSliders,
-                title = Res.string.opt_snakingOutSliders_title,
-                summary = Res.string.opt_snakingOutSliders_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "noChangeDimInBreaks",
-                setting = OsuSettings.NoChangeDimInBreaks,
-                title = Res.string.opt_noChangeDimInBreaks_title,
-                summary = Res.string.opt_noChangeDimInBreaks_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "bursts",
-                setting = OsuSettings.BurstEffects,
-                title = Res.string.opt_bursts_title,
-                summary = Res.string.opt_bursts_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "hitlighting",
-                setting = OsuSettings.HitLighting,
-                title = Res.string.opt_hitlighting_title,
-                summary = Res.string.opt_hitlighting_summary,
-            )
-        )
     )
 )
 
@@ -966,11 +971,12 @@ val advancedSection = listOf(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "safebeatmapbg",
-                setting = OsuSettings.SafeBeatmapBackground,
-                title = Res.string.opt_safe_beatmap_bg_title,
-                summary = Res.string.opt_safe_beatmap_bg_summary,
-                onChange = { BeatmapBackground.refresh() },
+                key = "fps",
+                setting = OsuSettings.ShowFps,
+                title = Res.string.opt_fps_title,
+                summary = Res.string.opt_fps_summary,
+                // Shows the engine's performance overlay.
+                onChange = { value -> Settings[VerktexSettings.ShowPerformanceOverlay] = value as Boolean }
             )
         )
     )

@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.settings.MetronomeMode
 import com.osudroid.mods.hooks.IModApplicableToVolume
 import com.osudroid.mods.hooks.IModEnablesMetronome
 import com.osudroid.mods.settings.*
@@ -83,7 +84,7 @@ class ModMuted : Mod(), IModApplicableToVolume, IModEnablesMetronome {
 
     override fun hitSoundVolumeAt(combo: Int) = if (affectsHitSounds) volumeAt(combo) else null
 
-    override fun enablesMetronome(metronomeSwitch: Int) = enableMetronome
+    override fun enablesMetronome(mode: MetronomeMode) = enableMetronome
 
     fun volumeAt(combo: Int): Float {
         val volume = (combo / max(1f, muteComboCount.toFloat())).coerceIn(0f, 1f)

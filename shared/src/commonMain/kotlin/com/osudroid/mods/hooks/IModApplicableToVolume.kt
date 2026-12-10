@@ -1,5 +1,6 @@
 package com.osudroid.mods.hooks
 
+import com.osudroid.settings.MetronomeMode
 import com.osudroid.mods.Mod
 
 /**
@@ -24,10 +25,9 @@ interface IModApplicableToVolume {
 interface IModEnablesMetronome {
 
     /**
-     * Whether the metronome plays, given the player's metronome setting ([metronomeSwitch]: 0 never, 1 with the mods
-     * asking it, 2 always).
+     * Whether the metronome plays, given the player's metronome setting ([mode]).
      */
-    fun enablesMetronome(metronomeSwitch: Int): Boolean
+    fun enablesMetronome(mode: MetronomeMode): Boolean
 }
 
 /**

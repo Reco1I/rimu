@@ -1,5 +1,6 @@
 package com.osudroid.game
 
+import com.osudroid.settings.MetronomeMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.game.objects.GameplayPools
@@ -264,11 +265,10 @@ class GameplayContext(
     }
 
     /**
-     * Whether the metronome plays, given the player's metronome setting (0 never, 1 with the mods asking it, 2
-     * always).
+     * Whether the metronome plays, given the player's metronome setting ([mode]).
      */
-    fun enablesMetronome(metronomeSwitch: Int) =
-        metronomeSwitch == 2 || mods.values.any { it is IModEnablesMetronome && it.enablesMetronome(metronomeSwitch) }
+    fun enablesMetronome(mode: MetronomeMode) =
+        mode == MetronomeMode.Always || mods.values.any { it is IModEnablesMetronome && it.enablesMetronome(mode) }
 
     companion object {
 

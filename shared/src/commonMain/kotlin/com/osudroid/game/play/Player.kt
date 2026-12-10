@@ -585,7 +585,7 @@ abstract class Player(
             ScoreInfo.migratedMods(mods, parsedBeatmap.difficulty), parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, hitWindow, healthProcessor
         )
 
-        metronome = if (context.enablesMetronome(OsuSettings.metronomeSwitch)) Metronome() else null
+        metronome = if (context.enablesMetronome(OsuSettings.metronomeMode)) Metronome() else null
 
         cursorPresenter = CursorPresenter(
             cursors, context, playfield.cursors,

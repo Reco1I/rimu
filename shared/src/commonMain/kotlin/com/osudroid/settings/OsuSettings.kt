@@ -208,9 +208,12 @@ object OsuSettings {
     val playfieldVerticalPosition: Float
         get() = Settings[PlayfieldVerticalPosition] / 100f
 
+    /**
+     * When the metronome plays.
+     */
     @JvmStatic
-    val metronomeSwitch: Int
-        get() = Settings[MetronomeSwitch].toIntOrNull() ?: 1
+    val metronomeMode: MetronomeMode
+        get() = MetronomeMode.parse(Settings[MetronomeSwitch])
 
     /**
      * Whether to be logged in: an account is remembered and offline mode is off, only possible in builds with online
