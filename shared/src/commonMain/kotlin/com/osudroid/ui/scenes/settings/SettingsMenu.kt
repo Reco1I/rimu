@@ -409,6 +409,8 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
         init {
             width = fill()
             leadingIcon = faSolidIcon(icon)
+            // The icons are of different widths, the sections' names line up after them.
+            fixedWidthIcons = true
             variant = Variant.Ghost
             alignment = Anchor.CenterLeft
             text = section.name

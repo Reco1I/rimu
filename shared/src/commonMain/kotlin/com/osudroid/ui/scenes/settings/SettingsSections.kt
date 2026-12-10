@@ -20,8 +20,8 @@ import com.reco1l.verktex.audio.AudioBackend
 import com.reco1l.verktex.graphics.GPUBackend
 import com.reco1l.verktex.settings.VerktexSettings
 import com.reco1l.verktex.settings.Settings
-import com.reco1l.verktex.ui.form.FormSelect
 import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.TextButton
 import kotlin.math.max
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.form.FormInput
@@ -374,24 +374,17 @@ val gameplaySection = listOf(
         title = Res.string.opt_category_skin,
         options = listOf(
             SettingsOption(
-                type = Type.Select,
+                type = Type.Button,
                 key = "skinPath",
                 title = Res.string.opt_skinpath_title,
                 summary = Res.string.opt_skinpath_summary,
-                entries = Res.array.placeholder_array,
-                entryValues = Res.array.placeholder_array,
-                initialValue = { Skins.current },
-                onAttach = {
-                    val skins = Skins.all.map { skin -> Select.Option(skin.name, skin.name) }.toMutableList()
-                    skins.add(0, Select.Option("", "Default"))
-
-                    @Suppress("UNCHECKED_CAST")
-                    (it as FormSelect<String>).options = skins
-                },
-                onChange = { value ->
-                    @Suppress("UNCHECKED_CAST")
-                    val newValue = (value as List<String>).firstOrNull() ?: return@SettingsOption
-                    loadSkin(newValue)
+                // The button names the skin in use and opens the previews of the skins to pick another.
+                // Loading a skin shows the loader over the settings, which show the section again as it ends,
+                // so the button is made again with the new skin.
+                onAttach = { button ->
+                    button as TextButton
+                    button.text = "${Res.string.opt_skinpath_title}: ${Skins.current.ifEmpty { "Default" }}"
+                    button.onActionUp = { SkinSelectModal(onSelected = ::loadSkin).show() }
                 }
             ),
             SettingsOption(

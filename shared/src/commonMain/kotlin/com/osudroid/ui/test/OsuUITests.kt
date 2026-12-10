@@ -79,6 +79,9 @@ import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.testing.UITestSliderStep
 import com.reco1l.verktex.testing.findComponent
 import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.textButton
+import com.osudroid.skinning.Skins
+import com.osudroid.ui.scenes.settings.SkinSelectModal
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.TextButton
 import kotlin.time.Clock
@@ -481,6 +484,30 @@ object OsuUITests : UITestSuite("osu!") {
             step("Restart") { video.seekTo(0) }
 
             onDispose { video.release() }
+        }
+
+        test("Skin select") {
+            var modal: SkinSelectModal? = null
+            onDispose { modal?.hide() }
+
+            // The settings' button, picking a skin only logs it: loading it would leave the browser.
+            // A skin the library doesn't have previews as the default skin, with its name.
+            val button = textButton {
+                anchor = Anchor.Center
+                origin = Anchor.Center
+                text = "Skin: ${Skins.current.ifEmpty { "Default" }}"
+                onActionUp = {
+                    modal = SkinSelectModal(Skins.all.map { it.name } + "Missing textures") { log("Selected \"$it\"") }
+                        .also { it.show() }
+                }
+            }
+            button.onActionUp?.invoke()
+
+            step("Close") { modal?.let { if (it.isShown) clickBackdrop { it } } }
+            step("Open") { if (modal?.isShown != true) input.click(button) }
+            step("Pick the last skin") {
+                input.click { modal?.let { findComponents<Button>(it).lastOrNull() } }
+            }
         }
 
         test("Notification center") {
