@@ -73,7 +73,7 @@ enum class HUDElements(val type: KClass<out HUDElement>, val create: (GameplaySt
 
 /**
  * An element of the [HUDOverlay], laid out from its [HUDElementSkinData]. The HUD editor ([com.osudroid.ui.hud.editor.HUDEditorOverlay])
- * moves and scales it.
+ * moves and resizes it ([resize]).
  */
 abstract class HUDElement : Container(), IGameplayEvents {
 
@@ -109,17 +109,59 @@ abstract class HUDElement : Container(), IGameplayEvents {
         }
 
     /**
+     * Whether the element lays its content out in the size it's given ([layoutSize]), e.g. a bar that lengthens:
+     * otherwise its content keeps its natural size and is stretched to the size it's given, through its scale.
+     */
+    open val isLaidOutInBox: Boolean
+        get() = false
+
+    /**
+     * The width and height the player gave the element, in the HUD's pixels before its scale, or null for its
+     * natural size: only for elements laid out in a box ([isLaidOutInBox]).
+     */
+    var layoutSize: Vec2? = null
+        set(value) {
+            field = value
+            applyLayoutSize(value)
+        }
+
+    /**
+     * Gives the element the width and height of [size], or its natural ones when it's null: implemented by the
+     * elements laid out in a box ([isLaidOutInBox]).
+     */
+    protected open fun applyLayoutSize(size: Vec2?) {}
+
+    /**
+     * The size the element has when it's neither scaled nor given a size: an element laid out in a box gives the one
+     * its [applyLayoutSize] gives it without a size.
+     */
+    open val naturalSize: Vec2
+        get() = measuredSize
+
+    /**
+     * The smallest size the element can be drawn at, in the HUD's pixels.
+     */
+    open val minimumSize: Vec2
+        get() = measuredSize * MIN_SCALE
+
+    /**
+     * The size of the element before its scale: its [layoutSize] as soon as it's given, before it's laid out again.
+     */
+    val size: Vec2
+        get() = layoutSize ?: measuredSize
+
+    /**
      * The size of this element accounting for its scale, in pixels.
      */
     val transformedSize
-        get() = Vec2(measuredSize.x * scaleX, measuredSize.y * scaleY)
+        get() = Vec2(size.x * scaleX, size.y * scaleY)
 
     /**
      * The transformation from this element's space to the HUD's, as it's drawn, from its current values rather than
      * those of its last frame: scaled, skewed and rotated around its [origin] (see [setTransformOrigin]), then placed.
      */
     fun localToHUDMatrix() = Mat2().apply {
-        val pivot = measuredSize * origin
+        val pivot = size * origin
         translate(-pivot.x, -pivot.y)
         scale(scaleX, scaleY)
         skew(skewX, skewY)
@@ -136,13 +178,50 @@ abstract class HUDElement : Container(), IGameplayEvents {
      */
     fun transformedCorners(): List<Vec2> {
         val matrix = localToHUDMatrix()
-        val size = measuredSize
+        val size = size
         return listOf(
             matrix.transform(0f, 0f),
             matrix.transform(size.x, 0f),
             matrix.transform(size.x, size.y),
             matrix.transform(0f, size.y),
         )
+    }
+
+    /**
+     * Gives the element the size [drawn] as it's drawn (scaled, before it's skewed and rotated), keeping the point
+     * [fixed] of it (in fractions of its size) where it is: laid out in that size if it's [isLaidOutInBox], otherwise
+     * stretched to it.
+     */
+    fun resize(drawn: Vec2, fixed: Vec2) {
+        val natural = measuredSize
+        if (!isLaidOutInBox && (natural.x <= 0f || natural.y <= 0f)) {
+            return
+        }
+
+        val minimum = minimumSize
+        var target = Vec2(maxOf(drawn.x, minimum.x), maxOf(drawn.y, minimum.y))
+        if (!isLaidOutInBox) {
+            target = Vec2(minOf(target.x, natural.x * MAX_SCALE), minOf(target.y, natural.y * MAX_SCALE))
+        }
+
+        val previous = transformedSize
+
+        if (isLaidOutInBox) {
+            layoutSize = Vec2(target.x / scaleX, target.y / scaleY)
+        } else {
+            scaleX = target.x / natural.x
+            scaleY = target.y / natural.y
+        }
+
+        // The fixed point moved by its distance to the origin times the change of size, skewed and rotated as the
+        // element is: it's moved back.
+        val linear = Mat2().apply {
+            skew(skewX, skewY)
+            rotate3D(rotationX, rotationY)
+            rotate(rotationZ)
+        }
+        val offset = (fixed - origin) * (previous - target)
+        position += linear.transform(offset.x, offset.y) - linear.transform(0f, 0f)
     }
 
 
@@ -216,6 +295,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
         setTransformOrigin(data.origin)
         scaleX = data.scaleX
         scaleY = data.scaleY
+        if (isLaidOutInBox) layoutSize = data.size
         rotationX = data.rotationX
         rotationY = data.rotationY
         rotationZ = data.rotationZ
@@ -255,6 +335,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
         origin = origin,
         scaleX = scaleX,
         scaleY = scaleY,
+        size = layoutSize,
         rotationX = rotationX,
         rotationY = rotationY,
         rotationZ = rotationZ,
@@ -287,4 +368,14 @@ abstract class HUDElement : Container(), IGameplayEvents {
     override fun onSeek() {}
 
     //endregion
+
+
+    companion object {
+
+        /**
+         * The factors an element stretched to its size ([isLaidOutInBox] false) can be scaled by on each axis.
+         */
+        const val MIN_SCALE = 0.1f
+        const val MAX_SCALE = 10f
+    }
 }

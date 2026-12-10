@@ -222,6 +222,25 @@ class SkinConfigurationTest {
     }
 
     @Test
+    fun `The size of an element laid out in it is read and written with osu!droid's scale`() {
+        val element = HUDElementSkinData(type = "hit_error_meter", scaleX = 1.5f, scaleY = 1.5f, size = Vec2(300f, 40f))
+
+        val encoded = SkinJson.encodeToJsonElement(HUDSkinData.serializer(), HUDSkinData(listOf(element))).jsonArray.single().jsonObject
+        assertEquals(300f, encoded["width"]!!.jsonPrimitive.float)
+        assertEquals(40f, encoded["height"]!!.jsonPrimitive.float)
+        assertEquals(1.5f, encoded["scale"]!!.jsonPrimitive.float)
+
+        val decoded = decodeSkinConfiguration(JsonObject(mapOf("HUD" to JsonArray(listOf(encoded))))).hud
+        assertEquals(element, decoded.elements.single())
+    }
+
+    @Test
+    fun `An element with a width alone keeps its natural size`() {
+        val hud = decodeSkinConfiguration(json("""{ "HUD": [ { "type": "hit_error_meter", "width": 300 } ] }""")).hud
+        assertEquals(null, hud.elements.single().size)
+    }
+
+    @Test
     fun `Unknown HUD keys and elements are kept`() {
         val layout = json("""{ "HUD": [
             { "type": "score_counter", "glow": { "radius": 4 }, "properties": { "font": "combo", "future": 1 } },

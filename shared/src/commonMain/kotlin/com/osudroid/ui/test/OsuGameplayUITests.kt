@@ -1,11 +1,13 @@
 package com.osudroid.ui.test
 
+import kotlin.math.abs
 import com.osudroid.ui.hud.HUDFont
 import com.osudroid.ui.hud.editor.HUDElementMenu
 import com.reco1l.verktex.testing.findComponentWhere
 import com.osudroid.ui.hud.HUDSkinData
 import com.osudroid.ui.hud.elements.HUDPPCounter
 import com.osudroid.ui.hud.elements.HUDAccuracyCounter
+import com.osudroid.ui.hud.elements.HUDBarHitErrorMeter
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -292,17 +294,44 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 findComponentWhere(menu) { it is TextButton && it.text.toString() == text }
             }
 
-            step("Open the accuracy counter's scale") {
+            // The tip of a handle at a point of its element, e.g. its right edge.
+            fun tip(element: HUDElement, point: Vec2) = editor.handleOf(element)?.tips?.get(point)
+
+            // Where a point of an element is, in the HUD.
+            fun pointOf(element: HUDElement, point: Vec2): Vec2 {
+                val size = element.size
+                return element.localToHUDMatrix().transform(size.x * point.x, size.y * point.y)
+            }
+
+            step("Stretch the accuracy counter from its left edge") {
+                val tip = tip(first(), Anchor.CenterLeft) ?: return@step log("Input failed: the counter has no handle")
+                var right = Vec2.Zero
+                input.click { first() }
+                input.waitUntil { right = pointOf(first(), Anchor.CenterRight); true }
+                input.drag(tip, Anchor.Center, Vec2(-2f, 0.5f))
+                expect("it isn't stretched") { first().scaleX > first().scaleY }
+                expect("its right edge moved") { pointOf(first(), Anchor.CenterRight).distance(right) < 1f }
+            }
+            step("Size the hit error meter from its top left corner") {
+                val meter = hud.elements.firstOrNull { it is HUDBarHitErrorMeter } ?: return@step log("The HUD has no hit error meter")
+                val tip = tip(meter, Anchor.TopLeft) ?: return@step log("Input failed: the meter has no handle")
+                var corner = Vec2.Zero
+                input.click(meter)
+                input.waitUntil { corner = pointOf(meter, Anchor.BottomRight); true }
+                input.drag(tip, Anchor.Center, Vec2(-1.5f, -1f))
+                expect("it isn't laid out in its size") { meter.layoutSize != null && meter.scaleX == 1f && meter.scaleY == 1f }
+                expect("its bottom right corner moved") { pointOf(meter, Anchor.BottomRight).distance(corner) < 1f }
+            }
+            step("Open the accuracy counter's properties") {
                 input.click { first() }
                 input.click { editor.handleOf(first())?.propertiesButton }
                 input.wait(0.3f)
-                input.click { HUDElementMenu.submenus["scale"]?.trigger }
-                input.wait(0.3f)
             }
-            step("Stretch it horizontally") {
-                val slider = HUDElementMenu.sliders["scaleX"] ?: return@step log("Input failed: the scale menu isn't open")
-                input.drag(slider.control, Anchor.CenterLeft, Vec2(0.6f, 0.5f))
-                expect("it isn't stretched") { first().scaleX > first().scaleY }
+            step("Restore its aspect ratio") {
+                input.click { HUDElementMenu.submenus["size"]?.trigger }
+                input.wait(0.3f)
+                input.click { menuButton("size", "Restore aspect ratio") }
+                expect("it's still stretched") { abs(first().scaleX - first().scaleY) < 0.001f }
             }
             step("Anchor it to the top left by hand") {
                 input.click { HUDElementMenu.submenus["anchor"]?.trigger }

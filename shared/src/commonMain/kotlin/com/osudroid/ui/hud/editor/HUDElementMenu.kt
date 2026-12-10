@@ -17,7 +17,8 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 
 /**
  * The menu of an element's properties in the HUD editor, opened from its handle: its anchor and origin (chosen, or
- * Auto), scale, rotation, skew and opacity, then the properties of its own kind ([HUDElement.properties]), each in a
+ * Auto), its size (its aspect ratio or natural size restored, and whether the corner tips keep its proportions),
+ * rotation, skew and opacity, then the properties of its own kind ([HUDElement.properties]), each in a
  * submenu. Changes apply as they're made, through the [HUDEditorOverlay].
  */
 object HUDElementMenu {
@@ -28,7 +29,7 @@ object HUDElementMenu {
     val sliders = mutableMapOf<String, FormSeekBar>()
 
     /**
-     * The submenus of the last menu made, by their key: anchor, origin, scale, rotation, skew, opacity, or a property's.
+     * The submenus of the last menu made, by their key: anchor, origin, size, rotation, skew, opacity, or a property's.
      */
     val submenus = mutableMapOf<String, Dropdown>()
 
@@ -47,13 +48,23 @@ object HUDElementMenu {
                 editor.setOrigin(element, it)
             }
 
-            submenus["scale"] = addSubmenu({ text = string.hudEditor_scale }) {
-                slider("scaleX", "X", element.scaleX, 1f, MIN_SCALE, 5f, 0.01f, ::times) { value ->
-                    editor.transform(element) { scaleX = value }
+            submenus["size"] = addSubmenu({ text = string.hudEditor_size }) {
+                addButton {
+                    text = string.hudEditor_size_restoreAspectRatio
+                    leadingIcon = faSolidIcon(FAIcon.RulerCombined)
+                    onActionUp = { editor.restoreAspectRatio(element) }
                 }
-                slider("scaleY", "Y", element.scaleY, 1f, MIN_SCALE, 5f, 0.01f, ::times) { value ->
-                    editor.transform(element) { scaleY = value }
+                addButton {
+                    text = string.hudEditor_size_restoreNatural
+                    leadingIcon = faSolidIcon(FAIcon.Compress)
+                    onActionUp = { editor.restoreNaturalSize(element) }
                 }
+                addItem(FormCheckbox(editor.keepsAspectRatio).apply {
+                    width = MENU_WIDTH.dip
+                    label = string.hudEditor_size_keepAspectRatio
+                    defaultValue = false
+                    onValueChanged = { editor.keepsAspectRatio = it }
+                })
             }
 
             submenus["rotation"] = addSubmenu({ text = string.hudEditor_rotation }) {
@@ -107,8 +118,6 @@ object HUDElementMenu {
         }
     }
 
-
-    private fun times(value: Float) = formatString("%.2fx", value)
 
     private fun degrees(value: Float) = formatString("%d°", value.toInt())
 
@@ -185,7 +194,4 @@ object HUDElementMenu {
     }
 
     private const val MENU_WIDTH = 260f
-
-    // The scales an element can be given on each axis.
-    private const val MIN_SCALE = 0.1f
 }

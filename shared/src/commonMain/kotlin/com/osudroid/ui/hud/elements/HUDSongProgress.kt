@@ -2,6 +2,7 @@ package com.osudroid.ui.hud.elements
 
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.ui.container.Container
@@ -34,7 +35,7 @@ class HUDLinearSongProgress : HUDSongProgress() {
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
         width = Dimension.FillAvailable
-        height = BAR_HEIGHT.px
+        height = Dimension.FillAvailable
         color = Colors.Black
         alpha = 0.3f
     }
@@ -43,17 +44,41 @@ class HUDLinearSongProgress : HUDSongProgress() {
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
         width = (0f).px
-        height = (BAR_HEIGHT).px
+        height = Dimension.FillAvailable
         alpha = 0.4f
+    }
+
+    // The bars, below the padding that makes them easier to grab.
+    private val bars = Container().apply {
+        anchor = Anchor.BottomLeft
+        origin = Anchor.BottomLeft
+        width = Dimension.FillAvailable
+        +backgroundRect
+        +progressRect
+    }
+
+    // Laid out in its size: the bars as wide as it, and as high as it but the padding, which shrinks on short bars.
+    override val isLaidOutInBox
+        get() = true
+
+    override val minimumSize
+        get() = Vec2(MIN_WIDTH * scaleX, MIN_HEIGHT * scaleY)
+
+    // As wide as the HUD.
+    override val naturalSize
+        get() = Vec2(parent?.bounds?.width ?: measuredSize.x, BAR_HEIGHT + PADDING)
+
+    override fun applyLayoutSize(size: Vec2?) {
+        val height = size?.y ?: (BAR_HEIGHT + PADDING)
+        width = size?.x?.px ?: Dimension.FillAvailable
+        this.height = height.px
+        bars.height = (height * BAR_HEIGHT / (BAR_HEIGHT + PADDING)).coerceAtLeast(minOf(height, BAR_HEIGHT)).px
     }
 
 
     init {
-        // Adding a 20epx padding so the user can grab the progress bar more easily.
-        width = Dimension.FillAvailable
-        height = (BAR_HEIGHT + 20f).px
-        +backgroundRect
-        +progressRect
+        applyLayoutSize(null)
+        +bars
     }
 
 
@@ -68,6 +93,9 @@ class HUDLinearSongProgress : HUDSongProgress() {
 
     companion object {
         private const val BAR_HEIGHT = 7f
+        private const val PADDING = 20f
+        private const val MIN_WIDTH = 40f
+        private const val MIN_HEIGHT = 8f
     }
 
 }

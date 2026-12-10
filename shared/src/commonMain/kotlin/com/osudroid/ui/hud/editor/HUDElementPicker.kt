@@ -8,6 +8,7 @@ import com.osudroid.ui.hud.HUDElements
 import com.osudroid.ui.hud.IGameplayEvents
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
+import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
@@ -83,6 +84,7 @@ class HUDElementPicker(private val editor: HUDEditorOverlay) : Modal(), IGamepla
                 width = fill()
                 height = fill()
                 scrollAxes = Axis.Y
+                clipping = ClipMode.Bounds
                 +grid
             }
         }

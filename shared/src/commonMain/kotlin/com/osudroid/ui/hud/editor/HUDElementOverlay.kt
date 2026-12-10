@@ -3,31 +3,36 @@ package com.osudroid.ui.hud.editor
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color3
-import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.data.pct
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
+import com.reco1l.verktex.data.Background
+import com.reco1l.verktex.data.Color4
+import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.FAIcon
-import com.reco1l.verktex.ui.Icon
+import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.fadeTo
-import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.shape.Line
 import com.reco1l.verktex.ui.text.Text
-import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.Verktex
+import kotlin.math.abs
 
 /**
  * The handle of an element in the [HUDEditorOverlay]: behind the element ([backdrop]) a tint, and while it's selected
  * its outline and the line to its anchor; in front of it, while it's selected, its name, its toolbar (delete, restore,
- * properties), all following the element as it's drawn, rotated and skewed. It's resized from the properties' menu.
+ * properties) and the tips that size it ([tips]), all following the element as it's drawn, rotated and skewed. A tip
+ * moves its corner or edge while the opposite one stays in place: the element is laid out in its new size, or stretched
+ * to it (see [HUDElement.isLaidOutInBox]).
  */
 class HUDElementOverlay(private val element: HUDElement, private val editor: HUDEditorOverlay) : Container() {
 
@@ -92,6 +97,15 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         text = element.name
     }
 
+    /**
+     * The tips that size the element, by the point of it they're at (in fractions of its size): its corners, then
+     * the middles of its edges.
+     */
+    val tips: Map<Vec2, Container> = listOf(
+        Anchor.TopLeft, Anchor.TopRight, Anchor.BottomRight, Anchor.BottomLeft,
+        Anchor.TopCenter, Anchor.CenterRight, Anchor.BottomCenter, Anchor.CenterLeft,
+    ).associateWith { Tip(it) }
+
     // What's shown in front of the element while it's selected.
     private val selection = Container().apply {
         alpha = 0f
@@ -121,11 +135,12 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
         height = Dimension.FillAvailable
 
         // Red, as the mod menu's Clear.
-        toolbar += Button(FAIcon.Trash, back = Color3(0x342121), tint = Color3(0xFFBFBF)) {
-            Verktex.scheduleOnUpdate { editor.remove(element) }
+        toolbar += toolbarButton(FAIcon.Trash) { Verktex.scheduleOnUpdate { editor.remove(element) } }.apply {
+            color = Color3(0xFFBFBF)
+            background = Background.Color(Color4(0xFF342121))
         }
-        toolbar += Button(FAIcon.RotateLeft) { editor.restore(element) }
-        propertiesButton = Button(FAIcon.Sliders) { toggleMenu() }
+        toolbar += toolbarButton(FAIcon.RotateLeft) { editor.restore(element) }
+        propertiesButton = toolbarButton(FAIcon.Sliders) { toggleMenu() }
         toolbar += propertiesButton
 
         backdropSelection += connectionLine
@@ -135,6 +150,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
 
         selection += toolbar
         selection += nameText
+        tips.values.forEach { selection += it }
 
         +selection
     }
@@ -165,7 +181,7 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
     }
 
     override fun onUpdate(clock: FrameClock) {
-        val size = element.measuredSize
+        val size = element.size
         val corners = element.transformedCorners()
 
         // The tint is the element's shape, transformed as it is.
@@ -213,78 +229,133 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
             toolbar.y = (top - TOOLBAR_MARGIN).px
         }
 
+        // On an edge too short for its tip to clear the corners' tips, it's pushed out of the element, away from its
+        // center, so every tip can be grabbed.
+        val matrix = element.localToHUDMatrix()
+        val drawn = element.transformedSize
+        val center = matrix.transform(size.x / 2f, size.y / 2f)
+        for ((point, tip) in tips) {
+            var position = matrix.transform(size.x * point.x, size.y * point.y)
+
+            val edgeLength = when {
+                point.x == 0.5f -> abs(drawn.x)
+                point.y == 0.5f -> abs(drawn.y)
+                else -> Float.POSITIVE_INFINITY
+            }
+            if (edgeLength < TIP_SIZE * 2f) {
+                val outward = position - center
+                if (outward.x != 0f || outward.y != 0f) {
+                    position += outward.normalized() * (TIP_SIZE - edgeLength / 2f)
+                }
+            }
+
+            tip.x = position.x.px
+            tip.y = position.y.px
+        }
+
         super.onUpdate(clock)
     }
 
 
     /**
-     * A button of the handle's toolbar.
+     * A tip at a [point] of the element (in fractions of its size) that sizes it, the opposite point staying in place.
      */
-    private inner class Button(
-        icon: Int,
-        back: Color3 = Color3(0x002626),
-        tint: Color3 = Colors.White,
-        val action: () -> Unit,
-    ) : Container() {
+    private inner class Tip(val point: Vec2) : Container() {
 
-        private var isPressed = false
+        // The point that stays in place: the opposite corner, or the middle of the opposite edge.
+        private val fixed = Vec2(
+            if (point.x == 0.5f) 0.5f else 1f - point.x,
+            if (point.y == 0.5f) 0.5f else 1f - point.y,
+        )
+
+        private var pointerId = -1
+        private var lastX = 0f
+        private var lastY = 0f
 
         init {
-            width = BUTTON_SIZE.px
-            height = BUTTON_SIZE.px
-            scaleOrigin = Anchor.Center
+            origin = Anchor.Center
+            width = TIP_SIZE.px
+            height = TIP_SIZE.px
 
+            // Bigger than it's drawn, to be easier to touch.
             +Box().apply {
-                radius = CornerRadius(12f.px)
-                color = back
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
-            }
-
-            +Icon(icon).apply {
                 anchor = Anchor.Center
                 origin = Anchor.Center
-                iconSize = 22f.px
-                color = tint
+                color = ACCENT
+                radius = CornerRadius(TIP_SIZE.px)
+                width = 0.5f.pct
+                height = 0.5f.pct
             }
         }
 
         override fun onInputEvent(event: InputEvent): Boolean {
-            if (event !is PointerEvent) {
+            if (!isVisible || event !is PointerEvent) {
                 return false
             }
 
-            when (event.action) {
-                PointerEvent.Action.Down -> {
-                    isPressed = containsScenePoint(event.x, event.y)
-                    return isPressed
+            if (event.action == PointerEvent.Action.Down) {
+                if (pointerId != -1 || !containsScenePoint(event.x, event.y)) {
+                    return false
                 }
-
-                PointerEvent.Action.Up -> {
-                    if (!isPressed) {
-                        return false
-                    }
-                    isPressed = false
-
-                    action()
-                    clearTransforms()
-                    transformSequence {
-                        scaleTo(0.9f, 0.1f)
-                        then()
-                        scaleTo(1f, 0.1f)
-                    }
-                    return true
-                }
-
-                else -> return false
+                pointerId = event.pointerId
+                lastX = event.x
+                lastY = event.y
+                return true
             }
+
+            if (event.pointerId != pointerId) {
+                return false
+            }
+
+            if (event.action != PointerEvent.Action.Move) {
+                pointerId = -1
+                return event.action != PointerEvent.Action.Cancel
+            }
+
+            // Pointers move in window pixels, the element in the HUD's, and it's sized along its own axes.
+            val delta = editor.hud.toLocalDelta(event.x - lastX, event.y - lastY)
+            lastX = event.x
+            lastY = event.y
+
+            val inverse = element.localToHUDMatrix().apply { invert() }
+            val local = inverse.transform(delta.x, delta.y) - inverse.transform(0f, 0f)
+
+            // Moved in the element's space before its scale, it's sized as it's drawn.
+            fun grow(point: Float, delta: Float, scale: Float) = when (point) {
+                1f -> delta * scale
+                0f -> -delta * scale
+                else -> 0f
+            }
+
+            val drawn = element.transformedSize
+            var target = Vec2(
+                drawn.x + grow(point.x, local.x, element.scaleX),
+                drawn.y + grow(point.y, local.y, element.scaleY),
+            )
+
+            // A corner keeps the element's proportions when asked to, grown by the average of both axes.
+            val isCorner = point.x != 0.5f && point.y != 0.5f
+            if (editor.keepsAspectRatio && isCorner && drawn.x > 0f && drawn.y > 0f) {
+                target = drawn * ((target.x / drawn.x + target.y / drawn.y) / 2f)
+            }
+
+            editor.resize(element, target, fixed)
+            return true
         }
+    }
+
+
+    // A button of the handle's toolbar, themed.
+    private fun toolbarButton(icon: Int, action: () -> Unit) = IconButton().apply {
+        this.icon = icon
+        density = Button.Density.Small
+        onActionUp = { action() }
     }
 
 
     companion object {
         private val ACCENT = Color3(0xF27272)
-        private const val BUTTON_SIZE = 46f
         private const val TOOLBAR_MARGIN = 10f
+        private const val TIP_SIZE = 36f
     }
 }

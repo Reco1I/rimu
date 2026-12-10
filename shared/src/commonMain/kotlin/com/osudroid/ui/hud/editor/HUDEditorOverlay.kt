@@ -380,6 +380,45 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
         hasChanges = true
     }
 
+    /**
+     * Gives [element] the size [drawn] as it's drawn, keeping its point [fixed] in place (see [HUDElement.resize]), its
+     * anchor and origin picked again unless chosen by the player.
+     */
+    fun resize(element: HUDElement, drawn: Vec2, fixed: Vec2) {
+        element.resize(drawn, fixed)
+        applyClosestAnchorOrigin(element)
+        hasChanges = true
+    }
+
+    /**
+     * Whether the corner tips keep the proportions of the element they size.
+     */
+    var keepsAspectRatio = false
+
+    /**
+     * Gives [element] the proportions of its [natural size][HUDElement.naturalSize], keeping its drawn width and its
+     * origin in place.
+     */
+    fun restoreAspectRatio(element: HUDElement) {
+        val natural = element.naturalSize
+        if (natural.x <= 0f || natural.y <= 0f) return
+        val width = element.transformedSize.x
+        resize(element, Vec2(width, width * natural.y / natural.x), element.origin)
+    }
+
+    /**
+     * Gives [element] its [natural size][HUDElement.naturalSize], unscaled, keeping its origin in place.
+     */
+    fun restoreNaturalSize(element: HUDElement) {
+        val natural = element.naturalSize
+        if (element.isLaidOutInBox) {
+            resize(element, natural * Vec2(element.scaleX, element.scaleY), element.origin)
+            element.layoutSize = null
+        } else {
+            resize(element, natural, element.origin)
+        }
+    }
+
     private fun moveAnchor(element: HUDElement, anchor: Vec2) {
         if (element.anchor == anchor) return
         val previous = element.anchoredPosition
@@ -391,7 +430,7 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
     private fun moveOrigin(element: HUDElement, origin: Vec2) {
         if (element.origin == origin) return
         val matrix = element.localToHUDMatrix()
-        val offset = element.measuredSize * (origin - element.origin)
+        val offset = element.size * (origin - element.origin)
         element.position += matrix.transform(offset.x, offset.y) - matrix.transform(0f, 0f)
         element.setTransformOrigin(origin)
     }

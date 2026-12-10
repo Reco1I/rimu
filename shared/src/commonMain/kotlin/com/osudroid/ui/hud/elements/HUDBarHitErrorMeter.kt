@@ -4,6 +4,9 @@ import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.hud.GameplayState
 import com.reco1l.verktex.data.CornerRadius
+import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.data.pct
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.CompareFunction
 import com.reco1l.verktex.graphics.DepthState
@@ -21,16 +24,32 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
     private val expiredIndicators = SynchronizedPool<Indicator>(20)
     private val activeIndicators = mutableListOf<Indicator>()
 
+    // Laid out in the meter's size: the windows' bars as wide as their share of the meh window, all as high as the
+    // bars' share of the meter's height.
+    private val mehWindow: Box
+
+    override val isLaidOutInBox
+        get() = true
+
+    override val minimumSize
+        get() = Vec2(MIN_WIDTH * scaleX, MIN_HEIGHT * scaleY)
+
+    override val naturalSize
+        get() = Vec2(WIDTH, INDICATOR_HEIGHT)
+
+    override fun applyLayoutSize(size: Vec2?) {
+        width = (size?.x ?: WIDTH).px
+        height = (size?.y ?: INDICATOR_HEIGHT).px
+        mehWindow.radius = CornerRadius(((size?.y ?: INDICATOR_HEIGHT) * BAR_PORTION / 2).px)
+    }
+
     init {
-        width = (WIDTH).px
-        height = (INDICATOR_HEIGHT).px
-        val mehWindow = Box().apply {
+        mehWindow = Box().apply {
             anchor = Anchor.Center
             origin = Anchor.Center
             color = mehColor
-            radius = CornerRadius((BAR_HEIGHT / 2).px)
-            width = (WIDTH).px
-            height = (BAR_HEIGHT).px
+            width = Dimension.FillAvailable
+            height = BAR_PORTION.pct
             depthState = DepthState(enabled = true, writeEnabled = true, function = CompareFunction.Less)
         }
 
@@ -38,16 +57,16 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
             anchor = Anchor.Center
             origin = Anchor.Center
             color = okColor
-            width = (WIDTH * (hitWindow.okWindow / hitWindow.mehWindow).toFloat()).px
-            height = (BAR_HEIGHT).px
+            width = (hitWindow.okWindow / hitWindow.mehWindow).toFloat().pct
+            height = BAR_PORTION.pct
             depthState = DepthState(enabled = true, writeEnabled = true, function = CompareFunction.Less)
         }
 
         val greatWindow = Box().apply {
             anchor = Anchor.Center
             origin = Anchor.Center
-            width = (WIDTH * (hitWindow.greatWindow / hitWindow.mehWindow).toFloat()).px
-            height = (BAR_HEIGHT).px
+            width = (hitWindow.greatWindow / hitWindow.mehWindow).toFloat().pct
+            height = BAR_PORTION.pct
             color = greatColor
 
             clearDepthBeforeDraw = true
@@ -63,9 +82,11 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
             anchor = Anchor.Center
             origin = Anchor.Center
             width = (INDICATOR_WIDTH / 2).px
-            height = (INDICATOR_HEIGHT).px
+            height = Dimension.FillAvailable
             color = Colors.White
         }
+
+        applyLayoutSize(null)
 
         mehWindow.alpha = 0.6f
         okWindow.alpha = 0.6f
@@ -85,7 +106,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
 
         val indicator = expiredIndicators.acquire() ?: Indicator(0f, 0f, Colors.White)
 
-        indicator.x = (WIDTH / 2f) * (accuracyMs / hitWindow.mehWindow.toFloat())
+        indicator.x = accuracyMs / hitWindow.mehWindow.toFloat()
         indicator.alpha = 1f
         indicator.color = color
 
@@ -110,10 +131,10 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
 
         val centerX = bounds.width / 2f
         val centerY = bounds.height / 2f
-        val halfHeight = (INDICATOR_HEIGHT - 2f) / 2f
+        val halfHeight = (bounds.height - 2f) / 2f
 
         activeIndicators.forEach {
-            val x = centerX + it.x
+            val x = centerX + centerX * it.x
 
             renderer.drawLine(x, centerY - halfHeight, x, centerY + halfHeight, INDICATOR_WIDTH, it.color.alpha(it.alpha))
         }
@@ -141,6 +162,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
     //endregion
 
 
+    // Its x is a fraction of the meter's half width, from its center.
     private inner class Indicator(var x: Float, var alpha: Float, var color: Color3) : IPoolable {
         override var isRecycled = false
 
@@ -160,6 +182,9 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
         private const val BAR_HEIGHT = 10f
         private const val INDICATOR_HEIGHT = BAR_HEIGHT + 14f
         private const val INDICATOR_WIDTH = 4f
+        private const val BAR_PORTION = BAR_HEIGHT / INDICATOR_HEIGHT
+        private const val MIN_WIDTH = 60f
+        private const val MIN_HEIGHT = 10f
 
     }
 }

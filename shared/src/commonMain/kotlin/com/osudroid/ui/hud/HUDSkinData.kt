@@ -22,7 +22,7 @@ import com.reco1l.verktex.Logger
 
 /**
  * The layout of the HUD, a skin.json's `HUD`: an array of its elements, each with its `type`, its
- * position (`x`, `y`), `anchor`, `origin` and `scale`, as osu!droid has them, and the transforms and
+ * position (`x`, `y`), `anchor`, `origin` and `scale`, as osu!droid has them, and the size, transforms and
  * properties only rimu! reads (see [HUDSkinDataSerializer]). Elements of types the HUD doesn't know
  * are kept, the HUD skips them.
  */
@@ -138,14 +138,21 @@ data class HUDElementSkinData(
     val origin: Vec2 = Anchor.Center,
 
     /**
-     * The scale applied to the element horizontally.
+     * The scale applied to the element horizontally: what an element stretched to its size is drawn at, and what
+     * osu!droid reads.
      */
     val scaleX: Float = 1f,
 
     /**
-     * The scale applied to the element vertically.
+     * The scale applied to the element vertically, as [scaleX].
      */
     val scaleY: Float = 1f,
+
+    /**
+     * The width and height of an element laid out in its size (`HUDElement.isLaidOutInBox`), before its scale, or null
+     * for its natural size.
+     */
+    val size: Vec2? = null,
 
     /**
      * The rotation of the element around each axis, in degrees.
@@ -193,8 +200,8 @@ private val EmptyJsonObject = JsonObject(emptyMap())
 /**
  * Reads and writes the HUD's layout as osu!droid does, a skin.json's `HUD` array, so osu!droid reads the layouts rimu!
  * writes: `type`, `x`, `y`, `anchor`, `origin` and a single `scale` are always written, what only rimu! reads only when
- * it isn't its default (`scaleX` and `scaleY` when they differ, with `scale` their average), and the keys rimu! doesn't
- * know are kept.
+ * it isn't its default (`scaleX` and `scaleY` when they differ, with `scale` their average, and the `width` and
+ * `height` of an element laid out in its size), and the keys rimu! doesn't know are kept.
  */
 object HUDSkinDataSerializer : KSerializer<HUDSkinData> {
 
@@ -211,6 +218,8 @@ object HUDSkinDataSerializer : KSerializer<HUDSkinData> {
         val scale: Float = 1f,
         val scaleX: Float? = null,
         val scaleY: Float? = null,
+        val width: Float? = null,
+        val height: Float? = null,
         val rotationX: Float = 0f,
         val rotationY: Float = 0f,
         val rotationZ: Float = 0f,
@@ -262,6 +271,7 @@ object HUDSkinDataSerializer : KSerializer<HUDSkinData> {
         origin = anchorFromName(origin),
         scaleX = scaleX ?: scale,
         scaleY = scaleY ?: scale,
+        size = if (width != null && height != null) Vec2(width, height) else null,
         rotationX = rotationX,
         rotationY = rotationY,
         rotationZ = rotationZ,
@@ -290,6 +300,11 @@ object HUDSkinDataSerializer : KSerializer<HUDSkinData> {
             json["scale"] = JsonPrimitive((scaleX + scaleY) / 2f)
             json["scaleX"] = JsonPrimitive(scaleX)
             json["scaleY"] = JsonPrimitive(scaleY)
+        }
+
+        size?.let {
+            json["width"] = JsonPrimitive(it.x)
+            json["height"] = JsonPrimitive(it.y)
         }
 
         fun putUnlessDefault(key: String, value: Float, default: Float) {

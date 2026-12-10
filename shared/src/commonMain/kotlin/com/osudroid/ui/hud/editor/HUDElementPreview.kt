@@ -1,51 +1,48 @@
 package com.osudroid.ui.hud.editor
 
-import com.reco1l.verktex.data.Colors
-import com.reco1l.verktex.data.Background
-import com.reco1l.verktex.data.CornerRadius
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElementSkinData
 import com.osudroid.ui.hud.HUDElements
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
-import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
-import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
-import com.reco1l.verktex.ui.clearTransforms
+import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.container.Container
-import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.text.Text
-import com.reco1l.verktex.ui.transformSequence
-import kotlin.math.abs
 import kotlin.math.min
 
 /**
- * A card of the [HUDElementPicker]: a live preview of [element], fit in it, and its name. Tapping it calls [onPick].
+ * A card of the [HUDElementPicker], a themed button: a live preview of [element], fit in it, and its name. Pressing it
+ * calls [onPick].
  */
-class HUDElementPreview(val element: HUDElement, private val onPick: () -> Unit): Container() {
-
+class HUDElementPreview(val element: HUDElement, onPick: () -> Unit) : Button() {
 
     private val label = Text().apply {
         fontSize = 14f.dip
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
         text = element.name
-        color = Colors.White
+        color = highlightColor
+    }
+
+    // The element is only a preview, so it never takes input.
+    private val preview = object : Container() {
+        override fun onInputEvent(event: InputEvent) = false
+    }.apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
+        +element
     }
 
     init {
         width = Dimension.FillAvailable
         height = 140f.dip
         padding = Padding(12f.dip)
-        scaleOrigin = Anchor.Center
-        background = Background.Color(Color4(0xFF363653))
-        radius = CornerRadius(12f.dip)
 
-        +element
+        +preview
         +label
 
         element.setSkinData(
@@ -55,11 +52,14 @@ class HUDElementPreview(val element: HUDElement, private val onPick: () -> Unit)
                 origin = Anchor.TopLeft,
             )
         )
+
+        onActionUp = onPick
     }
 
     override fun onUpdate(clock: FrameClock) {
+        label.color = highlightColor
 
-        // Scaling the element inside the box
+        // Fit in the card, above the name.
         val elementSize = element.measuredSize
 
         if (elementSize.x > 0f && elementSize.y > 0f) {
@@ -74,41 +74,4 @@ class HUDElementPreview(val element: HUDElement, private val onPick: () -> Unit)
 
         super.onUpdate(clock)
     }
-
-    //region Input handling
-    private var initialX = 0f
-    private var initialY = 0f
-    private var isPressed = false
-
-    // The element inside is only a preview, so it never receives input.
-    override fun onInputEvent(event: InputEvent): Boolean {
-
-        if (event !is PointerEvent) {
-            return false
-        }
-
-        if (event.action == PointerEvent.Action.Down) {
-            isPressed = containsScenePoint(event.x, event.y)
-            initialX = event.x
-            initialY = event.y
-        }
-
-        if (event.action == PointerEvent.Action.Up && isPressed) {
-            isPressed = false
-
-            if (abs(event.x - initialX) < 1f && abs(event.y - initialY) < 1f) {
-                clearTransforms()
-                transformSequence {
-                    scaleTo(0.9f, 0.1f)
-                    then()
-                    scaleTo(1f, 0.1f)
-                }
-                onPick()
-            }
-        }
-
-        return false
-    }
-    //endregion
-
 }

@@ -192,7 +192,10 @@
     <string name="hudEditor_anchor">Anchor</string>
     <string name="hudEditor_origin">Origin</string>
     <string name="hudEditor_auto">Auto</string>
-    <string name="hudEditor_scale">Scale</string>
+    <string name="hudEditor_size">Size</string>
+    <string name="hudEditor_size_restoreAspectRatio">Restore aspect ratio</string>
+    <string name="hudEditor_size_restoreNatural">Restore natural size</string>
+    <string name="hudEditor_size_keepAspectRatio">Keep aspect ratio</string>
     <string name="hudEditor_rotation">Rotation</string>
     <string name="hudEditor_skew">Skew</string>
     <string name="hudEditor_opacity">Opacity</string>
