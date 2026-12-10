@@ -1,10 +1,12 @@
 package com.osudroid.beatmaplisting
 
 import com.osudroid.beatmaplisting.mirrors.CatboyDownloadRequestModel
+import com.osudroid.beatmaplisting.mirrors.CatboyLookupModel
 import com.osudroid.beatmaplisting.mirrors.CatboyPreviewRequestModel
 import com.osudroid.beatmaplisting.mirrors.CatboySearchRequestModel
 import com.osudroid.beatmaplisting.mirrors.CatboySearchResponseModel
 import com.osudroid.beatmaplisting.mirrors.OsuDirectDownloadRequestModel
+import com.osudroid.beatmaplisting.mirrors.OsuDirectLookupModel
 import com.osudroid.beatmaplisting.mirrors.OsuDirectPreviewRequestModel
 import com.osudroid.beatmaplisting.mirrors.OsuDirectSearchRequestModel
 import com.osudroid.beatmaplisting.mirrors.OsuDirectSearchResponseModel
@@ -50,6 +52,11 @@ enum class BeatmapMirror(
      */
     val preview: BeatmapMirrorAction<BeatmapMirrorPreviewRequestModel>,
 
+    /**
+     * Looks up the set of an `osu://` link ([BeatmapLink]).
+     */
+    val lookup: BeatmapMirrorLookupModel,
+
 ) {
 
     /**
@@ -68,6 +75,7 @@ enum class BeatmapMirror(
         ),
         download = BeatmapMirrorAction(OsuDirectDownloadRequestModel()),
         preview = BeatmapMirrorAction(OsuDirectPreviewRequestModel()),
+        lookup = OsuDirectLookupModel(),
     ),
 
     /**
@@ -86,6 +94,7 @@ enum class BeatmapMirror(
         ),
         download = BeatmapMirrorAction(CatboyDownloadRequestModel()),
         preview = BeatmapMirrorAction(CatboyPreviewRequestModel()),
+        lookup = CatboyLookupModel(),
     );
 
     companion object {

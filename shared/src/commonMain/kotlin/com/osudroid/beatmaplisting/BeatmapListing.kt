@@ -19,4 +19,19 @@ object BeatmapListing {
             }
         }
     }
+
+    /**
+     * Shows the listing with the set [link] opens, the current one if it's shown already.
+     */
+    fun show(link: BeatmapLink) {
+        Verktex.withTreeLock {
+            val scene = Verktex.scene
+
+            if (scene is BeatmapListingScene) {
+                scene.lookup(link)
+            } else {
+                Verktex.pushScene(BeatmapListingScene(link = link))
+            }
+        }
+    }
 }

@@ -155,9 +155,9 @@ class BeatmapSetDetails(private val state: BeatmapListingState) : Modal() {
 
 
     /**
-     * Shows the details of [set], with its first difficulty selected.
+     * Shows the details of [set], with the difficulty of id [initialBeatmapId] selected, or its first one.
      */
-    fun show(set: BeatmapSetModel) {
+    fun show(set: BeatmapSetModel, initialBeatmapId: Long? = null) {
         state.detailsSetId = set.id
         header.bind(set)
 
@@ -182,7 +182,7 @@ class BeatmapSetDetails(private val state: BeatmapListingState) : Modal() {
             }
         }
 
-        select(0)
+        select(set.beatmaps.indexOfFirst { it.id == initialBeatmapId }.coerceAtLeast(0))
         refresh()
         show()
     }

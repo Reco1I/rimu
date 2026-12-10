@@ -5,6 +5,7 @@ import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
+import com.osudroid.beatmaplisting.BeatmapLink
 import com.osudroid.beatmaplisting.BeatmapDownloader
 import com.osudroid.beatmaplisting.BeatmapMirror
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType
@@ -54,7 +55,16 @@ import com.osudroid.UpdateDispatcher
  * time while they're scrolled through, and shows them in a grid of [BeatmapSetCard]s to preview and
  * download them.
  */
-class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearchSource) : Scene() {
+class BeatmapListingScene(
+
+    /**
+     * The `osu://` link the listing opens: it shows its set, with its details open, instead of searching, until a
+     * search is made.
+     */
+    link: BeatmapLink? = null,
+
+    private val source: BeatmapSearchSource = MirrorSearchSource
+) : Scene() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -89,6 +99,9 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
 
     private var search = BeatmapSearch()
     private var searchJob: Job? = null
+
+    // The link whose set is shown, until a search is made.
+    private var link: BeatmapLink? = null
 
     // The offset of the next page, and whether there may be one.
     private var offset = 0
@@ -138,7 +151,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
 
                     onCreateComponent = { BeatmapSetCard(state) }
                     onScrolledToEnd = {
-                        if (!isLoading && hasMorePages && data.isNotEmpty()) {
+                        if (!isLoading && link == null && hasMorePages && data.isNotEmpty()) {
                             search(reset = false)
                         }
                     }
@@ -183,7 +196,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
             }
         }
 
-        search(reset = true)
+        if (link != null) lookup(link) else search(reset = true)
     }
 
 
@@ -230,7 +243,7 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
             retryButton = iconButton {
                 icon = FAIcon.Rotate
                 isVisible = false
-                onActionUp = { search(reset = recycler.data.isEmpty()) }
+                onActionUp = { link?.let(::lookup) ?: search(reset = recycler.data.isEmpty()) }
             }
 
             filtersButton = textButton {
@@ -247,7 +260,8 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
 
                     if (mirror != null && mirror != BeatmapMirror.selected) {
                         BeatmapMirror.selected = mirror
-                        search(reset = true)
+                        // A link's set is looked up on the mirror chosen.
+                        link?.let(::lookup) ?: search(reset = true)
                     }
                 }
             }
@@ -333,7 +347,9 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
     }
 
     private fun changeSearch(newSearch: BeatmapSearch) {
-        if (newSearch != search) {
+        // A search replaces the set of a link.
+        if (newSearch != search || link != null) {
+            link = null
             search = newSearch
             updateOrderButton()
             search(reset = true)
@@ -387,6 +403,59 @@ class BeatmapListingScene(private val source: BeatmapSearchSource = MirrorSearch
                 }
             }
         }
+    }
+
+    /**
+     * Shows the set [link] opens, looked up on the selected mirror, with its details open.
+     */
+    fun lookup(link: BeatmapLink) {
+        searchJob?.cancel()
+        this.link = link
+
+        hasMorePages = false
+        recycler.stopScroll()
+        recycler.scrollY = 0f
+        recycler.data = emptyList()
+
+        isLoading = true
+        retryButton.isVisible = false
+        messageText.isVisible = false
+
+        searchJob = scope.launch {
+            val set = try {
+                source.lookup(link)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e("BeatmapListingScene", "Failed to look up $link", e)
+
+                withContext(UpdateDispatcher) {
+                    if (this@BeatmapListingScene.link == link) {
+                        onSearchFailed()
+                    }
+                }
+                return@launch
+            }
+
+            withContext(UpdateDispatcher) {
+                if (this@BeatmapListingScene.link == link) {
+                    onLinkLoaded(link, set)
+                }
+            }
+        }
+    }
+
+    private fun onLinkLoaded(link: BeatmapLink, set: BeatmapSetModel?) {
+        isLoading = false
+
+        if (set == null || set.beatmaps.isEmpty()) {
+            messageText.text = Res.string.beatmap_listing_link_not_found.format(BeatmapMirror.selected.description)
+            messageText.isVisible = true
+            return
+        }
+
+        recycler.data = listOf(set)
+        details.show(set, initialBeatmapId = (link as? BeatmapLink.Beatmap)?.beatmapId)
     }
 
     private fun onPageLoaded(page: List<BeatmapSetModel>) {

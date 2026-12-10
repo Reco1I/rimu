@@ -5,6 +5,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.URLBuilder
 
 import com.osudroid.beatmaplisting.BeatmapMirrorDownloadRequestModel
+import com.osudroid.beatmaplisting.BeatmapMirrorLookupModel
 import com.osudroid.beatmaplisting.BeatmapMirrorPreviewRequestModel
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.*
@@ -54,7 +55,16 @@ class OsuDirectSearchRequestModel : BeatmapMirrorSearchRequestModel {
 
 class OsuDirectSearchResponseModel : BeatmapMirrorSearchResponseModel {
     override suspend fun invoke(response: HttpResponse): MutableList<BeatmapSetModel> =
-        response.body<List<MirrorBeatmapSet>>().mapTo(mutableListOf()) { it.toModel(thumbnail = it.covers?.card) }
+        response.body<List<MirrorBeatmapSet>>().mapTo(mutableListOf()) { it.toModel(thumbnail = it.covers?.card) }.filterTo(mutableListOf()) { it.beatmaps.isNotEmpty() }
+}
+
+
+class OsuDirectLookupModel : BeatmapMirrorLookupModel {
+    override suspend fun beatmap(beatmapId: Long) =
+        beatmapSet(mirrorGet<MirrorBeatmapOfSet>("https://osu.direct/api/v2/b/$beatmapId").beatmapSetId)
+
+    override suspend fun beatmapSet(beatmapSetId: Long) =
+        mirrorGet<MirrorBeatmapSet>("https://osu.direct/api/v2/s/$beatmapSetId").let { it.toModel(thumbnail = it.covers?.card) }
 }
 
 class OsuDirectDownloadRequestModel : BeatmapMirrorDownloadRequestModel {

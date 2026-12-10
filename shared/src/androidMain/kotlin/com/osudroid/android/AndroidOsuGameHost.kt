@@ -1,5 +1,7 @@
 package com.osudroid.android
 
+import com.osudroid.beatmaplisting.BeatmapLink
+import com.osudroid.beatmaplisting.BeatmapListing
 import android.os.Build
 import com.osudroid.online.auth.SessionKey
 import com.osudroid.DeviceInfo
@@ -54,6 +56,7 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     private val openedLock = Any()
     private var openedFile: Uri? = null
     private var roomInviteLink: Uri? = null
+    private var beatmapLink: BeatmapLink? = null
     private var isGameStarted = false
 
 
@@ -185,6 +188,8 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         synchronized(openedLock) {
             if (data.toString().startsWith(LobbyAPI.INVITE_HOST)) {
                 roomInviteLink = data
+            } else if (data.scheme == BeatmapLink.SCHEME) {
+                beatmapLink = BeatmapLink.parse(data.toString()) ?: return false
             } else if (data.scheme == ContentResolver.SCHEME_FILE || data.scheme == ContentResolver.SCHEME_CONTENT) {
                 openedFile = data
             }
@@ -195,8 +200,9 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         return true
     }
 
-    // Opens the room invite or the file the game was opened with, once the game has started: a replay
-    // is played, an archive (a beatmap set or a skin) imported.
+    // Opens the room invite, the osu:// link or the file the game was opened with, once the game has
+    // started: a link's beatmap set is shown in the listing, a replay is played, an archive (a beatmap
+    // set or a skin) imported.
     private fun openWhatTheGameWasOpenedWith() {
         val (inviteLink, file) = synchronized(openedLock) {
             if (!isGameStarted) {
@@ -205,6 +211,16 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
             (roomInviteLink to openedFile).also {
                 roomInviteLink = null
                 openedFile = null
+            }
+        }
+
+        val beatmapLink = synchronized(openedLock) { beatmapLink.also { beatmapLink = null } }
+
+        if (beatmapLink != null) {
+            Verktex.scheduleOnUpdate {
+                // Gameplay is left first, as for an invite.
+                (Verktex.scene as? Player)?.loader?.quit()
+                BeatmapListing.show(beatmapLink)
             }
         }
 

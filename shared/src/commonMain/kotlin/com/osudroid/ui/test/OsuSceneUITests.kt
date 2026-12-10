@@ -1,5 +1,9 @@
 package com.osudroid.ui.test
 
+import com.osudroid.beatmaplisting.BeatmapSetModel
+import com.osudroid.beatmaplisting.BeatmapSearchSource
+import com.osudroid.beatmaplisting.BeatmapSearch
+import com.osudroid.beatmaplisting.BeatmapLink
 import com.reco1l.verktex.ui.themed
 import kotlinx.coroutines.launch
 import com.osudroid.multiplayer.api.MultiplayerIdentity
@@ -338,6 +342,32 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             })
 
             log("200 made up sets in pages of 50, without covers")
+            listingSteps()
+        }
+
+        test("Beatmap listing from a link") {
+            useGameContext()
+
+            // As if opened from osu://b/ with the second difficulty of the first made up set; osu://s/0 isn't found.
+            val sets = TestData.listingSets(count = 50)
+            val source = object : BeatmapSearchSource {
+                override suspend fun search(search: BeatmapSearch, offset: Int, limit: Int) =
+                    sets.filter { search.query.isEmpty() || it.title.contains(search.query, ignoreCase = true) }.drop(offset).take(limit)
+
+                override suspend fun lookup(link: BeatmapLink): BeatmapSetModel? {
+                    delay(300)
+                    return when (link) {
+                        is BeatmapLink.Beatmap -> sets.find { set -> set.beatmaps.any { it.id == link.beatmapId } }
+                        is BeatmapLink.BeatmapSet -> sets.find { it.id == link.beatmapSetId }
+                    }
+                }
+            }
+
+            val linked = sets.first().beatmaps.let { it.getOrNull(1) ?: it.first() }
+            val listing = scene(BeatmapListingScene(BeatmapLink.Beatmap(linked.id), source))
+
+            log("Opened from osu://b/${linked.id} (${linked.version})")
+            step("Open a set that isn't found") { listing.lookup(BeatmapLink.BeatmapSet(0)) }
             listingSteps()
         }
 

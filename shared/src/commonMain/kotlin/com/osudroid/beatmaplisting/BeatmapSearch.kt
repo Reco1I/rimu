@@ -6,6 +6,8 @@ import com.osudroid.online.httpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.client.plugins.ClientRequestException
 import com.osudroid.online.RankedStatus
 
 /**
@@ -30,6 +32,12 @@ fun interface BeatmapSearchSource {
      * the search fails.
      */
     suspend fun search(search: BeatmapSearch, offset: Int, limit: Int): List<BeatmapSetModel>
+
+    /**
+     * The set [link] opens, its osu!standard beatmaps alone, or null if it isn't found. It throws when the lookup
+     * fails otherwise.
+     */
+    suspend fun lookup(link: BeatmapLink): BeatmapSetModel? = null
 }
 
 /**
@@ -46,5 +54,18 @@ object MirrorSearchSource : BeatmapSearchSource {
         }
 
         return mirror.search.response(response)
+    }
+
+    override suspend fun lookup(link: BeatmapLink): BeatmapSetModel? {
+        val lookup = BeatmapMirror.selected.lookup
+
+        return try {
+            when (link) {
+                is BeatmapLink.Beatmap -> lookup.beatmap(link.beatmapId)
+                is BeatmapLink.BeatmapSet -> lookup.beatmapSet(link.beatmapSetId)
+            }
+        } catch (e: ClientRequestException) {
+            if (e.response.status == HttpStatusCode.NotFound) null else throw e
+        }
     }
 }

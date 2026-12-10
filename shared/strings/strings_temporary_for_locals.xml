@@ -91,6 +91,7 @@
     <string name="beatmap_listing_order_descending">Descending</string>
     <string name="beatmap_listing_connection_failed">Failed to connect to server, please check your internet connection.</string>
     <string name="beatmap_listing_no_results">No beatmap sets were found.</string>
+    <string name="beatmap_listing_link_not_found">This beatmap isn\'t on %s, or has no osu!standard difficulty.</string>
     <string name="beatmap_listing_preview_wait">Please wait a few seconds before trying again.</string>
     <string name="beatmap_listing_preview_failed">The preview couldn\'t be played.</string>
     <string name="beatmap_listing_preview">Preview</string>

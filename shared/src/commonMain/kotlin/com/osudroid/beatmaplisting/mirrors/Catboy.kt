@@ -5,6 +5,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.URLBuilder
 
 import com.osudroid.beatmaplisting.BeatmapMirrorDownloadRequestModel
+import com.osudroid.beatmaplisting.BeatmapMirrorLookupModel
 import com.osudroid.beatmaplisting.BeatmapMirrorPreviewRequestModel
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.*
@@ -69,7 +70,19 @@ class CatboySearchRequestModel : BeatmapMirrorSearchRequestModel {
 
 class CatboySearchResponseModel : BeatmapMirrorSearchResponseModel {
     override suspend fun invoke(response: HttpResponse): MutableList<BeatmapSetModel> =
-        response.body<List<MirrorBeatmapSet>>().mapTo(mutableListOf()) { it.toModel(thumbnail = "https://assets.ppy.sh/beatmaps/${it.id}/covers/card.jpg") }
+        response.body<List<MirrorBeatmapSet>>().mapTo(mutableListOf()) { it.toModel() }.filterTo(mutableListOf()) { it.beatmaps.isNotEmpty() }
+}
+
+// Catboy's sets have no covers: osu!'s are used.
+private fun MirrorBeatmapSet.toModel() = toModel(thumbnail = "https://assets.ppy.sh/beatmaps/$id/covers/card.jpg")
+
+
+class CatboyLookupModel : BeatmapMirrorLookupModel {
+    override suspend fun beatmap(beatmapId: Long) =
+        mirrorGet<MirrorBeatmapWithSet>("https://catboy.best/api/v2/b/$beatmapId").set.toModel()
+
+    override suspend fun beatmapSet(beatmapSetId: Long) =
+        mirrorGet<MirrorBeatmapSet>("https://catboy.best/api/v2/s/$beatmapSetId").toModel()
 }
 
 

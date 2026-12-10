@@ -5,6 +5,12 @@ import com.osudroid.beatmaplisting.BeatmapSetModel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.osudroid.online.RankedStatus
+import com.osudroid.beatmaplisting.MIRROR_USER_AGENT
+import com.osudroid.online.httpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
 
 /**
  * A beatmap set of a mirror's search, in the shape of the osu! API v2 that the mirrors answer in.
@@ -40,6 +46,7 @@ internal class MirrorBeatmapSet(
         @SerialName("count_circles") val countCircles: Int,
         @SerialName("count_sliders") val countSliders: Int,
         @SerialName("count_spinners") val countSpinners: Int,
+        @SerialName("mode_int") val modeInt: Int = 0,
     )
 
     fun toModel(thumbnail: String?) = BeatmapSetModel(
@@ -52,7 +59,8 @@ internal class MirrorBeatmapSet(
         creator = creator,
         hasVideo = video,
         thumbnail = thumbnail,
-        beatmaps = beatmaps.map {
+        // osu!standard's alone.
+        beatmaps = beatmaps.filter { it.modeInt == 0 }.map {
             BeatmapModel(
                 id = it.id,
                 version = it.version,
@@ -70,3 +78,22 @@ internal class MirrorBeatmapSet(
         }.sortedBy(BeatmapModel::starRating),
     )
 }
+
+
+/**
+ * A beatmap of a mirror's lookup, with its set: catboy's.
+ */
+@Serializable
+internal class MirrorBeatmapWithSet(val set: MirrorBeatmapSet)
+
+/**
+ * A beatmap of a mirror's lookup, telling its set: osu.direct's.
+ */
+@Serializable
+internal class MirrorBeatmapOfSet(@SerialName("beatmapset_id") val beatmapSetId: Long)
+
+/**
+ * Requests [url] of a mirror, read as [T].
+ */
+internal suspend inline fun <reified T> mirrorGet(url: String): T =
+    httpClient.get(url) { header(HttpHeaders.UserAgent, MIRROR_USER_AGENT) }.body()

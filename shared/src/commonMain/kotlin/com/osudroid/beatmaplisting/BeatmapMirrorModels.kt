@@ -70,3 +70,21 @@ interface BeatmapMirrorSearchResponseModel {
  * The user agent the mirrors are asked with.
  */
 const val MIRROR_USER_AGENT = "Chrome/Android"
+
+
+/**
+ * Looks up the beatmap set a [BeatmapLink] opens. Each throws when the request fails, a
+ * [io.ktor.client.plugins.ClientRequestException] of status 404 when the mirror doesn't have it.
+ */
+interface BeatmapMirrorLookupModel {
+
+    /**
+     * The set of the beatmap of id [beatmapId].
+     */
+    suspend fun beatmap(beatmapId: Long): BeatmapSetModel
+
+    /**
+     * The set of id [beatmapSetId].
+     */
+    suspend fun beatmapSet(beatmapSetId: Long): BeatmapSetModel
+}
