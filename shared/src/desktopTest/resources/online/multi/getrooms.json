@@ -1,0 +1,38 @@
+[
+  {
+    "id": "77",
+    "name": "Chill room",
+    "isLocked": true,
+    "maxPlayers": 8,
+    "mods": [
+      {
+        "acronym": "HD"
+      }
+    ],
+    "gameplaySettings": {
+      "isRemoveSliderLock": false,
+      "isFreeMod": true
+    },
+    "teamMode": "HeadToHead",
+    "winCondition": "ScoreV1",
+    "playerCount": 2,
+    "playerNames": "Rhythm_Cat, Alpha",
+    "status": "Idle"
+  },
+  {
+    "id": "78",
+    "name": "Team practice",
+    "isLocked": false,
+    "maxPlayers": 4,
+    "mods": [],
+    "gameplaySettings": {
+      "isRemoveSliderLock": true,
+      "isFreeMod": false
+    },
+    "teamMode": "TeamVS",
+    "winCondition": "Accuracy",
+    "playerCount": 1,
+    "playerNames": "Beta",
+    "status": "Playing"
+  }
+]

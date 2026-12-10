@@ -1,0 +1,1 @@
+[{"acronym":"HD"},{"acronym":"DT","settings":{"rateMultiplier":1.5}}] 12345678 812 SH 301 640 12 34 2 1 410 255 38 406 0.96875 1765280000000 0 Rhythm Cat

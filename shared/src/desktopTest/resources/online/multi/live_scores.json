@@ -1,0 +1,16 @@
+[
+  {
+    "username": "Alpha",
+    "score": 1234567,
+    "combo": 321,
+    "accuracy": 0.9912,
+    "isAlive": true
+  },
+  {
+    "username": "Rhythm_Cat",
+    "score": 1100000,
+    "combo": 280,
+    "accuracy": 0.9734,
+    "isAlive": false
+  }
+]

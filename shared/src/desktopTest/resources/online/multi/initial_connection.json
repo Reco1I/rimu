@@ -1,0 +1,92 @@
+{
+  "id": "77",
+  "name": "Chill room",
+  "isLocked": true,
+  "maxPlayers": 4,
+  "mods": [
+    {
+      "acronym": "HD"
+    }
+  ],
+  "gameplaySettings": {
+    "isRemoveSliderLock": false,
+    "isFreeMod": true
+  },
+  "teamMode": "HeadToHead",
+  "winCondition": "ScoreV1",
+  "sessionId": "mp-0f3a9c",
+  "host": {
+    "id": "1042"
+  },
+  "beatmap": {
+    "md5": "0123456789abcdef0123456789abcdef",
+    "title": "Title",
+    "artist": "Artist",
+    "creator": "Mapper",
+    "version": "Hard",
+    "beatmapSetId": "123456"
+  },
+  "status": "Idle",
+  "players": [
+    {
+      "id": "1042",
+      "username": "Rhythm_Cat",
+      "rank": 1537,
+      "status": "NotReady",
+      "team": null,
+      "mods": []
+    },
+    {
+      "id": "2001",
+      "username": "Alpha",
+      "rank": 12,
+      "status": "Ready",
+      "team": null,
+      "mods": [
+        {
+          "acronym": "HD"
+        }
+      ]
+    },
+    null,
+    null
+  ],
+  "roundId": 3,
+  "round": null,
+  "lastResults": {
+    "roundId": 3,
+    "scores": [
+      {
+        "uid": "2001",
+        "username": "Alpha",
+        "score": 23456789,
+        "mods": [
+          {
+            "acronym": "HD"
+          }
+        ],
+        "maxCombo": 1200,
+        "geki": 400,
+        "perfect": 800,
+        "katu": 0,
+        "good": 0,
+        "bad": 0,
+        "miss": 0,
+        "isAlive": true
+      }
+    ]
+  },
+  "recentChat": [
+    {
+      "id": 14,
+      "uid": null,
+      "message": "Alpha joined the room."
+    },
+    {
+      "id": 15,
+      "uid": "2001",
+      "message": "hi!"
+    }
+  ],
+  "latestChatId": 15
+}

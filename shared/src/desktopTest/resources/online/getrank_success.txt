@@ -1,0 +1,4 @@
+SUCCESS
+90001 Alpha 23456789 512.5 1200 XH [{"acronym":"HD"}] 0.99812 https://osudroid.moe/user/avatar/2001.png
+90002 Beta 22000000 498.25 1188 S [] 0.98021 https://osudroid.moe/user/avatar/2002.png
+90450 Rhythm_Cat 12345678 301 812 SH [{"acronym":"HD"},{"acronym":"DT","settings":{"rateMultiplier":1.5}}] 0.96875 https://osudroid.moe/user/avatar/1042.png 57

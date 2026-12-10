@@ -1,0 +1,12 @@
+{
+  "id": "2001",
+  "username": "Alpha",
+  "rank": 12,
+  "status": "Ready",
+  "team": null,
+  "mods": [
+    {
+      "acronym": "HD"
+    }
+  ]
+}

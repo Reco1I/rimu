@@ -1,0 +1,18 @@
+{
+  "accuracy": 0.96875,
+  "score": 12345678,
+  "username": "Rhythm_Cat",
+  "mods": [
+    {
+      "acronym": "HD"
+    }
+  ],
+  "maxCombo": 812,
+  "geki": 301,
+  "perfect": 640,
+  "katu": 12,
+  "good": 34,
+  "bad": 2,
+  "miss": 1,
+  "isAlive": true
+}

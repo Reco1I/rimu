@@ -1,0 +1,63 @@
+{
+  "submit": {
+    "values": {
+      "userID": "1042",
+      "ssid": "5f1c9a2e7b3d4c8e",
+      "filename": "Artist - Title (Mapper) [Hard]",
+      "hash": "0123456789abcdef0123456789abcdef",
+      "data": "[] 1000 10 A 1 2 3 4 5 6 7 8 9 10 0.9 1765280000000 0 Rhythm Cat",
+      "version": "69",
+      "cs": "4.0",
+      "ar": "9.0",
+      "od": "8.0",
+      "hp": "6.0",
+      "replayFileChecksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "payload": "1042|5f1c9a2e7b3d4c8e|Artist - Title (Mapper) [Hard]|0123456789abcdef0123456789abcdef|[] 1000 10 A 1 2 3 4 5 6 7 8 9 10 0.9 1765280000000 0 Rhythm Cat|69|4.0|9.0|8.0|6.0|e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "getrank": {
+    "values": {
+      "uid": "1042",
+      "ssid": "5f1c9a2e7b3d4c8e",
+      "hash": "0123456789abcdef0123456789abcdef"
+    },
+    "payload": "1042|5f1c9a2e7b3d4c8e|0123456789abcdef0123456789abcdef"
+  },
+  "gettop": {
+    "values": {
+      "uid": "1042",
+      "ssid": "5f1c9a2e7b3d4c8e",
+      "playID": "90001"
+    },
+    "payload": "1042|5f1c9a2e7b3d4c8e|90001"
+  },
+  "getrooms": {
+    "values": {
+      "query": "",
+      "uid": "1042",
+      "sessionId": "5f1c9a2e7b3d4c8e"
+    },
+    "payload": "|1042|5f1c9a2e7b3d4c8e|10|getrooms"
+  },
+  "createroom": {
+    "values": {
+      "hostUid": "1042",
+      "name": "Chill room",
+      "maxPlayers": "8",
+      "beatmapMd5": "0123456789abcdef0123456789abcdef",
+      "password": "",
+      "sessionId": "5f1c9a2e7b3d4c8e"
+    },
+    "payload": "1042|Chill room|8|0123456789abcdef0123456789abcdef||5f1c9a2e7b3d4c8e|10|createroom"
+  },
+  "connect": {
+    "values": {
+      "roomId": "77",
+      "uid": "1042",
+      "gameSessionID": "5f1c9a2e7b3d4c8e",
+      "multiplayerSessionID": "",
+      "password": "secret"
+    },
+    "payload": "77|1042|5f1c9a2e7b3d4c8e||secret|10|connect"
+  }
+}

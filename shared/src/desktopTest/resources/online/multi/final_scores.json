@@ -1,0 +1,34 @@
+[
+  {
+    "uid": "2001",
+    "username": "Alpha",
+    "score": 23456789,
+    "mods": [
+      {
+        "acronym": "HD"
+      }
+    ],
+    "maxCombo": 1200,
+    "geki": 400,
+    "perfect": 800,
+    "katu": 0,
+    "good": 0,
+    "bad": 0,
+    "miss": 0,
+    "isAlive": true
+  },
+  {
+    "uid": "1042",
+    "username": "Rhythm_Cat",
+    "score": 12345678,
+    "mods": [],
+    "maxCombo": 812,
+    "geki": 301,
+    "perfect": 640,
+    "katu": 12,
+    "good": 34,
+    "bad": 2,
+    "miss": 1,
+    "isAlive": false
+  }
+]
