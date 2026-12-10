@@ -16,7 +16,6 @@ import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.toStoredScore
 import com.osudroid.game.GameplayContext
-import com.osudroid.game.GameplayVibrations
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.HitJudging
@@ -1570,9 +1569,6 @@ abstract class Player(
         if (cursorId >= 0 && cursorPresenter.overlays.isNotEmpty()) {
             cursorPresenter.followCursor(cursorId)
         }
-        if (!isFastForwarding) {
-            GameplayVibrations.circle()
-        }
 
         val result = HitJudging.judge(hitOffset, hitWindow)
         val event = hitEvent(id, HitObjectType.Normal, result, null, hitOffset, position, cursorId)
@@ -1582,10 +1578,6 @@ abstract class Player(
 
     override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String? {
         val cursorId = followSliderCursor(position, isHeadHit = isHit && part == SliderPart.Head)
-
-        if (!isFastForwarding) {
-            GameplayVibrations.slider()
-        }
 
         val result = if (isHit) JudgementResult.Great else JudgementResult.Miss
 
@@ -1600,10 +1592,6 @@ abstract class Player(
 
     override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String? {
         followSliderCursor(position, isHeadHit = false)
-
-        if (!isFastForwarding) {
-            GameplayVibrations.slider()
-        }
 
         val event = hitEvent(id, HitObjectType.Slider, result, null, 0f, position, -1)
 
@@ -1637,10 +1625,6 @@ abstract class Player(
     }
 
     override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
-        if (!isFastForwarding) {
-            GameplayVibrations.spinner()
-        }
-
         val position = playableBeatmap.hitObjects.objects[id].position
         return applyResult(hitEvent(id, HitObjectType.Spinner, result, null, 0f, position, -1), endCombo)
     }

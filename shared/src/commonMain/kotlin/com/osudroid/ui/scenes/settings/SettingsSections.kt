@@ -3,7 +3,6 @@ package com.osudroid.ui.scenes.settings
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
 import com.osudroid.game.play.PlayerLoader
-import com.osudroid.game.GameplayVibrations
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.settings.SettingsBackup
 import com.osudroid.settings.OsuSettings
@@ -978,42 +977,6 @@ val inputSection = listOf(
                 setting = OsuSettings.RemoveSliderLock,
                 title = "Remove slider and spinner lock",
                 summary = "[UNRANKED] Allow circles and sliders to be hittable when another slider or spinner is currently active.",
-            )
-        )
-    ),
-
-    SettingsCategory(
-        isVisible = GameplayVibrations.isAvailable,
-        title = "Vibration",
-        options = listOf(
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "vibrationCircle",
-                setting = OsuSettings.VibrationCircle,
-                title = "Circle",
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "vibrationSlider",
-                setting = OsuSettings.VibrationSlider,
-                title = "Slider",
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "vibrationSpinner",
-                setting = OsuSettings.VibrationSpinner,
-                title = "Spinner",
-            ),
-            SettingsOption(
-                type = Type.Slider,
-                key = "seekBarVibrateIntensity",
-                setting = OsuSettings.SeekBarVibrateIntensity,
-                title = Res.string.opt_seekBarVibrateIntensity_title,
-                summary = Res.string.opt_seekBarVibrateIntensity_summary,
-                min = 1f,
-                max = 255f,
-                step = 1f,
-                valueFormatter = { "${((it / 255f) * 100f).toInt()}%" },
             )
         )
     ),

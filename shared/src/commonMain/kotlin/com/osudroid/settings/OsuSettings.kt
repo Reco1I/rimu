@@ -133,10 +133,6 @@ object OsuSettings {
     @JvmField val RemoveSliderLock = key("removeSliderLock", false)
     @JvmField val HighPrecisionInput = key("highPrecisionInput", false)
     @JvmField val BackButtonPressTime = key("back_button_press_time", 300, bounds = 0..300)
-    @JvmField val VibrationCircle = key("vibrationCircle", false)
-    @JvmField val VibrationSlider = key("vibrationSlider", false)
-    @JvmField val VibrationSpinner = key("vibrationSpinner", false)
-    @JvmField val SeekBarVibrateIntensity = key("seekBarVibrateIntensity", 127, bounds = 1..255)
 
     //endregion
 
