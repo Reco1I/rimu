@@ -53,6 +53,7 @@ import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
+import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
@@ -780,6 +781,9 @@ abstract class Player(
         return false
     }
 
+    // Whether the game was active at the last update.
+    private var wasActive = true
+
     override fun onUpdate(clock: FrameClock) {
         val root = tree.root
 
@@ -792,6 +796,17 @@ abstract class Player(
         }
 
         failAnimation?.update(clock.elapsedFrameTime)
+
+        // Gameplay doesn't go on unseen: as the game goes to the background, the attempt is told, as osu!lazer's
+        // player pauses as the game loses its focus.
+        val isActive = Verktex.isActive.value
+        if (isActive != wasActive) {
+            wasActive = isActive
+
+            if (!isActive && isRunning && !isPaused) {
+                onDeactivated()
+            }
+        }
 
         if (freezesOnceLaidOut && !hud.isLayoutPending) {
             freezesOnceLaidOut = false
@@ -1746,6 +1761,11 @@ abstract class Player(
     internal open fun onLoaded() {
         loader.isReadyToStart = true
     }
+
+    /**
+     * Called as the game goes to the background while the attempt runs. Pauses it by default.
+     */
+    internal open fun onDeactivated() = pause()
 
     /**
      * Called as back is pressed, before pausing.

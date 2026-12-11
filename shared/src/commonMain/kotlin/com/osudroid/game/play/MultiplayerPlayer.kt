@@ -96,6 +96,9 @@ class MultiplayerPlayer(
     }
 
     // A second back press leaves the match, it's never paused.
+    // A match goes on for the others: the play isn't paused, as no attempt of a match can be.
+    internal override fun onDeactivated() = Unit
+
     internal override fun onBackPressed(): Boolean {
         if (sync.onBackPress()) {
             // Room being null can happen when the player disconnects from socket while playing
