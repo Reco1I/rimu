@@ -15,6 +15,7 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.scenes.multi.LobbyScene
 import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Logger
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.input.Input
 import com.reco1l.verktex.ui.Scene
@@ -29,7 +30,9 @@ import kotlinx.coroutines.Job
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
-import com.osudroid.online.OnlineFileOperator
+import com.osudroid.online.downloadTo
+import com.osudroid.online.httpClient
+import okio.Path.Companion.toPath
 import com.osudroid.ui.scenes.results.ResultsScene
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.skinning.BeatmapSkinManager
@@ -455,15 +458,21 @@ class PlayerLoader : Scene() {
      * couldn't be downloaded.
      */
     private suspend fun downloadReplay(url: String): String? {
-        val path = GameFolders.cachePath + "/" + MD5Calculator.getStringMD5(url) + ".odr"
-        Logger.i(TAG, "ReplayFile = $path")
+        val path = GameFolders.cachePath.toPath() / (MD5Calculator.getStringMD5(url) + ".odr")
 
-        if (!OnlineFileOperator.downloadFile(url, path)) {
-            Toasts.showLong(Res.string.replay_cantdownload)
-            return null
+        if (!Platform.fileSystem.exists(path)) {
+            try {
+                httpClient.downloadTo(url, path)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(TAG, "Couldn't download the replay $url", e)
+                Toasts.showLong(Res.string.replay_cantdownload)
+                return null
+            }
         }
 
-        return path
+        return path.toString()
     }
 
     //region Screen

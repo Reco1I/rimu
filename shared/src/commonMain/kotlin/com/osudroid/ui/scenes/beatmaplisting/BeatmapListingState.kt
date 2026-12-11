@@ -14,7 +14,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
 import com.osudroid.utils.MD5Calculator
-import com.osudroid.online.OnlineFileOperator
+import com.osudroid.online.downloadTo
+import com.osudroid.online.httpClient
+import com.reco1l.verktex.Logger
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import com.osudroid.OsuGame
 import kotlinx.coroutines.withContext
@@ -139,7 +142,13 @@ object BeatmapCovers {
         val file = GameFolders.cachePath.toPath() / MD5Calculator.getStringMD5(url)
 
         if (!Platform.fileSystem.exists(file)) {
-            OnlineFileOperator.downloadFile(url, file.toString())
+            try {
+                httpClient.downloadTo(url, file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e("BeatmapCovers", "Couldn't download $url", e)
+            }
         }
         ensureActive()
 
