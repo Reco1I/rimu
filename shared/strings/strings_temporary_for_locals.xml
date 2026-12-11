@@ -49,6 +49,40 @@
         <item>OpenGL</item>
         <item>Vulkan</item>
     </string-array>
+    <string name="opt_frame_limiter_title">Frame limiter</string>
+    <string name="opt_frame_limiter_summary">Disabling VSync lowers visual latency but greatly increases battery usage and heat</string>
+    <!-- Where low latency VSync can be used, see com.reco1l.verktex.Verktex.supportedFrameSyncs. -->
+    <string-array name="opt_frame_limiter_names_with_low_latency">
+        <item>VSync</item>
+        <item>VSync (low latency)</item>
+        <item>2x refresh rate</item>
+        <item>4x refresh rate</item>
+        <item>8x refresh rate</item>
+        <item>Basically unlimited</item>
+    </string-array>
+    <!-- Names of com.reco1l.verktex.graphics.FrameSync. -->
+    <string-array name="opt_frame_limiter_values_with_low_latency" translatable="false">
+        <item>VSync</item>
+        <item>LowLatencyVSync</item>
+        <item>Limit2x</item>
+        <item>Limit4x</item>
+        <item>Limit8x</item>
+        <item>Unlimited</item>
+    </string-array>
+    <string-array name="opt_frame_limiter_names">
+        <item>VSync</item>
+        <item>2x refresh rate</item>
+        <item>4x refresh rate</item>
+        <item>8x refresh rate</item>
+        <item>Basically unlimited</item>
+    </string-array>
+    <string-array name="opt_frame_limiter_values" translatable="false">
+        <item>VSync</item>
+        <item>Limit2x</item>
+        <item>Limit4x</item>
+        <item>Limit8x</item>
+        <item>Unlimited</item>
+    </string-array>
 
     <string name="opt_category_audio_output">Output</string>
     <string name="opt_audio_backend_title">Audio backend</string>

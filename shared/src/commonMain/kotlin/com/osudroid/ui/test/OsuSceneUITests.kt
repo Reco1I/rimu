@@ -167,6 +167,12 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 // Searched once the query stays the same for a moment.
                 input.wait(0.5f)
             }
+            step("Search \"frame limiter\"") {
+                input.click { findComponent<TextInput>(settings) }
+                input.erase()
+                input.type("frame limiter")
+                input.wait(0.5f)
+            }
             step("Search something no setting has") {
                 input.click { findComponent<TextInput>(settings) }
                 input.erase()

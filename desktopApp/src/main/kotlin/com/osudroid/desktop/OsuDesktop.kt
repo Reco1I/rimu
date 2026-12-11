@@ -23,7 +23,7 @@ class OsuDesktop(
     private val screenshotDelaySeconds: Double = 10.0,
     private val quickPlay: String? = null,
     private val quickPlayAutoplay: Boolean = true,
-) : DesktopGameHost(title = "rimu!", applicationName = "rimu", vsync = true), OsuGameHost {
+) : DesktopGameHost(title = "rimu!", applicationName = "rimu"), OsuGameHost {
 
     override val platformApplication = DESKTOP_APPLICATION
 

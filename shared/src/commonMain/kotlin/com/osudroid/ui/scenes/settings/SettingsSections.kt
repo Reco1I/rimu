@@ -17,6 +17,7 @@ import kotlin.math.ceil
 import kotlin.math.min
 import kotlin.math.roundToInt
 import com.reco1l.verktex.audio.AudioBackend
+import com.reco1l.verktex.graphics.FrameSync
 import com.reco1l.verktex.graphics.GPUBackend
 import com.reco1l.verktex.settings.VerktexSettings
 import com.reco1l.verktex.settings.Settings
@@ -666,8 +667,30 @@ private fun graphicsBackendOption(): SettingsOption? {
     )
 }
 
-// Empty where the platform has neither a choice of backend nor a resolution scale, the section isn't shown then.
-val graphicsSection = listOfNotNull(graphicsBackendOption(), resolutionScaleOption()).let { options ->
+/**
+ * The frame limiter, the engine's own setting ([VerktexSettings.FrameSync]), applied right away. Offered with the modes
+ * the platform has ([Verktex.supportedFrameSyncs]): null where there's only vsync (the web).
+ */
+private fun frameLimiterOption(): SettingsOption? {
+    val supported = Verktex.supportedFrameSyncs
+    if (supported.size <= 1) {
+        return null
+    }
+    val withLowLatency = FrameSync.LowLatencyVSync in supported
+
+    return SettingsOption(
+        type = Type.Select,
+        key = "frameLimiter",
+        setting = VerktexSettings.FrameSync,
+        title = Res.string.opt_frame_limiter_title,
+        summary = Res.string.opt_frame_limiter_summary,
+        entries = if (withLowLatency) Res.array.opt_frame_limiter_names_with_low_latency else Res.array.opt_frame_limiter_names,
+        entryValues = if (withLowLatency) Res.array.opt_frame_limiter_values_with_low_latency else Res.array.opt_frame_limiter_values,
+    )
+}
+
+// Empty where the platform has no choice of backend, frame limiter or resolution scale, the section isn't shown then.
+val graphicsSection = listOfNotNull(graphicsBackendOption(), frameLimiterOption(), resolutionScaleOption()).let { options ->
     if (options.isEmpty()) emptyList() else listOf(SettingsCategory(title = Res.string.opt_category_rendering, options = options))
 }
 
