@@ -8,8 +8,6 @@ import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
 import com.osudroid.online.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.settings.OsuSettings
-import com.reco1l.verktex.settings.Settings
 import com.osudroid.utils.*
 
 import com.reco1l.verktex.Verktex
@@ -93,15 +91,6 @@ class MultiplayerClient {
      */
     val isConnected
         get() = room != null
-
-    /**
-     * Whether the slider lock is removed, as the room's gameplay settings say while connected to a room
-     * and as the player's settings say otherwise.
-     */
-    fun isRemoveSliderLock(): Boolean {
-        //noinspection DataFlowIssue
-        return if (isConnected) room!!.gameplaySettings.isRemoveSliderLock else Settings[OsuSettings.RemoveSliderLock]
-    }
 
 
     /**

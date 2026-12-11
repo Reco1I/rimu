@@ -259,9 +259,9 @@ abstract class ResultsScene(
     /**
      * Saves the score just played on [beatmap] to the database and submits it to the server, when it should be:
      * not without a score, with Autoplay or with a corrupted note count, and only submitted when [canSubmit], with
-     * ranked mods and the slider lock ([isRemoveSliderLock] false).
+     * ranked mods.
      */
-    protected fun saveAndSubmit(beatmap: BeatmapInfo, canSubmit: Boolean, isRemoveSliderLock: Boolean) {
+    protected fun saveAndSubmit(beatmap: BeatmapInfo, canSubmit: Boolean) {
         val mods = score.mods
 
         if (score.totalScore <= 0 || ModAutoplay::class in mods) {
@@ -294,7 +294,7 @@ abstract class ResultsScene(
             return
         }
 
-        if (mods.values.any { !it.isRanked } || isRemoveSliderLock) {
+        if (mods.values.any { !it.isRanked }) {
             return
         }
 

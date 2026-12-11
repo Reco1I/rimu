@@ -138,6 +138,9 @@ class PlayerLoader : Scene() {
 
     private var loadingPipeline: Job? = null
     private var gameLoadingJob: Job? = null
+
+    // Whether the music service was in gameplay before the play started, given back as it ends; null between plays.
+    private var wasGaming: Boolean? = null
     private var timedDifficultyJob: Job? = null
 
 
@@ -168,6 +171,12 @@ class PlayerLoader : Scene() {
     private fun start(request: PlayRequest, isRestart: Boolean) {
         isReadyToStart = false
         this.request = request
+
+        // The song's end must not play the next one under the play, whatever scene it was started from.
+        if (wasGaming == null) {
+            wasGaming = OsuGame.music.isGaming
+            OsuGame.music.isGaming = true
+        }
 
         val requestId = loadingRequestId.incrementAndFetch()
 
@@ -358,6 +367,7 @@ class PlayerLoader : Scene() {
      */
     internal fun onPlayerFinished(player: Player, replayPath: String?) {
         BeatmapSkinManager.setSkinEnabled(false)
+        restoreGaming()
 
         player.showResults(replayPath)
 
@@ -370,6 +380,11 @@ class PlayerLoader : Scene() {
         Input.dispatchHistoricalMoves = false
 
         player.dispose()
+    }
+
+    private fun restoreGaming() {
+        wasGaming?.let { OsuGame.music.isGaming = it }
+        wasGaming = null
     }
 
     /**
@@ -389,6 +404,7 @@ class PlayerLoader : Scene() {
         }
 
         scope.coroutineContext.cancelChildren()
+        restoreGaming()
 
         // Disable historical event processing for more efficient ACTION_MOVE reports.
         Input.dispatchHistoricalMoves = false
@@ -948,11 +964,9 @@ class PlayerLoader : Scene() {
         @Volatile
         private var lastStarted: PlayerLoader? = null
 
+        // The scene below isn't entered in between: the menu or song select would play their music under the play.
         internal fun replaceCurrentScene(newScene: Scene) {
-            Verktex.withTreeLock {
-                Verktex.popScene()
-                Verktex.pushScene(newScene)
-            }
+            Verktex.replaceScene(newScene)
         }
 
         internal fun returnToPreviousScene() {

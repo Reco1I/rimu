@@ -61,8 +61,7 @@ class MultiplayerResultsScene(
             if (client.room?.isTeamVersus != true && !hasFailed) {
                 saveAndSubmit(
                     beatmapInfo,
-                    canSubmit = Settings[OsuSettings.SubmitScoreOnMultiplayer],
-                    isRemoveSliderLock = client.isRemoveSliderLock()
+                    canSubmit = Settings[OsuSettings.SubmitScoreOnMultiplayer]
                 )
             }
         }
@@ -88,8 +87,7 @@ class MultiplayerResultsScene(
 
         Verktex.withTreeLock {
             if (Verktex.scene === this) {
-                Verktex.popScene()
-                Verktex.pushScene(scene)
+                Verktex.replaceScene(scene)
             }
         }
     }

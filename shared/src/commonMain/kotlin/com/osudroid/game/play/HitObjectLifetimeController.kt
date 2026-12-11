@@ -30,9 +30,8 @@ import kotlin.math.max
  * It's made with the attempt, as the objects are made with its [hitPolicy], and shows objects once given what
  * they're made with ([attach]).
  *
- * @param removesSliderLock Whether sliders and spinners stop locking the objects after them once their start is hit.
  */
-class HitObjectLifetimeController(private val loaded: LoadedPlay, removesSliderLock: () -> Boolean) {
+class HitObjectLifetimeController(private val loaded: LoadedPlay) {
 
     private val beatmapObjects = loaded.objects
 
@@ -96,7 +95,7 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay, removesSliderL
     /**
      * Which objects can be hit: those alive are hit in the order they start.
      */
-    val hitPolicy = StartTimeOrderedHitPolicy(alive, removesSliderLock)
+    val hitPolicy = StartTimeOrderedHitPolicy(alive)
 
     //endregion
 

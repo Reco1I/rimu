@@ -47,9 +47,6 @@ class MultiplayerPlayer(
     override val skipOverlayBottomPadding: Float
         get() = if (client.isConnected) client.roomScene!!.chat.buttonHeight else 0f
 
-    // The room's setting.
-    override fun isRemoveSliderLock() = client.isRemoveSliderLock()
-
     override fun onReset() {
         client.finalData = null
         sync = MultiplayerSync(client)

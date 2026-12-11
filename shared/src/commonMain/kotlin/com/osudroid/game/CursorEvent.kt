@@ -81,8 +81,9 @@ class CursorEvent : IPoolable {
     var trackPosition = Vec2(0f)
 
     /**
-     * Whether a hit object took this press, by being hit or shaken by it, so that the objects locked behind it (see
-     * [com.osudroid.game.objects.StartTimeOrderedHitPolicy]) don't shake for it as well. Only presses are claimed.
+     * Whether a hit object took this press, by being hit or shaken by it, so that the objects updated after it (those
+     * under it, see [com.osudroid.game.objects.StartTimeOrderedHitPolicy]) don't take it as well. Only presses are
+     * claimed.
      */
     @JvmField
     var isClaimed = false

@@ -262,7 +262,7 @@ abstract class Player(
     internal lateinit var cursorPresenter: CursorPresenter
         private set
 
-    private val hitObjects = HitObjectLifetimeController(loaded, ::isRemoveSliderLock)
+    private val hitObjects = HitObjectLifetimeController(loaded)
 
     final override lateinit var scoreProcessor: ScoreProcessor
         private set
@@ -1556,12 +1556,6 @@ abstract class Player(
 
     override val isFastForwarding: Boolean
         get() = tree.gameplay.isFastForwarding
-
-    /**
-     * Whether sliders and spinners count as judged once their start is hit, so the objects after them can be hit
-     * while they're still active.
-     */
-    protected open fun isRemoveSliderLock() = Settings[OsuSettings.RemoveSliderLock]
 
     override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String? {
         val cursorId = if (isCursorTracked) cursorPresenter.nearestCursor(position.x, position.y) else -1

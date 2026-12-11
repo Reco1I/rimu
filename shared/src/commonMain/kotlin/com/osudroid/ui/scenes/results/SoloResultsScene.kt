@@ -4,9 +4,7 @@ import com.osudroid.audio.MusicService
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
-import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.container.LinearContainer
 
 /**
@@ -37,7 +35,7 @@ class SoloResultsScene(
     init {
         if (beatmapInfo.md5 == mapMD5) {
             SkinSounds["applause"]?.play()
-            saveAndSubmit(beatmapInfo, canSubmit = true, isRemoveSliderLock = Settings[OsuSettings.RemoveSliderLock])
+            saveAndSubmit(beatmapInfo, canSubmit = true)
         }
     }
 

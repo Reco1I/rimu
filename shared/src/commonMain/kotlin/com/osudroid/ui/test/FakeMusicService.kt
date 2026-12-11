@@ -53,7 +53,8 @@ class FakeMusicService : MusicService() {
         get() {
             // Stops at the end, as a song would.
             if (currentStatus == Status.PLAYING && elapsedPosition() >= SONG_LENGTH) {
-                stopStream()
+                currentStatus = Status.STOPPED
+                setPosition(SONG_LENGTH.toDouble())
             }
             return currentStatus
         }

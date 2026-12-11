@@ -20,8 +20,9 @@ import com.osudroid.replay.TouchType
  * Judges the frames of a [Replay] without playing it, as the pp's checks need the result of each object of a replay
  * loaded from a file, which records frames alone.
  *
- * It runs gameplay's rules, simplified, over the presses and positions of the cursors: an object is hit by the first
- * press on it within its hit window once every object before it is judged (notelock), a part of a slider is hit
+ * It runs gameplay's rules, simplified, over the presses and positions of the cursors: a press goes to the first object
+ * under it not judged yet, which it hits within its hit window as the game's hit policy allows (osu!lazer's note lock:
+ * once the last circle or slider head before it was judged or started, missing those not judged), a part of a slider is hit
  * when a cursor pressed is within the follow circle at its time, and a spinner counts the angle turned around its
  * centre while pressed. A replay watched in the game is judged by the objects themselves, which this may differ from
  * slightly.
@@ -42,12 +43,9 @@ class ReplaySimulator(private val beatmap: IBeatmap, private val reflectsInput: 
     fun simulate(replay: Replay): Array<HitObjectResult> {
         val cursors = replay.cursorMoves.map { Frames(it) }
         val presses = cursors.flatMap { it.presses() }.sortedBy { it.time }
+        val headHitTimes = judgeHeads(presses)
 
         val results = HitObjectResults(objects.size)
-        var nextPress = 0
-
-        // The time the previous object was judged at, from which the next can be hit.
-        var unlockTime = Double.NEGATIVE_INFINITY
 
         for (id in objects.indices) {
             when (val obj = objects[id]) {
@@ -55,24 +53,13 @@ class ReplaySimulator(private val beatmap: IBeatmap, private val reflectsInput: 
                     val (spins, result) = spin(obj, cursors)
                     results.addResult(id, (spins * 4 + resultCode(result)).toShort(), null)
                     results.addScore(id, result.resultType)
-                    unlockTime = obj.endTime
                 }
 
                 else -> {
                     val hitWindow = obj.hitWindow!!
                     val mehWindow = hitWindow.mehWindow
 
-                    // The presses until the object can't be hit anymore are its, in order, as it consumes them.
-                    var hitTime = Double.NaN
-                    while (nextPress < presses.size && presses[nextPress].time <= obj.startTime + mehWindow) {
-                        val press = presses[nextPress++]
-
-                        if (canHit(obj, press, unlockTime)) {
-                            hitTime = press.time
-                            break
-                        }
-                    }
-
+                    val hitTime = headHitTimes[id]
                     val offset = if (hitTime.isNaN()) mehWindow + LATE_MISS_DELAY else hitTime - obj.startTime
                     val headHit = abs(offset) <= mehWindow
 
@@ -93,12 +80,10 @@ class ReplaySimulator(private val beatmap: IBeatmap, private val reflectsInput: 
                         val result = HitJudging.judgeSlider(hitParts, obj.nestedHitObjects.size)
                         results.addResult(id, offset.toInt().toShort(), tickSet)
                         results.addScore(id, result.resultType)
-                        unlockTime = obj.endTime
                     } else {
                         val result = HitJudging.judge((offset / 1000).toFloat(), hitWindow)
                         results.addResult(id, offset.toInt().toShort(), null)
                         results.addScore(id, result.resultType)
-                        unlockTime = if (hitTime.isNaN()) obj.startTime + mehWindow else maxOf(hitTime, unlockTime)
                     }
                 }
             }
@@ -107,13 +92,60 @@ class ReplaySimulator(private val beatmap: IBeatmap, private val reflectsInput: 
         return results.toArray()
     }
 
-    // Whether [press] hits [obj]: early enough for the object to process it, after the object before was judged, and
-    // on the object.
-    private fun canHit(obj: HitObject, press: Press, unlockTime: Double): Boolean {
-        if (press.time < obj.startTime - HitWindow.MISS_WINDOW || press.time < unlockTime) {
-            return false
+    // The time each circle and slider head was hit at, in the order of the presses, as the game's hit policy
+    // (StartTimeOrderedHitPolicy) has it: a press goes to the first object under it not judged yet, which it hits if
+    // it's within its hit window and the last circle or slider head before it was judged or started, missing those
+    // before it not judged yet; otherwise it shakes it. NaN for those missed.
+    private fun judgeHeads(presses: List<Press>): DoubleArray {
+        val hitTimes = DoubleArray(objects.size) { Double.NaN }
+        // Whether each head was judged by a press: hit, or missed as a later one was hit.
+        val judged = BooleanArray(objects.size)
+
+        // Whether the head of [id] was judged by [time]: by a press, or as it timed out.
+        fun isJudged(id: Int, time: Double) = judged[id] || time > objects[id].startTime + objects[id].hitWindow!!.mehWindow
+
+        for (press in presses) {
+            var lastBlocking = -1
+
+            for (id in objects.indices) {
+                val obj = objects[id]
+                if (obj is Spinner) {
+                    continue
+                }
+
+                // Objects that didn't appear yet are after every one that did.
+                if (press.time < obj.startTime - obj.timePreempt) {
+                    break
+                }
+
+                if (!isJudged(id, press.time) && isOn(obj, press)) {
+                    val blocking = lastBlocking
+                    val isUnlocked = blocking < 0 || isJudged(blocking, press.time) || press.time >= objects[blocking].startTime
+
+                    if (isUnlocked && press.time >= obj.startTime - HitWindow.MISS_WINDOW) {
+                        for (earlier in 0 until id) {
+                            if (objects[earlier] !is Spinner && !isJudged(earlier, press.time)) {
+                                judged[earlier] = true
+                            }
+                        }
+
+                        hitTimes[id] = press.time
+                        judged[id] = true
+                    }
+
+                    // The press is the object's, whether it hits or shakes it.
+                    break
+                }
+
+                lastBlocking = id
+            }
         }
 
+        return hitTimes
+    }
+
+    // Whether [press] landed on [obj].
+    private fun isOn(obj: HitObject, press: Press): Boolean {
         val position = obj.gameplayStackedPosition
         val radius = obj.gameplayRadius
         return squaredDistance(press.x, press.y, position.x, position.y) <= radius * radius

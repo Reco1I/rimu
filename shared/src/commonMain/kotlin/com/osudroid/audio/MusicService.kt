@@ -516,20 +516,16 @@ open class MusicService {
      */
     protected open fun onPlaybackStateChanged(status: Status) = Unit
 
-    // From the audio thread: a song with a preview time is started over by its scene, otherwise
-    // gameplay stops it.
+    // From the audio thread: a song with a preview time is started over by its scene. Otherwise the ended stream is
+    // kept, stopped at its end: gameplay's clock runs on from there through the lead-out, as osu!lazer's past the end
+    // of its track, where a released stream would put its source back at 0 while it still reads as playing.
     private fun onStreamEnd(ended: AudioStream) {
         synchronized(lock) {
             if (ended !== stream) return
 
             if (previewTimeValue != null) {
                 previewEnded.store(true)
-                return
             }
-        }
-
-        if (isGaming) {
-            stopStream()
         }
     }
 

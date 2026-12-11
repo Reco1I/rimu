@@ -50,8 +50,9 @@ class GameplayPlayfield : ScalingContainer() {
 
     /**
      * The layer of the hit objects. Newer objects are added below older ones, and the objects are updated in the order
-     * they start, oldest first, as they judge themselves in their updates and an object can be hit once those before
-     * it were judged (see [com.osudroid.game.objects.StartTimeOrderedHitPolicy]).
+     * they start, oldest first, as they judge themselves in their updates: a press goes to the oldest object under it,
+     * and an object can be hit once the circle or slider head before it was judged or started (see
+     * [com.osudroid.game.objects.StartTimeOrderedHitPolicy]).
      */
     val objects: Container = object : Container() {
         override fun onUpdate(clock: FrameClock) {

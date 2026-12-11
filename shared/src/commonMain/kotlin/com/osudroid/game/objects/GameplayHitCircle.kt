@@ -201,6 +201,9 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         if (press is PressResult.Shake) {
             shake(press.time)
         } else if (press is PressResult.Hit) {
+            // The circles before it that weren't judged are missed first.
+            context.hitPolicy.handleHit(this)
+
             hitOffset = (press.event.hitTime - hitObject.startTime).toFloat() / 1000
             judgements.registerAccuracy(HitObjectType.Normal, hitOffset.toDouble())
             startHit = true
@@ -235,12 +238,22 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
 
         // If passed too much time, counting it as miss
         if (passedTime > mehWindow) {
-            startHit = true
-
-            judgements.registerAccuracy(HitObjectType.Normal, mehWindow + 1)
-            judgement = judgements.onCircleJudged(id, 10f, position, false)
-            removeFromScene()
+            miss()
         }
+    }
+
+    override fun missForcefully() {
+        if (!isJudged()) {
+            miss()
+        }
+    }
+
+    private fun miss() {
+        startHit = true
+
+        judgements.registerAccuracy(HitObjectType.Normal, hitObject.hitWindow!!.mehWindow / 1000 + 1)
+        judgement = judgements.onCircleJudged(id, 10f, position, false)
+        removeFromScene()
     }
 
     override fun onFree(entry: HitObjectLifetimeEntry) {

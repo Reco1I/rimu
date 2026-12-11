@@ -214,19 +214,23 @@ abstract class GameObject(
     /**
      * Checks the presses of the current frame against this [GameObject].
      *
-     * While the object can be hit (the context's [com.osudroid.game.GameplayContext.hitPolicy]), it consumes the
-     * presses not processed yet, even those that don't hit it, which enforces the start time ordered hit policy
-     * (notelock). Otherwise it consumes nothing and only looks at the presses on it, which shake it, as osu!lazer's
-     * objects do. A press that hits the object or shakes it is claimed ([CursorEvent.isClaimed]), so that the objects
-     * under it, locked behind it and updated after it, don't shake for it.
+     * A press on it that no object before it claimed ([CursorEvent.isClaimed]) is its own, as osu!lazer gives a press
+     * to the frontmost object under it: it hits the object if it's within its hit window and the context's
+     * [hit policy][com.osudroid.game.GameplayContext.hitPolicy] lets it be hit at the press's time, otherwise it shakes
+     * it. Presses elsewhere are left to the objects after it. Automated aim or presses only hit it while it can be hit
+     * now.
      *
      * @param hitObject The [HitObject] hit: this object's, or a part of it (the head of a slider).
      * @param objectElapsedTime The elapsed time since the start of this [GameObject], in seconds.
      * @return What the presses do: a [PressResult.Hit] or [PressResult.Shake] is only valid until the next check.
      */
     protected fun checkPresses(hitObject: HitObject, objectElapsedTime: Double): PressResult {
-        if (!context.hitPolicy.isHittable(this)) {
-            return checkNotelockedPresses(hitObject)
+        val policy = context.hitPolicy
+
+        if (context.aimAutomation != null || context.pressAutomation != null) {
+            if (!policy.isHittable(this, timing.time.toDouble())) {
+                return PressResult.Ignore
+            }
         }
 
         val cursorCount = context.cursors.size
@@ -297,67 +301,31 @@ abstract class GameObject(
             return PressResult.Ignore
         }
 
-        // In regular gameplay, we need to iteratively check whether one or more cursors is on the object while a cursor
-        // is being pressed.
+        // In regular gameplay, the presses on the object are its own unless an object before it took them.
         var earlyPressTime = Float.NaN
 
         for (i in 0 until cursorCount) {
-            val cursor = context.cursor(i)
-            val downEvents = cursor.downEvents
-            val downEventsSize = downEvents.size
-
-            // Consume down events that have not been processed yet, even those that are already past the hit threshold.
-            // This ensures that start time ordered hit policy (aka "notelock") is enforced correctly.
-            while (cursor.latestProcessedDownEventIndex < downEventsSize) {
-                val downEvent = downEvents[cursor.latestProcessedDownEventIndex++]
-
-                if (!canHit(downEvent, hitObject.hitWindow!!)) {
-                    // Too early to hit the object, but it shakes it if it landed on it.
-                    if (!downEvent.isClaimed && isPressOnObject(hitObject, i, downEvent)) {
-                        downEvent.isClaimed = true
-                        earlyPressTime = pressTime(downEvent)
-                    }
-                    continue
-                }
-
-                if (isPressOnObject(hitObject, i, downEvent)) {
-                    downEvent.isClaimed = true
-                    return hitResult.with(downEvent)
-                }
-            }
-        }
-
-        return if (earlyPressTime.isNaN()) PressResult.Ignore else shakeResult.at(earlyPressTime)
-    }
-
-    /**
-     * Checks the presses of the current frame against this [GameObject] while it's locked behind an earlier one
-     * (notelock): those that landed on it, whether or not they're in its hit window, shake it. It consumes none
-     * ([com.osudroid.game.Cursor.latestProcessedDownEventIndex] is left alone) but claims those.
-     */
-    private fun checkNotelockedPresses(hitObject: HitObject): PressResult {
-        // Automated aim or presses never shake objects.
-        if (context.aimAutomation != null || context.pressAutomation != null || hitObject.hitWindow == null) {
-            return PressResult.Ignore
-        }
-
-        var pressTime = Float.NaN
-
-        for (i in 0 until context.cursors.size) {
             // The down events are the frame's: they're cleared as each frame starts (Cursor.reset).
             val downEvents = context.cursor(i).downEvents
 
             for (j in downEvents.indices) {
                 val downEvent = downEvents[j]
 
-                if (!downEvent.isClaimed && isPressOnObject(hitObject, i, downEvent)) {
-                    downEvent.isClaimed = true
-                    pressTime = pressTime(downEvent)
+                if (downEvent.isClaimed || !isPressOnObject(hitObject, i, downEvent)) {
+                    continue
                 }
+                downEvent.isClaimed = true
+
+                if (canHit(downEvent, hitObject.hitWindow!!) && policy.isHittable(this, downEvent.hitTime / 1000)) {
+                    return hitResult.with(downEvent)
+                }
+
+                // Too early to hit it, or locked behind an earlier object: it shakes.
+                earlyPressTime = pressTime(downEvent)
             }
         }
 
-        return if (pressTime.isNaN()) PressResult.Ignore else shakeResult.at(pressTime)
+        return if (earlyPressTime.isNaN()) PressResult.Ignore else shakeResult.at(earlyPressTime)
     }
 
     /**
@@ -647,6 +615,12 @@ abstract class GameObject(
     open fun isJudged(): Boolean {
         return false
     }
+
+    /**
+     * Misses this object's circle (a slider's head) now if it wasn't judged, as the hit policy does when an object
+     * after it is hit ([IHitPolicy.handleHit]). Only hit circles and sliders have one.
+     */
+    open fun missForcefully() = Unit
 
     /**
      * Whether the underlying [HitObject] got its final judgement. The object can stay alive afterwards, until its

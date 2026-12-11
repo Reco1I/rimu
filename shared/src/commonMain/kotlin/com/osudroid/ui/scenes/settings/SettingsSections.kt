@@ -207,14 +207,6 @@ val roomSection = listOf(
                         RoomAPI.setRoomWinCondition(condition)
                     }
                 }
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "room_removeSliderLock",
-                title = Res.string.opt_remove_sliderlock_spinnerlock_title,
-                summary = Res.string.opt_remove_sliderlock_spinnerlock_summary,
-                initialValue = { OsuGame.multiplayer?.room?.gameplaySettings?.isRemoveSliderLock ?: false },
-                onChange = { value -> RoomAPI.setRoomRemoveSliderLock(value as Boolean) }
             )
         )
     ),
@@ -912,13 +904,6 @@ val inputSection = listOf(
                 max = 300f,
                 step = 1f,
                 valueFormatter = { "${it.toInt()}ms" }
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "removeSliderLock",
-                setting = OsuSettings.RemoveSliderLock,
-                title = "Remove slider and spinner lock",
-                summary = "[UNRANKED] Allow circles and sliders to be hittable when another slider or spinner is currently active.",
             )
         )
     )

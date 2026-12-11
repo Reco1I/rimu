@@ -747,6 +747,8 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
                 val press = checkPresses(beatmapSlider.head, elapsedTime)
 
                 if (press is PressResult.Hit) {
+                    // The circles and slider heads before it that weren't judged are missed first.
+                    context.hitPolicy.handleHit(this)
                     onSliderHeadHit((press.event.hitTime - beatmapSlider.startTime) / 1000)
                 } else if (press is PressResult.Shake) {
                     shake(press.time)
@@ -886,6 +888,13 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
 
     override fun isJudged(): Boolean {
         return isOver
+    }
+
+    // Its head is missed, as when it's too late to hit it.
+    override fun missForcefully() {
+        if (!startHit) {
+            onSliderHeadHit(getLateHitOffset())
+        }
     }
 
     private fun getTrackingDistanceThresholdSquared(isTracking: Boolean): Float {

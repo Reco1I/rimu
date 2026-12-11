@@ -118,7 +118,6 @@ object OsuSettings {
 
     //region Gameplay and input
 
-    @JvmField val RemoveSliderLock = key("removeSliderLock", false)
     @JvmField val BackButtonPressTime = key("back_button_press_time", 300, bounds = 0..300)
 
     //endregion
