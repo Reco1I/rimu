@@ -35,27 +35,28 @@ class OnlineServices(
     private val apiFactory: (OnlineServer) -> OnlineApi = ::HttpOnlineApi,
 ) {
 
-    val server: OnlineServer get() = serverProvider()
-
     private val api: OnlineApi get() = apiFactory(server)
+
+    private var loginJob: Job? = null
+
+
+    val server: OnlineServer get() = serverProvider()
 
     val session = OnlineSession(api = { api }, host = HostSessionKeys)
 
     val submitter = ScoreSubmitter(session) { api }
 
-    private val _isAvatarLoaded = MutableStateFlow(false)
-
     /**
      * Whether the logged in player's avatar was downloaded, which [com.osudroid.skinning.CachedTextures] then has.
      */
-    val isAvatarLoaded: StateFlow<Boolean> = _isAvatarLoaded.asStateFlow()
-
-    private var loginJob: Job? = null
+    val isAvatarLoaded: StateFlow<Boolean>
+        field = MutableStateFlow(false)
 
     /**
      * Whether the player is logged in.
      */
-    val isLoggedIn get() = session.current != null
+    val isLoggedIn
+        get() = session.current != null
 
     /**
      * How leaderboards are ranked, as the setting says.
@@ -72,17 +73,18 @@ class OnlineServices(
 
         if (!OsuSettings.isOnline) {
             session.logout()
-            _isAvatarLoaded.value = false
+            isAvatarLoaded.value = false
             return
         }
 
         loginJob = OsuGame.scope.launch {
-            _isAvatarLoaded.value = false
+            isAvatarLoaded.value = false
 
             when (val state = session.login(Settings[OsuSettings.OnlineUsername], Settings[OsuSettings.OnlinePassword])) {
                 is SessionState.LoggedIn -> {
-                    _isAvatarLoaded.value = ProfileAssets.load(state.profile.avatarUrl, refresh = true)
+                    isAvatarLoaded.value = ProfileAssets.load(state.profile.avatarUrl, refresh = true)
                 }
+
 
                 is SessionState.Failed -> if (state.error is OnlineError.Network || state.error is OnlineError.Timeout) {
                     showConnectionFailure()
@@ -119,7 +121,7 @@ class OnlineServices(
         loginJob?.cancel(CancellationException("Logged out"))
         Settings[OsuSettings.OnlinePassword] = ""
         session.logout()
-        _isAvatarLoaded.value = false
+        isAvatarLoaded.value = false
     }
 
     /**

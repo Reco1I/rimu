@@ -18,7 +18,9 @@ class OnlineServer(val api: String, val web: String, val multiplayer: String) {
     /**
      * Whether this is osu!droid's own server.
      */
-    val isOfficial get() = api == Official.api
+    val isOfficial
+        get() = api == Official.api
+
 
     fun avatarUrl(userId: Long) = "${web}user/avatar/$userId.png"
 
@@ -36,6 +38,7 @@ class OnlineServer(val api: String, val web: String, val multiplayer: String) {
      */
     fun replayUrl(scoreId: Long, type: LeaderboardType) =
         "${api}${if (type == LeaderboardType.Pp) "bestpp" else "upload"}/$scoreId.odr"
+
 
     companion object {
 
