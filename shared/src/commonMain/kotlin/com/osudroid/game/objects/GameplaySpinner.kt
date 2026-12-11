@@ -20,7 +20,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.ui.Sprite
-import com.reco1l.verktex.ui.timedStates
 import com.reco1l.verktex.ui.container.ClipContainer
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeIn
@@ -336,8 +335,10 @@ class GameplaySpinner(
         }
     }
 
+    // What the spinner shows as it's judged: hit or missed, its piece ends the same.
     override fun playState(state: ArmedState, time: Float) {
-        STATES.play(this, state, time)
+        piece.end()
+        rpmCounter.detach()
     }
 
     override fun onFree(entry: HitObjectLifetimeEntry) {
@@ -480,17 +481,6 @@ class GameplaySpinner(
             spinnerSpinSample.frequency = context.timing.speedMultiplier
         } else {
             spinnerSpinSample.frequency = 1f
-        }
-    }
-
-    private companion object {
-
-        // What the spinner shows as it's judged: hit or missed, its piece ends the same.
-        val STATES = timedStates<ArmedState, GameplaySpinner> {
-            otherwise {
-                piece.end()
-                rpmCounter.detach()
-            }
         }
     }
 }

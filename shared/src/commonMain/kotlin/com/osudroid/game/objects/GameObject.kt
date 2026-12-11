@@ -18,7 +18,6 @@ import com.osudroid.ui.skin.legacy.LegacySkin
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Dimension
-import com.reco1l.verktex.ui.TimedStates
 import com.reco1l.verktex.ui.latestTransformEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Proxy
@@ -592,7 +591,8 @@ abstract class GameObject(
         get() = entry?.armedState ?: ArmedState.Idle
 
     /**
-     * Plays what this object shows in [state] from [time], see [TimedStates]. Called by [applyState].
+     * Plays what this object shows in [state] from [time], as kept transforms (see `transformsAt`), so seeking gives
+     * the same state as playing forward. Called by [applyState].
      */
     protected open fun playState(state: ArmedState, time: Float) {}
 

@@ -11,7 +11,7 @@ import com.reco1l.verktex.texture.Textures
 import com.osudroid.ui.skin.JudgementPiece
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.TransformSequence
-import com.reco1l.verktex.ui.timedTransitions
+import com.reco1l.verktex.ui.stateTransitions
 import com.osudroid.skinning.config.OsuSkin
 import kotlin.random.Random
 
@@ -35,7 +35,6 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
     }
 
     // What the animation of the current judgement is played with.
-    private var startTime = 0f
     private var baseScale = 1f
     private var missRotation = 0f
     private var isSpinnerMiss = false
@@ -44,20 +43,20 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
     private val isAnimated
         get() = sprite.frames.size > 1
 
-    private val judgementTransitions = timedTransitions<HitResult> {
-        this[HitResult.Miss] = {
+    private val judgementTransitions = stateTransitions<HitResult> {
+        on(HitResult.Miss) {
             when {
                 isSpinnerMiss -> fadeIn(0.15f).then(0.35f).fadeOut(0.25f)
                 isAnimated -> fades()
                 else -> {
                     fades()
 
-                    at(startTime)
+                    fromStart()
                         .scaleTo(baseScale, 0.1f, Easing.InQuad)
                         .moveToY(-5f)
                         .moveToY(80f, FADE_OUT_DELAY + FADE_OUT_LENGTH, Easing.InQuad)
 
-                    at(startTime)
+                    fromStart()
                         .rotateTo(0f)
                         .rotateTo(missRotation, FADE_IN_LENGTH)
                         .then()
@@ -70,7 +69,7 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
             fades()
 
             if (!isAnimated) {
-                at(startTime)
+                fromStart()
                     .scaleTo(baseScale * 1.1f, FADE_IN_LENGTH * 0.8f) // t = 0.8
                     .then(FADE_IN_LENGTH * 0.2f) // t = 1.0
                     .scaleTo(baseScale * 0.9f, FADE_IN_LENGTH * 0.2f) // t = 1.2
@@ -98,7 +97,6 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         sprite.stop()
         sprite.play()
 
-        startTime = time
         baseScale = scale
         isSpinnerMiss = spinnerMiss && result == HitResult.Miss
         missRotation = Random.nextDouble(8.6 * 2).toFloat() - 8.6f

@@ -39,7 +39,6 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.transformsNow
-import com.reco1l.verktex.ui.timedStates
 import com.reco1l.verktex.ui.container.Container
 import kotlin.math.PI
 import kotlin.math.abs
@@ -882,8 +881,33 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         }
     }
 
+    // What the slider shows as its end is judged, from the time its body starts fading. Hit or missed, it fades
+    // the same.
     override fun playState(state: ArmedState, time: Float) {
-        STATES.play(this, state, time)
+        if (isInRadius) {
+            followCircle.playSliderEnd(hitObject.gameplayScale, time)
+        }
+
+        if (appearance.fadesOut) {
+            sliderBody.removeSelf()
+        } else {
+            // Short fade for snaking out sliders to allow for any body color to smoothly disappear.
+            sliderBody.transformsAt(time) { fadeOut(if (headWasHit && shouldSnakeOut) 0.04f else 0.24f) }
+        }
+
+        // A head still fading, hit too early, stays until it's faded.
+        if (!headCirclePiece.isAnimating) {
+            headCirclePiece.removeSelf()
+        }
+
+        // The ball stays where the slider ends and fades out, as osu!lazer's DrawableSliderBall.
+        ball.transformsAt(time) { fadeOut(BALL_FADE_OUT, Easing.OutQuad) }
+
+        tailCirclePiece.removeSelf()
+        approachCircle.removeSelf()
+        startArrow.removeSelf()
+        endArrow.removeSelf()
+        tickContainer.removeSelf()
     }
 
     override fun isJudged(): Boolean {
@@ -1290,37 +1314,6 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     }
 
     private companion object {
-
-        // What the slider shows as its end is judged, from the time its body starts fading. Hit or missed, it fades
-        // the same.
-        val STATES = timedStates<ArmedState, GameplaySlider> {
-            otherwise { time ->
-                if (isInRadius) {
-                    followCircle.playSliderEnd(hitObject.gameplayScale, time)
-                }
-
-                if (appearance.fadesOut) {
-                    sliderBody.removeSelf()
-                } else {
-                    // Short fade for snaking out sliders to allow for any body color to smoothly disappear.
-                    sliderBody.transformsAt(time) { fadeOut(if (headWasHit && shouldSnakeOut) 0.04f else 0.24f) }
-                }
-
-                // A head still fading, hit too early, stays until it's faded.
-                if (!headCirclePiece.isAnimating) {
-                    headCirclePiece.removeSelf()
-                }
-
-                // The ball stays where the slider ends and fades out, as osu!lazer's DrawableSliderBall.
-                ball.transformsAt(time) { fadeOut(BALL_FADE_OUT, Easing.OutQuad) }
-
-                tailCirclePiece.removeSelf()
-                approachCircle.removeSelf()
-                startArrow.removeSelf()
-                endArrow.removeSelf()
-                tickContainer.removeSelf()
-            }
-        }
 
         // How long the ball takes to fade out once the slider ends: osu!lazer's fade_out_time / 4.
         const val BALL_FADE_OUT = 0.45f / 4

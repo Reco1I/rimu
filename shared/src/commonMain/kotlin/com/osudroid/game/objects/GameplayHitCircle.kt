@@ -8,7 +8,6 @@ import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.ui.skin.MainCirclePiece
 import com.osudroid.ui.skin.SkinComponent
 import com.reco1l.verktex.ui.transformsAt
-import com.reco1l.verktex.ui.timedStates
 import kotlin.math.abs
 import kotlin.math.min
 import com.osudroid.skinning.config.OsuSkin
@@ -171,8 +170,26 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         }
     }
 
+    // What the circle shows as it's judged, from the time it is.
     override fun playState(state: ArmedState, time: Float) {
-        STATES.play(this, state, time)
+        when (state) {
+            ArmedState.Hit -> if (areBurstsShown()) {
+                // The circle bursts itself.
+                circlePiece.setCircleColor(comboColor)
+                circlePiece.setColor(1f, 1f, 1f)
+                burst(circlePiece, objectScale)
+            } else {
+                circlePiece.removeSelf()
+            }
+
+            ArmedState.Miss -> if (!circlePiece.isVisible || circlePiece.alpha == 0f) {
+                circlePiece.removeSelf()
+            } else {
+                circlePiece.transformsAt(time) { fadeOut(0.1f) }
+            }
+
+            ArmedState.Idle -> Unit
+        }
     }
 
     // Shakes the circle, as a press on it can't hit it: by osu!lazer's magnitude in the circle's own space.
@@ -263,30 +280,5 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
 
     override fun isJudged(): Boolean {
         return startHit
-    }
-
-    private companion object {
-
-        // What the circle shows as it's judged, from the time it is.
-        val STATES = timedStates<ArmedState, GameplayHitCircle> {
-            this[ArmedState.Hit] = {
-                if (areBurstsShown()) {
-                    // The circle bursts itself.
-                    circlePiece.setCircleColor(comboColor)
-                    circlePiece.setColor(1f, 1f, 1f)
-                    burst(circlePiece, objectScale)
-                } else {
-                    circlePiece.removeSelf()
-                }
-            }
-
-            this[ArmedState.Miss] = { time ->
-                if (!circlePiece.isVisible || circlePiece.alpha == 0f) {
-                    circlePiece.removeSelf()
-                } else {
-                    circlePiece.transformsAt(time) { fadeOut(0.1f) }
-                }
-            }
-        }
     }
 }

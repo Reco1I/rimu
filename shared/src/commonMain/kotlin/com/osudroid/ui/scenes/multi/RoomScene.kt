@@ -48,7 +48,7 @@ import com.osudroid.ui.scenes.modmenu.ModMenu
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.Verktex
-import com.reco1l.verktex.ui.StateTransitions
+import com.reco1l.verktex.ui.interactionTransitions
 import com.reco1l.verktex.ui.scaleTo
 import com.osudroid.ui.OsuColors
 import com.reco1l.verktex.ui.button
@@ -1384,7 +1384,7 @@ class RoomScene(
         // The height of a small badge: its text's line and its vertical padding.
         val MODS_INDICATOR_SIZE = 20f.dip
 
-        val BEATMAP_CARD_TRANSITIONS = StateTransitions().apply {
+        val BEATMAP_CARD_TRANSITIONS = interactionTransitions {
             idle { scaleTo(1f, 0.2f, Easing.OutQuint) }
             pressed { scaleTo(0.98f, 0.2f, Easing.OutQuint) }
             disabled { scaleTo(1f, 0.2f, Easing.OutQuint) }
