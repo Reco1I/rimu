@@ -1,6 +1,5 @@
 package com.osudroid.ui.scenes.multi
 
-import com.osudroid.ui.FadingEdges
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmField
 import com.osudroid.multiplayer.MultiplayerClient
@@ -356,7 +355,6 @@ class RoomScene(
                         width = Dimension.FillAvailable
                         height = Dimension.FillAvailable
                         scrollAxes = Axis.Y
-                        fadingEdge = FadingEdges.Vertical
                         clipping = ClipMode.Bounds
 
                         linearContainer {

@@ -3,7 +3,6 @@ package com.osudroid.ui.hud.editor
 import com.reco1l.verktex.ui.themed
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.FadingEdges
 import com.osudroid.ui.hud.GameplayState
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElements
@@ -87,7 +86,6 @@ class HUDElementPicker(private val editor: HUDEditorOverlay) : Modal(), IGamepla
                 width = fill()
                 height = fill()
                 scrollAxes = Axis.Y
-                fadingEdge = FadingEdges.Vertical
                 clipping = ClipMode.Bounds
                 +grid
             }

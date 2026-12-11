@@ -3,7 +3,6 @@ package com.osudroid.ui.scenes.beatmaplisting
 import com.osudroid.beatmaplisting.BeatmapModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.resources.Res
-import com.osudroid.ui.FadingEdges
 import com.osudroid.ui.OsuColors
 import com.osudroid.ui.StarRatingBadge
 import com.reco1l.verktex.data.Anchor
@@ -86,7 +85,6 @@ class BeatmapSetDetails(private val state: BeatmapListingState) : Modal() {
                     scrollableContainer {
                         width = fill()
                         scrollAxes = Axis.X
-                        fadingEdge = FadingEdges.Horizontal
                         showHorizontalIndicator = false
 
                         difficultyButtons = linearContainer {

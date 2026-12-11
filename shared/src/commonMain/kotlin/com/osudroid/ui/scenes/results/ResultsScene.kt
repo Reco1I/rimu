@@ -1,7 +1,6 @@
 package com.osudroid.ui.scenes.results
 
 import com.osudroid.online.api.ApiResult
-import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -418,7 +417,6 @@ abstract class ResultsScene(
      * Everything else, in a column of sections that scrolls.
      */
     private fun Container.details(showStatistics: Boolean) = scrollableContainer {
-        fadingEdge = FadingEdges.Vertical
         scrollAxes = Axis.Y
         width = fill()
         height = fill()

@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.modmenu
 
 import com.osudroid.OsuGame
 
-import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Colors
 import com.osudroid.mods.*
 import com.osudroid.mods.settings.*
@@ -63,7 +62,6 @@ class ModCustomizationView(
             scrollAxes = Axis.Y
             height = fill()
             clipping = ClipMode.Bounds
-            fadingEdge = FadingEdges.Vertical
             padding = Padding(16f.dip)
             background = Background.Color(themed { palette.inset.alpha(0.5f) })
 
@@ -76,7 +74,6 @@ class ModCustomizationView(
 
         // Settings
         settingsScroll = scrollableContainer {
-            fadingEdge = FadingEdges.Vertical
             scrollAxes = Axis.Y
             width = fill()
             height = fill()

@@ -1,7 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
 import com.reco1l.verktex.ui.themed
-import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.fill
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
@@ -153,7 +152,6 @@ class LobbyScene : ScaffoldScene() {
             }
 
             scrollableContainer {
-                fadingEdge = FadingEdges.Vertical
                 scrollAxes = Axis.Y
                 width = fill()
                 height = fill()

@@ -1,6 +1,5 @@
 package com.osudroid.ui.scenes.modmenu
 
-import com.osudroid.ui.FadingEdges
 import com.osudroid.utils.forEachTolerant
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -28,7 +27,6 @@ open class ModMenuSection(name: String, private val toggles: List<Button> = list
 
     init {
         scrollAxes = Axis.Y
-        fadingEdge = FadingEdges.Vertical
         width = 220f.dip
         height = fill()
         clipping = ClipMode.Bounds

@@ -3,7 +3,6 @@ package com.osudroid.ui.notifications
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
-import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ClipMode
@@ -99,7 +98,6 @@ class NotificationCenter(private val trigger: Button) : Modal() {
                     width = Dimension.FillAvailable
                     // The rows scrolled out of it stay under the header.
                     clipping = ClipMode.Bounds
-                    fadingEdge = FadingEdges.Vertical
                     scrollAxes = Axis.Y
                     showHorizontalIndicator = false
 

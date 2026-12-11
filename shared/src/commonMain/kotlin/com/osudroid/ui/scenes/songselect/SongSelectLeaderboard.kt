@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.songselect
 
 import com.osudroid.online.model.toModel
 import com.osudroid.online.api.ApiResult
-import com.osudroid.ui.FadingEdges
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
 import com.reco1l.verktex.texture.reference
@@ -139,7 +138,6 @@ class SongSelectLeaderboard : LinearContainer() {
                 width = fill()
                 height = fill()
                 scrollAxes = Axis.Y
-                fadingEdge = FadingEdges.Vertical
                 clipping = ClipMode.Bounds
                 alpha = 0f
                 isVisible = false

@@ -5,7 +5,6 @@ import com.osudroid.BeatmapSelection
 import com.osudroid.multiplayer.api.*
 import com.osudroid.multiplayer.api.data.*
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.FadingEdges
 import com.osudroid.ui.scenes.LoaderScene
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Axis
@@ -27,7 +26,6 @@ import kotlinx.coroutines.launch
 class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
     ScrollableContainer().apply {
     scrollAxes = Axis.Y
-    fadingEdge = FadingEdges.Vertical
     width = Dimension.FillAvailable
     clipping = ClipMode.Bounds
     padding = Padding(8f.dip, 0f.dip)

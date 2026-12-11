@@ -1,7 +1,6 @@
 package com.osudroid.ui.hud.editor
 
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.FadingEdges
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -102,7 +101,7 @@ class HUDLayerPanel(private val editor: HUDEditorOverlay) : Container() {
         width = fill()
         height = 0f.px
         scrollAxes = Axis.Y
-        fadingEdge = FadingEdges.Vertical
+        fadingEdge = 24f.dip
         clipping = ClipMode.Bounds
         +rowsContainer
     }

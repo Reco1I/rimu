@@ -1,6 +1,5 @@
 package com.osudroid.ui.scenes.modmenu
 
-import com.osudroid.ui.FadingEdges
 import kotlinx.coroutines.launch
 import com.reco1l.verktex.data.Color3
 import com.osudroid.OsuGame
@@ -211,7 +210,6 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
                         anchor = Anchor.CenterLeft
                         origin = Anchor.CenterLeft
                         scrollAxes = Axis.X
-                        fadingEdge = FadingEdges.Horizontal
                         clipping = ClipMode.Bounds
 
                         selectedModsIndicator = ModsIndicator()

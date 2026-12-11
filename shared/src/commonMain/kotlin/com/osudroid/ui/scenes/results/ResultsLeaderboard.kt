@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.results
 
 import com.osudroid.OsuGame
 
-import com.osudroid.ui.FadingEdges
 import com.reco1l.verktex.data.Color3
 import com.osudroid.multiplayer.api.data.WinCondition
 import com.osudroid.scoring.ScoreInfo
@@ -54,7 +53,6 @@ class ResultsLeaderboard(
             width = fill()
             height = fill()
             clipping = ClipMode.Bounds
-            fadingEdge = FadingEdges.Vertical
             showVerticalIndicator = false
 
             linearContainer {
