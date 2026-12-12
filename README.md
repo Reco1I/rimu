@@ -5,6 +5,8 @@ rimu! is a free-to-play circle clicking rhythm game for Android and desktop (Lin
 the game hatched by the [osu!](https://osu.ppy.sh/home) community, and shares its folder with it: the beatmaps, skins and
 replays in `osu!droid/` are rimu!'s too.
 
+**Special thanks to Dekyoura for the original idea and name**
+
 ## Status
 
 rimu! is under constant development. Features are being added and bugs fixed, but it's playable and fun!
