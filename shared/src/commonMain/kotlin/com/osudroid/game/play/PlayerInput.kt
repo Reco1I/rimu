@@ -81,8 +81,7 @@ class PlayerInput(
         cursorEvent.trackTime = time * 1000
         cursorEvent.offset = offset.toDouble()
 
-        // Smoothed when the setting asks, but for a press: the finger was put down there.
-        sprite?.moveTo(cursorEvent.playfieldPosition.x, cursorEvent.playfieldPosition.y, snaps = action == PointerEvent.Action.Down)
+        sprite?.setPosition(cursorEvent.playfieldPosition.x, cursorEvent.playfieldPosition.y)
 
         when {
             action == PointerEvent.Action.Down -> {

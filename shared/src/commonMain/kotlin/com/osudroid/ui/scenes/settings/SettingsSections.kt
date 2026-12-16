@@ -415,17 +415,6 @@ val gameplaySection = listOf(
                 step = 1f,
                 valueFormatter = { "${it / 100f}x" }
             ),
-            SettingsOption(
-                type = Type.Slider,
-                key = "cursorSmoothing",
-                setting = OsuSettings.CursorSmoothing,
-                title = Res.string.opt_cursor_smoothing_title,
-                summary = Res.string.opt_cursor_smoothing_summary,
-                min = 0f,
-                max = 100f,
-                step = 1f,
-                valueFormatter = { if (it <= 0f) Res.string.opt_cursor_smoothing_off.toString() else "${it.toInt()}%" }
-            ),
         )
     ),
 

@@ -19,10 +19,8 @@ import com.reco1l.verktex.ui.rotateTo
 import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.transitionSlot
 import com.osudroid.skinning.config.OsuSkin
-import kotlin.math.pow
 import kotlin.math.sqrt
 import com.reco1l.verktex.graphics.BlendMode
-import com.reco1l.verktex.time.FrameClock
 
 /**
  * A cursor's look, the skin's [CursorPiece], which grows while it's pressed.
@@ -125,21 +123,6 @@ open class CursorEntity : Container() {
         ?.let { CursorTrail(cursorSprite, it) }
     private var isShowing = false
 
-    /**
-     * How long the cursor takes to cover half the way to where it's moved ([moveTo]), in seconds of real time, 0 for
-     * it to be there right away. It's only what's shown: the cursor's events are where the pointer is.
-     */
-    var smoothingHalfLife = 0f
-
-    // Where the cursor goes, and where it's drawn on its way there, in the playfield.
-    private var targetX = 0f
-    private var targetY = 0f
-    private var shownX = 0f
-    private var shownY = 0f
-
-    // The engine's time the cursor was last moved towards its target, NaN when it was put there.
-    private var lastSmoothedTime = Float.NaN
-
 
     init {
         origin = Anchor.Center
@@ -153,47 +136,6 @@ open class CursorEntity : Container() {
     // It keeps its size whatever the size of the layer, the cursor can be bigger than the playfield.
     override fun adjustParentConstraints(constraints: LayoutConstraints) =
         LayoutConstraints(0f, Float.POSITIVE_INFINITY, 0f, Float.POSITIVE_INFINITY)
-
-    /**
-     * Moves the cursor to [x] and [y], in the playfield: on its way there over the following frames when it's smoothed
-     * ([smoothingHalfLife]), unless it [snaps] there, as when the pointer is put down.
-     */
-    fun moveTo(x: Float, y: Float, snaps: Boolean = false) {
-        targetX = x
-        targetY = y
-
-        if (snaps || smoothingHalfLife <= 0f) {
-            placeAt(x, y)
-            lastSmoothedTime = Float.NaN
-        }
-    }
-
-    private fun placeAt(x: Float, y: Float) {
-        shownX = x
-        shownY = y
-        setPosition(x, y)
-    }
-
-    override fun onUpdate(clock: FrameClock) {
-        super.onUpdate(clock)
-
-        if (smoothingHalfLife <= 0f) {
-            return
-        }
-
-        // On the engine's clock: the gameplay's can be fast-forwarded or rate-adjusted, and updates this more than
-        // once a frame while it catches up.
-        val now = Verktex.clock.time
-        val elapsed = if (lastSmoothedTime.isNaN()) 0f else now - lastSmoothedTime
-        lastSmoothedTime = now
-
-        if (elapsed <= 0f || shownX == targetX && shownY == targetY) {
-            return
-        }
-
-        val progress = 1f - 2f.pow(-elapsed / smoothingHalfLife)
-        placeAt(shownX + (targetX - shownX) * progress, shownY + (targetY - shownY) * progress)
-    }
 
     fun setShowing(showing: Boolean) {
         if (!showing) {
