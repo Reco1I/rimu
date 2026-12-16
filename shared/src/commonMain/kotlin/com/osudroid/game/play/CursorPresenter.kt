@@ -5,6 +5,7 @@ import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
 import com.osudroid.game.Playfield
+import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Platform
 import com.osudroid.replay.Replay
 import com.osudroid.ui.game.CursorEntity
@@ -46,7 +47,11 @@ class CursorPresenter(
 
 
     init {
-        cursorSprites?.forEach { it.attachToScene(layer) }
+        // The player's cursors are smoothed as the setting asks, a replay's snap to its movements (update).
+        cursorSprites?.forEach {
+            it.smoothingHalfLife = OsuSettings.cursorSmoothingHalfLife
+            it.attachToScene(layer)
+        }
 
         aimSprite?.let {
             // From the center of the playfield.
@@ -79,7 +84,8 @@ class CursorPresenter(
                 val latestEvent = cursor.latestEvent
 
                 if (replaying && latestEvent != null) {
-                    sprite.setPosition(latestEvent.playfieldPosition.x, latestEvent.playfieldPosition.y)
+                    // A replay's movements are moved between already, they aren't smoothed.
+                    sprite.moveTo(latestEvent.playfieldPosition.x, latestEvent.playfieldPosition.y, snaps = true)
                     sprite.setShowing(!latestEvent.isActionUp)
                 }
 

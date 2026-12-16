@@ -248,4 +248,7 @@
     <string name="config_backup_exported_to">Settings exported to %s</string>
     <string name="opt_import_archives_title">Import beatmaps and skins</string>
     <string name="opt_import_archives_summary">Import beatmap sets (.osz) and skins (.osk) from files on your device</string>
+    <string name="opt_cursor_smoothing_title">Cursor smoothing</string>
+    <string name="opt_cursor_smoothing_summary">Eases the cursor towards your finger between touch samples. Only what\'s shown: hits are judged where you touch. Higher values look smoother but trail further behind.</string>
+    <string name="opt_cursor_smoothing_off">Off</string>
 </resources>

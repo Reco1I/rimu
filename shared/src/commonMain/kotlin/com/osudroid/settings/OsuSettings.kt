@@ -70,6 +70,7 @@ object OsuSettings {
     @JvmField val SnakingOutSliders = key("snakingOutSliders", true)
     @JvmField val BackgroundBrightness = key("bgbrightness", 25f, bounds = 0..100)
     @JvmField val CursorSize = key("cursorSize", 50, bounds = 25..300)
+    @JvmField val CursorSmoothing = key("cursorSmoothing", 0, bounds = 0..100)
     @JvmField val BurstEffects = key("bursts", true)
     @JvmField val HitLighting = key("hitlighting", false)
     @JvmField val ShowCursor = key("showcursor", false)
@@ -181,6 +182,15 @@ object OsuSettings {
     @JvmStatic
     val cursorSize: Float
         get() = Settings[CursorSize] / 100f
+
+    /**
+     * How long the player's cursor takes to cover half the way to the pointer, in seconds, 0 for no smoothing: up to
+     * [MAX_CURSOR_SMOOTHING_HALF_LIFE] as the cursor smoothing setting goes to 100.
+     */
+    val cursorSmoothingHalfLife: Float
+        get() = Settings[CursorSmoothing] / 100f * MAX_CURSOR_SMOOTHING_HALF_LIFE
+
+    private const val MAX_CURSOR_SMOOTHING_HALF_LIFE = 0.03f
 
     /**
      * The size of the playfield, from 0.5 to 1 of the screen.
