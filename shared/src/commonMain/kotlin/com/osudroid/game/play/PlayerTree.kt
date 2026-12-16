@@ -8,6 +8,7 @@ import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
+import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.time.FrameStableClock
@@ -19,8 +20,8 @@ import com.reco1l.verktex.ui.container.ScalingContainer
  * The components of an attempt's scene, from the back to the front:
  *
  * - [backgroundLayer], the video of the beatmap, over the game's background;
- * - the gameplay space, 1280 wide as osu!droid's, scaled to the width of the window, with the [playfield] in it,
- *   scaled and moved by the playfield size settings, which holds:
+ * - the gameplay space, 1280 wide as osu!droid's, scaled to the width of the window's safe area and kept in it, with
+ *   the [playfield] in it, scaled and moved by the playfield size settings, which holds:
  *   - [behindObjects], the fail animation's;
  *   - [objectPlayfield], the hit objects and the cursors, in osu!pixels;
  *   - [overObjects], the break screen.
@@ -53,6 +54,11 @@ class PlayerTree(clock: FrameStableClock) {
         override fun onInputEvent(event: InputEvent) = false
     }
 
+    // Keeps the gameplay space out of the window's cutouts, the background still covering them.
+    private val safeAreaLayer = fillingLayer().apply {
+        padding = extendIntoSafeArea()
+    }
+
     val playfield = fillingLayer()
 
     val behindObjects = fillingLayer()
@@ -68,11 +74,13 @@ class PlayerTree(clock: FrameStableClock) {
         gameplaySpace.referenceSize = Vec2(Playfield.SPACE_WIDTH, 720f)
         playfield.scaleOrigin = Anchor.TopLeft
 
-        // Objects can be loaded before the first layout, the space is as wide as the window in proportion.
+        // Objects can be loaded before the first layout, the space is as wide as the window's safe area in proportion.
         val window = Verktex.graphics.window
+        val (left, top, right, bottom) = Verktex.windowSafeArea
         objectPlayfield.setSpaceSize(
             Playfield.SPACE_WIDTH,
-            Playfield.SPACE_WIDTH * window.windowHeight / window.windowWidth.coerceAtLeast(1)
+            Playfield.SPACE_WIDTH * (window.windowHeight - top - bottom) /
+                (window.windowWidth - left - right).coerceAtLeast(1f)
         )
 
         playfield += behindObjects
@@ -81,8 +89,10 @@ class PlayerTree(clock: FrameStableClock) {
 
         gameplaySpace += playfield
 
+        safeAreaLayer += gameplaySpace
+
         gameplay += backgroundLayer
-        gameplay += gameplaySpace
+        gameplay += safeAreaLayer
         root += gameplay
 
         root.timing.source = clock

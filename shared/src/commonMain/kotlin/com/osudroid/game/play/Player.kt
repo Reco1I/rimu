@@ -57,6 +57,7 @@ import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
@@ -190,11 +191,13 @@ abstract class Player(
 
     /**
      * The layer the [hud] is in, which the HUD's entrance animates: the HUD scales itself to the window, as a
-     * [com.reco1l.verktex.ui.container.ScalingContainer], so its own scale can't be animated.
+     * [com.reco1l.verktex.ui.container.ScalingContainer], so its own scale can't be animated. It keeps the HUD out of the
+     * window's cutouts.
      */
     val hudLayer = Container().apply {
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
+        padding = extendIntoSafeArea()
     }
 
     private lateinit var breakOverlay: BreakOverlay
@@ -279,6 +282,9 @@ abstract class Player(
 
     // The time the play started at, in seconds, see initialStartTime.
     private var startTime = 0f
+
+    // Where the attempt starts, early enough for the first object, the lead-in and the video (prepareClockStart).
+    private var preparedStartTime = 0f
 
     // The time the skip overlay skips to, in seconds.
     private var skipTime = 0f
@@ -521,6 +527,9 @@ abstract class Player(
         // Ensure the video has time to start. Even when the video isn't shown, the offset is applied, so that everyone
         // in multiplayer starts at the same time regardless of the setting.
         clock.seek(min(clock.time, video.offset))
+
+        // Kept for start(), whose change of the clock's source moves it to the music's time.
+        preparedStartTime = clock.time
     }
 
     // The color of the slider borders: the skin's, otherwise the beatmap's, otherwise the beatmap skin's.
@@ -712,8 +721,8 @@ abstract class Player(
         clock.userGlobalOffset = OsuSettings.offset / 1000
         clock.userBeatmapOffset = beatmapOffset / 1000f
 
-        val firstObjectTimePreempt = playableBeatmap.hitObjects.objects[0].timePreempt.toFloat() / 1000
-        clock.seek(min(clock.time, firstObjectStartTime - firstObjectTimePreempt))
+        // Changing the source took the music's time: back to where the attempt was prepared to start.
+        clock.seek(preparedStartTime)
         startTime = clock.time
 
         music.volume = OsuSettings.musicVolume

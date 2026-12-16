@@ -10,6 +10,7 @@ import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
+import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
@@ -287,12 +288,19 @@ class ReplayControls : Container() {
             colorEnd = Color4(0f, 0f, 0f, 0.6f)
         }
 
-        +leftSeekFeedback
-        +rightSeekFeedback
-        +holdIndicator
-        +bar
-        +speedPopup
-        +optionsPopup
+        // The controls keep out of the window's cutouts, the gradient covers them.
+        +Container().apply {
+            width = fill()
+            height = fill()
+            padding = extendIntoSafeArea()
+
+            +leftSeekFeedback
+            +rightSeekFeedback
+            +holdIndicator
+            +bar
+            +speedPopup
+            +optionsPopup
+        }
     }
 
 
