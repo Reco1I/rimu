@@ -1,6 +1,8 @@
 package com.osudroid.ui.scenes.settings
 
 import com.osudroid.OsuGame
+import com.osudroid.OsuGameHost
+import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.osudroid.BeatmapSelection
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.loading.PlayRequest
@@ -659,12 +661,42 @@ private fun graphicsBackendOption(): SettingsOption? {
 
             // The engine keeps the backend it was initialized with until the game restarts.
             if (selected == GPUBackend.Vulkan.name) {
-                Toasts.showLong(Res.string.opt_graphics_backend_vulkan_experimental)
+                askToRestart(Res.string.opt_graphics_backend_vulkan_experimental)
             } else {
-                Toasts.showLong(Res.string.opt_graphics_backend_restart)
+                askToRestart(Res.string.opt_graphics_backend_restart)
             }
         }
     )
+}
+
+/**
+ * Asks to restart the game for a setting the engine only reads when it starts, telling [message] (why, what the change
+ * does). The game restarts right away when confirmed, the change waits for the next start otherwise. Hosts that can't
+ * restart the game ([OsuGameHost.canRestart]) only tell it.
+ */
+private fun askToRestart(message: CharSequence) {
+    val host = OsuGameHost.current
+    if (!host.canRestart) {
+        Toasts.showLong(message)
+        return
+    }
+
+    MessageDialog().apply {
+        title = Res.string.restart_dialog_title
+        text = message
+        addButton {
+            text = Res.string.restart_dialog_restart
+            variant = Button.Variant.Solid
+            onActionUp = {
+                hide()
+                host.restart()
+            }
+        }
+        addButton {
+            text = Res.string.restart_dialog_later
+            onActionUp = { hide() }
+        }
+    }.show()
 }
 
 /**
@@ -714,9 +746,9 @@ private fun audioBackendOption(): SettingsOption? {
 
             // The engine keeps the backend it was initialized with until the game restarts.
             if (selected == AudioBackend.Oboe.name) {
-                Toasts.showLong(Res.string.opt_audio_backend_oboe_experimental)
+                askToRestart(Res.string.opt_audio_backend_oboe_experimental)
             } else {
-                Toasts.showLong(Res.string.opt_audio_backend_restart)
+                askToRestart(Res.string.opt_audio_backend_restart)
             }
         }
     )
@@ -936,19 +968,6 @@ val advancedSection = listOf(
     SettingsCategory(
         title = Res.string.opt_category_miscellaneous,
         options = listOf(
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "forceMaxRefreshRate",
-                setting = OsuSettings.ForceMaxRefreshRate,
-                title = Res.string.opt_force_max_refresh_rate_title,
-                summary = Res.string.opt_force_max_refresh_rate_summary,
-                onAttach = { component ->
-                    component.isVisible = Platform.canForceMaxRefreshRate
-                },
-                onChange = { value ->
-                    Platform.forceMaxRefreshRate = value as Boolean
-                }
-            ),
             SettingsOption(
                 type = Type.Checkbox,
                 key = "fps",

@@ -7,6 +7,7 @@ import com.osudroid.debug.QuickPlay
 import com.reco1l.verktex.PlatformApplication
 import com.reco1l.verktex.desktop.DesktopGameHost
 import java.io.File
+import java.lang.management.ManagementFactory
 import java.util.Properties
 import kotlinx.coroutines.launch
 
@@ -35,6 +36,21 @@ class OsuDesktop(
         if (screenshot != null) {
             captureScreenshot(screenshot, screenshotDelaySeconds)
         }
+    }
+
+    /**
+     * Whether the game asked to be started again once the window closed, see [restart].
+     */
+    var isRestartRequested = false
+        private set
+
+    override val canRestart: Boolean
+        get() = true
+
+    // The window closes and main() starts the game again once the engine stopped, so both don't run at once.
+    override fun restart() {
+        isRestartRequested = true
+        close()
     }
 
     override fun onGameStarted() {
@@ -96,6 +112,27 @@ private fun locateBundledFFmpeg() {
     }
 }
 
+/**
+ * Starts the game again in a new process, with the same Java runtime, options and class path, and without this one's
+ * arguments (a screenshot or a quick play are for one run).
+ */
+private fun relaunch() {
+    val java = File(System.getProperty("java.home"), "bin/java").absolutePath
+    val command = buildList {
+        add(java)
+        addAll(ManagementFactory.getRuntimeMXBean().inputArguments)
+        add("-cp")
+        add(System.getProperty("java.class.path"))
+        add("com.osudroid.desktop.OsuDesktopKt")
+    }
+
+    try {
+        ProcessBuilder(command).inheritIO().start()
+    } catch (e: Exception) {
+        System.err.println("Couldn't restart the game: ${e.message}")
+    }
+}
+
 fun main(args: Array<String>) {
     locateBundledFFmpeg()
 
@@ -122,7 +159,12 @@ fun main(args: Array<String>) {
         i++
     }
 
-    OsuDesktop(screenshot, delay, quickPlay, quickPlayAutoplay).run()
+    val game = OsuDesktop(screenshot, delay, quickPlay, quickPlayAutoplay)
+    game.run()
+
+    if (game.isRestartRequested) {
+        relaunch()
+    }
 
     // Idle connection pools would keep the process alive for a while.
     kotlin.system.exitProcess(0)

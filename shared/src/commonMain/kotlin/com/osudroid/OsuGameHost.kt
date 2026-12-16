@@ -52,6 +52,20 @@ interface OsuGameHost : GameHost {
         throw UnsupportedOperationException("Key attestation isn't available on ${Platform.target.name}")
 
 
+    /**
+     * Whether [restart] can restart the game.
+     */
+    val canRestart: Boolean
+        get() = false
+
+
+    /**
+     * Closes the game and starts it again, e.g. for a setting the engine only reads when it starts. Saves the settings
+     * first. Hosts that can't do nothing, see [canRestart].
+     */
+    fun restart() = Unit
+
+
     companion object {
 
         /**

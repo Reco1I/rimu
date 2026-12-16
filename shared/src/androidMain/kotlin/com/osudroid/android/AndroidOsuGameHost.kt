@@ -5,6 +5,7 @@ import com.osudroid.beatmaplisting.BeatmapListing
 import android.os.Build
 import com.osudroid.online.auth.SessionKey
 import com.osudroid.DeviceInfo
+import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Intent
 import android.content.res.Configuration
@@ -25,6 +26,7 @@ import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.PlatformApplication
@@ -342,6 +344,20 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         get() = true
 
     override suspend fun createAttestedSessionKey(challenge: ByteArray): SessionKey = AndroidSessionKey.generate(challenge)
+
+    override val canRestart: Boolean
+        get() = true
+
+    override fun restart() {
+        Settings.flush()
+
+        Platform.runOnMainThread {
+            // This activity again, in a new task and a new process, so the engine starts over and reads the settings
+            // it only reads when it starts (the graphics and audio backends).
+            startActivity(Intent.makeRestartActivityTask(ComponentName(this, javaClass)))
+            Runtime.getRuntime().exit(0)
+        }
+    }
 
     //endregion
 

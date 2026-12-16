@@ -191,8 +191,6 @@ object OsuGame {
             // The splash can't be gone back to.
             Verktex.resetScenes(menu)
 
-            Platform.forceMaxRefreshRate = Settings[OsuSettings.ForceMaxRefreshRate]
-
             FrameRateMonitor.start()
         }
     }

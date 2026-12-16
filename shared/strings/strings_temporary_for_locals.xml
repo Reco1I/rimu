@@ -10,6 +10,9 @@
     <string name="unstable_frame_rate_title">Unstable frame rate</string>
     <string name="unstable_frame_rate_text">The frame rate has been unstable. Lowering the resolution in the graphics settings may improve it.</string>
     <string name="unstable_frame_rate_action">Open settings</string>
+    <string name="restart_dialog_title">Restart required</string>
+    <string name="restart_dialog_restart">Restart now</string>
+    <string name="restart_dialog_later">Later</string>
     <string name="opt_graphics_backend_title">Graphics backend</string>
     <string name="opt_graphics_backend_summary">The graphics API the game renders with. Applied after restarting the game.</string>
     <string name="opt_graphics_backend_restart">Restart the game to apply the new graphics backend.</string>

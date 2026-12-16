@@ -62,7 +62,6 @@ object OsuSettings {
     @JvmField val ShowFirstApproachCircle = key("showfirstapproachcircle", false)
     @JvmField val EnableVideo = key("enableVideo", false)
     @JvmField val NoChangeDimInBreaks = key("noChangeDimInBreaks", false)
-    @JvmField val ForceMaxRefreshRate = key("forceMaxRefreshRate", false)
     @JvmField val PlayfieldSize = key("playfieldSize", 100, bounds = 50..100)
     @JvmField val PlayfieldHorizontalPosition = key("playfieldHorizontalPosition", 50, bounds = 0..100)
     @JvmField val PlayfieldVerticalPosition = key("playfieldVerticalPosition", 50, bounds = 0..100)
