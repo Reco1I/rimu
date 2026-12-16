@@ -117,8 +117,9 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         test("Setup guide") {
             useGameContext()
-            listOf("Early development", "Language", "Beatmaps", "Audio").forEachIndexed { i, name ->
-                subsection(name) { scene(SetupGuide(initialPage = i)) }
+            // With osu!droid's page, which only shows where osu!droid is installed.
+            listOf("Early development", "Language", "osu!droid", "Beatmaps", "Audio").forEachIndexed { i, name ->
+                subsection(name) { scene(SetupGuide(initialPage = i, showsOsuDroidPage = true)) }
             }
         }
 

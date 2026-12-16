@@ -21,8 +21,11 @@ import kotlinx.coroutines.withContext
  * Getting beatmaps: importing osu!droid's (when its folder has some that weren't), importing archives
  * the player picks, or downloading from the beatmap listing. The size of the library follows the
  * imports as they end.
+ *
+ * @param offersOsuDroidImport Whether the page offers osu!droid's beatmaps and skins, which it doesn't
+ * when the guide has an [OsuDroidPage] for them.
  */
-class BeatmapsPage : SetupPage() {
+class BeatmapsPage(private val offersOsuDroidImport: Boolean = true) : SetupPage() {
 
     override val title = "Get beatmaps"
 
@@ -62,6 +65,10 @@ class BeatmapsPage : SetupPage() {
 
     override fun onShown() {
         updateLibrarySize()
+
+        if (!offersOsuDroidImport) {
+            return
+        }
 
         // Whether osu!droid's folder has anything rimu! didn't import, which the button then counts.
         pendingJob?.cancel()

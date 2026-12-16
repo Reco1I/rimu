@@ -53,6 +53,14 @@ interface OsuGameHost : GameHost {
 
 
     /**
+     * Whether osu!droid is installed on the device, whose beatmaps and skins the setup guide then offers to import.
+     * Hosts that can't tell return false.
+     */
+    val isOsuDroidInstalled: Boolean
+        get() = false
+
+
+    /**
      * Whether [restart] can restart the game.
      */
     val canRestart: Boolean

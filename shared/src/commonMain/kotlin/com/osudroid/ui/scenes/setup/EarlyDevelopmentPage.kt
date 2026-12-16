@@ -29,8 +29,13 @@ class EarlyDevelopmentPage : SetupPage() {
                 "between versions without notice."
         )
         paragraph(
-            "Some features are missing or unfinished. Storyboards aren't drawn yet, and multiplayer on " +
-                "desktop hasn't been tried much. A bug could also affect your scores and replays."
+            "Some features are missing or unfinished: storyboards aren't drawn yet, and there are no online " +
+                "features (leaderboards, score submission, multiplayer) for now. A bug could also affect the " +
+                "scores and replays you set in rimu!"
+        )
+        paragraph(
+            "rimu! is its own game, separate from osu!droid: nothing you play here is submitted anywhere, and " +
+                "your osu!droid account, scores and files aren't affected."
         )
         paragraph(
             "If something breaks or feels wrong, please tell us: reports are what make the game better."

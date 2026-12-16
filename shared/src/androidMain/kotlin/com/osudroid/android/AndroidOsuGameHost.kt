@@ -8,6 +8,7 @@ import com.osudroid.DeviceInfo
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -348,6 +349,14 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     override val canRestart: Boolean
         get() = true
 
+    override val isOsuDroidInstalled: Boolean
+        get() = try {
+            packageManager.getPackageInfo(OSU_DROID_PACKAGE, 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
     override fun restart() {
         Settings.flush()
 
@@ -364,5 +373,8 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
 
     private companion object {
         const val GIBIBYTE = 1073741824.0
+
+        // osu!droid's application id, on Google Play.
+        const val OSU_DROID_PACKAGE = "ru.nsu.ccfit.zuev.osuplus"
     }
 }
