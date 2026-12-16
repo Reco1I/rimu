@@ -185,6 +185,7 @@
     <string name="notifications_clear">Clear</string>
     <string name="notifications_empty">Nothing to see here.</string>
     <string name="notifications_just_now">Just now</string>
+    <string name="notifications_swipe_to_dismiss">Swipe to dismiss</string>
     <string name="notifications_minutes_ago">%d min ago</string>
     <string name="notifications_hours_ago">%d h ago</string>
     <string name="notification_library_title">Library</string>

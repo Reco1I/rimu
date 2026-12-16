@@ -15,7 +15,8 @@ import com.reco1l.verktex.ui.toast.Toast
 
 /**
  * A notification in the [NotificationCenter]: a [Toast] with what a task shows while it runs, a
- * loading indicator ([isIndeterminate]) or a progress bar ([progress]), and a button ([setAction]).
+ * loading indicator ([isIndeterminate]) or a progress bar ([progress]), and a button below the text
+ * ([setAction]).
  */
 class NotificationRow : Toast() {
 
@@ -44,9 +45,7 @@ class NotificationRow : Toast() {
     }
 
     private val actionButton = TextButton().apply {
-        anchor = Anchor.CenterRight
-        origin = Anchor.CenterRight
-        variant = Button.Variant.Ghost
+        variant = Button.Variant.Soft
         density = Button.Density.Small
         isVisible = false
     }
@@ -72,15 +71,15 @@ class NotificationRow : Toast() {
 
 
     init {
-        // Before the text, and the button between it and the close button.
+        // Before the text, and the progress and the button below it.
         add(0, loadingIndicator)
-        body += progressTrack
-        add(childCount - 1, actionButton)
+        addToBody(progressTrack)
+        addToBody(actionButton)
     }
 
 
     /**
-     * Shows a button labeled [text] after the text, which calls [onClick], or removes it when
+     * Shows a button labeled [text] below the text, which calls [onClick], or removes it when
      * [text] is null.
      */
     fun setAction(text: CharSequence?, onClick: () -> Unit = {}) {

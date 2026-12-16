@@ -134,6 +134,9 @@ object OsuGame {
         Sounds.sampleVolume = OsuSettings.soundVolume
         Settings.observe(OsuSettings.SoundVolume) { Sounds.sampleVolume = OsuSettings.soundVolume }
 
+        // Toasts and notifications tell, on touch platforms, that they can be swiped away.
+        Toasts.swipeHint = Res.string.notifications_swipe_to_dismiss
+
         // Debug builds log the frames that stall, with what they spent their time on. Setting
         // PerformanceStats.slowComponentThreshold too logs the component that took long, at a cost on every frame.
         if (Platform.application.isDebug) {
