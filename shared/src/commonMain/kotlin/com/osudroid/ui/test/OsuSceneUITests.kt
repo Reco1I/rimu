@@ -38,6 +38,8 @@ import com.osudroid.ui.scenes.multi.RoomChat
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.settings.graphicsSection
 import com.osudroid.ui.scenes.songselect.SongSelect
+import com.osudroid.ui.scenes.songselect.SongSelectFilterBar
+import com.osudroid.ui.scenes.songselect.BeatmapGrouping
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.testing.UITestStage
@@ -70,6 +72,8 @@ import com.reco1l.verktex.ui.container.RecyclerContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.control.SeekBar
 import com.reco1l.verktex.ui.control.TextInput
+import com.reco1l.verktex.ui.TextButton
+import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import kotlin.time.Clock
 
@@ -214,6 +218,43 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             step("Clear the search") {
                 input.click { findComponent<TextInput>(songSelect) }
                 input.erase()
+            }
+            // The filter bar's buttons: sort, collections and favorites.
+            fun filterButton(index: Int) = findComponent<SongSelectFilterBar>(songSelect)?.let { findComponents<IconButton>(it).getOrNull(index) }
+            // Menus open in the overlays' host, or the scene.
+            fun menuButton(text: String) = (Verktex.overlayHost ?: songSelect).let { host ->
+                findComponent<TextButton>(host) { it.text.toString() == text }
+            }
+
+            step("Sort by star rating, descending") {
+                input.click { filterButton(0) }
+                input.wait(0.3f)
+                input.click { menuButton("Star rating") }
+                input.wait(0.3f)
+                // A press out of the menu closes it.
+                input.click { findComponent<TextInput>(songSelect) }
+            }
+            step("Show each difficulty") {
+                input.click { filterButton(0) }
+                input.wait(0.3f)
+                input.click { menuButton(BeatmapGrouping.Difficulty.label) }
+                input.wait(0.3f)
+                input.click { findComponent<TextInput>(songSelect) }
+            }
+            step("Show favorites only") { input.click { filterButton(2) } }
+            step("Show every beatmap") { input.click { filterButton(2) } }
+            step("Open the collections") {
+                input.click { filterButton(1) }
+                input.wait(0.4f)
+                input.click { findComponent<TextInput>(songSelect) }
+            }
+            step("Show the sets by title again") {
+                input.click { filterButton(0) }
+                input.wait(0.3f)
+                input.click { menuButton(BeatmapGrouping.BeatmapSet.label) }
+                input.click { menuButton("Title") }
+                input.wait(0.3f)
+                input.click { findComponent<TextInput>(songSelect) }
             }
             step("Select the first set") { input.click { setPanel(0)?.button } }
             step("Play its first beatmap") {

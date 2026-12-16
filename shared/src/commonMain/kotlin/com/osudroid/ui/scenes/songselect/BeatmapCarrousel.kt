@@ -95,6 +95,11 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     var panelOverhang = 0f
         private set
 
+    /**
+     * The panels' entrance, swiping in from the right, see [ListEntrance].
+     */
+    val entrance = ListEntrance(this, fromLeft = false)
+
 
     // The selected item and its position in the content, panels above it change their size while
     // collapsing and the scroll follows them so the selected one doesn't move.
@@ -163,6 +168,8 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
                 (panel as BeatmapPanel).curveOffset = curveOffsetOf(panel)
             }
         }
+
+        entrance.onLayout()
     }
 
     private fun keepSelectedPanelInPlace() {

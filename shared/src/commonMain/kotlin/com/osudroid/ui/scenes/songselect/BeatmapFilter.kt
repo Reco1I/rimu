@@ -3,18 +3,22 @@ package com.osudroid.ui.scenes.songselect
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetInfo
 import com.osudroid.difficulty.DifficultyAlgorithm
+import com.reco1l.verktex.localization.formatString
 
 /**
  * The order of the beatmaps in the song select.
+ *
+ * @property isDescendingByDefault The direction picking the order sets: text from A to Z, numeric
+ * statistics highest first, as the old song menu did.
  */
-enum class BeatmapSortOrder(val label: String) {
+enum class BeatmapSortOrder(val label: String, val isDescendingByDefault: Boolean = false) {
     Title("Title"),
     Artist("Artist"),
     Creator("Creator"),
-    DateImported("Date imported"),
-    Bpm("BPM"),
-    StarRating("Star rating"),
-    Length("Length")
+    DateImported("Date imported", true),
+    Bpm("BPM", true),
+    StarRating("Star rating", true),
+    Length("Length", true)
 }
 
 /**
@@ -45,6 +49,11 @@ data class BeatmapFilter(
      */
     val query: String = "",
     val sortOrder: BeatmapSortOrder = BeatmapSortOrder.Title,
+
+    /**
+     * Whether [sortOrder] goes from the highest value (or the end of the alphabet) to the lowest.
+     */
+    val isDescending: Boolean = sortOrder.isDescendingByDefault,
     val grouping: BeatmapGrouping = BeatmapGrouping.BeatmapSet,
 
     /**
@@ -109,21 +118,46 @@ data class BeatmapFilter(
         fun text(selector: (BeatmapInfo) -> String) =
             compareBy<BeatmapSetInfo, String>(String.CASE_INSENSITIVE_ORDER) { selector(it.beatmaps[0]) }
 
-        // Numeric statistics put the highest first, as the old song menu did.
-        fun <T : Comparable<T>> highestFirst(selector: (BeatmapInfo) -> T) =
-            compareByDescending<BeatmapSetInfo> { set -> set.beatmaps.maxOf(selector) }
+        // A set's numeric statistic is its highest difficulty's.
+        fun <T : Comparable<T>> highest(selector: (BeatmapInfo) -> T) =
+            compareBy<BeatmapSetInfo> { set -> set.beatmaps.maxOf(selector) }
 
         val primary = when (sortOrder) {
             BeatmapSortOrder.Title -> text { it.title }
             BeatmapSortOrder.Artist -> text { it.artist }
             BeatmapSortOrder.Creator -> text { it.creator }
-            BeatmapSortOrder.DateImported -> highestFirst { it.dateImported }
-            BeatmapSortOrder.Bpm -> highestFirst { it.bpmMax }
-            BeatmapSortOrder.StarRating -> highestFirst { it.getStarRating(algorithm) }
-            BeatmapSortOrder.Length -> highestFirst { it.length }
+            BeatmapSortOrder.DateImported -> highest { it.dateImported }
+            BeatmapSortOrder.Bpm -> highest { it.bpmMax }
+            BeatmapSortOrder.StarRating -> highest { it.getStarRating(algorithm) }
+            BeatmapSortOrder.Length -> highest { it.length }
         }
 
-        return primary.then(text { it.title }).thenBy { it.directory }
+        // Ties stay by title, whichever the direction.
+        return (if (isDescending) primary.reversed() else primary).then(text { it.title }).thenBy { it.directory }
+    }
+
+
+    /**
+     * What the song select shows, in words: "Showing 12 beatmaps from Speed collection, ordered by Date
+     * imported (Descending), favorites only".
+     *
+     * @param beatmapCount How many difficulties pass the filter.
+     */
+    fun describe(beatmapCount: Int): String = buildString {
+        append("Showing ")
+        append(formatString("%,d", beatmapCount))
+        append(if (beatmapCount == 1) " beatmap" else " beatmaps")
+
+        if (collection != null) {
+            append(" from ").append(collection).append(" collection")
+        }
+
+        append(", ordered by ").append(sortOrder.label)
+        append(if (isDescending) " (Descending)" else " (Ascending)")
+
+        if (favoritesOnly) {
+            append(", favorites only")
+        }
     }
 
 

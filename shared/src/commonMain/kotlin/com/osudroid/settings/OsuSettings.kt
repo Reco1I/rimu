@@ -112,6 +112,7 @@ object OsuSettings {
     @JvmField val BeatmapMirror = key("beatmapMirror", 0)
     @JvmField val SongSelectSortOrder = key("songSelectSortOrder", 0)
     @JvmField val SongSelectGrouping = key("songSelectGrouping", 0)
+    @JvmField val SongSelectSortDescending = key("songSelectSortDescending", false)
 
     //endregion
 

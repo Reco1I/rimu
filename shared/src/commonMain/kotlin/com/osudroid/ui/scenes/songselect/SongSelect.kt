@@ -42,6 +42,8 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.Icon
 import com.reco1l.verktex.ui.Scene
+import com.reco1l.verktex.ui.Component
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.animate
 import com.reco1l.verktex.ui.button
@@ -116,8 +118,6 @@ class SongSelect : Scene() {
 
     private lateinit var modsIndicator: ModsIndicator
 
-    private lateinit var leftSide: LinearContainer
-    private lateinit var rightSide: Container
     private lateinit var bottomBar: LinearContainer
 
     private var beatmapSets = listOf<BeatmapSetInfo>()
@@ -161,7 +161,7 @@ class SongSelect : Scene() {
             height = fill()
 
             // Left side
-            leftSide = linearContainer {
+            linearContainer {
                 width = fill()
                 height = fill()
                 orientation = Orientation.Vertical
@@ -212,7 +212,7 @@ class SongSelect : Scene() {
             }
 
             // Right side
-            rightSide = container {
+            container {
                 width = fill()
                 height = fill()
 
@@ -379,11 +379,15 @@ class SongSelect : Scene() {
                 BeatmapSetModel(it, isDifficulty = filter.grouping == BeatmapGrouping.Difficulty)
             }
 
+            val beatmapCount = models.sumOf { it.beatmapSetInfo.beatmaps.size }
+
             ensureActive()
             withContext(UpdateDispatcher) {
                 beatmapCarrousel.selectedPanel = null
                 beatmapCarrousel.data = models
                 beatmapCarrousel.scrollY = 0f
+                beatmapCarrousel.entrance.start()
+                filterBar.setShownBeatmapCount(beatmapCount)
                 BeatmapSelection.beatmap?.let(::showBeatmap)
             }
         }
@@ -613,35 +617,22 @@ class SongSelect : Scene() {
         backgroundDim.fadeTo(1f - BACKGROUND_BRIGHTNESS, BeatmapBackground.BRIGHTNESS_DURATION)
         BeatmapBackground.fadeBrightness(1f)
 
-        // Entrance: the wedge slides in from the left and the panels from the right, from a
-        // whole window's width away while fading in, and the bottom bar slides up.
-        val windowWidth = Verktex.graphics.window.windowWidth.toFloat()
+        // Entrance: the wedges swing down from their outer top corners as cards dropped in place,
+        // the lists' items swipe in from their sides one after another, and the buttons slide in.
+        swingIn(beatmapInfoWedge, Anchor.TopLeft, -WEDGE_ANGLE, 0f)
+        swingIn(filterBar, Anchor.TopRight, WEDGE_ANGLE, 0.05f)
 
-        leftSide.apply {
-            clearTransforms()
-            alpha = 0f
-            translationX = (-windowWidth).px
-            transformSequence(0.05f) {
-                fadeIn(0.4f, Easing.OutQuart)
-                moveToX(0f, 0.4f, Easing.OutQuart)
-            }
-        }
-        rightSide.apply {
-            clearTransforms()
-            alpha = 0f
-            translationX = windowWidth.px
-            transformSequence(0.1f) {
-                fadeIn(0.4f, Easing.OutQuart)
-                moveToX(0f, 0.4f, Easing.OutQuart)
-            }
-        }
-        bottomBar.apply {
-            clearTransforms()
-            alpha = 0f
-            translationY = 20f.dip
-            transformSequence(0.1f) {
+        beatmapCarrousel.entrance.start()
+        leaderboard.playEntrance()
+
+        var index = 0
+        bottomBar.forEach { child ->
+            child.clearTransforms()
+            child.alpha = 0f
+            child.translationX = (-BUTTON_SLIDE_DISTANCE).dip
+            child.transformSequence(0.1f + index++ * BUTTON_STAGGER) {
                 fadeIn(0.3f, Easing.OutQuart)
-                moveToY(0f, 0.4f, Easing.OutQuart)
+                moveToX(0f, 0.45f, Easing.OutQuart)
             }
         }
 
@@ -668,6 +659,19 @@ class SongSelect : Scene() {
         }
     }
 
+    private fun swingIn(wedge: Component, pivot: Vec2, angle: Float, delay: Float) {
+        wedge.apply {
+            clearTransforms()
+            rotationOrigin = pivot
+            rotationZ = angle
+            alpha = 0f
+            transformSequence(delay) {
+                fadeIn(0.2f, Easing.OutQuad)
+                rotateTo(0f, WEDGE_SWING_DURATION, Easing.OutBack)
+            }
+        }
+    }
+
     override fun onLeave() {
         super.onLeave()
 
@@ -681,5 +685,12 @@ class SongSelect : Scene() {
         // How long a preview fades in, and the filters of a cancelled play open, in seconds.
         const val PREVIEW_FADE_IN = 0.3f
         const val MUSIC_FILTER_DURATION = 0.3f
+
+        // The entrance: how far the wedges are swung up, in degrees, and how long they take to fall in
+        // place, in seconds; the buttons' slide, in dip, and the delay between them.
+        const val WEDGE_ANGLE = 25f
+        const val WEDGE_SWING_DURATION = 0.6f
+        const val BUTTON_SLIDE_DISTANCE = 48f
+        const val BUTTON_STAGGER = 0.04f
     }
 }

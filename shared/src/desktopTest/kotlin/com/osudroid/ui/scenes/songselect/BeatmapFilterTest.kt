@@ -59,6 +59,24 @@ class BeatmapFilterTest {
     }
 
     @Test
+    fun `Reverses the order in the other direction`() {
+        Assert.assertEquals(listOf("b", "c", "a"), BeatmapFilter(sortOrder = BeatmapSortOrder.StarRating, isDescending = false).directories())
+        Assert.assertEquals(listOf("c", "a", "b"), BeatmapFilter(isDescending = true).directories())
+    }
+
+    @Test
+    fun `Describes what it shows`() {
+        Assert.assertEquals(
+            "Showing 1,234 beatmaps, ordered by Title (Ascending)",
+            BeatmapFilter().describe(1234)
+        )
+        Assert.assertEquals(
+            "Showing 1 beatmap from Speed collection, ordered by Date imported (Descending), favorites only",
+            BeatmapFilter(sortOrder = BeatmapSortOrder.DateImported, collection = "Speed", favoritesOnly = true).describe(1)
+        )
+    }
+
+    @Test
     fun `Groups by difficulty`() {
         val result = BeatmapFilter(grouping = BeatmapGrouping.Difficulty, sortOrder = BeatmapSortOrder.StarRating)
             .apply(sets, DifficultyAlgorithm.droid)

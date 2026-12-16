@@ -16,6 +16,7 @@ import com.osudroid.online.model.*
 import com.osudroid.ui.scenes.songselect.LeaderboardType.*
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
+import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
@@ -69,7 +70,7 @@ class SongSelectLeaderboard : LinearContainer() {
         set(value) {
             if (field != value) {
                 field = value
-                scoresContainer.onCreateComponent = { LeaderboardItem(value == Global, ::openScore) }
+                scoresContainer.onCreateComponent = { LeaderboardItem(value == Global, ::openScore, scoreEntrance) }
                 onBeatmapSelected(BeatmapSelection.beatmap)
             }
         }
@@ -92,7 +93,16 @@ class SongSelectLeaderboard : LinearContainer() {
 
     private val scoreLoadingScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
 
-    private val scoresContainer = RecyclerContainer<BeatmapScoreModel, LeaderboardItem>(18)
+    private val scoresContainer: RecyclerContainer<BeatmapScoreModel, LeaderboardItem> =
+        object : RecyclerContainer<BeatmapScoreModel, LeaderboardItem>(18) {
+            override fun onLayout(bounds: Vec4) {
+                super.onLayout(bounds)
+                scoreEntrance.onLayout()
+            }
+        }
+
+    // The scores swipe in from the left as they're shown.
+    private val scoreEntrance = ListEntrance(scoresContainer, fromLeft = true)
 
     private val overlayContainer = LinearContainer()
 
@@ -145,10 +155,20 @@ class SongSelectLeaderboard : LinearContainer() {
                 spacing = 6f.px
 
                 // Without avatars because local is chosen by default
-                onCreateComponent = { LeaderboardItem(false, ::openScore) }
+                onCreateComponent = { LeaderboardItem(false, ::openScore, scoreEntrance) }
             }
         }
 
+    }
+
+
+    /**
+     * Plays the entrance of the scores shown, as song select shows again.
+     */
+    fun playEntrance() {
+        if (scoresContainer.isVisible && scoresContainer.data.isNotEmpty()) {
+            scoreEntrance.start()
+        }
     }
 
 
@@ -276,7 +296,9 @@ class SongSelectLeaderboard : LinearContainer() {
             withContext(UpdateDispatcher) {
                 if (itemModels.isNotEmpty()) {
                     scoresContainer.data = itemModels
+                    scoresContainer.scrollY = 0f
                     switchContainers(overlayContainer, scoresContainer)
+                    scoreEntrance.start()
                 } else {
                     showMessage("No scores found for this beatmap.")
                 }
@@ -357,6 +379,7 @@ class SongSelectLeaderboard : LinearContainer() {
     class LeaderboardItem(
         withAvatars: Boolean,
         private val onSelected: (BeatmapScoreModel) -> Unit,
+        private val entrance: ListEntrance,
     ) : RecyclableComponent<BeatmapScoreModel>() {
 
         override val isRecyclable: Boolean
@@ -470,6 +493,13 @@ class SongSelectLeaderboard : LinearContainer() {
             accuracyText.text = formatString("%.2f%%", data.accuracy * 100f)
 
             rankText.text = if (data.rank > 0) data.rank.toString() else "?"
+
+            entrance.onBind(this)
+        }
+
+        override fun onRecycle() {
+            super.onRecycle()
+            entrance.onRecycle(this)
         }
 
 

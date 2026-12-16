@@ -30,9 +30,9 @@ import com.osudroid.UpdateDispatcher
 
 /**
  * Lists the beatmap collections to add the beatmap set in [directory] to or remove it from, and to
- * create or delete collections.
+ * create or delete collections; without a [directory], only to create or delete them.
  */
-class BeatmapCollectionsDialog(private val directory: String) : Dialog<ScrollableContainer>(
+class BeatmapCollectionsDialog(private val directory: String? = null) : Dialog<ScrollableContainer>(
     ScrollableContainer().apply {
         scrollAxes = Axis.Y
         width = fill()
@@ -84,7 +84,7 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
 
     private suspend fun readCollection(name: String): CollectionState {
         val table = DatabaseManager.beatmapCollectionsTable
-        return CollectionState(name, table.getBeatmaps(name).size, table.inCollection(name, directory))
+        return CollectionState(name, table.getBeatmaps(name).size, directory != null && table.inCollection(name, directory))
     }
 
     /**
@@ -172,7 +172,11 @@ class BeatmapCollectionsDialog(private val directory: String) : Dialog<Scrollabl
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
             variant = Button.Variant.Ghost
-            onActionUp = {
+            // Only a beatmap set can be added or removed.
+            isVisible = directory != null
+            onActionUp = onActionUp@{
+                val directory = directory ?: return@onActionUp
+
                 // Before the change is written, so that closing the dialog right away still reports it.
                 hasChanges = true
 

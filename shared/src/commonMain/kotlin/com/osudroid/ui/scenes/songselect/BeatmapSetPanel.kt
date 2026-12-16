@@ -215,6 +215,8 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 color = OsuColors.getStarRatingColor(beatmap.getStarRating().toDouble()).lighten(0.5f)
             }
         }
+
+        beatmapCarrousel.entrance.onBind(this)
     }
 
 
@@ -344,6 +346,8 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         buttonExtraWidthProperty.value = 0f
         buttonGlowProperty.value = 0f
         buttonBorderColorProperty.value = Verktex.theme.palette.accent.alpha(0.3f)
+
+        beatmapCarrousel.entrance.onRecycle(this)
     }
 
 
