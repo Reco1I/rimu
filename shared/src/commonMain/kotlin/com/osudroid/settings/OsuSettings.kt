@@ -143,6 +143,9 @@ object OsuSettings {
     @JvmField val DroidStarRatingVersion = key("droidStarRatingVersion", 0L, isSensitive = true)
     @JvmField val StandardStarRatingVersion = key("standardStarRatingVersion", 0L, isSensitive = true)
 
+    /** Whether the setup guide was shown, which shows on the first run. Not backed up: a new installation shows it. */
+    @JvmField val SetupGuideShown = key("setupGuideShown", false, isSensitive = true)
+
     //endregion
 
 

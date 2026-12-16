@@ -1,0 +1,48 @@
+package com.osudroid.ui.scenes.setup
+
+import com.osudroid.ui.OsuColors
+import com.reco1l.verktex.Platform
+import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.dip
+import com.reco1l.verktex.ui.FAIcon
+import com.reco1l.verktex.ui.Icon
+
+/**
+ * The guide's first page: rimu! is in early development, and what that means for the player.
+ */
+class EarlyDevelopmentPage : SetupPage() {
+
+    override val title = "Welcome"
+
+
+    init {
+        +Icon(FAIcon.TriangleExclamation).apply {
+            iconSize = 48f.dip
+            color = OsuColors.yellow
+            anchor = Anchor.TopLeft
+        }
+
+        heading("rimu! is in early development")
+
+        paragraph(
+            "Thanks for trying rimu! It's still young: expect bugs, rough edges and things that change " +
+                "between versions without notice."
+        )
+        paragraph(
+            "Some features are missing or unfinished. Storyboards aren't drawn yet, and multiplayer on " +
+                "desktop hasn't been tried much. A bug could also affect your scores and replays."
+        )
+        paragraph(
+            "If something breaks or feels wrong, please tell us: reports are what make the game better."
+        )
+
+        actionButton("Report an issue", FAIcon.Bug) { Platform.openUrl(ISSUES_URL) }
+
+        paragraph("The next steps set up the essentials. You can run this guide again from the settings.")
+    }
+
+
+    companion object {
+        const val ISSUES_URL = "https://github.com/Reco1I/rimu/issues"
+    }
+}

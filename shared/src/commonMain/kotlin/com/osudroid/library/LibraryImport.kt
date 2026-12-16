@@ -12,7 +12,9 @@ import com.osudroid.skinning.Skin
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.Skins
+import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.reco1l.verktex.settings.Settings
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
@@ -105,9 +107,12 @@ object LibraryImport {
                 runRefresh(listOfNotNull(openedFile?.toPath()))
             }
 
+            // The setup guide offers osu!droid's beatmaps and skins itself the first time.
             if (!hasCheckedOsuDroid) {
                 hasCheckedOsuDroid = true
-                OsuDroidImport.notifyIfPending()
+                if (Settings[OsuSettings.SetupGuideShown]) {
+                    OsuDroidImport.notifyIfPending()
+                }
             }
         }
 

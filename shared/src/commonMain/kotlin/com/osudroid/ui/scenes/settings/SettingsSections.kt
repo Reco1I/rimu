@@ -38,6 +38,7 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.data.DatabaseManager
 import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.CalibrationScene
+import com.osudroid.ui.scenes.setup.SetupGuide
 import com.osudroid.skinning.Skin
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.mods.ModAutoplay
@@ -235,6 +236,21 @@ val roomSection = listOf(
 )
 
 val generalSection = listOf(
+    SettingsCategory(
+        title = "Setup",
+        options = listOf(
+            SettingsOption(
+                type = Type.Button,
+                key = "setupGuide",
+                title = "Run setup guide",
+                summary = "Go through the first run's setup again: language, beatmaps, audio and offset.",
+                // Not from a multiplayer room.
+                onAttach = { it.isVisible = OsuGame.multiplayer == null },
+                onClick = { Verktex.withTreeLock { Verktex.pushScene(SetupGuide()) } }
+            )
+        )
+    ),
+
     SettingsCategory(
         title = Res.string.opt_category_online,
         options = listOf(

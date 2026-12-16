@@ -28,6 +28,7 @@ import com.osudroid.skinning.Skin
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.SplashScene
 import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.osudroid.ui.scenes.setup.SetupGuide
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.PerformanceStats
 import com.reco1l.verktex.Platform
@@ -184,6 +185,9 @@ object OsuGame {
                 LibraryImport.refresh()
 
                 host.onGameStarted()
+
+                // On the first run, the setup guide shows over the menu.
+                SetupGuide.showIfFirstRun()
             }
 
             delay(2500.milliseconds)

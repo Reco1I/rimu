@@ -27,6 +27,7 @@ import com.osudroid.ui.scenes.results.ResultsLeaderboard
 import com.osudroid.ui.scenes.results.ResultsScene
 import com.osudroid.ui.scenes.results.ScoreSubmissionCard
 import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.osudroid.ui.scenes.setup.SetupGuide
 import com.osudroid.ui.scenes.mainmenu.PlayerButton
 import com.osudroid.utils.ModHashMap
 import com.osudroid.ui.scenes.mainmenu.MusicPlayer
@@ -112,6 +113,13 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             useGameContext()
             subsection("Menu") { mainMenu(MainScene()) }
             subsection("Intro") { mainMenu(MainScene(playIntro = true)) }
+        }
+
+        test("Setup guide") {
+            useGameContext()
+            listOf("Early development", "Language", "Beatmaps", "Audio").forEachIndexed { i, name ->
+                subsection(name) { scene(SetupGuide(initialPage = i)) }
+            }
         }
 
         test("Music panel") {
