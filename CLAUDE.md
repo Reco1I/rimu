@@ -25,11 +25,12 @@ Requires **Java 17**, **Android NDK 22.1.7171670** and the **android-36.1** SDK 
 
 - `:verktex:shared` (`verktex/shared/`): the engine, one Kotlin Multiplatform module with an `android` and a `desktop` target. `src/commonMain/` is everything platform independent and must not depend on Android or the JVM. `src/jvmMain/` is what both platforms share because they run on a JVM. `src/androidMain/` is the Android platform, with its graphics backends and the BASS audio library (`com.un4seen.bass` and its natives), and `src/desktopMain/` the desktop one (OpenGL 3.3 through LWJGL, BASS through JNA), see `verktex/docs/desktop-platform.md`. The built-in shaders and fonts are in `assets/`.
 - `:verktex:androidApp` and `:verktex:desktopApp`: Verktex's own applications, the browsers of its UI tests alone (`./gradlew :verktex:desktopApp:run`, `:verktex:androidApp:installDebug`). The game never depends on them.
-- `:verktex:android-natives`: what the Android platform needs from the NDK: the native library of the Vulkan backend, and the tasks that compile the shaders to SPIR-V and package the validation layer.
-- `:verktex:desktop-natives`: the desktop counterpart: the Vulkan backend's library, built with CMake from `verktex/natives/vulkan/` (shared with Android, Linux x64 so far), and the shaders' SPIR-V, as resources. Desktop starts on Vulkan when the Graphics backend setting is Vulkan (or `--backend Vulkan` in the UI test browsers) and falls back to OpenGL 3.3, see `verktex/docs/plans/vulkan-backend.md`.
-- `:verktex:shadertools`: the shader translator, used by the Vulkan backend and by the build.
+- `:verktex:natives:android` (`verktex/natives/android/`): what the Android platform needs from the NDK: the native libraries of the Vulkan and Oboe backends, and the validation layer of debug builds.
+- `:verktex:natives:desktop` (`verktex/natives/desktop/`): the desktop counterpart: the Vulkan backend's library, built with CMake from `verktex/natives/vulkan/` (shared with Android, Linux x64 so far), as a resource of `verktex-natives.jar`. Desktop starts on Vulkan when the Graphics backend setting is Vulkan (or `--backend Vulkan` in the UI test browsers) and falls back to OpenGL 3.3, see `verktex/docs/plans/vulkan-backend.md`.
 
-Engine tests live in `verktex/shared/src/desktopTest/` (the common and desktop ones) and `src/androidHostTest/` (Robolectric), and run with `./gradlew :verktex:shared:desktopTest :verktex:shared:testAndroidHostTest :verktex:shadertools:test`.
+The Vulkan library compiles the shaders to SPIR-V at runtime with glslang (built from source with the natives): `VKShader` translates each GLSL ES stage with `GLSL450VulkanTranslator` (in `:verktex:shared`), which gives its uniform layout, and compiles the result. Nothing about shaders runs in the build.
+
+Engine tests live in `verktex/shared/src/desktopTest/` (the common and desktop ones) and `src/androidHostTest/` (Robolectric), and run with `./gradlew :verktex:shared:desktopTest :verktex:shared:testAndroidHostTest`.
 
 The game follows the structure Kotlin recommends for multiplatform projects (https://kotlinlang.org/docs/multiplatform/multiplatform-project-recommended-structure.html): a shared module and one module per application with its entry points, see `docs/multiplatform-game.md`:
 
