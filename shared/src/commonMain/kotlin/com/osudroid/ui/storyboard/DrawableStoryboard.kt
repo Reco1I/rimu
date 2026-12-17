@@ -23,6 +23,11 @@ class DrawableStoryboard(val storyboard: Storyboard, textures: StoryboardTexture
      */
     val overlayLayer: DrawableStoryboardLayer = layers.first { it.layer.name == Storyboard.OVERLAY }
 
+    /**
+     * Plays its sprites' triggers.
+     */
+    val triggers = StoryboardTriggerController(this)
+
     // The end of its last element, in milliseconds.
     private val lastEventEndTime = storyboard.latestEventTime
 
@@ -36,6 +41,7 @@ class DrawableStoryboard(val storyboard: Storyboard, textures: StoryboardTexture
             for (layer in layers) {
                 layer.isEnabled = if (value) layer.layer.isVisibleWhenPassing else layer.layer.isVisibleWhenFailing
             }
+            triggers.onPassingChanged(value)
         }
 
     /**
@@ -58,9 +64,11 @@ class DrawableStoryboard(val storyboard: Storyboard, textures: StoryboardTexture
     }
 
     /**
-     * Shows its sprites again from their commands alone, as a play starts over.
+     * Shows its sprites again from their commands alone, as a play starts over: what the triggers played is dropped,
+     * and the player is passing again.
      */
     fun reapply() {
+        isPassing = true
         for (layer in layers) {
             layer.reapply()
         }

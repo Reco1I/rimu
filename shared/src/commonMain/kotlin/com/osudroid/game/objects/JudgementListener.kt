@@ -1,5 +1,7 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.samples.GameplayHitSampleInfo
+
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
@@ -70,6 +72,12 @@ interface JudgementListener {
     val isFastForwarding: Boolean
 
     fun onTrackingSliders(isTrackingSliders: Boolean)
+
+    /**
+     * An object played [samples] (or would have, when the play isn't heard), for the storyboard's `HitSound`
+     * triggers.
+     */
+    fun onHitSamplesPlayed(samples: List<GameplayHitSampleInfo>) = Unit
 
     /**
      * The combo of the play, which the mods can set the volume of the hit sounds by.

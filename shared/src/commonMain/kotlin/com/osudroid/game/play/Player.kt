@@ -1,5 +1,7 @@
 package com.osudroid.game.play
 
+import com.osudroid.game.samples.GameplayHitSampleInfo
+import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
 import com.osudroid.ui.scenes.results.ResultsScene
@@ -268,6 +270,9 @@ abstract class Player(
 
     private val hitObjects = HitObjectLifetimeController(loaded)
 
+    // Plays the storyboard's samples, null when it has none.
+    private var storyboardSamples: StoryboardSamplePlayer? = null
+
     final override lateinit var scoreProcessor: ScoreProcessor
         private set
     final override lateinit var healthProcessor: HealthProcessor
@@ -437,6 +442,11 @@ abstract class Player(
         video.reset(offset = playableBeatmap.events.videoStartTime / 1000f)
         hitObjects.reset(poolSizes)
 
+        storyboardSamples?.stop()
+        storyboardSamples = loaded.storyboard?.let { storyboard ->
+            loaded.storyboardResources?.let { StoryboardSamplePlayer(storyboard, it) }
+        }?.takeUnless { it.isEmpty }
+
         prepareClockStart()
 
         val sliderBorderColor = resolveSliderBorderColor()
@@ -598,6 +608,9 @@ abstract class Player(
         scoreProcessor = ScoreProcessor(
             ScoreInfo.migratedMods(mods, parsedBeatmap.difficulty), parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, hitWindow, healthProcessor
         )
+
+        // The storyboard's pass and fail layers follow the health, as osu!lazer's.
+        healthProcessor.health.bindValueChanged { backdrop.storyboard?.isPassing = it.newValue >= 0.5f }
 
         metronome = if (context.enablesMetronome(OsuSettings.metronomeMode)) Metronome() else null
 
@@ -902,6 +915,7 @@ abstract class Player(
         stepProfile.mark("overlays")
 
         video.update(time, context.timing.speedMultiplier)
+        storyboardSamples?.update(time, tree.gameplay.isFastForwarding)
         stepProfile.mark("video")
 
         hitObjects.updateFollowPoints(time)
@@ -1107,6 +1121,7 @@ abstract class Player(
         isFinished = true
 
         hitObjects.stopLoopingSamples()
+        storyboardSamples?.stop()
         video.cancelLoading()
     }
 
@@ -1274,6 +1289,7 @@ abstract class Player(
     // Stops the gameplay where it is, as it's paused or failed.
     private fun freezeGameplay() {
         video.pause()
+        storyboardSamples?.stop()
         clock.pause()
         isPaused = true
         freeze()
@@ -1502,6 +1518,7 @@ abstract class Player(
             playsAfterSeek = clock.isRunning
             clock.pause()
             video.pause()
+            storyboardSamples?.stop()
             hitObjects.stopLoopingSamples()
         }
         gameplay.cancelFastForward()
@@ -1546,6 +1563,10 @@ abstract class Player(
 
         replayInput?.seekTo(startTime)
         cursorPresenter.seekTo(startTime)
+
+        // What the triggers played is dropped, the fast-forward plays them again.
+        backdrop.storyboard?.reapply()
+        storyboardSamples?.reset()
     }
 
     // The play is at the target of a seek: the music and the video follow from there.
@@ -1606,6 +1627,8 @@ abstract class Player(
         // A missed part only breaks the combo.
         if (!isHit) {
             healthProcessor.applyResult(result, part)
+        } else {
+            backdrop.storyboard?.triggers?.onHitObjectHit()
         }
 
         val aimCursorId = if (part == SliderPart.Head) cursorId else -1
@@ -1635,6 +1658,11 @@ abstract class Player(
     }
 
     override fun onSpinnerStart(id: Int) = Unit
+
+    override fun onHitSamplesPlayed(samples: List<GameplayHitSampleInfo>) {
+        val triggers = backdrop.storyboard?.triggers ?: return
+        triggers.onHitSamplesPlayed(samples.mapNotNull { it.hitSampleInfo as? BankHitSampleInfo })
+    }
 
     override fun onSpinnerSpin(health: Float) {
         scoreProcessor.applySpinnerRotation()
@@ -1668,6 +1696,10 @@ abstract class Player(
         }
 
         val scoreName = scoreProcessor.applyResult(event, endCombo, incrementCombo, sliderTail)
+
+        if (event.isHit) {
+            backdrop.storyboard?.triggers?.onHitObjectHit()
+        }
 
         healthProcessor.applyResult(event.result, sliderPart = null)
         updatePerformance(event.objectId)

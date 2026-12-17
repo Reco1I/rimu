@@ -72,7 +72,7 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
         storyboard = null
 
         val model = loaded.storyboard ?: return
-        val textures = loaded.storyboardTextures ?: return
+        val textures = loaded.storyboardResources ?: return
 
         val hasOverlay = model.getLayer(Storyboard.OVERLAY).elements.any { it.isDrawable }
         if (!model.hasDrawable || (OsuSettings.backgroundBrightness <= 0.02f && !hasOverlay)) {

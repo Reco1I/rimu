@@ -6,6 +6,10 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.Textures
+import com.reco1l.verktex.audio.Sample
+import com.reco1l.verktex.audio.Sounds
+import com.osudroid.skinning.SkinTextures
+import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.texture.storedTexture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
@@ -19,9 +23,9 @@ object StoryboardLoader {
     private const val TAG = "StoryboardLoader"
 
     /**
-     * The name of the texture store storyboards' textures are kept in.
+     * The name of the texture and sound stores storyboards' files are kept in.
      */
-    const val TEXTURE_STORE = "storyboard"
+    const val STORE = "storyboard"
 
     private val IMAGE_EXTENSIONS = listOf(".jpg", ".jpeg", ".png")
 
@@ -97,36 +101,44 @@ object StoryboardLoader {
 }
 
 /**
- * The textures of a [storyboard], loaded into the [StoryboardLoader.TEXTURE_STORE] store by their path, as the
- * storyboard names them whatever their case.
+ * The textures and sounds of a [storyboard], loaded into the [StoryboardLoader.STORE] stores by their path, as the
+ * storyboard names them whatever their case. A storyboard using the skin's sprites (`UseSkinSprites`) takes the skin's
+ * texture of a name first.
  */
-class StoryboardTextures(private val storyboard: Storyboard, private val beatmap: BeatmapInfo) : StoryboardTextureLookup {
+class StoryboardResources(private val storyboard: Storyboard, private val beatmap: BeatmapInfo) : StoryboardTextureLookup {
 
-    // Looked up each time: the store is forgotten as it's unloaded.
-    private val store
-        get() = Textures.store(StoryboardLoader.TEXTURE_STORE)
+    // Looked up each time: the stores are forgotten as they're unloaded.
+    private val textureStore
+        get() = Textures.store(StoryboardLoader.STORE)
+
+    private val soundStore
+        get() = Sounds.store(StoryboardLoader.STORE)
+
+    private val samples = HashMap<String, Sample>()
 
     /**
-     * Loads the textures of the sprites drawn and of their frames, those already loaded kept.
+     * Loads the textures of the sprites drawn and of their frames, and the samples, those already loaded kept.
      */
     fun load(scope: CoroutineScope? = null) {
-        val paths = LinkedHashSet<String>()
+        val images = LinkedHashSet<String>()
+        val sounds = LinkedHashSet<String>()
 
         for (layer in storyboard.allLayers) {
             for (element in layer.elements) {
                 when {
+                    element is StoryboardSample -> sounds += element.path
                     !element.isDrawable -> Unit
-                    element is StoryboardAnimation -> repeat(element.frameCount) { paths += element.framePath(it) }
-                    element is StoryboardSprite -> paths += element.path
+                    element is StoryboardAnimation -> repeat(element.frameCount) { images += element.framePath(it) }
+                    element is StoryboardSprite -> images += element.path
                 }
             }
         }
 
-        for (path in paths) {
+        for (path in images) {
             scope?.ensureActive()
 
             val key = Storyboard.normalizePath(path)
-            if (key in store) {
+            if (key in textureStore || (storyboard.useSkinSprites && skinTextureName(path) != null)) {
                 continue
             }
 
@@ -135,22 +147,55 @@ class StoryboardTextures(private val storyboard: Storyboard, private val beatmap
                 Logger.w(TAG, "The storyboard's image $path isn't in its beatmap set")
                 continue
             }
-            store.load(key, file)
+            textureStore.load(key, file)
+        }
+
+        val soundStore = soundStore
+        for (path in sounds) {
+            scope?.ensureActive()
+
+            val key = Storyboard.normalizePath(path)
+            if (synchronized(samples) { key in samples }) {
+                continue
+            }
+
+            val file = StoryboardLoader.resolveFile(beatmap, path) ?: continue
+            val resource = soundStore.loadSampleResource(key, file) ?: continue
+            synchronized(samples) { samples[key] = Sample(resource) }
         }
     }
 
     override fun texture(path: String): TextureReference? {
+        if (storyboard.useSkinSprites) {
+            skinTextureName(path)?.let { return skinTexture(it) }
+        }
+
         val key = Storyboard.normalizePath(path)
-        return if (key in store) storedTexture(key, store) else null
+        return if (key in textureStore) storedTexture(key, textureStore) else null
     }
 
     /**
-     * Unloads every storyboard's texture, as the play is left.
+     * The sample of the storyboard's file [path], null when it couldn't be loaded.
      */
-    fun unload() = Textures.remove(StoryboardLoader.TEXTURE_STORE)
+    fun sample(path: String): Sample? = synchronized(samples) { samples[Storyboard.normalizePath(path)] }
+
+    // The name of the skin's texture for [path], its name without extension, null when the skin has none.
+    private fun skinTextureName(path: String): String? {
+        val name = Storyboard.normalizePath(path).substringBeforeLast('.')
+        return name.takeIf { SkinTextures[it] != null }
+    }
+
+    /**
+     * Unloads every storyboard's texture and sound, as the play is left.
+     */
+    fun unload() {
+        synchronized(samples) { samples.clear() }
+        Textures.remove(StoryboardLoader.STORE)
+        Sounds.remove(StoryboardLoader.STORE)
+    }
 
     private companion object {
-        const val TAG = "StoryboardTextures"
+        const val TAG = "StoryboardResources"
     }
 }
 

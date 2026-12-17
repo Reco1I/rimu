@@ -374,7 +374,7 @@ class PlayerLoader : Scene() {
         player.showResults(replayPath)
 
         // The next attempt loads the beatmap again.
-        loaded?.storyboardTextures?.unload()
+        loaded?.storyboardResources?.unload()
         loaded = null
         pools = null
 
@@ -419,7 +419,7 @@ class PlayerLoader : Scene() {
         player?.leave()
         BeatmapSkinManager.getInstance().clearSkin()
 
-        loaded?.storyboardTextures?.unload()
+        loaded?.storyboardResources?.unload()
         loaded = null
 
         if (player != null) {

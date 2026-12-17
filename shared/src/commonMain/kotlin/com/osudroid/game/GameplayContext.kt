@@ -251,6 +251,9 @@ class GameplayContext(
      * Plays the hit [samples] of an object, at the volume the mods give the combo.
      */
     fun playHitSamples(samples: List<GameplayHitSampleInfo>) {
+        // Told even when they aren't heard, so a fast-forward plays the storyboard's triggers as the play did.
+        judgements.onHitSamplesPlayed(samples)
+
         if (!playsHitSamples || judgements.isFastForwarding) {
             return
         }

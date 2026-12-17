@@ -55,6 +55,12 @@ class GameplayHitSampleInfo : IGameplayHitSampleInfo, IPoolable {
         get() = sampleInfo != null
 
     /**
+     * The sample it plays, null before it's initialized.
+     */
+    val hitSampleInfo: HitSampleInfo?
+        get() = sampleInfo
+
+    /**
      * Initializes this [GameplayHitSampleInfo].
      *
      * @param sampleInfo The [HitSampleInfo] to use this [GameplayHitSampleInfo] with.
