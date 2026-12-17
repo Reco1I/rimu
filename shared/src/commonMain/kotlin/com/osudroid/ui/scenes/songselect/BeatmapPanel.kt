@@ -15,7 +15,10 @@ import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.time.FrameClock
+import com.reco1l.verktex.graphics.Renderer
 import com.reco1l.verktex.ui.Badge
+import com.reco1l.verktex.ui.InteractionState
+import com.reco1l.verktex.ui.StateHighlight
 import com.reco1l.verktex.ui.animatableColor
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.animate
@@ -26,6 +29,7 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transitionSlot
+import com.reco1l.verktex.ui.transformSequence
 
 @Suppress("LeakingThis")
 open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: BeatmapInfo) : ClickableContainer() {
@@ -50,6 +54,9 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         }
 
     private var glow = 0f
+
+    // How far to the right the entrance still has the panel, see playEntrance.
+    private var entranceOffset = 0f
 
 
     init {
@@ -81,8 +88,6 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
             }
         }
 
-        onActionLongPress = { beatmapSetPanel.beatmapCarrousel.onBeatmapSetLongPress?.invoke(beatmapSetPanel) }
-
         onActionUp = {
             if (beatmapSetPanel.selectedPanel == this) {
                 beatmapSetPanel.beatmapCarrousel.onBeatmapConfirmed?.invoke(beatmapInfo)
@@ -92,6 +97,20 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
             beatmapSetPanel.selectedPanel = this
         }
+    }
+
+    // Pressing highlights the panel as it does a button.
+    private val highlight = StateHighlight(this)
+
+    override val tracksInteractionState
+        get() = true
+
+    override fun onInteractionStateChanged(state: InteractionState) {
+        highlight.onStateChanged(state)
+    }
+
+    override fun drawOverBackground(renderer: Renderer) {
+        highlight.draw(renderer, Verktex.theme.palette.accent)
     }
 
     override fun onUpdate(clock: FrameClock) {
@@ -113,6 +132,11 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         shadow = if (it > 0f) Shadow(accent.alpha(GLOW_ALPHA * it), blur = GLOW_BLUR.dip, cutout = true) else Shadow.None
     })
 
+    private val entranceOffsetProperty = animatableFloat({ entranceOffset }, {
+        entranceOffset = it
+        updateTranslation()
+    })
+
     private val borderColorProperty = animatableColor({ border.color }, { border = border.withColor(it) })
 
     private fun animateExpansion(expanded: Boolean) {
@@ -127,7 +151,21 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
 
     private fun updateTranslation() {
-        translationX = (curveOffset + beatmapSetPanel.beatmapCarrousel.panelOverhang - currentExtraWidth).px
+        translationX = (curveOffset + beatmapSetPanel.beatmapCarrousel.panelOverhang - currentExtraWidth + entranceOffset).px
+    }
+
+
+    /**
+     * Swipes the panel in from the right with a fade after [delay] seconds, as its set expands.
+     */
+    fun playEntrance(delay: Float) {
+        alpha = 0f
+        entranceOffsetProperty.value = ENTRANCE_DISTANCE.dip.toPixels()
+
+        transformSequence(delay) {
+            fadeIn(ENTRANCE_FADE_DURATION, Easing.OutQuad)
+            animate(entranceOffsetProperty, 0f, ENTRANCE_SWIPE_DURATION, Easing.OutQuint)
+        }
     }
 
 
@@ -144,6 +182,9 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         const val EXPANDED_EXTRA_WIDTH = 96f
         const val GLOW_ALPHA = 0.15f
         const val GLOW_BLUR = 24f
-        const val EXPANSION_DURATION = 0.1f
+        const val EXPANSION_DURATION = 0.25f
+        const val ENTRANCE_DISTANCE = 96f
+        const val ENTRANCE_FADE_DURATION = 0.2f
+        const val ENTRANCE_SWIPE_DURATION = 0.35f
     }
 }

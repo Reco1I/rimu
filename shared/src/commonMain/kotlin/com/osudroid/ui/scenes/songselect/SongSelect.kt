@@ -421,6 +421,8 @@ class SongSelect : Scene() {
 
         Dropdown(panel.button).apply dropdown@{
             maxWidth = 320f.dip
+            // The button is as wide as the carrousel: the menu only takes its options' width.
+            matchesTriggerWidth = false
 
             addButton {
                 text = if (options.isFavorite) "Remove from favorites" else "Add to favorites"
@@ -440,7 +442,7 @@ class SongSelect : Scene() {
             }
 
             addButton {
-                text = "Manage collections"
+                text = "Add to collection"
                 leadingIcon = faSolidIcon(FAIcon.FolderOpen)
                 onActionUp = {
                     BeatmapCollectionsDialog(directory).apply {

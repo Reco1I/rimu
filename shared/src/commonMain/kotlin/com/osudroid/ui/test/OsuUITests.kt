@@ -591,7 +591,11 @@ object OsuUITests : UITestSuite("osu!") {
             fun beatmapPanel(index: Int, beatmap: Int) =
                 setPanel(index)?.let { panel -> findComponents<BeatmapPanel>(panel).let { it.getOrNull(if (beatmap < 0) it.size + beatmap else beatmap) } }
 
-            step("Select the second set") { input.click { setPanel(1)?.button } }
+            step("Select the second set") {
+                // Once the carrousel laid its panels out.
+                input.waitUntil { (setPanel(1)?.button?.bounds?.height ?: 0f) > 0f }
+                input.click { setPanel(1)?.button }
+            }
             step("Select its hardest beatmap") {
                 // Once the set expanded.
                 input.wait(0.5f)

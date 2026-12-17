@@ -25,6 +25,8 @@ import com.reco1l.verktex.ui.animateColor
 import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
+import com.reco1l.verktex.ui.InteractionState
+import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.RecyclableComponent
 import com.reco1l.verktex.ui.container.ClickableContainer
@@ -133,7 +135,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         linearContainer {
             orientation = Orientation.Vertical
             width = fill()
-            spacing = 4f.dip
+            spacing = 2f.dip
 
             button = clickableContainer {
                 width = fill()
@@ -158,6 +160,25 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     color = Colors.Black
                     alpha = 0.6f
                     radius = themed { CornerRadius(radius.xl) }
+                }
+
+                // The highlight of a button, over the cover, which hides the button's own background.
+                val highlight = box {
+                    width = fill()
+                    height = fill()
+                    color = themed { palette.accent }
+                    alpha = 0f
+                    radius = themed { CornerRadius(radius.xl) }
+                }
+
+                interaction.onStateChange = { state ->
+                    val style = Verktex.theme.highlightStyle
+                    val target = when (state) {
+                        InteractionState.Hovered -> style.hoveredAlpha
+                        InteractionState.Pressed -> style.pressedAlpha
+                        else -> 0f
+                    }
+                    highlight.fadeTo(target, style.duration, Easing.OutQuint)
                 }
 
                 linearContainer {
@@ -192,7 +213,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 width = fill()
                 height = wrap(0f)
                 alpha = 0f
-                spacing = 4f.dip
+                spacing = 2f.dip
+                // The gap below the last difficulty, as the button has below it: it grows with the expansion.
+                padding = Padding(bottom = 2f.dip)
             }
         }
     }
@@ -304,8 +327,10 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
             // The difficulties of a collapse that didn't finish yet.
             panelsContainer.clearChildren()
 
-            data.beatmapSetInfo.beatmaps.sortedBy { it.getStarRating() }.forEach {
-                panelsContainer += BeatmapPanel(this@BeatmapSetPanel, it)
+            data.beatmapSetInfo.beatmaps.sortedBy { it.getStarRating() }.forEachIndexed { index, beatmap ->
+                panelsContainer += BeatmapPanel(this@BeatmapSetPanel, beatmap).apply {
+                    playEntrance(index * DIFFICULTY_STAGGER)
+                }
             }
         }
     }
@@ -362,6 +387,11 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         private const val EXPANDED_EXTRA_WIDTH = 48f
         private const val GLOW_ALPHA = 0.15f
         private const val GLOW_BLUR = 24f
-        private const val EXPANSION_DURATION = 0.1f
+        private const val EXPANSION_DURATION = 0.25f
+
+        /**
+         * The delay between the entrances of the difficulties as the set expands, in seconds.
+         */
+        private const val DIFFICULTY_STAGGER = 0.03f
     }
 }
