@@ -102,6 +102,7 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
         val textures = loaded.storyboardResources!!
 
         val storyboard = DrawableStoryboard(model, textures)
+        storyboard.playfieldToScene = tree.objectPlayfield::toScene
         tree.storyboardLayer += storyboard
         tree.storyboardOverlayLayer += Proxy(storyboard.overlayLayer)
         this.storyboard = storyboard

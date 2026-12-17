@@ -122,6 +122,11 @@ class GameplayPlayfield : ScalingContainer() {
     fun toPlayfield(sceneX: Float, sceneY: Float): Vec2 = content.toLocalSpaceFromScene(sceneX, sceneY)
 
     /**
+     * Converts a position in the playfield, in osu!pixels, to the scene, e.g. to place what's drawn outside of it.
+     */
+    fun toScene(x: Float, y: Float): Vec2 = content.toSceneSpace(x, y)
+
+    /**
      * Sets the size of the space the playfield is in, before it's measured in it, so what's placed before the first
      * layout (e.g. a spinner) knows the [visibleArea].
      */

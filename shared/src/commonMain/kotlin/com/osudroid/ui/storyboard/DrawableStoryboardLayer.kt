@@ -1,5 +1,7 @@
 package com.osudroid.ui.storyboard
 
+import com.osudroid.storyboard.Storyboard
+import com.reco1l.verktex.data.Anchor
 import com.osudroid.storyboard.StoryboardAnimation
 import com.osudroid.storyboard.StoryboardLayer
 import com.osudroid.storyboard.StoryboardSprite
@@ -7,6 +9,7 @@ import com.osudroid.storyboard.StoryboardTextureLookup
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.time.FrameClock
+import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.lifetime.LifetimeEntry
 import com.reco1l.verktex.ui.lifetime.LifetimeEntryManager
@@ -27,7 +30,15 @@ class DrawableStoryboardLayer(val layer: StoryboardLayer, private val textures: 
     private val freeSprites = ArrayList<DrawableStoryboardSprite>()
     private val freeAnimations = ArrayList<DrawableStoryboardAnimation>()
 
-    // The order of each sprite shown, matching its children.
+    // The storyboard's 640x480 space, centered in a widescreen storyboard as osu!lazer's, so its elements' positions
+    // are the same either way: a widescreen storyboard only shows more around it.
+    private val content = SpriteSpace().apply {
+        setSize(Storyboard.WIDTH, Storyboard.HEIGHT)
+        anchor = Anchor.Center
+        origin = Anchor.Center
+    }
+
+    // The order of each sprite shown, matching the content's children.
     private val shownOrder = ArrayList<Int>()
 
     /**
@@ -44,12 +55,13 @@ class DrawableStoryboardLayer(val layer: StoryboardLayer, private val textures: 
      */
     val shownSprites: List<DrawableStoryboardSprite>
         @Suppress("UNCHECKED_CAST")
-        get() = children as List<DrawableStoryboardSprite>
+        get() = content.sprites as List<DrawableStoryboardSprite>
 
     init {
         width = Dimension.FillAvailable
         height = Dimension.FillAvailable
         isVisible = isEnabled
+        this += content
 
         if (layer.isMasking) {
             clipping = ClipMode.Bounds
@@ -88,18 +100,18 @@ class DrawableStoryboardLayer(val layer: StoryboardLayer, private val textures: 
             index--
         }
         shownOrder.add(index, entry.drawOrder)
-        add(index, drawable)
+        content.add(index, drawable)
     }
 
     private fun hide(entry: Entry) {
         val drawable = entry.drawable ?: return
         entry.drawable = null
 
-        val index = children.indexOf(drawable)
+        val index = content.sprites.indexOf(drawable)
         if (index >= 0) {
             shownOrder.removeAt(index)
         }
-        this -= drawable
+        content -= drawable
 
         drawable.free()
         if (drawable is DrawableStoryboardAnimation) freeAnimations += drawable else freeSprites += drawable
@@ -131,5 +143,10 @@ class DrawableStoryboardLayer(val layer: StoryboardLayer, private val textures: 
         entries.update(timing.time * 1000.0)
         super.onUpdate(clock)
     }
-}
 
+    // A container whose sprites are read, in the order they're drawn.
+    private class SpriteSpace : Container() {
+        val sprites: List<Component>
+            get() = children
+    }
+}
