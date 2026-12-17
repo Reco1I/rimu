@@ -62,6 +62,30 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
         loadStoryboard()
     }
 
+    /**
+     * Makes the storyboard again, or takes it away, as the settings changed, and dims it as the rest.
+     */
+    fun reloadStoryboard() {
+        if (showsStoryboard == (storyboard != null)) {
+            return
+        }
+        loadStoryboard()
+        apply()
+    }
+
+    /**
+     * Whether the storyboard would be shown, as osu!lazer's DimmableStoryboard shows it: when it's enabled and drawn,
+     * unless the background is fully dimmed and it has nothing over the playfield.
+     */
+    private val showsStoryboard: Boolean
+        get() {
+            val model = loaded.storyboard ?: return false
+            if (loaded.storyboardResources?.isLoaded != true || !Settings[OsuSettings.EnableStoryboard] || !model.hasDrawable) {
+                return false
+            }
+            return OsuSettings.backgroundBrightness > 0.02f || model.getLayer(Storyboard.OVERLAY).elements.any { it.isDrawable }
+        }
+
     // Makes the storyboard of the beatmap, when it has one and it would be seen, as osu!lazer's DimmableStoryboard
     // shows it: unless the background is fully dimmed and it has nothing over the playfield.
     private fun loadStoryboard() {
@@ -71,13 +95,11 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
         }
         storyboard = null
 
-        val model = loaded.storyboard ?: return
-        val textures = loaded.storyboardResources ?: return
-
-        val hasOverlay = model.getLayer(Storyboard.OVERLAY).elements.any { it.isDrawable }
-        if (!model.hasDrawable || (OsuSettings.backgroundBrightness <= 0.02f && !hasOverlay)) {
+        if (!showsStoryboard) {
             return
         }
+        val model = loaded.storyboard!!
+        val textures = loaded.storyboardResources!!
 
         val storyboard = DrawableStoryboard(model, textures)
         tree.storyboardLayer += storyboard

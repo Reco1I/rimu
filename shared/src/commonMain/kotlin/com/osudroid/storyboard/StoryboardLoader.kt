@@ -11,6 +11,7 @@ import com.reco1l.verktex.audio.Sounds
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.texture.storedTexture
+import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
@@ -117,6 +118,13 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
     private val samples = HashMap<String, Sample>()
 
     /**
+     * Whether [load] ran to its end since the files were last unloaded.
+     */
+    @Volatile
+    var isLoaded = false
+        private set
+
+    /**
      * Loads the textures of the sprites drawn and of their frames, and the samples, those already loaded kept.
      */
     fun load(scope: CoroutineScope? = null) {
@@ -163,6 +171,8 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
             val resource = soundStore.loadSampleResource(key, file) ?: continue
             synchronized(samples) { samples[key] = Sample(resource) }
         }
+
+        isLoaded = true
     }
 
     override fun texture(path: String): TextureReference? {
@@ -189,6 +199,7 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
      * Unloads every storyboard's texture and sound, as the play is left.
      */
     fun unload() {
+        isLoaded = false
         synchronized(samples) { samples.clear() }
         Textures.remove(StoryboardLoader.STORE)
         Sounds.remove(StoryboardLoader.STORE)

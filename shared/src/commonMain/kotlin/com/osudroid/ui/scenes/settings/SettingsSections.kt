@@ -539,6 +539,13 @@ val gameplaySection = listOf(
                 setting = OsuSettings.EnableVideo,
                 title = Res.string.opt_video_title,
                 summary = Res.string.opt_video_summary,
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "enableStoryboard",
+                setting = OsuSettings.EnableStoryboard,
+                title = Res.string.opt_enableStoryboard_title,
+                summary = Res.string.opt_enableStoryboard_summary,
             )
         )
     ),

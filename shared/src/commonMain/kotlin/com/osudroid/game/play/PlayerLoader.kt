@@ -906,8 +906,10 @@ class PlayerLoader : Scene() {
                             }
                             valueFormatter = { formatString("%.1f%%", it) }
                             onValueChanged = {
-                                // The video isn't shown while the background is too dark to see it, so it's reloaded.
+                                // The video and the storyboard aren't shown while the background is too dark to see
+                                // them, so they're reloaded.
                                 player?.reloadVideo()
+                                player?.reloadStoryboard()
 
                                 if (!isStarting) {
                                     BeatmapBackground.setBrightness(it / 100f)
@@ -919,6 +921,13 @@ class PlayerLoader : Scene() {
                             label = Res.string.opt_video_title
                             onValueChanged = {
                                 player?.reloadVideo()
+                            }
+                        }
+
+                        +PreferenceCheckbox(OsuSettings.EnableStoryboard).apply {
+                            label = Res.string.opt_enableStoryboard_title
+                            onValueChanged = {
+                                player?.reloadStoryboard()
                             }
                         }
 

@@ -1,5 +1,6 @@
 package com.osudroid.game.loading
 
+import com.reco1l.verktex.settings.Settings
 import com.osudroid.GameMode
 import com.osudroid.OsuGameHost
 import com.osudroid.beatmaps.Beatmap
@@ -111,8 +112,11 @@ object PlayLoader {
         val storyboard = if (sameBeatmap != null) sameBeatmap.storyboard else loadStoryboard(beatmapInfo, scope)
         val storyboardResources = if (sameBeatmap != null) sameBeatmap.storyboardResources else storyboard?.let { StoryboardResources(it, beatmapInfo) }
 
-        // Loaded again if they were unloaded as the play ended.
-        storyboardResources?.load(scope)
+        // Loaded again if they were unloaded as the play ended, and only when it's shown: the player loads them if
+        // it's enabled while playing.
+        if (Settings[OsuSettings.EnableStoryboard]) {
+            storyboardResources?.load(scope)
+        }
 
         val play = if (sameBeatmap != null && sameBeatmap.mods == mods) {
             sameBeatmap

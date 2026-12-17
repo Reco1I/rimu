@@ -20,6 +20,9 @@ class EndlessPlayer(loader: PlayerLoader, loaded: LoadedPlay, request: PlayReque
     }
 
     // It plays again from its start.
+    override val waitsForStoryboardOutro: Boolean
+        get() = false
+
     override fun onCompleted(): Boolean {
         restartInPlace()
         return true

@@ -43,6 +43,10 @@ class MultiplayerPlayer(
     internal override val retriesOnFailCondition: Boolean
         get() = false
 
+    // The match goes on to its results with the others.
+    override val waitsForStoryboardOutro: Boolean
+        get() = false
+
     // The chat's height is in window pixels.
     override val skipOverlayBottomPadding: Float
         get() = if (client.isConnected) client.roomScene!!.chat.buttonHeight else 0f

@@ -81,6 +81,8 @@ import com.osudroid.replay.Replay
 import com.osudroid.skinning.BeatmapSkinManager
 import kotlin.time.Clock
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 /**
  * One attempt at a [LoadedPlay], as osu!lazer's `Player`: the scene the play is shown in, and the simulation of its
@@ -272,6 +274,7 @@ abstract class Player(
 
     // Plays the storyboard's samples, null when it has none.
     private var storyboardSamples: StoryboardSamplePlayer? = null
+    private var areStoryboardSamplesEnabled = false
 
     final override lateinit var scoreProcessor: ScoreProcessor
         private set
@@ -302,6 +305,10 @@ abstract class Player(
 
     // How long the attempt went on since its last object was judged, in seconds: it ends after 2.
     private var leadOut = 0f
+
+    // Skips the storyboard's outro once the objects are judged, as osu!lazer's player does.
+    private var outroSkipOverlay: SkipOverlay? = null
+    private var isOutroSkipped = false
 
     //endregion
 
@@ -422,6 +429,52 @@ abstract class Player(
      */
     fun reloadVideo() = backdrop.loadVideo()
 
+    /**
+     * Shows the storyboard of the beatmap again, or takes it away, as the settings changed: its files are loaded in
+     * the background first when they weren't.
+     */
+    fun reloadStoryboard() {
+        val resources = loaded.storyboardResources ?: return
+
+        if (!Settings[OsuSettings.EnableStoryboard] || resources.isLoaded) {
+            applyStoryboard()
+            return
+        }
+
+        OsuGame.scope.launch {
+            resources.load()
+            withContext(UpdateDispatcher) {
+                if (!isFinished) {
+                    applyStoryboard()
+                }
+            }
+        }
+    }
+
+    // Makes the storyboard and its samples as the settings say, the storyboard following the health.
+    private fun applyStoryboard() {
+        backdrop.reloadStoryboard()
+        backdrop.storyboard?.isPassing = !::healthProcessor.isInitialized || healthProcessor.health.value >= 0.5f
+        createStoryboardSamples()
+    }
+
+    private fun createStoryboardSamples() {
+        val isEnabled = Settings[OsuSettings.EnableStoryboard] && loaded.storyboardResources?.isLoaded == true
+        if (isEnabled == areStoryboardSamplesEnabled) {
+            return
+        }
+        areStoryboardSamplesEnabled = isEnabled
+
+        storyboardSamples?.stop()
+        storyboardSamples = if (isEnabled) {
+            loaded.storyboard?.let { storyboard ->
+                loaded.storyboardResources?.let { StoryboardSamplePlayer(storyboard, it) }
+            }?.takeUnless { it.isEmpty }
+        } else {
+            null
+        }
+    }
+
     // Sets up the background, the music, the clock and the replay of the attempt, and the state of its gameplay as it
     // starts: the HUD editor plays the attempt again in place with it.
     private fun prepare(scope: CoroutineScope?, loadBeatmapSkin: Boolean): Boolean {
@@ -442,10 +495,8 @@ abstract class Player(
         video.reset(offset = playableBeatmap.events.videoStartTime / 1000f)
         hitObjects.reset(poolSizes)
 
-        storyboardSamples?.stop()
-        storyboardSamples = loaded.storyboard?.let { storyboard ->
-            loaded.storyboardResources?.let { StoryboardSamplePlayer(storyboard, it) }
-        }?.takeUnless { it.isEmpty }
+        storyboardSamples?.reset()
+        createStoryboardSamples()
 
         prepareClockStart()
 
@@ -596,6 +647,7 @@ abstract class Player(
         isPaused = false
         resetFailure()
         leadOut = 0f
+        hideOutroSkipOverlay()
         isDrainingHealth = false
     }
 
@@ -997,12 +1049,15 @@ abstract class Player(
         }
     }
 
-    // Ends the attempt two seconds after its last object is judged, or once an object starts after the music.
-    // Returns whether the step ends there, as the HUD editor plays the attempt again.
+    // Ends the attempt two seconds after its last object is judged, or once an object starts after the music. While
+    // the storyboard shown goes on, the attempt waits for it to end, which the outro's skip overlay skips, as
+    // osu!lazer's player waits for its storyboard. Returns whether the step ends there, as the HUD editor plays the
+    // attempt again.
     private fun updateEnd(dt: Float, isPastMusic: Boolean): Boolean {
         val isJudged = hitObjects.areAllJudged
+        val waitsForOutro = !isGameOver && !isOutroSkipped && waitsForStoryboardOutro && backdrop.storyboard?.hasEnded == false
 
-        if (isPastMusic || (!isGameOver && isJudged && leadOut > 2)) {
+        if (isPastMusic || (!isGameOver && isJudged && leadOut > 2 && !waitsForOutro)) {
             if (onCompleted()) {
                 return true
             }
@@ -1011,9 +1066,40 @@ abstract class Player(
         } else if (isJudged) {
             isDrainingHealth = false
             leadOut += dt
+
+            if (waitsForOutro && leadOut > 2 && outroSkipOverlay == null) {
+                showOutroSkipOverlay()
+            }
         }
 
         return false
+    }
+
+    // Offers to skip the storyboard's outro, emptying until it ends.
+    private fun showOutroSkipOverlay() {
+        val storyboard = backdrop.storyboard ?: return
+        val endTime = storyboard.lastEventEndTime?.let { (it / 1000).toFloat() } ?: return
+
+        val overlay = SkipOverlay {
+            // The next step ends the attempt.
+            if (!isPaused) {
+                SkinSounds.get("menuhit")?.play()
+                hideOutroSkipOverlay()
+                isOutroSkipped = true
+            }
+        }
+        overlay.x = (-SKIP_OVERLAY_MARGIN).px
+        overlay.y = (-skipOverlayBottomPadding / hud.factor - SKIP_OVERLAY_MARGIN).px
+        overlay.follow(clock.time, endTime)
+
+        hud += overlay
+        outroSkipOverlay = overlay
+    }
+
+    private fun hideOutroSkipOverlay() {
+        outroSkipOverlay?.hide()
+        outroSkipOverlay = null
+        isOutroSkipped = false
     }
 
     /**
@@ -1541,6 +1627,7 @@ abstract class Player(
 
         resetFailure()
         leadOut = 0f
+        hideOutroSkipOverlay()
         isDrainingHealth = false
 
         // Every object is taken out, back to its pool, and shown again from the first as its lifetime starts.
@@ -1799,6 +1886,12 @@ abstract class Player(
      */
     protected open val skipOverlayBottomPadding: Float
         get() = 0f
+
+    /**
+     * Whether the results wait for the storyboard's outro, which can be skipped. A match's don't.
+     */
+    protected open val waitsForStoryboardOutro: Boolean
+        get() = true
 
     /**
      * Called once the attempt is loaded, by the loader: it's ready to start.

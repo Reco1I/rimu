@@ -28,8 +28,10 @@ class DrawableStoryboard(val storyboard: Storyboard, textures: StoryboardTexture
      */
     val triggers = StoryboardTriggerController(this)
 
-    // The end of its last element, in milliseconds.
-    private val lastEventEndTime = storyboard.latestEventTime
+    /**
+     * The end of its last element, in milliseconds, null when it has none.
+     */
+    val lastEventEndTime: Double? = storyboard.latestEventTime
 
     /**
      * Whether the player is passing, which shows the pass layer, or failing, which shows the fail layer.
