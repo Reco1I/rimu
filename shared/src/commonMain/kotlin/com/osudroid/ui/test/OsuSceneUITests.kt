@@ -1,5 +1,7 @@
 package com.osudroid.ui.test
 
+import com.osudroid.ui.scenes.CalibrationScene
+
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.beatmaplisting.BeatmapSearchSource
 import com.osudroid.beatmaplisting.BeatmapSearch
@@ -121,6 +123,16 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             listOf("Early development", "Language", "osu!droid", "Beatmaps", "Audio").forEachIndexed { i, name ->
                 subsection(name) { scene(SetupGuide(initialPage = i, showsOsuDroidPage = true)) }
             }
+        }
+
+        test("Offset calibration") {
+            useGameContext()
+            val calibration = scene(CalibrationScene())
+
+            // Z taps as a press left of the panel does.
+            step("Tap") { input.press(KeyboardEvent.Key.Z) }
+            step("Tap on the field") { input.click(calibration) }
+            step("BPM +10") { input.click { findComponent<TextButton>(calibration) { it.text.toString() == "+10" } } }
         }
 
         test("Music panel") {
