@@ -71,7 +71,7 @@ object TestGameContext {
         DatabaseManager.beatmapCollectionsTable.insertCollection("Favourites")
     }
 
-    // The files of the beatmaps, so they can be played: their .osu and an empty audio file.
+    // The files of the beatmaps, so they can be played: their .osu, an empty audio file and a background.
     private fun writeBeatmapFiles(beatmaps: List<BeatmapInfo>) {
         val fileSystem = Platform.fileSystem
 
@@ -80,6 +80,7 @@ object TestGameContext {
             fileSystem.createDirectories(directory)
             fileSystem.write(directory / beatmap.filename) { write(TestData.beatmapFile(beatmap)) }
             fileSystem.write(directory / TestData.AUDIO_FILENAME) {}
+            fileSystem.write(directory / TestData.BACKGROUND_FILENAME) { write(TestData.backgroundFile(beatmap.title)) }
         }
     }
 }

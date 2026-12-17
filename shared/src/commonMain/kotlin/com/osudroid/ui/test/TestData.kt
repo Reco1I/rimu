@@ -39,6 +39,11 @@ object TestData {
      */
     const val AUDIO_FILENAME = "audio.mp3"
 
+    /**
+     * The background of every sample beatmap, a gradient of its set's colors ([backgroundFile]).
+     */
+    const val BACKGROUND_FILENAME = "background.bmp"
+
     // The beatmap every sample beatmap is a copy of.
     private val template by lazy {
         Platform.provider.read("test/beatmap.osu", isExternal = false)?.decodeToString()
@@ -157,12 +162,77 @@ object TestData {
         }.encodeUtf8()
     }
 
+    /**
+     * The background of the set [title]: a diagonal gradient between two colors of its own, as an uncompressed BMP,
+     * which every platform decodes and common code can write.
+     */
+    fun backgroundFile(title: String): ByteArray {
+        val width = 320
+        val height = 180
+        val rowSize = (width * 3 + 3) / 4 * 4
+        val pixelsSize = rowSize * height
+        val bytes = ByteArray(54 + pixelsSize)
+
+        fun putInt(offset: Int, value: Int) {
+            for (i in 0 until 4) bytes[offset + i] = (value shr (8 * i)).toByte()
+        }
+        fun putShort(offset: Int, value: Int) {
+            bytes[offset] = value.toByte()
+            bytes[offset + 1] = (value shr 8).toByte()
+        }
+
+        // The file header, then a BITMAPINFOHEADER: 24 bits a pixel, uncompressed, rows from the bottom.
+        bytes[0] = 'B'.code.toByte()
+        bytes[1] = 'M'.code.toByte()
+        putInt(2, bytes.size)
+        putInt(10, 54)
+        putInt(14, 40)
+        putInt(18, width)
+        putInt(22, height)
+        putShort(26, 1)
+        putShort(28, 24)
+        putInt(34, pixelsSize)
+
+        val random = Random(title.hashCode())
+        val from = hueColor(random.nextFloat())
+        val to = hueColor(random.nextFloat())
+
+        for (y in 0 until height) {
+            for (x in 0 until width) {
+                val t = (x.toFloat() / width + (height - 1 - y).toFloat() / height) / 2f
+                val offset = 54 + y * rowSize + x * 3
+                // BGR.
+                for (channel in 0 until 3) {
+                    val value = from[2 - channel] + (to[2 - channel] - from[2 - channel]) * t
+                    bytes[offset + channel] = (value * 255f).toInt().toByte()
+                }
+            }
+        }
+        return bytes
+    }
+
+    // A saturated color of [hue] (0 to 1), its channels from 0 to 1.
+    private fun hueColor(hue: Float): FloatArray {
+        val h = hue * 6f
+        val x = 1f - kotlin.math.abs(h % 2f - 1f)
+        val (r, g, b) = when (h.toInt()) {
+            0 -> Triple(1f, x, 0f)
+            1 -> Triple(x, 1f, 0f)
+            2 -> Triple(0f, 1f, x)
+            3 -> Triple(0f, x, 1f)
+            4 -> Triple(x, 0f, 1f)
+            else -> Triple(1f, 0f, x)
+        }
+        // Darker than pure, as backgrounds are.
+        return floatArrayOf(0.25f + r * 0.6f, 0.25f + g * 0.6f, 0.25f + b * 0.6f)
+    }
+
     private fun beatmap(directory: String, title: String, version: String, stars: Float) = BeatmapInfo(
         filename = "$version.osu",
         md5 = beatmapFile(title, version).md5().hex(),
         id = null,
         audioFilename = AUDIO_FILENAME,
-        backgroundFilename = null,
+        backgroundFilename = BACKGROUND_FILENAME,
         status = null,
         setDirectory = directory,
         setId = null,

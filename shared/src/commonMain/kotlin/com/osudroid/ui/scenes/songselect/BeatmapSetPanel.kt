@@ -27,8 +27,10 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.InteractionState
 import com.reco1l.verktex.ui.fadeTo
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.RecyclableComponent
+import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.ClickableContainer
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
@@ -37,6 +39,8 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.sprite
+import com.reco1l.verktex.graphics.Texture
+import com.reco1l.verktex.texture.storedTexture
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import kotlin.math.abs
@@ -124,6 +128,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     private var panelsExpansion = 0f
 
     private lateinit var cover: Sprite
+
+    // The background the cover shows, null without one.
+    private var coverPath: String? = null
     private lateinit var titleText: Text
     private lateinit var artistText: Text
     private lateinit var difficultyIndicators: LinearContainer
@@ -146,13 +153,22 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 border = Border(1f.dip, themed { palette.accent.alpha(0.3f) })
                 radius = themed { CornerRadius(radius.xl) }
 
-                cover = sprite {
-                    width = fill()
-                    height = fill()
-                    scaleType = ScaleType.Crop
-                    background = Background.Color(themed { palette.surfaceRaised.alpha(0.5f) })
-                    radius = themed { CornerRadius(radius.xl) }
-                }
+                // The cover is the button's background, laid out to its size: as a child, the texture's size would
+                // count in the button's own. The surface shows without a cover, and under one fading in.
+                background = Background.Component(Container().apply {
+                    box {
+                        width = fill()
+                        height = fill()
+                        color = themed { palette.surfaceRaised }
+                        alpha = 0.5f
+                    }
+
+                    cover = sprite {
+                        width = fill()
+                        height = fill()
+                        scaleType = ScaleType.Crop
+                    }
+                })
 
                 box {
                     width = fill()
@@ -227,7 +243,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         val artist = firstBeatmap?.artistText ?: "Unknown"
 
         artistText.text = if (data.isDifficulty && firstBeatmap != null) "$artist · ${firstBeatmap.version}" else artist
-        cover.textureRegion = data.coverTexture
+        acquireCover(data)
 
         difficultyIndicators.clearChildren()
         data.beatmapSetInfo.beatmaps.sortedBy { it.getStarRating() }.forEach { beatmap ->
@@ -358,7 +374,47 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     }
 
 
+    // The cover loaded after the panel was bound to it, faded in. A panel bound to another set meanwhile released it.
+    private val onCoverLoaded: (Texture.Region?) -> Unit = { region ->
+        if (region != null) {
+            cover.texture = coverPath?.let { storedTexture(it, SongSelectCovers.store) }
+            cover.alpha = 0f
+            cover.fadeTo(1f, COVER_FADE_DURATION, Easing.OutQuad)
+        }
+    }
+
+    private fun acquireCover(data: BeatmapSetModel) {
+        val path = data.beatmapSetInfo.beatmaps.getOrNull(0)?.backgroundPath?.takeIf { SongSelectCovers.isEnabled } ?: return
+        coverPath = path
+
+        if (SongSelectCovers.acquire(path, onCoverLoaded) != null) {
+            cover.texture = storedTexture(path, SongSelectCovers.store)
+            cover.alpha = 1f
+        }
+    }
+
+    /**
+     * Stops showing the cover, releasing it.
+     */
+    fun releaseCover() {
+        coverPath?.let { SongSelectCovers.release(it, onCoverLoaded) }
+        coverPath = null
+        cover.texture = null
+        cover.clearTransforms()
+        cover.alpha = 0f
+    }
+
+    /**
+     * Shows the cover again, after it was released or the settings changed.
+     */
+    fun refreshCover() {
+        releaseCover()
+        boundData?.let(::acquireCover)
+    }
+
+
     override fun onRecycle() {
+        releaseCover()
         isExpanded = false
         selectedPanel = null
 
@@ -388,6 +444,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         private const val GLOW_ALPHA = 0.15f
         private const val GLOW_BLUR = 24f
         private const val EXPANSION_DURATION = 0.25f
+        private const val COVER_FADE_DURATION = 0.2f
 
         /**
          * The delay between the entrances of the difficulties as the set expands, in seconds.

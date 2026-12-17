@@ -677,6 +677,9 @@ class SongSelect : Scene() {
     override fun onLeave() {
         super.onLeave()
 
+        // The covers of the panels scrolled past aren't carried into a play.
+        SongSelectCovers.trim()
+
         // The dim goes with the scene: the next one fades the background from how bright it looked.
         BeatmapBackground.setBrightness(BeatmapBackground.alpha * (1f - backgroundDim.alpha))
     }

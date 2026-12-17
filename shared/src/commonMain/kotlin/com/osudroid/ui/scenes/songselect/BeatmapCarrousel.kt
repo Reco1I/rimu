@@ -9,7 +9,6 @@ import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
@@ -24,8 +23,6 @@ class BeatmapSetModel(
      * Whether the panel stands for a single difficulty, so it shows its name as well.
      */
     val isDifficulty: Boolean = false,
-    var coverTexture: Texture.Region? = null,
-    var isLoadingCover: Boolean = false,
 ) {
     override fun toString(): String {
         return beatmapSetInfo.directory
@@ -121,6 +118,20 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         componentWrapper.padding = Padding(0f.px, 200f.px)
 
         onCreateComponent = { BeatmapSetPanel(this) }
+    }
+
+
+    // The panels show covers while the carrousel is attached, and follow the covers' settings.
+    override fun onAttached() {
+        super.onAttached()
+        SongSelectCovers.carrousels += this
+        boundComponents.values.forEach { it.refreshCover() }
+    }
+
+    override fun onDetached() {
+        super.onDetached()
+        SongSelectCovers.carrousels -= this
+        boundComponents.values.forEach { it.releaseCover() }
     }
 
 

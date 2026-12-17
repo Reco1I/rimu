@@ -14,6 +14,7 @@ import com.osudroid.resources.Languages
 import com.reco1l.verktex.FileFilter
 import com.reco1l.verktex.Platform
 import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.scenes.songselect.SongSelectCovers
 import com.osudroid.ui.scenes.LoaderScene
 import kotlin.math.ceil
 import kotlin.math.min
@@ -362,7 +363,18 @@ val generalSection = listOf(
                 setting = OsuSettings.SafeBeatmapBackground,
                 title = Res.string.opt_safe_beatmap_bg_title,
                 summary = Res.string.opt_safe_beatmap_bg_summary,
-                onChange = { BeatmapBackground.refresh() },
+                onChange = {
+                    BeatmapBackground.refresh()
+                    SongSelectCovers.refresh()
+                },
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "songSelectCovers",
+                setting = OsuSettings.SongSelectCovers,
+                title = Res.string.opt_song_select_covers_title,
+                summary = Res.string.opt_song_select_covers_summary,
+                onChange = { SongSelectCovers.refresh() },
             )
         )
     )

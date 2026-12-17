@@ -111,6 +111,8 @@ object OsuSettings {
     @JvmField val PreferNoVideoDownloads = key("preferNoVideoDownloads", false)
     @JvmField val BeatmapMirror = key("beatmapMirror", 0)
     @JvmField val SongSelectSortOrder = key("songSelectSortOrder", 0)
+    // Whether song select's panels show their beatmaps' backgrounds.
+    @JvmField val SongSelectCovers = key("songSelectCovers", true)
     @JvmField val SongSelectGrouping = key("songSelectGrouping", 0)
     @JvmField val SongSelectSortDescending = key("songSelectSortDescending", false)
 

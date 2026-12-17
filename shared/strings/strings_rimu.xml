@@ -4,6 +4,8 @@
      from osu!droid. The strings that only name the game are rebranded in every language by
      :shared:generateStringResources (brandedStrings) instead. -->
 
+    <string name="opt_song_select_covers_title">Beatmap backgrounds in song select</string>
+    <string name="opt_song_select_covers_summary">Show each beatmap set\'s background on its panel</string>
     <string name="opt_import_replay_summary">Import a replay file: one of rimu!\'s (.rmr), or one of osu!droid\'s (.odr, from version 1.6.7 onwards)</string>
     <string name="opt_hide_ingame_ui_title">Hide HUD</string>
     <string name="opt_hide_ingame_ui_summary">Hide the HUD (score, combo, health and the other counters) during gameplay</string>

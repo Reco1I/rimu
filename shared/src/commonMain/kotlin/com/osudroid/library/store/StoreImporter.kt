@@ -1,5 +1,6 @@
 package com.osudroid.library.store
 
+import com.osudroid.ui.scenes.songselect.SongSelectCovers
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetFile
@@ -181,6 +182,10 @@ object StoreImporter {
         }
 
         val used = DatabaseManager.storedFilesTable.getUsedHashes().toHashSet()
+        // The thumbnails are of the game's own store, not of one a test gives.
+        if (LibraryFiles.isDefaultStore) {
+            SongSelectCovers.cleanup { it in used }
+        }
         return LibraryFiles.store.cleanup { it in used }
     }
 
