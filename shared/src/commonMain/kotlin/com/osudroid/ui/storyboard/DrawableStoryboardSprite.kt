@@ -1,5 +1,6 @@
 package com.osudroid.ui.storyboard
 
+import com.reco1l.verktex.data.LayoutConstraints
 import com.osudroid.storyboard.StoryboardCommand
 import com.osudroid.storyboard.StoryboardCommandGroup
 import com.osudroid.storyboard.StoryboardProperty
@@ -70,6 +71,10 @@ open class DrawableStoryboardSprite : Sprite() {
 
         applyCommands(element)
     }
+
+    // Its size is its texture's whatever its layer's, as a storyboard's sprites are often larger than the storyboard
+    // (e.g. bars moving in from outside of it): never limited by the size of its parent.
+    override fun adjustParentConstraints(constraints: LayoutConstraints) = UNBOUNDED
 
     /**
      * Forgets the element shown, back to the state of a new sprite.
@@ -203,4 +208,8 @@ open class DrawableStoryboardSprite : Sprite() {
 
     private val StoryboardCommand<*>.endFloat
         get() = endValue as Float
+
+    private companion object {
+        val UNBOUNDED = LayoutConstraints(0f, Float.POSITIVE_INFINITY, 0f, Float.POSITIVE_INFINITY)
+    }
 }

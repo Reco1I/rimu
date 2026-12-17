@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.data.Color3
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Interpolation
 import com.osudroid.settings.OsuSettings
@@ -200,16 +201,12 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
             else -> listOf(BeatmapBackground.dimmedLayer)
         }
 
-        // Dimmed by fading it over the black of the window rather than covering it with black, which costs a
-        // fullscreen layer to the GPU, and a fully dimmed background isn't drawn at all.
         BeatmapBackground.dimmedLayer.clearTransforms()
-        for (layer in dimmed) {
-            layer.alpha = brightness
-        }
+        dim(brightness)
 
         breakAnimator?.let {
             it.setDimBrightness(brightness)
-            it.setDimmedLayers(dimmed)
+            it.setDim(::dim)
         }
     }
 
@@ -222,7 +219,20 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
 
         // A break shows it brighter, it's dimmed to this once it ends.
         if (breakAnimator?.isBreak() != true) {
-            for (layer in dimmed) {
+            dim(brightness)
+        }
+    }
+
+    // Dims what's shown to [brightness]. The game's background is faded over the black of the window rather than
+    // covered with black, which costs a fullscreen layer to the GPU, and a fully dimmed background isn't drawn at all.
+    // The video and the storyboard are darkened by their color instead, as osu!lazer dims them: faded, what they draw
+    // opaque (a storyboard's black bars) would show what's under it.
+    private fun dim(brightness: Float) {
+        for (layer in dimmed) {
+            if (layer === tree.backgroundLayer) {
+                layer.color = Color3(brightness, brightness, brightness)
+                layer.alpha = 1f
+            } else {
                 layer.alpha = brightness
             }
         }

@@ -13,7 +13,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.math.FloatInterpolation
-import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.transformsNow
 import com.reco1l.verktex.ui.clearTransforms
@@ -177,8 +176,8 @@ class BreakOverlay(
         Sprite(SkinTextures["play-warningarrow"]).also { it.flippedHorizontal = i > 1 }
     }
 
-    // The background, faded over black to dim it: the game's, or the video and storyboard over it, or both.
-    private var dimmedLayers: List<Component> = emptyList()
+    // Dims the background to a brightness: the game's, or the video and storyboard over it, or both.
+    private var dim: (brightness: Float) -> Unit = {}
     private var dimBrightness = OsuSettings.backgroundBrightness
 
     private var length = 0f
@@ -211,8 +210,11 @@ class BreakOverlay(
     }
 
 
-    fun setDimmedLayers(dimmedLayers: List<Component>) {
-        this.dimmedLayers = dimmedLayers
+    /**
+     * Sets how the background is dimmed to a brightness, which the breaks light.
+     */
+    fun setDim(dim: (brightness: Float) -> Unit) {
+        this.dim = dim
     }
 
     fun setDimBrightness(brightness: Float) {
@@ -293,18 +295,13 @@ class BreakOverlay(
 
     private fun setBgFade(percent: Float) {
         if (!Settings[OsuSettings.NoChangeDimInBreaks]) {
-            val alpha = 1 - (1 - dimBrightness) * (1 - percent)
-            for (layer in dimmedLayers) {
-                layer.alpha = alpha
-            }
+            dim(1 - (1 - dimBrightness) * (1 - percent))
         }
     }
 
     private fun resumeBgFade() {
         if (!Settings[OsuSettings.NoChangeDimInBreaks]) {
-            for (layer in dimmedLayers) {
-                layer.alpha = dimBrightness
-            }
+            dim(dimBrightness)
         }
     }
 

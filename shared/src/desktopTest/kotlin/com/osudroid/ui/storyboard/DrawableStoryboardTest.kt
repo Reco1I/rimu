@@ -3,6 +3,7 @@ package com.osudroid.ui.storyboard
 import com.osudroid.storyboard.Storyboard
 import com.osudroid.storyboard.StoryboardParser
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.time.FramedClock
 import com.reco1l.verktex.time.ManualClock
@@ -198,5 +199,16 @@ class DrawableStoryboardTest {
         assertEquals(0, animation.frameIndexAt(-50.0))
         assertEquals(1, animation.frameIndexAt(150.0))
         assertEquals(2, animation.frameIndexAt(1000.0))
+    }
+
+    @Test
+    fun testSpritesAreNeverLimitedByTheirLayer() {
+        // A sprite larger than the storyboard, as bars moving in from outside of it.
+        val sprite = DrawableStoryboardSprite()
+        sprite.setSize(2400f, 1600f)
+
+        val size = sprite.measure(LayoutConstraints(0f, 640f, 0f, 480f))
+        assertEquals(2400f, size.x, 1e-4f)
+        assertEquals(1600f, size.y, 1e-4f)
     }
 }
