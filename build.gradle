@@ -18,8 +18,6 @@ buildscript {
 
 allprojects {
     repositories {
-        // Libraries Verktex uses that are published nowhere, see verktex/maven/README.md.
-        maven { url = "$rootDir/verktex/maven" }
         maven { url = 'https://jitpack.io' }
         google()
         mavenCentral()
