@@ -1,5 +1,7 @@
 package com.osudroid.library
 
+import com.osudroid.OsuGame
+import com.osudroid.OsuGameHost
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.OsuDroidImportRecord
 import com.osudroid.library.store.ImportSource
@@ -13,6 +15,7 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import okio.Path
 import okio.Path.Companion.toPath
 
@@ -20,7 +23,8 @@ import okio.Path.Companion.toPath
  * Imports the beatmap sets and skins of osu!droid's folder ([GameFolders.osuDroidBeatmapPath],
  * [GameFolders.osuDroidSkinPath], and the archives of [GameFolders.osuDroidPath]) into rimu!'s library, only
  * when the player asks to: as the game starts, a notification tells when there's something to
- * import ([notifyIfPending]), and the settings import it at any time ([importAll]).
+ * import ([notifyIfPending]), and the settings import it at any time ([importAll]). On Android it's read with
+ * access to the shared storage, which [importAll] asks for ([OsuGameHost.requestStorageAccess]).
  *
  * osu!droid's files are copied (through the import's filter), never moved nor deleted: osu!droid
  * keeps its library. Each folder or archive imported is remembered with when it was last modified,
@@ -37,13 +41,30 @@ object OsuDroidImport {
     const val ROOT_SKIN_NAME = "osu!droid"
 
     /**
+     * Why osu!droid's folder can't be imported without access to the storage.
+     */
+    const val STORAGE_ACCESS_NEEDED = "rimu! needs access to the storage to read osu!droid's folder."
+
+    /**
      * A beatmap set or skin of osu!droid's folder: a folder or an archive at [path].
      */
     data class Item(val path: Path, val isSkin: Boolean, val lastModified: Long, val isRootSkin: Boolean = false)
 
 
     /**
-     * What osu!droid's folder has that wasn't imported, or has changed since.
+     * Whether osu!droid's folder is on the device, which can be told without access to the storage where
+     * [OsuGameHost.canSeeSharedFolders].
+     */
+    fun isFolderPresent(): Boolean = try {
+        Platform.fileSystem.metadataOrNull(GameFolders.osuDroidPath.toPath())?.isDirectory == true
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        false
+    }
+
+    /**
+     * What osu!droid's folder has that wasn't imported, or has changed since. Without access to the storage
+     * ([OsuGameHost.hasStorageAccess]) its files can't be read, and there's nothing.
      */
     suspend fun findPending(): List<Item> {
         val imported = DatabaseManager.storedFilesTable.getOsuDroidImports().associate { it.path to it.lastModified }
@@ -55,6 +76,11 @@ object OsuDroidImport {
      * if any, with a button that imports them.
      */
     suspend fun notifyIfPending() {
+        // Access isn't asked for as the game starts: the settings or the setup guide import, asking for it.
+        if (!OsuGameHost.current.hasStorageAccess) {
+            return
+        }
+
         val pending = try {
             findPending()
         } catch (e: Exception) {
@@ -81,9 +107,19 @@ object OsuDroidImport {
 
     /**
      * Imports what osu!droid's folder has that wasn't imported, once no refresh or import runs,
-     * telling its progress in a notification.
+     * telling its progress in a notification. Asks for access to the storage first, without which it
+     * tells it can't.
      */
-    fun importAll(): Job = LibraryImport.runExclusively {
+    fun importAll(): Job = OsuGame.scope.launch {
+        if (!OsuGameHost.current.requestStorageAccess()) {
+            Notifications.post(Res.string.notification_osudroid_title, STORAGE_ACCESS_NEEDED, isError = true)
+            return@launch
+        }
+
+        importPending().join()
+    }
+
+    private fun importPending(): Job = LibraryImport.runExclusively {
         val pending = findPending()
         val title = Res.string.notification_osudroid_title
 

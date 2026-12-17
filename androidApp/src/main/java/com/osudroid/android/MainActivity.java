@@ -1,28 +1,15 @@
 package com.osudroid.android;
 
-import android.content.Intent;
-
 import com.osudroid.app.BuildConfig;
 
 /**
- * The game's activity, which launches it: the game and its host are {@link AndroidOsuGameHost}'s.
- * Without access to the storage it opens {@link PermissionActivity} instead, which starts it again
- * once access is granted.
+ * The game's activity, which launches it: the game and its host are {@link AndroidOsuGameHost}'s. Access to the
+ * storage is only asked for when the game needs it ({@link AndroidOsuGameHost#requestStorageAccess}).
  */
 public class MainActivity extends AndroidOsuGameHost {
 
     @Override
     protected String getBuildType() {
         return BuildConfig.BUILD_TYPE;
-    }
-
-    @Override
-    public void onEngineInitialized() {
-        if (!PermissionActivity.hasStorageAccess(this)) {
-            startActivity(new Intent(this, PermissionActivity.class));
-            finish();
-            return;
-        }
-        super.onEngineInitialized();
     }
 }

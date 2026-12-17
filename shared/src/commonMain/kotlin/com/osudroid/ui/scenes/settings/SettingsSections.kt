@@ -54,6 +54,8 @@ import com.reco1l.verktex.localization.formatString
 import okio.IOException
 import okio.Path.Companion.toPath
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.osudroid.UpdateDispatcher
 
 
 /**
@@ -294,10 +296,16 @@ val generalSection = listOf(
                 key = "backup",
                 title = Res.string.opt_config_backup_title,
                 summary = Res.string.opt_config_backup_summary,
+                // To the downloads folder, with access to the storage it's in.
                 onClick = {
-                    val file = SettingsBackup.defaultFile
-                    val success = SettingsBackup.export(file)
-                    Toasts.showLong(if (success) Res.string.config_backup_exported_to.format(file.toString()) else Res.string.config_backup_info_fail)
+                    OsuGame.scope.launch {
+                        val file = SettingsBackup.defaultFile
+                        val success = OsuGameHost.current.requestStorageAccess() && SettingsBackup.export(file)
+
+                        withContext(UpdateDispatcher) {
+                            Toasts.showLong(if (success) Res.string.config_backup_exported_to.format(file.toString()) else Res.string.config_backup_info_fail)
+                        }
+                    }
                 }
             ),
             SettingsOption(

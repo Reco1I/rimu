@@ -53,11 +53,25 @@ interface OsuGameHost : GameHost {
 
 
     /**
-     * Whether osu!droid is installed on the device, whose beatmaps and skins the setup guide then offers to import.
-     * Hosts that can't tell return false.
+     * Whether the game can read and write the device's shared storage, where osu!droid's folder and the downloads
+     * folder are. Hosts without such a permission return true.
      */
-    val isOsuDroidInstalled: Boolean
-        get() = false
+    val hasStorageAccess: Boolean
+        get() = true
+
+    /**
+     * Whether the game can tell whether a folder of the shared storage exists without [hasStorageAccess], and so
+     * whether osu!droid's folder is there before asking for access.
+     */
+    val canSeeSharedFolders: Boolean
+        get() = true
+
+    /**
+     * Asks the player for access to the shared storage, unless the game has it, returning whether it has it then.
+     * The game doesn't ask as it starts, only when something needs it (importing from osu!droid, exporting the
+     * settings to the downloads folder).
+     */
+    suspend fun requestStorageAccess(): Boolean = hasStorageAccess
 
 
     /**

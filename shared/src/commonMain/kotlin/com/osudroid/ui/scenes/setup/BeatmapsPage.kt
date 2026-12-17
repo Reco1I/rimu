@@ -1,6 +1,7 @@
 package com.osudroid.ui.scenes.setup
 
 import com.osudroid.OsuGame
+import com.osudroid.OsuGameHost
 import com.osudroid.UpdateDispatcher
 import com.osudroid.beatmaplisting.BeatmapListing
 import com.osudroid.library.LibraryManager
@@ -66,7 +67,8 @@ class BeatmapsPage(private val offersOsuDroidImport: Boolean = true) : SetupPage
     override fun onShown() {
         updateLibrarySize()
 
-        if (!offersOsuDroidImport) {
+        // Without access to the storage osu!droid's folder can't be read, and its import asks for it.
+        if (!offersOsuDroidImport || !OsuGameHost.current.hasStorageAccess) {
             return
         }
 

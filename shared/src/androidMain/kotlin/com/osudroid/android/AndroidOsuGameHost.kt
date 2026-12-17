@@ -8,7 +8,11 @@ import com.osudroid.DeviceInfo
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Intent
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
+import androidx.activity.result.contract.ActivityResultContracts
+import kotlinx.coroutines.CompletableDeferred
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
@@ -114,6 +118,11 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
 
     override fun onResume() {
         super.onResume()
+
+        // Back from the settings where access to all files is granted, see requestStorageAccess.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            completeStorageRequest()
+        }
 
         if (isInMultiWindowMode) {
             MultiWindowAlert.show(::finish)
@@ -241,6 +250,12 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
 
         OsuGame.scope.launch {
             val isCopy = file.scheme != ContentResolver.SCHEME_FILE
+
+            // A path of the shared storage is only read with access to it.
+            if (!isCopy && !requestStorageAccess()) {
+                withContext(UpdateDispatcher) { Toasts.showLong(STORAGE_ACCESS_NEEDED) }
+                return@launch
+            }
             val path = if (isCopy) copyContentUriToCache(file) else file.path
 
             when {
@@ -349,13 +364,62 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     override val canRestart: Boolean
         get() = true
 
-    override val isOsuDroidInstalled: Boolean
-        get() = try {
-            packageManager.getPackageInfo(OSU_DROID_PACKAGE, 0)
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
+    //region Storage access
+
+    // Android 11 and newer: access to all files, granted in the system's settings. Older: the storage permission.
+    override val hasStorageAccess: Boolean
+        get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         }
+
+    // From Android 11 the shared storage lists its folders to every application, their files only with access.
+    override val canSeeSharedFolders: Boolean
+        get() = hasStorageAccess || Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+
+    // The request being made, completed with whether access was granted. Guarded by storageLock.
+    private val storageLock = Any()
+    private var storageRequest: CompletableDeferred<Boolean>? = null
+
+    private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        completeStorageRequest()
+    }
+
+    override suspend fun requestStorageAccess(): Boolean {
+        if (hasStorageAccess) {
+            return true
+        }
+
+        val (request, isNew) = synchronized(storageLock) {
+            storageRequest?.let { it to false } ?: CompletableDeferred<Boolean>().also { storageRequest = it }.let { it to true }
+        }
+
+        if (isNew) {
+            Platform.runOnMainThread {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        // Completed in onResume, once the player is back from the settings.
+                        startActivity(Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+                    } else {
+                        storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    }
+                } catch (e: ActivityNotFoundException) {
+                    Logger.e("AndroidOsuGameHost", "Failed to ask for storage access", e)
+                    completeStorageRequest()
+                }
+            }
+        }
+
+        return request.await()
+    }
+
+    private fun completeStorageRequest() {
+        val request = synchronized(storageLock) { storageRequest.also { storageRequest = null } }
+        request?.complete(hasStorageAccess)
+    }
+
+    //endregion
 
     override fun restart() {
         Settings.flush()
@@ -374,7 +438,6 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     private companion object {
         const val GIBIBYTE = 1073741824.0
 
-        // osu!droid's application id, on Google Play.
-        const val OSU_DROID_PACKAGE = "ru.nsu.ccfit.zuev.osuplus"
+        const val STORAGE_ACCESS_NEEDED = "rimu! needs access to the storage to open this file."
     }
 }

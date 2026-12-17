@@ -1,6 +1,7 @@
 package com.osudroid.ui.scenes.setup
 
 import com.osudroid.OsuGameHost
+import com.osudroid.library.OsuDroidImport
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.ScaffoldScene
@@ -36,18 +37,18 @@ import com.reco1l.verktex.ui.transformSequence
 /**
  * The setup guide, as osu!lazer's first-run setup: a page at a time, it tells the player that rimu!
  * is in early development and walks them through the language, importing osu!droid's beatmaps and
- * skins (when it's installed), getting beatmaps and the audio.
+ * skins (when its folder is on the device), getting beatmaps and the audio.
  *
  * It's shown once, after the menu's intro on the first run ([showIfFirstRun]); closing it at any
  * page counts as having seen it. The settings open it again (General → Setup).
  *
  * @param initialPage The index of the page shown first.
  * @param showsOsuDroidPage Whether the guide has the page importing osu!droid's beatmaps and skins, by default
- * when osu!droid is installed (on Android).
+ * when osu!droid's folder is on the device, or when that can't be told without access to the storage.
  */
 class SetupGuide(
     initialPage: Int = 0,
-    showsOsuDroidPage: Boolean = OsuGameHost.current.isOsuDroidInstalled,
+    showsOsuDroidPage: Boolean = !OsuGameHost.current.canSeeSharedFolders || OsuDroidImport.isFolderPresent(),
 ) : ScaffoldScene() {
 
     private val pages: List<SetupPage> = buildList {
