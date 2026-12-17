@@ -18,6 +18,10 @@ import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.data.ScaleType
+import com.reco1l.verktex.data.Vec2
+import kotlin.math.max
+import kotlin.math.min
 import kotlinx.coroutines.Job
 
 /**
@@ -168,8 +172,9 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
         val videoLayer = tree.videoLayer
         videoLayer.clearChildren()
 
-        // The beatmap's background is the game's, a video is shown over it, which hides it, and the storyboard, which
-        // hides it when it shows the same image.
+        // The beatmap's background is the game's, cropped to fill the window. A video and the storyboard are fit in the
+        // window's height over it, so it shows at their sides in a wider window, as in osu!lazer. The storyboard hides
+        // it when it shows the same image.
         val shownVideo = video.shown
         val storyboard = storyboard
 
@@ -178,26 +183,27 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
             val videoHeight = shownVideo.videoHeight.toFloat()
 
             if (videoWidth > 0f && videoHeight > 0f) {
-                // Fit in the window through the size instead of the scale, the size is relative to its parent.
-                val factor = tree.root.bounds.width / videoWidth
+                val window = tree.root.bounds
+                val size = videoSize(videoWidth, videoHeight, window.width, window.height, loaded.storyboard?.isWidescreen != false)
 
                 shownVideo.anchor = Anchor.Center
                 shownVideo.origin = Anchor.Center
-                shownVideo.setSize(videoWidth * factor, videoHeight * factor)
+                shownVideo.scaleType = ScaleType.Crop
+                shownVideo.setSize(size.x, size.y)
             }
 
             videoLayer += shownVideo
         }
 
-        val replacesBackground = shownVideo != null ||
-            (storyboard != null && loaded.storyboard!!.replacesBackground(loaded.playableBeatmap.events.backgroundFilename))
+        val replacesBackground = storyboard != null &&
+            loaded.storyboard!!.replacesBackground(loaded.playableBeatmap.events.backgroundFilename)
 
         dimmed = when {
             replacesBackground -> {
                 BeatmapBackground.setBrightness(0f)
                 listOf(tree.backgroundLayer)
             }
-            storyboard != null -> listOf(BeatmapBackground.dimmedLayer, tree.backgroundLayer)
+            storyboard != null || shownVideo != null -> listOf(BeatmapBackground.dimmedLayer, tree.backgroundLayer)
             else -> listOf(BeatmapBackground.dimmedLayer)
         }
 
@@ -244,5 +250,20 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
     fun removeBorder() {
         border?.removeSelf()
         border = null
+    }
+
+    companion object {
+
+        /**
+         * The size a video is shown at in a window, as osu!lazer sizes it: filling the storyboard's box, as tall as the
+         * window and 16:9, or 4:3 under a storyboard that isn't widescreen ([isWidescreen]). What's out of the window is
+         * cropped, the video keeping its proportions.
+         */
+        internal fun videoSize(videoWidth: Float, videoHeight: Float, windowWidth: Float, windowHeight: Float, isWidescreen: Boolean): Vec2 {
+            val boxWidth = windowHeight * (if (isWidescreen) 16f / 9f else 4f / 3f)
+            val factor = max(boxWidth / videoWidth, windowHeight / videoHeight)
+
+            return Vec2(min(videoWidth * factor, windowWidth), min(videoHeight * factor, windowHeight))
+        }
     }
 }
