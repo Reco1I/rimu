@@ -29,6 +29,11 @@ import com.osudroid.skinning.config.OsuSkin
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import com.osudroid.OsuGame
+import com.osudroid.data.BeatmapInfo
+import com.osudroid.storyboard.Storyboard
+import com.osudroid.storyboard.StoryboardLoader
+import com.osudroid.storyboard.StoryboardTextures
+import com.reco1l.verktex.texture.Textures
 import com.osudroid.UpdateDispatcher
 
 /**
@@ -101,6 +106,13 @@ object PlayLoader {
             return null
         }
 
+        // The storyboard is the beatmap's whatever the mods, kept while it's retried.
+        val storyboard = if (sameBeatmap != null) sameBeatmap.storyboard else loadStoryboard(beatmapInfo, scope)
+        val storyboardTextures = if (sameBeatmap != null) sameBeatmap.storyboardTextures else storyboard?.let { StoryboardTextures(it, beatmapInfo) }
+
+        // Loaded again if they were unloaded as the play ended.
+        storyboardTextures?.load(scope)
+
         val play = if (sameBeatmap != null && sameBeatmap.mods == mods) {
             sameBeatmap
         } else {
@@ -119,7 +131,9 @@ object PlayLoader {
                 effectControlPoints = playableBeatmap.controlPoints.effect.controlPoints.toTypedArray(),
                 sliderPaths = sliderPaths,
                 sliderRenderPaths = sliderRenderPaths,
-                timedDifficulty = TimedDifficulty()
+                timedDifficulty = TimedDifficulty(),
+                storyboard = storyboard,
+                storyboardTextures = storyboardTextures
             )
         }
 
@@ -150,6 +164,20 @@ object PlayLoader {
 
                 withContext(UpdateDispatcher) { timedDifficulty.onCalculated?.invoke() }
             }
+        }
+    }
+
+    // The beatmap's storyboard, null when it has none or it can't be read. The textures of the storyboard of another
+    // beatmap are unloaded first.
+    private fun loadStoryboard(beatmapInfo: BeatmapInfo, scope: CoroutineScope?): Storyboard? {
+        Textures.remove(StoryboardLoader.TEXTURE_STORE)
+
+        return try {
+            StoryboardLoader.load(beatmapInfo, scope)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Logger.e(TAG, "Failed to load the storyboard", e)
+            null
         }
     }
 

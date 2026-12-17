@@ -63,6 +63,14 @@ import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.TextButton
 import com.reco1l.verktex.ui.control.SeekBar
+import com.osudroid.storyboard.Storyboard
+import com.osudroid.storyboard.StoryboardParser
+import com.osudroid.storyboard.StoryboardTextureLookup
+import com.osudroid.ui.storyboard.DrawableStoryboard
+import com.reco1l.verktex.data.Dimension
+import com.reco1l.verktex.texture.Textures
+import com.reco1l.verktex.texture.storedTexture
+import com.reco1l.verktex.time.ManualClock
 
 /**
  * Tests for the gameplay objects and the HUD, played by autoplay and a made up play instead of a
@@ -71,6 +79,54 @@ import com.reco1l.verktex.ui.control.SeekBar
 object OsuGameplayUITests : UITestSuite("Gameplay") {
 
     init {
+        test("Storyboard") {
+            val time = ManualClock()
+            val store = Textures.store("storyboard-test")
+            onDispose { Textures.remove("storyboard-test") }
+
+            // The storyboard's files are the game's own images, an animation's frames its fireworks.
+            val lookup = StoryboardTextureLookup { path ->
+                val name = Storyboard.normalizePath(path).removeSuffix(".png")
+                val asset = if (name.startsWith("fx")) "firework_explosion${name.removePrefix("fx").toInt() + 1}" else "gfx/$name"
+                store[asset] ?: store.load(asset, "$asset.png", isInternal = true)
+                storedTexture(asset, store)
+            }
+
+            val storyboard = DrawableStoryboard(StoryboardParser.parse(null, STORYBOARD), lookup)
+            storyboard.timing.source = time
+
+            +container {
+                width = Dimension.FillAvailable
+                height = Dimension.FillAvailable
+                background = Background.Color(Colors.Black.alpha(1f))
+                clipping = ClipMode.Bounds
+                +storyboard
+            }
+
+            var isPlaying = true
+            onEachFrame { clock ->
+                if (isPlaying) {
+                    time.time = (time.time + clock.elapsedFrameTime) % STORYBOARD_LENGTH
+                }
+            }
+
+            toggleStep("Play", initialValue = true) { isPlaying = it }
+            sliderStep("Time", 0f, STORYBOARD_LENGTH, format = { it.toFixed(2) + "s" }) {
+                time.time = it
+                log("${storyboard.layers.sumOf { layer -> layer.shownSprites.size }} sprites shown at ${it.toFixed(2)}s")
+            }
+            toggleStep("Failing") { storyboard.isPassing = !it }
+            stepLabel("Seeking")
+            step("Pause at 3.5s") {
+                isPlaying = false
+                time.time = 3.5f
+            }
+            waitStep("Wait", 0.5f)
+            step("Back to 1.2s") { time.time = 1.2f }
+            waitStep("Wait", 0.5f)
+            step("Play") { isPlaying = true }
+        }
+
         test("Gameplay circles") {
             val harness = GameplayObjectHarness(this)
             harness.playStep(Play.Autoplay, Play.Miss, Play.EarlyTap)
@@ -561,4 +617,39 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
         ScoreBoardItem("Asuka", 9_210_000, 850, 0.981f, true),
         ScoreBoardItem("Shinji", 7_540_000, 610, 0.947f, true),
     )
+
+    private const val STORYBOARD_LENGTH = 8f
+
+    // A storyboard of the game's images: a dimmed background, a star looping out and back, additive and recoloured,
+    // an arrow flipped for a while, an animation, pass and fail layers and an overlay.
+    private val STORYBOARD = """
+        [General]
+        WidescreenStoryboard: 1
+
+        [Events]
+        Sprite,Background,Centre,"menu-background.png",320,240
+         F,0,0,1000,0,0.5
+         S,0,0,8000,0.5,0.6
+        Sprite,Foreground,Centre,"star.png",320,240
+         P,0,0,0,A
+         C,0,0,8000,255,128,64,64,128,255
+         L,0,4
+          MX,2,0,1000,320,520
+          MX,1,1000,2000,520,320
+          R,0,0,2000,0,6.2831853
+        Sprite,Foreground,CentreLeft,"play-warningarrow.png",80,360
+         F,0,0,8000,1
+         P,0,2000,6000,H
+         V,0,6000,7000,1,1,-1,1
+        Animation,Foreground,Centre,"fx.png",640,360,3,150,LoopForever
+         F,0,0,8000,1
+        Sprite,Pass,TopCentre,"section-pass.png",320,20
+         F,0,0,8000,1
+        Sprite,Fail,TopCentre,"section-fail.png",320,20
+         F,0,0,8000,1
+        Sprite,Overlay,BottomCentre,"star.png",320,470
+         F,0,0,500,0,1
+         M,18,500,4000,100,470,540,470
+         F,0,7500,8000,1,0
+    """.trimIndent()
 }

@@ -11,6 +11,8 @@ import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.difficulty.attributes.StandardDifficultyAttributes
 import com.osudroid.difficulty.attributes.TimedDifficultyAttributes
 import com.osudroid.game.SliderPath
+import com.osudroid.storyboard.Storyboard
+import com.osudroid.storyboard.StoryboardTextures
 import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.math.Path
 import kotlin.concurrent.Volatile
@@ -55,7 +57,13 @@ class LoadedPlay(
     /**
      * The difficulty of the beatmap at each object, for the pp shown while playing.
      */
-    val timedDifficulty: TimedDifficulty
+    val timedDifficulty: TimedDifficulty,
+
+    /**
+     * The storyboard of the beatmap, null when it has none, and its textures, loaded.
+     */
+    val storyboard: Storyboard? = null,
+    val storyboardTextures: StoryboardTextures? = null
 ) {
 
     /**

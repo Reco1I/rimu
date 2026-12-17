@@ -528,6 +528,10 @@ abstract class Player(
         // in multiplayer starts at the same time regardless of the setting.
         clock.seek(min(clock.time, video.offset))
 
+        // The storyboard's intro is shown, as osu!lazer starts its clock at its earliest event. Applied whether it's
+        // shown or not, for the same reason.
+        loaded.storyboard?.earliestEventTime?.let { clock.seek(min(clock.time, (it / 1000).toFloat())) }
+
         // Kept for start(), whose change of the clock's source moves it to the music's time.
         preparedStartTime = clock.time
     }

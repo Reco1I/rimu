@@ -19,12 +19,14 @@ import com.reco1l.verktex.ui.container.ScalingContainer
 /**
  * The components of an attempt's scene, from the back to the front:
  *
- * - [backgroundLayer], the video of the beatmap, over the game's background;
+ * - [backgroundLayer], over the game's background, dimmed with it: the video of the beatmap ([videoLayer]) and its
+ *   storyboard ([storyboardLayer]), as osu!lazer's `DimmableStoryboard`;
  * - the gameplay space, 1280 wide as osu!droid's, scaled to the width of the window's safe area and kept in it, with
  *   the [playfield] in it, scaled and moved by the playfield size settings, which holds:
  *   - [behindObjects], the fail animation's;
  *   - [objectPlayfield], the hit objects and the cursors, in osu!pixels;
- *   - [overObjects], the break screen.
+ *   - [overObjects], the break screen;
+ * - [storyboardOverlayLayer], the storyboard's overlay layer, drawn there through a proxy.
  *
  * The cursors' layer ([PlayerInput]), the replay's gestures, the HUD and the replay's controls are added over them.
  * Neither the background nor the gameplay space take input, so it isn't dispatched through every hit object: the hit
@@ -47,6 +49,17 @@ class PlayerTree(clock: FrameStableClock) {
 
     val backgroundLayer: Container = object : Container() {
         override fun onInputEvent(event: InputEvent) = false
+    }
+
+    val videoLayer = fillingLayer()
+
+    val storyboardLayer = fillingLayer()
+
+    val storyboardOverlayLayer: Container = object : Container() {
+        override fun onInputEvent(event: InputEvent) = false
+    }.apply {
+        width = Dimension.FillAvailable
+        height = Dimension.FillAvailable
     }
 
     // Gameplay is laid out in a space 1280 wide, as osu!droid's, scaled to the width of the window.
@@ -91,8 +104,12 @@ class PlayerTree(clock: FrameStableClock) {
 
         safeAreaLayer += gameplaySpace
 
+        backgroundLayer += videoLayer
+        backgroundLayer += storyboardLayer
+
         gameplay += backgroundLayer
         gameplay += safeAreaLayer
+        gameplay += storyboardOverlayLayer
         root += gameplay
 
         root.timing.source = clock

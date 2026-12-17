@@ -4,7 +4,10 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Interpolation
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.BeatmapBackground
+import com.osudroid.storyboard.Storyboard
 import com.osudroid.ui.game.BreakOverlay
+import com.osudroid.ui.storyboard.DrawableStoryboard
+import com.reco1l.verktex.ui.Proxy
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Color4
@@ -17,8 +20,9 @@ import com.reco1l.verktex.ui.container.Container
 import kotlinx.coroutines.Job
 
 /**
- * What an attempt shows behind its playfield: the game's background, which shows the beatmap's, or the beatmap's
- * [video] over it, dimmed by the background brightness and by the breaks, and the border of a playfield made smaller.
+ * What an attempt shows behind its playfield: the game's background, which shows the beatmap's, the beatmap's [video]
+ * and its [storyboard] over it, dimmed by the background brightness and by the breaks, and the border of a playfield
+ * made smaller.
  *
  * @param tree The scene of the attempt, whose background layer shows the video.
  */
@@ -37,8 +41,15 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
     // The border of the playfield, shown when it's made smaller.
     private var border: Container? = null
 
-    // What the background brightness and the breaks dim: the game's background, or the layer of the video over it.
-    private var dimmed: Component = BeatmapBackground.dimmedLayer
+    /**
+     * The storyboard of the beatmap, null when it has none or it isn't shown.
+     */
+    var storyboard: DrawableStoryboard? = null
+        private set
+
+    // What the background brightness and the breaks dim: the game's background, the layer of the video and the
+    // storyboard over it, or both.
+    private var dimmed: List<Component> = listOf(BeatmapBackground.dimmedLayer)
 
     /**
      * Shows the beatmap's background and starts loading its video, as the attempt is prepared.
@@ -48,6 +59,30 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
         video.release()
         applyFallbackColor()
         loadVideo()
+        loadStoryboard()
+    }
+
+    // Makes the storyboard of the beatmap, when it has one and it would be seen, as osu!lazer's DimmableStoryboard
+    // shows it: unless the background is fully dimmed and it has nothing over the playfield.
+    private fun loadStoryboard() {
+        storyboard?.let {
+            tree.storyboardLayer -= it
+            tree.storyboardOverlayLayer.clearChildren()
+        }
+        storyboard = null
+
+        val model = loaded.storyboard ?: return
+        val textures = loaded.storyboardTextures ?: return
+
+        val hasOverlay = model.getLayer(Storyboard.OVERLAY).elements.any { it.isDrawable }
+        if (!model.hasDrawable || (OsuSettings.backgroundBrightness <= 0.02f && !hasOverlay)) {
+            return
+        }
+
+        val storyboard = DrawableStoryboard(model, textures)
+        tree.storyboardLayer += storyboard
+        tree.storyboardOverlayLayer += Proxy(storyboard.overlayLayer)
+        this.storyboard = storyboard
     }
 
     /**
@@ -106,11 +141,13 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
             this.border = border
         }
 
-        val backgroundLayer = tree.backgroundLayer
-        backgroundLayer.clearChildren()
+        val videoLayer = tree.videoLayer
+        videoLayer.clearChildren()
 
-        // The beatmap's background is the game's, a video is shown over it, which hides it.
+        // The beatmap's background is the game's, a video is shown over it, which hides it, and the storyboard, which
+        // hides it when it shows the same image.
         val shownVideo = video.shown
+        val storyboard = storyboard
 
         if (shownVideo != null) {
             val videoWidth = shownVideo.videoWidth.toFloat()
@@ -125,21 +162,31 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
                 shownVideo.setSize(videoWidth * factor, videoHeight * factor)
             }
 
-            backgroundLayer += shownVideo
-            BeatmapBackground.setBrightness(0f)
-            dimmed = backgroundLayer
-        } else {
-            dimmed = BeatmapBackground.dimmedLayer
+            videoLayer += shownVideo
+        }
+
+        val replacesBackground = shownVideo != null ||
+            (storyboard != null && loaded.storyboard!!.replacesBackground(loaded.playableBeatmap.events.backgroundFilename))
+
+        dimmed = when {
+            replacesBackground -> {
+                BeatmapBackground.setBrightness(0f)
+                listOf(tree.backgroundLayer)
+            }
+            storyboard != null -> listOf(BeatmapBackground.dimmedLayer, tree.backgroundLayer)
+            else -> listOf(BeatmapBackground.dimmedLayer)
         }
 
         // Dimmed by fading it over the black of the window rather than covering it with black, which costs a
         // fullscreen layer to the GPU, and a fully dimmed background isn't drawn at all.
         BeatmapBackground.dimmedLayer.clearTransforms()
-        dimmed.alpha = brightness
+        for (layer in dimmed) {
+            layer.alpha = brightness
+        }
 
         breakAnimator?.let {
             it.setDimBrightness(brightness)
-            it.setDimmedLayer(dimmed)
+            it.setDimmedLayers(dimmed)
         }
     }
 
@@ -152,7 +199,9 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
 
         // A break shows it brighter, it's dimmed to this once it ends.
         if (breakAnimator?.isBreak() != true) {
-            dimmed.alpha = brightness
+            for (layer in dimmed) {
+                layer.alpha = brightness
+            }
         }
     }
 

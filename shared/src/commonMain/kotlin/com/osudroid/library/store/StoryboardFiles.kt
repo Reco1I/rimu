@@ -2,8 +2,8 @@ package com.osudroid.library.store
 
 /**
  * The files a beatmap set's events refer to: its backgrounds, videos and storyboard (sprites, the
- * frames of animations and samples). The game doesn't draw storyboards yet, but importing keeps their
- * files so that it can.
+ * frames of animations and samples), which importing keeps. The storyboard itself is read by
+ * [com.osudroid.storyboard.StoryboardParser] as it's played.
  */
 class StoryboardFiles private constructor(
 

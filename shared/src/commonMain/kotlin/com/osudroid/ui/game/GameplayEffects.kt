@@ -177,8 +177,8 @@ class BreakOverlay(
         Sprite(SkinTextures["play-warningarrow"]).also { it.flippedHorizontal = i > 1 }
     }
 
-    // The background, faded over black to dim it.
-    private var dimmedLayer: Component? = null
+    // The background, faded over black to dim it: the game's, or the video and storyboard over it, or both.
+    private var dimmedLayers: List<Component> = emptyList()
     private var dimBrightness = OsuSettings.backgroundBrightness
 
     private var length = 0f
@@ -211,8 +211,8 @@ class BreakOverlay(
     }
 
 
-    fun setDimmedLayer(dimmedLayer: Component?) {
-        this.dimmedLayer = dimmedLayer
+    fun setDimmedLayers(dimmedLayers: List<Component>) {
+        this.dimmedLayers = dimmedLayers
     }
 
     fun setDimBrightness(brightness: Float) {
@@ -293,13 +293,18 @@ class BreakOverlay(
 
     private fun setBgFade(percent: Float) {
         if (!Settings[OsuSettings.NoChangeDimInBreaks]) {
-            dimmedLayer?.alpha = 1 - (1 - dimBrightness) * (1 - percent)
+            val alpha = 1 - (1 - dimBrightness) * (1 - percent)
+            for (layer in dimmedLayers) {
+                layer.alpha = alpha
+            }
         }
     }
 
     private fun resumeBgFade() {
         if (!Settings[OsuSettings.NoChangeDimInBreaks]) {
-            dimmedLayer?.alpha = dimBrightness
+            for (layer in dimmedLayers) {
+                layer.alpha = dimBrightness
+            }
         }
     }
 
