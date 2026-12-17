@@ -101,7 +101,6 @@ class HUDLayerPanel(private val editor: HUDEditorOverlay) : Container() {
         width = fill()
         height = 0f.px
         scrollAxes = Axis.Y
-        fadingEdge = 24f.dip
         clipping = ClipMode.Bounds
         +rowsContainer
     }
