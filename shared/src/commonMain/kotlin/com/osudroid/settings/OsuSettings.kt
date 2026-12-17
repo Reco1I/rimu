@@ -69,6 +69,7 @@ object OsuSettings {
     @JvmField val SnakingInSliders = key("snakingInSliders", true)
     @JvmField val SnakingOutSliders = key("snakingOutSliders", true)
     @JvmField val BackgroundBrightness = key("bgbrightness", 25f, bounds = 0..100)
+    @JvmField val BackgroundBlur = key("bgblur", 0, bounds = 0..100)
     @JvmField val CursorSize = key("cursorSize", 50, bounds = 25..300)
     @JvmField val BurstEffects = key("bursts", true)
     @JvmField val HitLighting = key("hitlighting", false)

@@ -11,18 +11,24 @@ import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.fill
+import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.texture.Textures
+import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.CrossfadeSprite
 import com.reco1l.verktex.ui.Transform
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.shape.Box
-import kotlinx.coroutines.Job
+import com.reco1l.verktex.time.FrameClock
 import com.osudroid.OsuGame
+import com.osudroid.ui.scenes.mainmenu.MainScene
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * The background of the whole game, the engine's ([Verktex.background]): the background of the
@@ -33,8 +39,14 @@ import kotlinx.coroutines.launch
  * does: [CrossfadeSprite] multiplies the alpha into each of its sprites, so a crossfade under a
  * lowered brightness shows the old texture through the new one, brightening while it runs.
  *
- * It's dimmed by its alpha, over the black of the window, rather than covered with black, which
- * would cost a fullscreen layer, and a fully dimmed background isn't drawn at all.
+ * It's dimmed by the alpha of [dimmedLayer], over the black of the window, rather than covered with
+ * black, which would cost a fullscreen layer, and a fully dimmed background isn't drawn at all.
+ *
+ * It's blurred by the background blur setting ([OsuSettings.BackgroundBlur]) in every scene but the
+ * main menu, by a layer over the dimmed one with a static [Background.Blur]: what's under it is
+ * captured and blurred once, and again only while it changes (a crossfade, a change of brightness),
+ * so a still blurred background costs one fullscreen texture more. The blur fades in and out with
+ * the layer's alpha as scenes change, which doesn't capture it again.
  */
 object BeatmapBackground : Container() {
 
@@ -48,6 +60,16 @@ object BeatmapBackground : Container() {
      */
     const val BRIGHTNESS_DURATION = 0.3f
 
+    /**
+     * How long the blur takes to fade in or out as scenes change, in seconds.
+     */
+    const val BLUR_DURATION = 0.3f
+
+    /**
+     * The blur radius of the full setting, as a fraction of the window's height.
+     */
+    private const val MAX_BLUR_RADIUS = 0.03f
+
     // Shown where there's no texture, or around one that doesn't fill the window.
     private val fallback = Box().apply {
         width = fill()
@@ -60,6 +82,34 @@ object BeatmapBackground : Container() {
         height = fill()
         scaleType = ScaleType.Crop
     }
+
+    // What the brightness dims: the blur captures it dimmed, so the blur isn't dimmed again.
+    private val content = Container().apply {
+        width = fill()
+        height = fill()
+        +fallback
+        +sprite
+    }
+
+    // Draws the content blurred over it, see the class's documentation.
+    private val blurLayer = Container().apply {
+        width = fill()
+        height = fill()
+        alpha = 0f
+    }
+
+    // The radius of the blur shown, in pixels, zero for none.
+    private var blurRadius = 0f
+    private var blur: Background.Blur? = null
+
+    // Whether the blur is fading in or shown, as opposed to fading out or hidden.
+    private var isBlurred = false
+
+    // The brightness the blur was captured with, it's captured again when it changes.
+    private var capturedBrightness = -1f
+
+    // The capture is taken again until this time passes, while the content crossfades.
+    private var changingUntil = TimeSource.Monotonic.markNow()
 
     // The background path shown or being loaded, null for the skin's.
     private var shownPath: String? = null
@@ -85,14 +135,27 @@ object BeatmapBackground : Container() {
         get() = fallback.color
         set(value) {
             fallback.color = value
+            invalidateBlur()
         }
+
+    /**
+     * What the background brightness dims, see [fadeBrightness]. Gameplay dims it through breaks.
+     */
+    val dimmedLayer: Component
+        get() = content
+
+    /**
+     * How bright the background is, from 0 (black) to 1.
+     */
+    val brightness: Float
+        get() = content.alpha
 
 
     init {
         width = fill()
         height = fill()
-        +fallback
-        +sprite
+        +content
+        +blurLayer
     }
 
 
@@ -107,7 +170,7 @@ object BeatmapBackground : Container() {
 
         // Its textures don't outlive the engine, the sprite may still have the ones of a previous start.
         sprite.crossfadeTo(null, 0f)
-        alpha = 1f
+        content.alpha = 1f
 
         Verktex.background = Background.Component(this)
 
@@ -162,6 +225,52 @@ object BeatmapBackground : Container() {
     private fun crossfadeTo(region: Texture.Region?, duration: Float) {
         sprite.crossfadeTo(region, duration)
         keyIndex = 1 - keyIndex
+
+        // A frame more than the fade, so its last frame is captured.
+        changingUntil = TimeSource.Monotonic.markNow() + (duration + 0.05).toDouble().seconds
+        invalidateBlur()
+    }
+
+    private fun invalidateBlur() {
+        capturedBrightness = -1f
+    }
+
+    override fun onUpdate(clock: FrameClock) {
+        super.onUpdate(clock)
+        updateBlur()
+    }
+
+    private fun updateBlur() {
+        val windowHeight = Verktex.graphics.window.windowHeight
+        val radius = Settings[OsuSettings.BackgroundBlur] / 100f * MAX_BLUR_RADIUS * windowHeight
+
+        // The radius of a blur can't change, one is made for another.
+        if (radius != blurRadius) {
+            blurRadius = radius
+            blur = if (radius > 0f) Background.Blur(radius.px) else null
+            blurLayer.background = blur ?: Background.None
+        }
+
+        val shouldBlur = radius > 0f && Verktex.scene !is MainScene
+
+        if (shouldBlur != isBlurred) {
+            isBlurred = shouldBlur
+            blurLayer.clearTransforms()
+            blurLayer.fadeTo(if (shouldBlur) 1f else 0f, BLUR_DURATION)
+        }
+
+        val blur = blur ?: return
+
+        // A hidden layer isn't drawn and doesn't capture, it's captured again once it shows.
+        if (blurLayer.alpha <= 0f || content.alpha <= 0f) {
+            invalidateBlur()
+            return
+        }
+
+        if (content.alpha != capturedBrightness || !changingUntil.hasPassedNow()) {
+            capturedBrightness = content.alpha
+            blur.invalidate()
+        }
     }
 
     /**
@@ -169,8 +278,8 @@ object BeatmapBackground : Container() {
      * seconds. Each scene sets the one it's drawn over when it's entered.
      */
     fun fadeBrightness(brightness: Float, duration: Float = BRIGHTNESS_DURATION): Transform {
-        clearTransforms()
-        return fadeTo(brightness, duration)
+        content.clearTransforms()
+        return content.fadeTo(brightness, duration)
     }
 
     /**
@@ -178,8 +287,8 @@ object BeatmapBackground : Container() {
      * dims it every frame through a break.
      */
     fun setBrightness(brightness: Float) {
-        clearTransforms()
-        alpha = brightness
+        content.clearTransforms()
+        content.alpha = brightness
     }
 
     /**

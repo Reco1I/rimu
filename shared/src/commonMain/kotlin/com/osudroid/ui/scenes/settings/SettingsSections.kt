@@ -523,6 +523,17 @@ val gameplaySection = listOf(
                 valueFormatter = { formatString("%.1f%%", it) }
             ),
             SettingsOption(
+                type = Type.Slider,
+                key = "bgblur",
+                setting = OsuSettings.BackgroundBlur,
+                title = Res.string.opt_bgblur_title,
+                summary = Res.string.opt_bgblur_summary,
+                min = 0f,
+                max = 100f,
+                step = 1f,
+                valueFormatter = { "${it.toInt()}%" }
+            ),
+            SettingsOption(
                 type = Type.Checkbox,
                 key = "enableVideo",
                 setting = OsuSettings.EnableVideo,

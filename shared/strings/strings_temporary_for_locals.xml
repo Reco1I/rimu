@@ -249,4 +249,6 @@
     <string name="config_backup_exported_to">Settings exported to %s</string>
     <string name="opt_import_archives_title">Import beatmaps and skins</string>
     <string name="opt_import_archives_summary">Import beatmap sets (.osz) and skins (.osk) from files on your device</string>
+    <string name="opt_bgblur_title">Background blur</string>
+    <string name="opt_bgblur_summary">How much the beatmap\'s background is blurred everywhere but the main menu</string>
 </resources>

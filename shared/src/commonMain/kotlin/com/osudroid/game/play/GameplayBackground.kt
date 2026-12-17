@@ -38,7 +38,7 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
     private var border: Container? = null
 
     // What the background brightness and the breaks dim: the game's background, or the layer of the video over it.
-    private var dimmed: Component = BeatmapBackground
+    private var dimmed: Component = BeatmapBackground.dimmedLayer
 
     /**
      * Shows the beatmap's background and starts loading its video, as the attempt is prepared.
@@ -129,12 +129,12 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
             BeatmapBackground.setBrightness(0f)
             dimmed = backgroundLayer
         } else {
-            dimmed = BeatmapBackground
+            dimmed = BeatmapBackground.dimmedLayer
         }
 
         // Dimmed by fading it over the black of the window rather than covering it with black, which costs a
         // fullscreen layer to the GPU, and a fully dimmed background isn't drawn at all.
-        BeatmapBackground.clearTransforms()
+        BeatmapBackground.dimmedLayer.clearTransforms()
         dimmed.alpha = brightness
 
         breakAnimator?.let {

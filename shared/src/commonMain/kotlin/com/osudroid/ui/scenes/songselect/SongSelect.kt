@@ -681,7 +681,7 @@ class SongSelect : Scene() {
         SongSelectCovers.trim()
 
         // The dim goes with the scene: the next one fades the background from how bright it looked.
-        BeatmapBackground.setBrightness(BeatmapBackground.alpha * (1f - backgroundDim.alpha))
+        BeatmapBackground.setBrightness(BeatmapBackground.brightness * (1f - backgroundDim.alpha))
     }
 
     private companion object {
