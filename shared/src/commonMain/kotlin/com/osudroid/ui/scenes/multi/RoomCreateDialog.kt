@@ -36,7 +36,7 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
         val form = FormContainer().apply {
             width = fill()
             orientation = LinearContainer.Orientation.Vertical
-            padding = Padding(0f.dip, 16f.dip)
+            padding = Padding(8f.dip, 16f.dip)
 
             onSubmit = { data ->
                 OsuGame.scope.launch {

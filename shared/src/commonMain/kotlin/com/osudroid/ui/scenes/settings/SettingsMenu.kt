@@ -377,7 +377,11 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                         @Suppress("UNCHECKED_CAST")
                         (control as FormControl<Any, *>).onValueChanged = option.onChange
 
-                        +control
+                        container {
+                            width = fill()
+                            padding = themed { Padding(gap.sm) }
+                            +control
+                        }
                         option.onAttach(control)
                         addSummary(option)
                     }

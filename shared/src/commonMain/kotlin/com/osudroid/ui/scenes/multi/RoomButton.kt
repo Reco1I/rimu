@@ -126,6 +126,7 @@ class RoomButton(val lobbyScene: LobbyScene, val room: Room) : Button() {
 
                 object : Dialog<FormContainer>(FormContainer().apply {
                     width = fill()
+                    padding = themed { Padding(gap.md) }
                     form = this
 
                     +FormInput().apply {

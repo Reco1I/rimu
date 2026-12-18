@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.control.Control
@@ -71,6 +73,7 @@ sealed class ModSettingComponent<TSettingValue, TControlValue : Any>(
 
     init {
         width = fill()
+        padding = themed { Padding(gap.sm) }
         +control
     }
 
