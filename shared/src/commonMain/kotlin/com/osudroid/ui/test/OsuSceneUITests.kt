@@ -15,6 +15,8 @@ import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
 import com.osudroid.debug.MockRoom
 import com.osudroid.game.play.PlayerLoader
+import com.osudroid.game.play.PlayerLoaderSettings
+import com.osudroid.settings.OsuSettings
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
 import com.osudroid.mods.ModDoubleTime
@@ -44,6 +46,7 @@ import com.osudroid.ui.scenes.songselect.SongSelect
 import com.osudroid.ui.scenes.songselect.SongSelectFilterBar
 import com.osudroid.ui.scenes.songselect.BeatmapGrouping
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.testing.UITestStage
 import com.reco1l.verktex.testing.UITestSuite
@@ -478,7 +481,38 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             return
         }
 
-        scene(PlayerLoader().showingOnly(beatmap, testMods(), isRestart))
+        val loader = scene(PlayerLoader().showingOnly(beatmap, testMods(), isRestart))
+
+        fun offset() = findComponent<PlayerLoaderSettings.OffsetControl>(loader)
+        // Checked once the gestures queued before it played.
+        fun expect(message: String, condition: () -> Boolean) = input.waitUntil {
+            if (!condition()) log("Input failed: $message")
+            true
+        }
+        fun chip(title: String) = findComponent<TextButton>(loader) { it.text.toString() == title }
+
+        step("Step the offset by +5 and -1") {
+            val before = offset()?.value ?: return@step log("Input failed: no offset control")
+            input.click { findComponent<IconButton>(loader) { it.icon == FAIcon.AnglesRight } }
+            input.click { findComponent<IconButton>(loader) { it.icon == FAIcon.AngleLeft } }
+            expect("the offset didn't move by 4") { offset()?.value == before + 4f }
+        }
+        step("Toggle the storyboard off and on") {
+            val before = Settings[OsuSettings.EnableStoryboard]
+            input.click { chip("Storyboard") }
+            expect("it didn't toggle") { Settings[OsuSettings.EnableStoryboard] != before }
+            input.click { chip("Storyboard") }
+            expect("it isn't back") { Settings[OsuSettings.EnableStoryboard] == before }
+        }
+        step("Drag the music volume, then restore it") {
+            val before = Settings[OsuSettings.MusicVolume]
+            val slider = findComponent<SeekBar>(loader) { it.max == 100f } ?: return@step log("Input failed: no slider")
+            // Toward the end it's furthest from, so it changes whatever it was.
+            if (before > 50f) input.drag(slider, Anchor.CenterRight, Anchor.CenterLeft)
+            else input.drag(slider, Anchor.CenterLeft, Anchor.CenterRight)
+            expect("the volume didn't change") { Settings[OsuSettings.MusicVolume] != before }
+            input.waitUntil { Settings[OsuSettings.MusicVolume] = before; true }
+        }
     }
 
     // What the results of the tests offer beside going back.
