@@ -337,6 +337,15 @@ class ReplayControls : Container() {
         timeText.text = formatTime(second, (maxSeconds - minSeconds).toInt().coerceAtLeast(0))
     }
 
+    /**
+     * Pauses the playback, as the play/pause button does, unless it already is.
+     */
+    fun pausePlayback() {
+        if (!isPlaybackPaused) {
+            togglePause()
+        }
+    }
+
     private fun togglePause() {
         isPlaybackPaused = !isPlaybackPaused
         playPauseButton.icon = if (isPlaybackPaused) FAIcon.Play else FAIcon.Pause

@@ -65,7 +65,7 @@ import com.osudroid.resources.Res
 import com.osudroid.ui.notifications.NotificationCenter
 import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetCard
 import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetDetails
-import com.osudroid.ui.scenes.mainmenu.MenuButton
+import com.osudroid.ui.MenuButton
 import com.osudroid.ui.scenes.modmenu.ModMenuSearchInput
 import com.osudroid.ui.scenes.modmenu.ModMenuToggle
 import com.osudroid.ui.scenes.songselect.BeatmapCarrousel

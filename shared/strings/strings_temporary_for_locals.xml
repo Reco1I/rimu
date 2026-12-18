@@ -254,4 +254,16 @@
     <string name="opt_import_archives_summary">Import beatmap sets (.osz) and skins (.osk) from files on your device</string>
     <string name="opt_bgblur_title">Background blur</string>
     <string name="opt_bgblur_summary">How much the beatmap\'s background is blurred everywhere but the main menu</string>
+    <string name="gameplay_menu_paused">Paused</string>
+    <string name="gameplay_menu_failed">Failed</string>
+    <string name="gameplay_menu_continue">Continue</string>
+    <string name="gameplay_menu_retry">Retry</string>
+    <string name="gameplay_menu_quit">Quit</string>
+    <string name="gameplay_menu_save_replay">Save replay</string>
+    <string name="gameplay_menu_edit_hud">Edit HUD</string>
+    <string name="gameplay_menu_score">Score</string>
+    <string name="gameplay_menu_accuracy">Accuracy</string>
+    <string name="gameplay_menu_max_combo">Max combo</string>
+    <string name="gameplay_menu_misses">Misses</string>
+    <string name="gameplay_menu_mapped_by">mapped by %s</string>
 </resources>

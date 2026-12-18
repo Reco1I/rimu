@@ -37,12 +37,11 @@ object SkinElements {
     )
 
     /**
-     * The textures shown outside of gameplay's objects: the menus, the pause, fail, break and skip
-     * screens, the HUD and the slider ball's extras.
+     * The textures shown outside of gameplay's objects: the menus, the break and skip screens, the HUD and
+     * the slider ball's extras.
      */
     val OTHER_TEXTURES = listOf(
-        "menu-background", "menu-button-background", "fail-background",
-        "pause-overlay", "pause-back", "pause-continue", "pause-retry", "pause-save-replay",
+        "menu-background", "menu-button-background",
         "play-skip", "star", "emptyavatar", "offline-avatar", "flashlight_cursor",
         "sliderb-nd", "sliderb-spec", "spinner-rpm"
     )
