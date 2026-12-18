@@ -2,6 +2,7 @@ package com.osudroid.game.play
 
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
+import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.osudroid.skinning.SkinSounds
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -10,7 +11,6 @@ import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
-import com.reco1l.verktex.data.horizontalPadding
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.math.Easing
@@ -33,7 +33,6 @@ import com.reco1l.verktex.ui.moveToX
 import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
-import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transformSequence
 import kotlin.math.abs
@@ -130,15 +129,9 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
                 valueFormatter = { "${it.roundToInt()}%" }
             }
 
-            linearContainer {
-                width = fill()
-                spacing = themed { gap.xs }
-                padding = themed { Padding(gap.sm, gap.xs) }
-
-                toggleChip("Video", OsuSettings.EnableVideo) { host.player?.reloadVideo() }
-                toggleChip("Storyboard", OsuSettings.EnableStoryboard) { host.player?.reloadStoryboard() }
-                toggleChip("Scoreboard", OsuSettings.ShowScoreboard) {}
-            }
+            checkbox(Res.string.opt_video_title, OsuSettings.EnableVideo) { host.player?.reloadVideo() }
+            checkbox(Res.string.opt_enableStoryboard_title, OsuSettings.EnableStoryboard) { host.player?.reloadStoryboard() }
+            checkbox(Res.string.opt_show_scoreboard_title, OsuSettings.ShowScoreboard) {}
         }
     }
 
@@ -226,29 +219,13 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
         }
     }
 
-    // A setting switched on and off by a button, solid while it's on.
-    private fun LinearContainer.toggleChip(title: String, setting: SettingKey<Boolean>, onChanged: () -> Unit) {
-        textButton {
-            width = fill()
-            density = Button.Density.Small
-            // A third of the panel, too narrow for the padding of a button and the longest label.
-            padding = horizontalPadding(4f.dip)
-            text = title
-
-            fun update() {
-                variant = if (Settings[setting]) Button.Variant.Solid else Button.Variant.Surface
-            }
-            update()
-
-            onActionUp = {
-                SkinSounds["click-short-confirm"]?.play()
-                Settings[setting] = !Settings[setting]
-                update()
-                onChanged()
-            }
+    private fun LinearContainer.checkbox(label: CharSequence, setting: SettingKey<Boolean>, onChanged: () -> Unit) {
+        +PreferenceCheckbox(setting).apply {
+            this.label = label
+            padding = themed { Padding(gap.sm, gap.xs) }
+            onValueChanged = { onChanged() }
         }
     }
-
 
     /**
      * The beatmap's offset: a slider, and steps of 1 and 5 milliseconds on both sides of its value. 
@@ -257,7 +234,6 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
 
         override val control = SeekBar(offset.toFloat()).apply {
             width = fill()
-            height = SLIDER_HEIGHT.dip
             min = -250f
             max = 250f
             step = 1f
@@ -332,7 +308,6 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
 
         override val control = SeekBar(initialValue).apply {
             width = fill()
-            height = SLIDER_HEIGHT.dip
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
             min = 0f
@@ -370,7 +345,6 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
 
     companion object {
         private const val IDLE_ALPHA = 0.5f
-        private const val SLIDER_HEIGHT = 22f
         private const val LABEL_WIDTH = 104f
 
         // The offset with its sign, a positive one being later.
