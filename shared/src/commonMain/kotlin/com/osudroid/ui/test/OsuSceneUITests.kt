@@ -16,6 +16,7 @@ import com.osudroid.BeatmapSelection
 import com.osudroid.debug.MockRoom
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.play.PlayerLoaderSettings
+import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.osudroid.settings.OsuSettings
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
@@ -489,7 +490,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             if (!condition()) log("Input failed: $message")
             true
         }
-        fun chip(title: String) = findComponent<TextButton>(loader) { it.text.toString() == title }
+        fun storyboard() = findComponent<PreferenceCheckbox>(loader) { it.label.toString() == Res.string.opt_enableStoryboard_title.toString() }
 
         step("Step the offset by +5 and -1") {
             val before = offset()?.value ?: return@step log("Input failed: no offset control")
@@ -499,9 +500,9 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
         step("Toggle the storyboard off and on") {
             val before = Settings[OsuSettings.EnableStoryboard]
-            input.click { chip("Storyboard") }
+            input.click { storyboard()?.control }
             expect("it didn't toggle") { Settings[OsuSettings.EnableStoryboard] != before }
-            input.click { chip("Storyboard") }
+            input.click { storyboard()?.control }
             expect("it isn't back") { Settings[OsuSettings.EnableStoryboard] == before }
         }
         step("Drag the music volume, then restore it") {
