@@ -43,10 +43,7 @@ import com.osudroid.data.*
 import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.multiplayer.api.data.PlayerStatus
-import com.osudroid.ui.scenes.settings.FloatPreferenceSlider
-import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
@@ -56,11 +53,9 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.LoadingIndicator
-import com.reco1l.verktex.ui.card
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
-import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.delay
@@ -79,7 +74,6 @@ import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.ui.Button
-import com.reco1l.verktex.ui.Button.Density
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
 import com.reco1l.verktex.ui.icon
 import com.reco1l.verktex.ui.animate
@@ -509,8 +503,8 @@ class PlayerLoader : Scene() {
     private var beatmapOptions = BeatmapOptions("")
     private var isBeatmapOptionsLoaded = false
 
-    // Shows the offset of the options once they're read.
-    private var offsetSlider: FormSeekBar? = null
+    // The settings beside the loader, which show the offset of the options once they're read.
+    private var settingsPanel: PlayerLoaderSettings? = null
 
     // The song playing when the loader opened, the preview, kept playing through a tunnel effect while
     // the play loads its own song, see onEnter. Null when retrying, the music is the attempt's then.
@@ -522,7 +516,6 @@ class PlayerLoader : Scene() {
     private val previewLowPass = animatableFloat({ previewStream?.lowPassCutoff ?: AudioStream.MAX_LOW_PASS_CUTOFF }) { previewStream?.lowPassCutoff = it }
     private val previewHighPass = animatableFloat({ previewStream?.highPassCutoff ?: 0f }) { previewStream?.highPassCutoff = it }
 
-    private var fadeTimeout = 2000L
     private var minimumTimeout = 2000L
 
     // The loader as an attempt starts loading: its content made for the beatmap and the mods, the beatmap set's
@@ -535,14 +528,14 @@ class PlayerLoader : Scene() {
         isStarting = false
         multiplayerLoadElapsed = 0f
         hasTakenPreview = false
-        fadeTimeout = if (isRestart) 500L else 2000L
         minimumTimeout = if (isRestart) 500L else 2000L
         beatmapOptions = BeatmapOptions(beatmapInfo.setDirectory)
         isBeatmapOptionsLoaded = false
-        offsetSlider = null
+        settingsPanel = null
 
         mainContainer?.let { this -= it }
         buildContent(beatmapInfo, mods)
+        settingsPanel?.idleTimeout = if (isRestart) 0.5f else 2f
         loadBeatmapOptions(beatmapInfo)
     }
 
@@ -641,7 +634,48 @@ class PlayerLoader : Scene() {
                 }
             }
 
-            +QuickSettingsLayout()
+            settingsPanel = PlayerLoaderSettings(settingsHost, beatmapOptions.offset).also { +it }
+        }
+    }
+
+    private val settingsHost = object : PlayerLoaderSettings.Host {
+        override val isStarting get() = this@PlayerLoader.isStarting
+        override val player get() = this@PlayerLoader.player
+
+        override fun onTouched() {
+            lastTouch = TimeSource.Monotonic.markNow()
+
+            // When the player is restarting, and they touch the settings, assume they want to change them: the
+            // loader shows longer.
+            if (isRestart) {
+                minimumTimeout = 1500L
+                settingsPanel?.idleTimeout = 1.5f
+            }
+        }
+
+        override fun onOffsetChanged(offset: Int) {
+            // Not before the options are read, which would replace them.
+            if (isBeatmapOptionsLoaded) {
+                beatmapOptions.offset = offset
+                val options = beatmapOptions
+                OsuGame.scope.launch { DatabaseManager.beatmapOptionsTable.upsert(options) }
+            }
+        }
+
+        override fun onMusicVolumeChanged(volume: Float) {
+            OsuGame.music.volume = volume
+            if (!isStarting) {
+                previewStream?.volume = volume
+            }
+        }
+
+        override fun onBrightnessPreview(brightness: Float?) {
+            if (isStarting) return
+            if (brightness == null) {
+                BeatmapBackground.fadeBrightness(LOADING_BRIGHTNESS, 0.1f)
+            } else {
+                BeatmapBackground.setBrightness(brightness)
+            }
         }
     }
 
@@ -684,6 +718,7 @@ class PlayerLoader : Scene() {
                 moveToY(0f, 0.55f, Easing.OutCubic)
             }
         }
+        settingsPanel?.playEntrance()
     }
 
     /**
@@ -745,10 +780,7 @@ class PlayerLoader : Scene() {
 
                 if (options != null) {
                     beatmapOptions = options
-                    offsetSlider?.apply {
-                        value = options.offset.toFloat()
-                        defaultValue = options.offset.toFloat()
-                    }
+                    settingsPanel?.offsetControl?.value = options.offset.toFloat()
                 }
                 isBeatmapOptionsLoaded = true
             }
@@ -810,168 +842,6 @@ class PlayerLoader : Scene() {
     }
 
 
-    private inner class QuickSettingsLayout : ScrollableContainer() {
-
-        init {
-            width = wrap()
-            height = fill()
-            maxWidth = fill(0.35f)
-            // Wide enough for a slider's label, reset button and value on one line, which 35% of
-            // a small screen isn't.
-            minWidth = 340f.dip
-            anchor = Anchor.TopRight
-            origin = Anchor.TopRight
-            scrollAxes = Axis.Y
-            alpha = 0.5f
-
-            linearContainer {
-                width = fill()
-                orientation = Orientation.Vertical
-                spacing = 16f.dip
-
-                card {
-                    width = fill()
-                    title = "Beatmap"
-                    isCollapsible = true
-
-                    content.apply {
-                        val offsetSeekbar = FormSeekBar().apply {
-                            label = Res.string.opt_category_offset
-                            control.min = -250f
-                            control.max = 250f
-                            value = beatmapOptions.offset.toFloat()
-                            defaultValue = beatmapOptions.offset.toFloat()
-                            valueFormatter = { "${it.roundToInt()}ms" }
-
-                            onValueChanged = {
-                                // Not before the options are read, which would replace them.
-                                if (isBeatmapOptionsLoaded) {
-                                    beatmapOptions.offset = it.roundToInt()
-                                    val options = beatmapOptions
-                                    OsuGame.scope.launch { DatabaseManager.beatmapOptionsTable.upsert(options) }
-                                }
-                            }
-                        }
-                        +offsetSeekbar
-                        this@PlayerLoader.offsetSlider = offsetSeekbar
-
-                        linearContainer {
-                            anchor = Anchor.TopCenter
-                            origin = Anchor.TopCenter
-                            spacing = 12f.dip
-                            padding = com.reco1l.verktex.data.Padding(8f.dip)
-
-                            fun stepButton(step: Int) = textButton {
-                                text = abs(step).toString()
-                                density = Density.Small
-                                leadingIcon = faSolidIcon(if (step >= 0) FAIcon.Plus else FAIcon.Minus)
-                                onActionUp = {
-                                    offsetSeekbar.value += step
-                                }
-                            }
-
-                            stepButton(-5)
-                            stepButton(-1)
-                            stepButton(1)
-                            stepButton(5)
-                        }
-                    }
-
-                    onExpandStatusChange = {
-                        beatmapCardCollapsed = !it
-                    }
-
-                    if (beatmapCardCollapsed) {
-                        collapse()
-                    }
-                }
-
-                card {
-                    width = fill()
-                    title = "Settings"
-                    isCollapsible = true
-
-                    content.apply {
-
-                        +FloatPreferenceSlider(OsuSettings.BackgroundBrightness).apply {
-                            label = Res.string.opt_bgbrightness_title
-                            control.min = 0f
-                            control.max = 100f
-                            control.step = 0.1f
-                            control.precision = 1
-                            control.onStopDragging = {
-                                if (!isStarting) {
-                                    BeatmapBackground.fadeBrightness(LOADING_BRIGHTNESS, 0.1f)
-                                }
-                            }
-                            valueFormatter = { formatString("%.1f%%", it) }
-                            onValueChanged = {
-                                // The video and the storyboard aren't shown while the background is too dark to see
-                                // them, so they're reloaded.
-                                player?.reloadVideo()
-                                player?.reloadStoryboard()
-
-                                if (!isStarting) {
-                                    BeatmapBackground.setBrightness(it / 100f)
-                                }
-                            }
-                        }
-
-                        +PreferenceCheckbox(OsuSettings.EnableVideo).apply {
-                            label = Res.string.opt_video_title
-                            onValueChanged = {
-                                player?.reloadVideo()
-                            }
-                        }
-
-                        +PreferenceCheckbox(OsuSettings.EnableStoryboard).apply {
-                            label = Res.string.opt_enableStoryboard_title
-                            onValueChanged = {
-                                player?.reloadStoryboard()
-                            }
-                        }
-
-                        +PreferenceCheckbox(OsuSettings.ShowScoreboard).apply {
-                            label = Res.string.opt_show_scoreboard_title
-                        }
-                    }
-
-                    onExpandStatusChange = {
-                        settingsCardCollapsed = !it
-                    }
-
-                    if (settingsCardCollapsed) {
-                        collapse()
-                    }
-                }
-            }
-        }
-
-        override fun onInputEvent(event: InputEvent): Boolean {
-            alpha = 1f
-            lastTouch = TimeSource.Monotonic.markNow()
-
-            // When the player is restarting, and they touch the layout, assume they want to change settings.
-            // In that case, show this loading scene longer.
-            if (isRestart) {
-                fadeTimeout = 1500L
-                minimumTimeout = 1500L
-            }
-
-            return super.onInputEvent(event)
-        }
-
-        override fun onUpdate(clock: FrameClock) {
-
-            if (alpha > 0.5f && lastTouch.elapsedNow() > fadeTimeout.milliseconds) {
-                alpha -= clock.elapsedFrameTime * 1.5f
-            }
-
-            super.onUpdate(clock)
-        }
-
-    }
-
     //endregion
 
     companion object {
@@ -992,9 +862,6 @@ class PlayerLoader : Scene() {
                 Verktex.popScene()
             }
         }
-
-        private var beatmapCardCollapsed = false
-        private var settingsCardCollapsed = false
 
         private const val MULTIPLAYER_LOAD_TIMEOUT_SEC = 60f
 
