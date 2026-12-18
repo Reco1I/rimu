@@ -11,6 +11,7 @@ import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
+import com.reco1l.verktex.data.verticalPadding
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.math.Easing
@@ -24,6 +25,7 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
 import com.reco1l.verktex.ui.container.ScrollableContainer
+import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.SeekBar
 import com.reco1l.verktex.ui.form.FormControl
@@ -211,11 +213,17 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
             onValueChanged = onChanged
         }.also { +it }
 
+    // Between sections, with room on both sides so they read apart.
     private fun LinearContainer.divider() {
-        box {
+        container {
             width = fill()
-            height = 1f.dip
-            color = themed { palette.divider }
+            padding = themed { verticalPadding(gap.md) }
+
+            box {
+                width = fill()
+                height = 1f.dip
+                color = themed { palette.divider }
+            }
         }
     }
 
