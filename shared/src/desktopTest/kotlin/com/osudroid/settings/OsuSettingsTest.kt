@@ -50,6 +50,24 @@ class OsuSettingsTest {
     }
 
     @Test
+    fun `the background's brightness becomes its dim`() {
+        Settings[OsuSettings.all.getValue("bgbrightness") as OsuSettingKey<Float>] = 40f
+        OsuSettings.migrateBackgroundDim()
+
+        assertEquals(60f, Settings[OsuSettings.BackgroundDim])
+        assertFalse(Settings.contains(OsuSettings.all.getValue("bgbrightness")))
+        assertEquals(0.4f, OsuSettings.backgroundBrightness, 1e-6f)
+
+        // A backup made before, which has the brightness alone.
+        val backup = folder.resolve("rimu.cfg")
+        backup.writeText("""{ "bgbrightness": 10 }""")
+        assertTrue(SettingsBackup.import(backup.toOkioPath()))
+
+        assertEquals(90f, Settings[OsuSettings.BackgroundDim])
+        assertFalse(Settings.contains(OsuSettings.all.getValue("bgbrightness")))
+    }
+
+    @Test
     fun `folders end with a slash`() {
         assertEquals(folder.path + "/", GameFolders.osuDroidPath)
         assertEquals(folder.path + "/Songs/", GameFolders.osuDroidBeatmapPath)

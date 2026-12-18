@@ -513,10 +513,10 @@ val gameplaySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Slider,
-                key = "bgbrightness",
-                setting = OsuSettings.BackgroundBrightness,
-                title = Res.string.opt_bgbrightness_title,
-                summary = Res.string.opt_bgbrightness_summary,
+                key = "bgdim",
+                setting = OsuSettings.BackgroundDim,
+                title = Res.string.opt_bgdim_title,
+                summary = Res.string.opt_bgdim_summary,
                 min = 0f,
                 max = 100f,
                 step = 0.1f,

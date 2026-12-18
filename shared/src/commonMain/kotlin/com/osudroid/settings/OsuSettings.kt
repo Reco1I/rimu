@@ -1,5 +1,7 @@
 package com.osudroid.settings
 
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonPrimitive
 import com.osudroid.online.OnlineServer
 import com.osudroid.resources.Languages
 import com.reco1l.verktex.settings.VerktexSettings
@@ -69,7 +71,9 @@ object OsuSettings {
     @JvmField val DisplayPlayfieldBorder = key("displayPlayfieldBorder", false)
     @JvmField val SnakingInSliders = key("snakingInSliders", true)
     @JvmField val SnakingOutSliders = key("snakingOutSliders", true)
-    @JvmField val BackgroundBrightness = key("bgbrightness", 25f, bounds = 0..100)
+    @JvmField val BackgroundDim = key("bgdim", 75f, bounds = 0..100)
+    // The background's brightness, as it was stored before its dim replaced it: the dim's opposite.
+    private val LegacyBackgroundBrightness = key("bgbrightness", 25f, bounds = 0..100)
     @JvmField val BackgroundBlur = key("bgblur", 0, bounds = 0..100)
     @JvmField val CursorSize = key("cursorSize", 50, bounds = 25..300)
     @JvmField val BurstEffects = key("bursts", true)
@@ -174,7 +178,7 @@ object OsuSettings {
      */
     @JvmStatic
     val backgroundBrightness: Float
-        get() = Settings[BackgroundBrightness] / 100f
+        get() = 1f - Settings[BackgroundDim] / 100f
 
     /**
      * The audio offset, in milliseconds.
@@ -275,8 +279,29 @@ object OsuSettings {
     @JvmStatic
     fun load() {
         installId
+        migrateBackgroundDim()
 
         Languages.apply(Settings[Language])
     }
-}
 
+    // The background's brightness became its dim, its opposite, which the setting stored before keeps.
+    internal fun migrateBackgroundDim() {
+        if (Settings.contains(LegacyBackgroundBrightness)) {
+            if (!Settings.contains(BackgroundDim)) {
+                Settings[BackgroundDim] = 100f - Settings[LegacyBackgroundBrightness]
+            }
+            Settings.remove(LegacyBackgroundBrightness)
+        }
+    }
+
+    /**
+     * Converts the settings of a backup made before the background's brightness became its dim.
+     */
+    internal fun migrateBackup(values: MutableMap<String, JsonElement>) {
+        val brightness = values.remove(LegacyBackgroundBrightness.name) ?: return
+        val value = (brightness as? JsonPrimitive)?.content?.toFloatOrNull() ?: return
+        if (BackgroundDim.name !in values) {
+            values[BackgroundDim.name] = JsonPrimitive(100f - value)
+        }
+    }
+}
