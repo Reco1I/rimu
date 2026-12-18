@@ -2,47 +2,37 @@ package com.osudroid.game.play
 
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
-import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.osudroid.skinning.SkinSounds
+import com.osudroid.ui.scenes.settings.FloatPreferenceSlider
+import com.osudroid.ui.scenes.settings.IntPreferenceSlider
+import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
-import com.reco1l.verktex.data.Background
-import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
-import com.reco1l.verktex.data.verticalPadding
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.input.InputEvent
-import com.reco1l.verktex.math.Easing
-import com.reco1l.verktex.settings.SettingKey
-import com.reco1l.verktex.settings.Settings
+import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.time.FrameClock
-import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.Button.Density
+import com.reco1l.verktex.ui.Card
 import com.reco1l.verktex.ui.FAIcon
-import com.reco1l.verktex.ui.clearTransforms
-import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.TextButton
+import com.reco1l.verktex.ui.card
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
 import com.reco1l.verktex.ui.container.ScrollableContainer
-import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
-import com.reco1l.verktex.ui.control.SeekBar
-import com.reco1l.verktex.ui.form.FormControl
-import com.reco1l.verktex.ui.icon
-import com.reco1l.verktex.ui.iconButton
-import com.reco1l.verktex.ui.moveToX
-import com.reco1l.verktex.ui.shape.box
-import com.reco1l.verktex.ui.text.Text
-import com.reco1l.verktex.ui.text.text
-import com.reco1l.verktex.ui.themed
-import com.reco1l.verktex.ui.transformSequence
+import com.reco1l.verktex.ui.form.FormSeekBar
+import com.reco1l.verktex.ui.text.faSolidIcon
+import com.reco1l.verktex.ui.textButton
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The settings beside the [PlayerLoader]: the beatmap's offset, the volumes and how the background shows, in one
- * compact panel of three sections, as osu!lazer's player loader settings. It stays faded until touched.
+ * The settings beside the [PlayerLoader]: the beatmap's offset, the volumes and how the background shows, in
+ * collapsible cards, Beatmap, Audio and Visual. It stays faded until touched.
  */
 internal class PlayerLoaderSettings(private val host: Host, offset: Int) : ScrollableContainer() {
 
@@ -69,95 +59,150 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
         fun onBrightnessPreview(brightness: Float?)
     }
 
-    // Whether the panel was touched recently, it's faded otherwise.
+    // How long ago the panel was touched, in seconds. It fades once it's longer than idleTimeout.
     private var idleSince = 0f
 
     /**
-     * The offset's control, whose value is the beatmap's offset.
+     * How long the panel stays opaque after it's touched, in seconds.
      */
-    val offsetControl = OffsetControl(offset)
+    var idleTimeout = 2f
+
+    /**
+     * The offset's slider, whose value is the beatmap's offset.
+     */
+    val offsetSlider = FormSeekBar(offset.toFloat()).apply {
+        label = Res.string.opt_category_offset
+        control.min = -250f
+        control.max = 250f
+        defaultValue = offset.toFloat()
+        valueFormatter = { "${it.roundToInt()}ms" }
+        onValueChanged = { host.onOffsetChanged(it.roundToInt()) }
+    }
+
+    /**
+     * The buttons stepping the offset, by their step.
+     */
+    val offsetSteps = mutableMapOf<Int, TextButton>()
 
 
     init {
-        width = 340f.dip
-        height = wrap()
-        maxHeight = fill()
-        anchor = Anchor.CenterRight
-        origin = Anchor.CenterRight
+        width = wrap()
+        height = fill()
+        maxWidth = fill(0.35f)
+        // Wide enough for a slider's label, reset button and value on one line, which 35% of a small screen isn't.
+        minWidth = 340f.dip
+        anchor = Anchor.TopRight
+        origin = Anchor.TopRight
         scrollAxes = Axis.Y
         alpha = IDLE_ALPHA
 
         linearContainer {
             width = fill()
             orientation = Orientation.Vertical
-            spacing = themed { gap.xs }
-            padding = themed { Padding(gap.sm) }
-            radius = themed { CornerRadius(radius.lg) }
-            background = Background.Color(themed { palette.surface.alpha(0.85f) })
+            spacing = 16f.dip
 
-            sectionHeader(FAIcon.Music, "Beatmap")
-            +offsetControl
+            section("Beatmap", 0) {
+                +offsetSlider
 
-            divider()
-            sectionHeader(FAIcon.VolumeHigh, "Audio")
+                linearContainer {
+                    anchor = Anchor.TopCenter
+                    origin = Anchor.TopCenter
+                    spacing = 12f.dip
+                    padding = Padding(8f.dip)
 
-            slider(Res.string.opt_bgm_volume_title, OsuSettings.MusicVolume) { host.onMusicVolumeChanged(it / 100f) }.apply {
-                valueFormatter = { "${it.roundToInt()}%" }
+                    for (step in OFFSET_STEPS) {
+                        offsetSteps[step] = textButton {
+                            text = abs(step).toString()
+                            density = Density.Small
+                            leadingIcon = faSolidIcon(if (step >= 0) FAIcon.Plus else FAIcon.Minus)
+                            onActionUp = { offsetSlider.value += step }
+                        }
+                    }
+                }
             }
 
-            slider(Res.string.opt_sound_volume_title, OsuSettings.SoundVolume).apply {
-                valueFormatter = { "${it.roundToInt()}%" }
-                // Heard once let go, the setting already applies to every sample.
-                control.onStopDragging = { SkinSounds.getDefault("menuhit")?.play() }
+            section("Audio", 1) {
+                +FloatPreferenceSlider(OsuSettings.MusicVolume).apply {
+                    label = Res.string.opt_bgm_volume_title
+                    control.min = 0f
+                    control.max = 100f
+                    control.step = 1f
+                    valueFormatter = { "${it.roundToInt()}%" }
+                    onValueChanged = { host.onMusicVolumeChanged(it / 100f) }
+                }
+
+                +FloatPreferenceSlider(OsuSettings.SoundVolume).apply {
+                    label = Res.string.opt_sound_volume_title
+                    control.min = 0f
+                    control.max = 100f
+                    control.step = 1f
+                    valueFormatter = { "${it.roundToInt()}%" }
+                    // Heard once let go, the setting already applies to every sample.
+                    control.onStopDragging = { SkinSounds.getDefault("menuhit")?.play() }
+                }
             }
 
-            divider()
-            sectionHeader(FAIcon.Image, "Visual")
+            section("Visual", 2) {
+                +FloatPreferenceSlider(OsuSettings.BackgroundDim).apply {
+                    label = Res.string.opt_bgdim_title
+                    control.min = 0f
+                    control.max = 100f
+                    control.step = 0.1f
+                    control.precision = 1
+                    control.onStopDragging = { host.onBrightnessPreview(null) }
+                    valueFormatter = { formatString("%.1f%%", it) }
+                    onValueChanged = {
+                        // The video and the storyboard aren't shown while the background is too dark to see them, so
+                        // they're reloaded.
+                        host.player?.reloadVideo()
+                        host.player?.reloadStoryboard()
+                        host.onBrightnessPreview(1f - it / 100f)
+                    }
+                }
 
-            slider(Res.string.opt_bgdim_title, OsuSettings.BackgroundDim) {
-                // The video and the storyboard aren't shown while the background is too dark to see them, so
-                // they're reloaded.
-                host.player?.reloadVideo()
-                host.player?.reloadStoryboard()
-                host.onBrightnessPreview(1f - it / 100f)
-            }.apply {
-                control.onStopDragging = { host.onBrightnessPreview(null) }
-                valueFormatter = { "${it.roundToInt()}%" }
+                +IntPreferenceSlider(OsuSettings.BackgroundBlur).apply {
+                    label = Res.string.opt_bgblur_title
+                    control.min = 0f
+                    control.max = 100f
+                    control.step = 1f
+                    valueFormatter = { "${it.roundToInt()}%" }
+                }
+
+                +PreferenceCheckbox(OsuSettings.EnableVideo).apply {
+                    label = Res.string.opt_video_title
+                    onValueChanged = { host.player?.reloadVideo() }
+                }
+
+                +PreferenceCheckbox(OsuSettings.EnableStoryboard).apply {
+                    label = Res.string.opt_enableStoryboard_title
+                    onValueChanged = { host.player?.reloadStoryboard() }
+                }
+
+                +PreferenceCheckbox(OsuSettings.ShowScoreboard).apply {
+                    label = Res.string.opt_show_scoreboard_title
+                }
             }
-
-            slider(Res.string.opt_bgblur_title, Settings[OsuSettings.BackgroundBlur].toFloat(), OsuSettings.BackgroundBlur.default.toFloat()) {
-                Settings[OsuSettings.BackgroundBlur] = it.roundToInt()
-            }.apply {
-                valueFormatter = { "${it.roundToInt()}%" }
-            }
-
-            checkbox(Res.string.opt_video_title, OsuSettings.EnableVideo) { host.player?.reloadVideo() }
-            checkbox(Res.string.opt_enableStoryboard_title, OsuSettings.EnableStoryboard) { host.player?.reloadStoryboard() }
-            checkbox(Res.string.opt_show_scoreboard_title, OsuSettings.ShowScoreboard) {}
         }
     }
 
-    /**
-     * Slides the panel in from the right, after the loader's content starts rising.
-     */
-    fun playEntrance() {
-        clearTransforms()
-        translationX = 24f.dip
-        transformSequence(0.1f) {
-            moveToX(0f, 0.55f, Easing.OutCubic)
-        }
-    }
+    // A collapsible card, which stays collapsed for the next plays once collapsed.
+    private fun LinearContainer.section(title: String, index: Int, content: LinearContainer.() -> Unit): Card = card {
+        width = fill()
+        this.title = title
+        isCollapsible = true
 
-    /**
-     * Keeps the panel opaque, as if it was just touched.
-     */
-    fun wake() {
-        alpha = 1f
-        idleSince = 0f
+        this.content.apply(content)
+
+        onExpandStatusChange = { collapsedSections[index] = !it }
+
+        if (collapsedSections[index]) {
+            collapse()
+        }
     }
 
     override fun onInputEvent(event: InputEvent): Boolean {
-        wake()
+        alpha = 1f
+        idleSince = 0f
         host.onTouched()
         return super.onInputEvent(event)
     }
@@ -172,194 +217,13 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
         super.onUpdate(clock)
     }
 
-    /**
-     * How long the panel stays opaque after it's touched, in seconds.
-     */
-    var idleTimeout = 2f
-
-
-    private fun LinearContainer.sectionHeader(icon: Int, title: String) {
-        linearContainer {
-            spacing = themed { gap.sm }
-            padding = themed { Padding(gap.sm, gap.xs) }
-
-            icon {
-                iconCode = icon
-                iconSize = themed { typography.caption.size }
-                color = themed { palette.contentMuted }
-                anchor = Anchor.CenterLeft
-                origin = Anchor.CenterLeft
-            }
-            text {
-                text = title.uppercase()
-                fontSettings = themed { typography.caption }
-                color = themed { palette.contentMuted }
-                anchor = Anchor.CenterLeft
-                origin = Anchor.CenterLeft
-            }
-        }
-    }
-
-    private fun LinearContainer.slider(label: CharSequence, setting: SettingKey<Float>, onChanged: (Float) -> Unit = {}) =
-        slider(label, Settings[setting], setting.default) {
-            Settings[setting] = it
-            onChanged(it)
-        }
-
-    private fun LinearContainer.slider(label: CharSequence, value: Float, default: Float, onChanged: (Float) -> Unit) =
-        CompactSlider(value).apply {
-            this.label = label
-            defaultValue = default
-            onValueChanged = onChanged
-        }.also { +it }
-
-    // Between sections, with room on both sides so they read apart.
-    private fun LinearContainer.divider() {
-        container {
-            width = fill()
-            padding = themed { verticalPadding(gap.md) }
-
-            box {
-                width = fill()
-                height = 1f.dip
-                color = themed { palette.divider }
-            }
-        }
-    }
-
-    private fun LinearContainer.checkbox(label: CharSequence, setting: SettingKey<Boolean>, onChanged: () -> Unit) {
-        +PreferenceCheckbox(setting).apply {
-            this.label = label
-            padding = themed { Padding(gap.sm, gap.xs) }
-            onValueChanged = { onChanged() }
-        }
-    }
-
-    /**
-     * The beatmap's offset: a slider, and steps of 1 and 5 milliseconds on both sides of its value. 
-     */
-    inner class OffsetControl(offset: Int) : FormControl<Float, SeekBar>(offset.toFloat()) {
-
-        override val control = SeekBar(offset.toFloat()).apply {
-            width = fill()
-            min = -250f
-            max = 250f
-            step = 1f
-        }
-
-        override val isDefault
-            get() = abs(value - defaultValue) < 1e-6f
-
-        override val valueText = Text().apply {
-            width = 56f.dip
-            alignment = Anchor.Center
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            color = themed { palette.accent }
-            fontSettings = themed { typography.caption }
-        }
-
-        init {
-            orientation = Orientation.Vertical
-            padding = themed { Padding(gap.sm, gap.xs) }
-            defaultValue = 0f
-            label = Res.string.opt_category_offset
-            valueFormatter = { formatOffset(it.roundToInt()) }
-
-            // The label and the steps, without the reset button the steps leave no room for.
-            showResetButton = false
-            linearContainer {
-                width = fill()
-                spacing = themed { gap.sm }
-
-                +labelText
-
-                linearContainer {
-                    anchor = Anchor.CenterRight
-                    origin = Anchor.CenterRight
-                    padding = themed { Padding(gap.xs) }
-                    radius = themed { CornerRadius(radius.lg) }
-                    background = Background.Color(themed { palette.inset.alpha(0.6f) })
-
-                    stepButton(-5)
-                    stepButton(-1)
-                    +valueText
-                    stepButton(1)
-                    stepButton(5)
-                }
-            }
-            +control
-
-            onValueChanged = { host.onOffsetChanged(it.roundToInt()) }
-        }
-
-        private fun Container.stepButton(step: Int) = iconButton {
-            density = Button.Density.Small
-            variant = Button.Variant.Ghost
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            icon = when {
-                step <= -5 -> FAIcon.AnglesLeft
-                step < 0 -> FAIcon.AngleLeft
-                step >= 5 -> FAIcon.AnglesRight
-                else -> FAIcon.AngleRight
-            }
-            onActionUp = { value += step }
-        }
-    }
-
-
-    /**
-     * A slider of a value from 0 to 100 on one line: its label, the slider and its value.
-     */
-    private class CompactSlider(initialValue: Float) : FormControl<Float, SeekBar>(initialValue) {
-
-        override val control = SeekBar(initialValue).apply {
-            width = fill()
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            min = 0f
-            max = 100f
-            step = 1f
-        }
-
-        override val isDefault
-            get() = abs(value - defaultValue) < 1e-6f
-
-        override val valueText = Text().apply {
-            width = 44f.dip
-            alignment = Anchor.CenterRight
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            color = themed { palette.accent }
-            fontSettings = themed { typography.caption }
-        }
-
-        init {
-            padding = themed { Padding(gap.sm, gap.xs) }
-            showResetButton = false
-            labelText.width = LABEL_WIDTH.dip
-            labelText.height = wrap()
-            labelText.anchor = Anchor.CenterLeft
-            labelText.origin = Anchor.CenterLeft
-            labelText.wrapText = true
-
-            +labelText
-            +control
-            +valueText
-        }
-    }
-
 
     companion object {
         private const val IDLE_ALPHA = 0.5f
-        private const val LABEL_WIDTH = 104f
 
-        // The offset with its sign, a positive one being later.
-        fun formatOffset(offset: Int) = when {
-            offset > 0 -> "+$offset ms"
-            offset < 0 -> "−${-offset} ms"
-            else -> "0 ms"
-        }
+        private val OFFSET_STEPS = intArrayOf(-5, -1, 1, 5)
+
+        // Which cards were collapsed, by their order, kept for the next plays.
+        private val collapsedSections = BooleanArray(3)
     }
 }

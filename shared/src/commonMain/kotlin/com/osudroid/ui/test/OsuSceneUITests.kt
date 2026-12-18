@@ -484,7 +484,8 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         val loader = scene(PlayerLoader().showingOnly(beatmap, testMods(), isRestart))
 
-        fun offset() = findComponent<PlayerLoaderSettings.OffsetControl>(loader)
+        fun settings() = findComponent<PlayerLoaderSettings>(loader)
+        fun offset() = settings()?.offsetSlider
         // Checked once the gestures queued before it played.
         fun expect(message: String, condition: () -> Boolean) = input.waitUntil {
             if (!condition()) log("Input failed: $message")
@@ -494,8 +495,10 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         step("Step the offset by +5 and -1") {
             val before = offset()?.value ?: return@step log("Input failed: no offset control")
-            input.click { findComponent<IconButton>(loader) { it.icon == FAIcon.AnglesRight } }
-            input.click { findComponent<IconButton>(loader) { it.icon == FAIcon.AngleLeft } }
+            // Once the content rose into place, the buttons move until then.
+            input.wait(0.7f)
+            input.click { settings()?.offsetSteps?.get(5) }
+            input.click { settings()?.offsetSteps?.get(-1) }
             expect("the offset didn't move by 4") { offset()?.value == before + 4f }
         }
         step("Toggle the storyboard off and on") {
