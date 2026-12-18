@@ -99,7 +99,7 @@ A Vulkan backend roadmap lives in `verktex/docs/plans/vulkan-backend.md`. Frames
 
 ### Debug tools
 
-Debug builds have Verktex's debug tools (`verktex/docs/debug-tools.md`): F12 on desktop, or the bug handle at the left edge of the window, opens a card with the component tree (a picker, a filter and an inspector of the selected component's properties) and the texture atlases (the stores' and the fonts', with their regions and how many components draw from each). A game component worth inspecting overrides `describe(DebugProperties)`, and one drawing a texture itself `collectDrawnTextures`. `VerktexOptions.debugTools` (a host's `GameHost.options`) enables them in other builds.
+Debug builds have Verktex's debug tools (`verktex/docs/debug-tools.md`): F12 on desktop, or the bug handle at the left edge of the window, opens a floating card (moved by its title bar, sized by its corner) with the component tree (a picker, a filter and an inspector of the selected component's properties) and the texture atlases (the stores' and the fonts', with their regions and how many components draw from each). A game component worth inspecting overrides `describe(DebugProperties)`, and one drawing a texture itself `collectDrawnTextures`. `VerktexOptions.debugTools` (a host's `GameHost.options`) enables them in other builds.
 
 ### UI Tests
 
