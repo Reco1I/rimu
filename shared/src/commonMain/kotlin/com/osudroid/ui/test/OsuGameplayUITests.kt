@@ -494,6 +494,10 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Keep editing after discarding is cancelled") {
                 var before = 0
                 input.waitUntil { before = closes; true }
+                // The reset left the layout the editor opened with, which Back leaves without asking.
+                selectFromLayers { it is HUDAccuracyCounter }
+                input.click(editor.toolbar.nudgeButtons.getValue(Vec2(1f, 0f)))
+                expect("moving it isn't a change") { editor.hasChanges }
                 input.click(editor.toolbar.backButton)
                 answer(yes = false)
                 expect("the editor closed") { closes == before }
