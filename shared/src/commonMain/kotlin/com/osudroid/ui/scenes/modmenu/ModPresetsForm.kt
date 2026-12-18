@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.data.fill
 import com.osudroid.ui.ModsIndicator
 import com.reco1l.verktex.data.Padding
@@ -13,6 +14,7 @@ import com.reco1l.verktex.ui.form.*
 class ModPresetsForm(section: ModMenuPresetsSection) : Dialog<LinearContainer>(innerContent = LinearContainer().apply {
     orientation = LinearContainer.Orientation.Vertical
     width = fill()
+    padding = themed { Padding(gap.md) }
 }) {
 
     init {

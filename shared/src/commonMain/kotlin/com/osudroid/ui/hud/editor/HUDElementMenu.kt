@@ -13,6 +13,10 @@ import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.container.GridContainer
 import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.ui.form.FormControl
+import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.themed
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.form.FormCheckbox
 import com.reco1l.verktex.ui.form.FormSeekBar
@@ -71,7 +75,7 @@ object HUDElementMenu {
                     leadingIcon = faSolidIcon(FAIcon.Compress)
                     onActionUp = { editor.restoreNaturalSize(element) }
                 }
-                addItem(FormCheckbox(editor.keepsAspectRatio).apply {
+                addForm(FormCheckbox(editor.keepsAspectRatio).apply {
                     width = MENU_WIDTH.dip
                     label = string.hudEditor_size_keepAspectRatio
                     defaultValue = false
@@ -142,7 +146,7 @@ object HUDElementMenu {
                         }
                     }
 
-                    is HUDElementProperty.Toggle -> addItem(FormCheckbox(element[property]).apply {
+                    is HUDElementProperty.Toggle -> addForm(FormCheckbox(element[property]).apply {
                         width = MENU_WIDTH.dip
                         label = property.label
                         defaultValue = property.default
@@ -153,6 +157,18 @@ object HUDElementMenu {
         }
     }
 
+
+    // A form in a row of the menu, inset as the menu's buttons are: forms have no padding of their own.
+    private fun <T : FormControl<*, *>> Dropdown.addForm(form: T): T {
+        // As wide as the menu's rows, the form filling what the inset leaves.
+        form.width = fill()
+        addItem(Container().apply {
+            width = MENU_WIDTH.dip
+            padding = themed { Padding(gap.sm) }
+            +form
+        })
+        return form
+    }
 
     private fun degrees(value: Float) = formatString("%d°", value.toInt())
 
@@ -167,7 +183,7 @@ object HUDElementMenu {
         format: (Float) -> String,
         onChange: (Float) -> Unit,
     ) {
-        sliders[key] = addItem(FormSeekBar(default).apply {
+        sliders[key] = addForm(FormSeekBar(default).apply {
             width = MENU_WIDTH.dip
             this.label = label
             control.min = min
