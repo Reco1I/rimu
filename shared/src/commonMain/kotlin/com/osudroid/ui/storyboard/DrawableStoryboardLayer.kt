@@ -1,5 +1,6 @@
 package com.osudroid.ui.storyboard
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.storyboard.Storyboard
 import com.reco1l.verktex.data.Anchor
 import com.osudroid.storyboard.StoryboardAnimation
@@ -7,7 +8,6 @@ import com.osudroid.storyboard.StoryboardLayer
 import com.osudroid.storyboard.StoryboardSprite
 import com.osudroid.storyboard.StoryboardTextureLookup
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
@@ -58,8 +58,8 @@ class DrawableStoryboardLayer(val layer: StoryboardLayer, private val textures: 
         get() = content.sprites as List<DrawableStoryboardSprite>
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         isVisible = isEnabled
         this += content
 

@@ -1,11 +1,11 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.data.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Vec4
 import com.reco1l.verktex.data.Axis
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
@@ -109,8 +109,8 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
 
     init {
         scrollAxes = Axis.Y
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         anchor = Anchor.TopRight
         origin = Anchor.TopRight
         spacing = (-2f).px

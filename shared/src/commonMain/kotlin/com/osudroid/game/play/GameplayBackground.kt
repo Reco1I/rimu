@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Color3
 import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.math.Interpolation
@@ -161,8 +162,8 @@ class GameplayBackground(private val loaded: LoadedPlay, private val tree: Playe
                 origin = Anchor.Center
                 this.border = Border(Dimension.Fixed.Pixels(5f), Color4.White)
                 alpha = Interpolation.linear(0.2f, 0.8f, brightness)
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
             }
 
             tree.playfield.add(0, border)

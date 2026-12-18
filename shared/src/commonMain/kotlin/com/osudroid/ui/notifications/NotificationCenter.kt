@@ -1,5 +1,6 @@
 package com.osudroid.ui.notifications
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
@@ -7,7 +8,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
@@ -61,12 +61,12 @@ class NotificationCenter(private val trigger: Button) : Modal() {
             padding = Padding(12f.dip)
 
             linearContainer {
-                width = Dimension.FillAvailable
+                width = fill()
                 orientation = LinearContainer.Orientation.Vertical
                 spacing = 8f.dip
 
                 container {
-                    width = Dimension.FillAvailable
+                    width = fill()
 
                     text {
                         anchor = Anchor.CenterLeft
@@ -86,7 +86,7 @@ class NotificationCenter(private val trigger: Button) : Modal() {
                 }
 
                 emptyText = text {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     alignment = Anchor.Center
                     padding = Padding(top = 16f.dip, bottom = 16f.dip)
                     fontSettings = themed { typography.smallBody }
@@ -95,14 +95,14 @@ class NotificationCenter(private val trigger: Button) : Modal() {
                 }
 
                 scroll = scrollableContainer {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     // The rows scrolled out of it stay under the header.
                     clipping = ClipMode.Bounds
                     scrollAxes = Axis.Y
                     showHorizontalIndicator = false
 
                     list = linearContainer {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         orientation = LinearContainer.Orientation.Vertical
                         spacing = 6f.dip
                     }
@@ -195,7 +195,7 @@ class NotificationCenter(private val trigger: Button) : Modal() {
     }
 
     private fun createRow() = NotificationRow().apply {
-        width = Dimension.FillAvailable
+        width = fill()
         maxWidth = null
         background = Background.Color(themed { palette.controlInactiveBackground })
     }

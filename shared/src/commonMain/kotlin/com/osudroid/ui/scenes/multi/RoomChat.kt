@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.data.fill
 import kotlin.jvm.JvmOverloads
 import com.osudroid.multiplayer.MultiplayerClient
 
@@ -27,7 +28,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
@@ -105,21 +105,21 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
     init {
 
         // Fills the screen so that the chat can be closed by tapping outside of it.
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
 
         // Behind the panel while it's expanded, dimming the whole screen: a tap outside of the panel
         // collapses it. Hidden while collapsed, so what's below the chat gets the input.
         dismissArea = container {
             padding = extendIntoSafeArea()
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
             background = Background.Color(Color4.Black.alpha(0.2f))
             isVisible = false
 
             +ClickableContainer().apply {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 onActionDown = { collapse() }
             }
         }
@@ -128,7 +128,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
         // reach the edges of the screen, their content staying in the safe area: the body's covers
         // the bottom of the safe area below the bar while collapsed.
         content = linearContainer {
-            width = Dimension.FillAvailable
+            width = fill()
             orientation = Orientation.Vertical
             anchor = Anchor.BottomCenter
             origin = Anchor.BottomCenter
@@ -136,7 +136,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
             container {
                 padding = extendIntoSafeArea()
-                width = Dimension.FillAvailable
+                width = fill()
                 background = Background.Color(themed { palette.buttonBackgroundSurface })
                 border = Border(1f.dip, top = Color4.White.alpha(0.15f))
 
@@ -145,18 +145,18 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
             container {
                 padding = extendIntoSafeArea()
-                width = Dimension.FillAvailable
+                width = fill()
                 background = Background.Color(themed { palette.inset.alpha(0.8f) })
 
                 linearContainer {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     height = BODY_HEIGHT.dip
                     orientation = Orientation.Vertical
 
                     // Only the rows shown are kept, from the bottom as the latest message is.
                     messageList = RecyclerContainer<ChatEntry, MessageRow>(ROW_POOL_SIZE).apply {
-                        width = Dimension.FillAvailable
-                        height = Dimension.FillAvailable
+                        width = fill()
+                        height = fill()
                         scrollAxes = Axis.Y
                         clipping = ClipMode.Bounds
                         isAnchoredToEnd = true
@@ -165,13 +165,13 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
                     +messageList
 
                     linearContainer {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         spacing = 8f.dip
                         padding = Padding(12f.dip, 8f.dip, 12f.dip, 12f.dip)
 
                         +TextInput("").apply {
-                            width = Dimension.FillAvailable
-                            height = Dimension.FillAvailable
+                            width = fill()
+                            height = fill()
                             maxCharacters = 200
                             placeholder = "Type a message..."
                             onConfirm = { sendMessage() }
@@ -343,7 +343,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
 
         init {
-            width = Dimension.FillAvailable
+            width = fill()
             height = BAR_HEIGHT
             padding = Padding(12f.dip, 0f.dip)
 
@@ -357,7 +357,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
             // The icon, who sent the last message and the message.
             summaryText = text {
-                width = Dimension.FillAvailable
+                width = fill()
                 anchor = Anchor.CenterLeft
                 origin = Anchor.CenterLeft
                 maxLines = 1
@@ -422,16 +422,16 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
 
 
         init {
-            width = Dimension.FillAvailable
+            width = fill()
             padding = Padding(12f.dip, 4f.dip)
 
             // Only one of them is shown, and a linear container doesn't measure the hidden one.
             linearContainer {
-                width = Dimension.FillAvailable
+                width = fill()
                 orientation = Orientation.Vertical
 
                 playerRow = linearContainer {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     orientation = Orientation.Horizontal
                     spacing = 8f.dip
 
@@ -453,14 +453,14 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
                     }
 
                     contentText = text {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         color = themed { palette.accent }
                     }
                 }
 
                 systemText = text {
                     color = themed { palette.accent }
-                    width = Dimension.FillAvailable
+                    width = fill()
                     padding = Padding(0f.dip, 8f.dip)
                     alignment = Anchor.Center
                 }

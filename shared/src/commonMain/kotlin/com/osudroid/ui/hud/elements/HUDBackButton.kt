@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.osudroid.skinning.skinTexture
@@ -17,7 +18,6 @@ import com.reco1l.verktex.math.FloatInterpolation
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDOverlay
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.graphics.CompareFunction
 import com.reco1l.verktex.graphics.DepthState
 import com.reco1l.verktex.input.InputEvent
@@ -46,8 +46,8 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
         color = Colors.White
         depthState = DepthState(enabled = true, writeEnabled = true, function = CompareFunction.Less)
 
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     private val frontCircle = Circle().apply {
@@ -64,8 +64,8 @@ class HUDBackButton(private val game: GameplayState) : HUDElement() {
 
     // Fades as the button is held, the element's own alpha being the skin's.
     private val content = Container().apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         alpha = 0.25f
     }
 

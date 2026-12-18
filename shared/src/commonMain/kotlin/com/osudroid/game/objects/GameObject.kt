@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
@@ -17,7 +18,6 @@ import com.osudroid.ui.skin.HitLightingPiece
 import com.osudroid.ui.skin.legacy.LegacySkin
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.settings.Settings
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.ui.latestTransformEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Proxy
@@ -99,8 +99,8 @@ abstract class GameObject(
         protected set
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     /**

@@ -1,11 +1,11 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.game.Cursor
 import com.osudroid.game.CursorEvent
 import com.osudroid.game.GameplayContext
 import com.osudroid.ui.game.GameplayPlayfield
 import com.reco1l.verktex.Platform
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.graphics.Renderer
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
@@ -45,8 +45,8 @@ class PlayerInput(
     var lastStepTime = 0L
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     override fun onDraw(renderer: Renderer) = Unit

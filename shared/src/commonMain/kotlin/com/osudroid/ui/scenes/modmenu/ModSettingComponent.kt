@@ -1,7 +1,7 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.container.Container
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.ui.control.Control
 import com.reco1l.verktex.ui.form.FormControl
 import com.osudroid.mods.Mod
@@ -53,7 +53,7 @@ sealed class ModSettingComponent<TSettingValue, TControlValue : Any>(
      * The [FormControl] that is used to display this [ModSettingComponent].
      */
     protected val control = createControl().apply {
-        width = Dimension.FillAvailable
+        width = fill()
 
         label = setting.name
 
@@ -70,7 +70,7 @@ sealed class ModSettingComponent<TSettingValue, TControlValue : Any>(
     final override var isEnabled by control::isEnabled
 
     init {
-        width = Dimension.FillAvailable
+        width = fill()
         +control
     }
 

@@ -1,9 +1,9 @@
 package com.osudroid.ui.scenes
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.clearTransforms
@@ -37,12 +37,12 @@ class LoaderScene : Scene() {
 
     init {
         background = Background.Component(Container().apply {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
 
             box {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 color = Verktex.theme.palette.inset
                 alpha = 0.9f
             }

@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
 import com.osudroid.BeatmapSelection
@@ -57,7 +58,6 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Color4
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.px
@@ -199,8 +199,8 @@ abstract class Player(
      * window's cutouts.
      */
     val hudLayer = Container().apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         padding = extendIntoSafeArea()
     }
 

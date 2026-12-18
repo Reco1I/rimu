@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.data.*
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.StarRatingBadge
@@ -8,7 +9,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.CornerRadius
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.dip
@@ -60,7 +60,7 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
 
     init {
-        width = Dimension.FillAvailable
+        width = fill()
         anchor = Anchor.TopRight
         origin = Anchor.TopRight
         radius = themed { CornerRadius(radius.xl) }

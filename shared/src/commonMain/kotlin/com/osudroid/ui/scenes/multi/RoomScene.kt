@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.data.wrap
+import com.reco1l.verktex.data.fill
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmField
 import com.osudroid.multiplayer.MultiplayerClient
@@ -57,7 +59,6 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.math.Easing
@@ -250,11 +251,11 @@ class RoomScene(
 
         linearContainer {
             orientation = LinearContainer.Orientation.Vertical
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
 
             header = container {
-                width = Dimension.FillAvailable
+                width = fill()
                 background = Background.Color(themed { palette.inset.alpha(0.5f) })
                 border = Border(1f.dip, bottom = Color4.White.alpha(0.15f))
                 padding = Padding(16f.dip).extendIntoSafeArea()
@@ -327,16 +328,16 @@ class RoomScene(
             }
 
             sections = linearContainer {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 padding = Padding(16f.dip)
                 spacing = 24f.dip
 
                 fun LinearContainer.Section(title: com.reco1l.verktex.localization.LocalizedString, block: LinearContainer.() -> Unit) {
                     linearContainer {
                         orientation = LinearContainer.Orientation.Vertical
-                        width = Dimension.FillAvailable
-                        height = Dimension.FillAvailable
+                        width = fill()
+                        height = fill()
                         spacing = 8f.dip
 
                         text {
@@ -352,14 +353,14 @@ class RoomScene(
                 Section(Res.string.multiplayer_room_players) {
 
                     scrollableContainer {
-                        width = Dimension.FillAvailable
-                        height = Dimension.FillAvailable
+                        width = fill()
+                        height = fill()
                         scrollAxes = Axis.Y
                         clipping = ClipMode.Bounds
 
                         linearContainer {
                             orientation = LinearContainer.Orientation.Vertical
-                            width = Dimension.FillAvailable
+                            width = fill()
                             // Room for the glow of the cards, which the clipping would cut.
                             padding = Padding(RoomPlayerCard.GLOW_RADIUS)
                             spacing = 8f.dip
@@ -372,8 +373,8 @@ class RoomScene(
 
                     // The card itself changes the beatmap, for the host.
                     beatmapCard = button {
-                        width = Dimension.FillAvailable
-                        height = Dimension.WrapContent
+                        width = fill()
+                        height = wrap()
                         padding = Padding(12f.dip)
                         radius = themed { CornerRadius(radius.xl) }
                         background = Background.Color(themed { palette.surfaceRaised.alpha(0.5f) })
@@ -383,7 +384,7 @@ class RoomScene(
 
                         linearContainer {
                             orientation = LinearContainer.Orientation.Vertical
-                            width = Dimension.FillAvailable
+                            width = fill()
                             spacing = 8f.dip
 
                             +BeatmapInfoLayout { mods }.apply {
@@ -392,7 +393,7 @@ class RoomScene(
                             }
 
                             beatmapInfoAlert = text {
-                                width = Dimension.FillAvailable
+                                width = fill()
                                 alignment = Anchor.Center
                                 padding = Padding(12f.dip)
                                 color = themed { palette.accent }
@@ -420,7 +421,7 @@ class RoomScene(
             }
 
             footer = container {
-                width = Dimension.FillAvailable
+                width = fill()
                 background = Background.Color(themed { palette.inset.alpha(0.5f) })
                 border = Border(1f.dip, top = Color4.White.alpha(0.15f))
                 // Above the chat's bar, shown over the scene.

@@ -18,7 +18,6 @@ import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -88,7 +87,7 @@ class BeatmapInfoWedge(
         })
 
         linearContainer {
-            width = Dimension.FillAvailable
+            width = fill()
             orientation = Orientation.Vertical
             padding = Padding(16f.dip, 12f.dip, 32f.dip, 12f.dip)
             spacing = 6f.dip
@@ -96,10 +95,10 @@ class BeatmapInfoWedge(
             linearContainer {
                 orientation = Orientation.Horizontal
                 spacing = 10f.px
-                width = Dimension.FillAvailable
+                width = fill()
 
                 linearContainer {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     orientation = Orientation.Vertical
 
                     artistText = text {
@@ -110,7 +109,7 @@ class BeatmapInfoWedge(
                     }
 
                     titleText = text {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         text = "No selected beatmap"
                         fontSettings = themed { typography.h3 }
                         fontSize = themed { typography.body.size }

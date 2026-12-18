@@ -1,10 +1,10 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.osudroid.ui.hud.GameplayState
 import com.reco1l.verktex.data.CornerRadius
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.pct
 import com.reco1l.verktex.data.px
@@ -48,7 +48,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
             anchor = Anchor.Center
             origin = Anchor.Center
             color = mehColor
-            width = Dimension.FillAvailable
+            width = fill()
             height = BAR_PORTION.pct
             depthState = DepthState(enabled = true, writeEnabled = true, function = CompareFunction.Less)
         }
@@ -82,7 +82,7 @@ class HUDBarHitErrorMeter(game: GameplayState) : HUDHitErrorMeter(game) {
             anchor = Anchor.Center
             origin = Anchor.Center
             width = (INDICATOR_WIDTH / 2).px
-            height = Dimension.FillAvailable
+            height = fill()
             color = Colors.White
         }
 

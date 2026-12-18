@@ -1,10 +1,10 @@
 package com.osudroid.ui.hud.editor
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.resources.Res.string
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.dip
@@ -106,7 +106,7 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
             this.text = text
             leadingIcon = faSolidIcon(icon)
             this.variant = variant
-            width = Dimension.FillAvailable
+            width = fill()
             alignment = Anchor.CenterLeft
             onActionUp = { onClick() }
         }.also {
