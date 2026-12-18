@@ -67,7 +67,6 @@ import com.osudroid.storyboard.Storyboard
 import com.osudroid.storyboard.StoryboardParser
 import com.osudroid.storyboard.StoryboardTextureLookup
 import com.osudroid.ui.storyboard.DrawableStoryboard
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.texture.storedTexture
 import com.reco1l.verktex.time.ManualClock
@@ -96,8 +95,8 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             storyboard.timing.source = time
 
             +container {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 background = Background.Color(Colors.Black.alpha(1f))
                 clipping = ClipMode.Bounds
                 +storyboard

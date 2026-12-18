@@ -1,5 +1,6 @@
 package com.osudroid.ui.game
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.clearTransforms
 import kotlin.math.PI
 import com.osudroid.ui.skin.SkinComponent
@@ -19,7 +20,6 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.LifetimeEntry
 import com.reco1l.verktex.ui.lifetime.PoolableContainerWithLifetime
@@ -224,8 +224,8 @@ class FollowPointLifetimeEntry(val start: HitObject, val end: HitObject) : Lifet
 class FollowPointConnectionPiece(private val points: FollowPointPool) : PoolableContainerWithLifetime<FollowPointLifetimeEntry>() {
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     override fun onApply(entry: FollowPointLifetimeEntry) {
@@ -249,8 +249,8 @@ class FollowPointRenderer(points: FollowPointPool) : PooledContainerWithLifetime
     private val connections = ComponentPool { FollowPointConnectionPiece(points) }
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         updatesWithClock = false
     }
 

@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.editor
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.resources.Res.string
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.skinning.config.SkinJson
@@ -10,7 +11,6 @@ import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.HUDSkinData
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
@@ -107,8 +107,8 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
 
     // Behind the HUD's elements, where the handles draw their tints and outlines.
     private val underlay = Container().apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         timing.source = Verktex.clock
     }
 
@@ -132,8 +132,8 @@ class HUDEditorOverlay(val hud: HUDOverlay, private val onClosed: () -> Unit) : 
 
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
 
         // The HUD lives on the gameplay clock, which stands still while the play is paused: the editor animates on the
         // engine's.

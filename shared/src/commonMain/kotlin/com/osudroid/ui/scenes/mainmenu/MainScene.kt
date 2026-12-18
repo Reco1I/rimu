@@ -167,11 +167,11 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     init {
 
         backgroundLayer = Container().apply {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
 
             +GradientBox().apply {
-                height = Dimension.FillAvailable
+                height = fill()
                 gradientAngle = 0f
                 colorStart = Color4.White
                 colorEnd = Color4.Transparent
@@ -182,7 +182,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             }
 
             +GradientBox().apply {
-                height = Dimension.FillAvailable
+                height = fill()
                 anchor = Anchor.TopRight
                 origin = Anchor.TopRight
                 gradientAngle = 180f
@@ -195,8 +195,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             }
 
             +GradientBox().apply {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 gradientAngle = 270f
                 colorStart = Verktex.theme.palette.inset.alpha(1f)
                 colorEnd = Verktex.theme.palette.inset.alpha(0.5f)
@@ -204,7 +204,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 
             // The music's spectrum along the top and bottom edges.
             +LinearVisualizer().apply {
-                width = Dimension.FillAvailable
+                width = fill()
                 height = SPECTRUM_HEIGHT
                 anchor = Anchor.TopLeft
                 origin = Anchor.TopLeft
@@ -213,7 +213,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             }
 
             +LinearVisualizer().apply {
-                width = Dimension.FillAvailable
+                width = fill()
                 height = SPECTRUM_HEIGHT
                 anchor = Anchor.BottomLeft
                 origin = Anchor.BottomLeft
@@ -221,15 +221,15 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             }
 
             kiaiParticles = particleSystem(maxParticles = 128) {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 textureReference = skinTexture("star")
             }
 
             // The intro's white flash, see playIntro.
             flash = box {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 color = Colors.White
                 alpha = 0f
             }
@@ -461,8 +461,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         rightFlash.removeSelf()
 
         box {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
             // Over the whole window, the safe area included.
             padding = coverParentPadding()
             color = Colors.Black

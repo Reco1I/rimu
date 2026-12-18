@@ -1,5 +1,7 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.data.wrap
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Vec2
@@ -13,7 +15,6 @@ import com.reco1l.verktex.ui.shape.Circle
 import com.reco1l.verktex.data.Color4
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.osudroid.ui.hud.GameplayState
 import kotlin.math.roundToInt
 
@@ -34,8 +35,8 @@ class HUDLinearSongProgress : HUDSongProgress() {
     private val backgroundRect = Box().apply {
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         color = Colors.Black
         alpha = 0.3f
     }
@@ -44,7 +45,7 @@ class HUDLinearSongProgress : HUDSongProgress() {
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
         width = (0f).px
-        height = Dimension.FillAvailable
+        height = fill()
         alpha = 0.4f
     }
 
@@ -52,7 +53,7 @@ class HUDLinearSongProgress : HUDSongProgress() {
     private val bars = Container().apply {
         anchor = Anchor.BottomLeft
         origin = Anchor.BottomLeft
-        width = Dimension.FillAvailable
+        width = fill()
         +backgroundRect
         +progressRect
     }
@@ -70,7 +71,7 @@ class HUDLinearSongProgress : HUDSongProgress() {
 
     override fun applyLayoutSize(size: Vec2?) {
         val height = size?.y ?: (BAR_HEIGHT + PADDING)
-        width = size?.x?.px ?: Dimension.FillAvailable
+        width = size?.x?.px ?: fill()
         this.height = height.px
         bars.height = (height * BAR_HEIGHT / (BAR_HEIGHT + PADDING)).coerceAtLeast(minOf(height, BAR_HEIGHT)).px
     }
@@ -106,8 +107,8 @@ class HUDPieSongProgress : HUDSongProgress() {
 
 
     init {
-        width = Dimension.WrapContent
-        height = Dimension.WrapContent
+        width = wrap()
+        height = wrap()
 
         // Reference: https://github.com/ppy/osu/blob/6455c0583b5e607baeca7f584410bc63515aa619/osu.Game/Skinning/LegacySongProgress.cs
 

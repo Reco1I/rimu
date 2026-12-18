@@ -1,5 +1,6 @@
 package com.osudroid.ui.game
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.themed
 import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
@@ -9,7 +10,6 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
@@ -43,13 +43,13 @@ sealed class GameplayMenuOverlay(protected val player: Player, background: Strin
 
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
 
         SkinTextures[background]?.let {
             +Sprite(it).apply {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 scaleType = ScaleType.Crop
             }
         }

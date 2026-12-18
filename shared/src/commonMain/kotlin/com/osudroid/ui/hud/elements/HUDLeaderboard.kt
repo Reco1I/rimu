@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.settings.OsuSettings
@@ -10,7 +11,6 @@ import com.osudroid.OsuGame
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Sprite
@@ -275,8 +275,8 @@ class HUDLeaderboard(private val game: GameplayState) : HUDElement() {
     private inner class BoardItem(val data: ScoreBoardItem) : Container() {
 
         val backgroundSprite = Sprite().apply {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
             texture = skinTexture("menu-button-background")
         }
 

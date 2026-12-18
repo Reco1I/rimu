@@ -1,10 +1,10 @@
 package com.osudroid.ui.hud.editor
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElementSkinData
 import com.osudroid.ui.hud.HUDElements
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.input.InputEvent
@@ -32,13 +32,13 @@ class HUDElementPreview(val element: HUDElement, onPick: () -> Unit) : Button() 
     private val preview = object : Container() {
         override fun onInputEvent(event: InputEvent) = false
     }.apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
         +element
     }
 
     init {
-        width = Dimension.FillAvailable
+        width = fill()
         height = 140f.dip
         padding = Padding(12f.dip)
 

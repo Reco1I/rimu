@@ -1,12 +1,12 @@
 package com.osudroid.game.play
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.game.Playfield
 import com.osudroid.math.Interpolation
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.game.GameplayPlayfield
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.px
@@ -43,8 +43,8 @@ class PlayerTree(clock: FrameStableClock) {
      * time, as osu!lazer's `GameplayClockContainer`. The player steps the gameplay in its [FrameStabilityContainer.onFrame].
      */
     val gameplay = FrameStabilityContainer(clock).apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     val backgroundLayer: Container = object : Container() {
@@ -58,8 +58,8 @@ class PlayerTree(clock: FrameStableClock) {
     val storyboardOverlayLayer: Container = object : Container() {
         override fun onInputEvent(event: InputEvent) = false
     }.apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     // Gameplay is laid out in a space 1280 wide, as osu!droid's, scaled to the width of the window.
@@ -81,8 +81,8 @@ class PlayerTree(clock: FrameStableClock) {
     val overObjects = fillingLayer()
 
     init {
-        backgroundLayer.width = Dimension.FillAvailable
-        backgroundLayer.height = Dimension.FillAvailable
+        backgroundLayer.width = fill()
+        backgroundLayer.height = fill()
 
         gameplaySpace.referenceSize = Vec2(Playfield.SPACE_WIDTH, 720f)
         playfield.scaleOrigin = Anchor.TopLeft
@@ -144,8 +144,8 @@ class PlayerTree(clock: FrameStableClock) {
      */
     fun resetPlayfieldSize() {
         playfield.scale = 1f
-        playfield.translationX = Dimension.Zero
-        playfield.translationY = Dimension.Zero
+        playfield.translationX = 0f.px
+        playfield.translationY = 0f.px
     }
 
     // Where the center of a playfield of [size], at [position] in its range, is in the space, relatively.
@@ -156,7 +156,7 @@ class PlayerTree(clock: FrameStableClock) {
     )
 
     private fun fillingLayer() = Container().apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 }

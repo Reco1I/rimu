@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.mainmenu
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.OsuGame
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -7,7 +8,6 @@ import com.osudroid.BeatmapSelection
 
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
@@ -52,28 +52,28 @@ class MusicPlayer(private val trigger: Button) : Modal() {
             padding = Padding(16f.dip)
 
             linearContainer {
-                width = Dimension.FillAvailable
+                width = fill()
                 orientation = LinearContainer.Orientation.Vertical
                 spacing = 8f.dip
 
                 linearContainer {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     orientation = LinearContainer.Orientation.Vertical
 
                     titleText = text {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         color = themed { palette.accent }
                     }
 
                     artistText = text {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         fontSize = themed { typography.smallCaption.size }
                         color = themed { palette.contentPrimary }
                     }
                 }
 
                 container {
-                    width = Dimension.FillAvailable
+                    width = fill()
 
                     currentTime = text {
                         anchor = Anchor.CenterLeft
@@ -91,7 +91,7 @@ class MusicPlayer(private val trigger: Button) : Modal() {
                 }
 
                 +SeekBar().apply {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     step = 0.01f
                     onStartDragging = { draggingProgressSlider = true }
                     onStopDragging = {

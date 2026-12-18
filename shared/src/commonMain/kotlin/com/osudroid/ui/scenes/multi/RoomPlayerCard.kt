@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.data.wrap
 import com.osudroid.online.ProfileAssets
 import com.osudroid.online.OnlineServer
 import com.osudroid.multiplayer.api.MultiplayerIdentity
@@ -24,7 +25,6 @@ import com.osudroid.resources.Res
 import com.osudroid.ui.OsuColors
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.dip
@@ -59,13 +59,13 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
     private val playerButton: RoomPlayerButton
 
     init {
-        width = Dimension.FillAvailable
+        width = fill()
         orientation = Orientation.Horizontal
         spacing = 16f.dip
 
         teamColorBar = Button().apply {
             width = 0.025f.pct
-            height = Dimension.FillAvailable
+            height = fill()
             radius = CornerRadius(32f.dip)
         }
 
@@ -161,7 +161,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
 
         init {
             width = fill()
-            height = Dimension.WrapContent
+            height = wrap()
             padding = Padding(10f.dip)
             radius = themed { CornerRadius(radius.xl) }
             background = Background.Color(themed { palette.surfaceRaised })

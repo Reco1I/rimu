@@ -1,10 +1,10 @@
 package com.osudroid.ui.hud.editor
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.CornerRadius
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.pct
 import com.reco1l.verktex.data.px
@@ -111,15 +111,15 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
     // What's shown in front of the element while it's selected.
     private val selection = Container().apply {
         alpha = 0f
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     // What's shown behind the element while it's selected.
     private val backdropSelection = Container().apply {
         alpha = 0f
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
     /**
@@ -127,14 +127,14 @@ class HUDElementOverlay(private val element: HUDElement, private val editor: HUD
      * selected the outline and the line to the anchor.
      */
     val backdrop = Container().apply {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
     }
 
 
     init {
-        width = Dimension.FillAvailable
-        height = Dimension.FillAvailable
+        width = fill()
+        height = fill()
 
         // Red, as the mod menu's Clear.
         toolbar += toolbarButton(FAIcon.Trash) { Verktex.scheduleOnUpdate { editor.remove(element) } }.apply {

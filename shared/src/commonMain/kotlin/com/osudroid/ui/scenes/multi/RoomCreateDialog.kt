@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.BeatmapSelection
 import com.osudroid.multiplayer.api.*
@@ -9,7 +10,6 @@ import com.osudroid.ui.scenes.LoaderScene
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.pct
@@ -26,7 +26,7 @@ import kotlinx.coroutines.launch
 class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
     ScrollableContainer().apply {
     scrollAxes = Axis.Y
-    width = Dimension.FillAvailable
+    width = fill()
     clipping = ClipMode.Bounds
     padding = Padding(8f.dip, 0f.dip)
     maxHeight = 0.55f.pct
@@ -34,7 +34,7 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
     init {
 
         val form = FormContainer().apply {
-            width = Dimension.FillAvailable
+            width = fill()
             orientation = LinearContainer.Orientation.Vertical
             padding = Padding(0f.dip, 16f.dip)
 
@@ -83,19 +83,19 @@ class RoomCreateDialog(lobbyScene: LobbyScene) : Dialog<ScrollableContainer>(
 
             +FormInput(string.multiplayer_lobby_create_room_name_default.format(MultiplayerIdentity.current.username).toString()).apply {
                 key = "name"
-                width = Dimension.FillAvailable
+                width = fill()
                 label = string.multiplayer_lobby_room_name
             }
 
             +FormInput().apply {
                 key = "password"
-                width = Dimension.FillAvailable
+                width = fill()
                 label = string.multiplayer_lobby_room_password
             }
 
             +FormSeekBar(8f).apply {
                 key = "capacity"
-                width = Dimension.FillAvailable
+                width = fill()
                 label = string.multiplayer_lobby_room_capacity
                 control.max = 16f
                 control.min = 2f

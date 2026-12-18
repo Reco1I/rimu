@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.multi
 
+import com.reco1l.verktex.data.fill
 import com.osudroid.GameMode
 import com.osudroid.data.*
 import com.osudroid.library.BeatmapCache
@@ -14,7 +15,6 @@ import com.reco1l.verktex.localization.formatString
 import kotlin.time.Duration.Companion.milliseconds
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.data.ClipMode
-import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.ui.Badge
@@ -69,15 +69,15 @@ class BeatmapInfoLayout(
 
 
     init {
-        width = Dimension.FillAvailable
+        width = fill()
         orientation = Orientation.Vertical
         spacing = 6f.px
 
         linearContainer {
-            width = Dimension.FillAvailable
+            width = fill()
 
             linearContainer {
-                width = Dimension.FillAvailable
+                width = fill()
                 orientation = Orientation.Vertical
                 padding = Padding(right = 12f.px)
 
@@ -89,7 +89,7 @@ class BeatmapInfoLayout(
                 }
 
                 titleText = text {
-                    width = Dimension.FillAvailable
+                    width = fill()
                     text = "No selected beatmap"
                     fontSize = themed { typography.smallBody.size }
                     color = themed { palette.accent }

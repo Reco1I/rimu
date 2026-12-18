@@ -157,8 +157,8 @@ class CalibrationScene(
 
         // Where the circles are, left of the panel: a press anywhere there taps.
         container {
-            width = Dimension.FillAvailable
-            height = Dimension.FillAvailable
+            width = fill()
+            height = fill()
             padding = Padding(right = PANEL_WIDTH.dip)
 
             container {
@@ -170,20 +170,20 @@ class CalibrationScene(
                 field = this
 
                 container {
-                    width = Dimension.FillAvailable
-                    height = Dimension.FillAvailable
+                    width = fill()
+                    height = fill()
                     circleLayer = this
                 }
 
                 container {
-                    width = Dimension.FillAvailable
-                    height = Dimension.FillAvailable
+                    width = fill()
+                    height = fill()
                     approachLayer = this
                 }
 
                 container {
-                    width = Dimension.FillAvailable
-                    height = Dimension.FillAvailable
+                    width = fill()
+                    height = fill()
                     judgementLayer = this
                 }
             }
@@ -227,7 +227,7 @@ class CalibrationScene(
         // edges of the screen, its content kept out of the safe area.
         container {
             width = PANEL_WIDTH.dip
-            height = Dimension.FillAvailable
+            height = fill()
             anchor = Anchor.TopRight
             origin = Anchor.TopRight
             padding = Padding(PANEL_PADDING.dip).extendIntoSafeArea()
@@ -236,31 +236,31 @@ class CalibrationScene(
 
             // Scrolls where the screen is too short for it, above the actions.
             container {
-                width = Dimension.FillAvailable
-                height = Dimension.FillAvailable
+                width = fill()
+                height = fill()
                 padding = Padding(bottom = ACTIONS_HEIGHT.dip)
 
                 scrollableContainer {
                     scrollAxes = Axis.Y
-                    width = Dimension.FillAvailable
-                    height = Dimension.FillAvailable
+                    width = fill()
+                    height = fill()
                     clipping = ClipMode.Bounds
                     showVerticalIndicator = false
 
                     linearContainer {
-                        width = Dimension.FillAvailable
+                        width = fill()
                         orientation = LinearContainer.Orientation.Vertical
                         spacing = themed { gap.sm }
 
                         text {
-                            width = Dimension.FillAvailable
+                            width = fill()
                             text = string.opt_offset_calibration_title
                             fontSettings = themed { typography.h2 }
                             color = themed { palette.accent }
                         }
 
                         text {
-                            width = Dimension.FillAvailable
+                            width = fill()
                             wrapText = true
                             text = string.opt_offset_calibration_summary
                             fontSettings = themed { typography.smallBody }
@@ -284,7 +284,7 @@ class CalibrationScene(
                         )
 
                         text {
-                            width = Dimension.FillAvailable
+                            width = fill()
                             fontSettings = themed { typography.smallCaption }
                             color = themed { palette.contentSubtle }
                             savedOffsetText = this
@@ -293,7 +293,7 @@ class CalibrationScene(
                         divider()
 
                         linearContainer {
-                            width = Dimension.FillAvailable
+                            width = fill()
                             orientation = LinearContainer.Orientation.Horizontal
 
                             tapCountText = statistic(string.opt_offset_calibration_feedback_tap_count).first
@@ -308,7 +308,7 @@ class CalibrationScene(
             }
 
             linearContainer {
-                width = Dimension.FillAvailable
+                width = fill()
                 anchor = Anchor.BottomLeft
                 origin = Anchor.BottomLeft
                 orientation = LinearContainer.Orientation.Horizontal
@@ -632,7 +632,7 @@ class CalibrationScene(
     // -------------------------------------------------------------------------
 
     private fun Container.divider() = box {
-        width = Dimension.FillAvailable
+        width = fill()
         height = 1f.dip
         color = themed { palette.divider }
     }
@@ -646,7 +646,7 @@ class CalibrationScene(
         lateinit var value: Text
 
         container {
-            width = Dimension.FillAvailable
+            width = fill()
 
             text {
                 anchor = Anchor.CenterLeft
@@ -673,7 +673,7 @@ class CalibrationScene(
         }
 
         linearContainer {
-            width = Dimension.FillAvailable
+            width = fill()
             orientation = LinearContainer.Orientation.Horizontal
             spacing = STEP_SPACING.dip
 
