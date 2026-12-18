@@ -91,14 +91,14 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
             orientation = LinearContainer.Orientation.Vertical
-            spacing = 6f.dip
+            spacing = COLUMN_SPACING.dip
         }
 
         fun divider() = Box().apply {
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
             width = 1f.dip
-            height = (PAD_BUTTON_SIZE * 2f).dip
+            height = padSide()
             color = themed { palette.divider }
         }.also { row += it }
 
@@ -127,8 +127,8 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
         val pad = Container().apply {
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
-            width = (PAD_BUTTON_SIZE * 3f).dip
-            height = (PAD_BUTTON_SIZE * 3f).dip
+            width = padSide()
+            height = padSide()
         }
         row += pad
 
@@ -292,8 +292,11 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
             variant = Variant.Ghost
             density = Density.Medium
             val isHorizontal = direction.x != 0f
-            width = (PAD_BUTTON_SIZE * if (isHorizontal) 1f else 3f).dip
-            height = (PAD_BUTTON_SIZE * if (isHorizontal) 3f else 1f).dip
+            width = if (isHorizontal) padDepth() else padSide()
+            height = if (isHorizontal) padSide() else padDepth()
+            // Narrower than an icon button is at least, as the pad is as tall as the columns of actions beside it.
+            theme.bind(PadMinWidthBinding, { 0 }) { minWidth = null }
+            padding = Padding(0f.dip)
             anchor = when {
                 direction.x < 0f -> Anchor.CenterLeft
                 direction.x > 0f -> Anchor.CenterRight
@@ -358,6 +361,9 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
             }
         }
     }
+
+
+    private object PadMinWidthBinding
 
 
     /**
@@ -429,9 +435,13 @@ class HUDEditorToolbar(private val editor: HUDEditorOverlay) : Container() {
         // How opaque the grip is, quieter than the actions.
         private const val GRIP_ALPHA = 0.5f
 
-        // The depth of the arrow pad's buttons, a third of its side, and the gap between them.
-        private const val PAD_BUTTON_SIZE = 44f
+        // The spacing between the actions of a column, and the gap between the arrow pad's buttons.
+        private const val COLUMN_SPACING = 6f
         private const val PAD_GAP = 3f
+
+        // The arrow pad's side, as tall as a column of two actions, and the depth of its buttons, a third of it.
+        private fun padSide() = themed { (buttonStyle.medium.height.toPixels() * 2f + COLUMN_SPACING.dip.toPixels()).px }
+        private fun padDepth() = themed { (padSide().resolve(this).toPixels() / 3f).px }
 
         private const val SQRT_2 = 1.4142135f
 
