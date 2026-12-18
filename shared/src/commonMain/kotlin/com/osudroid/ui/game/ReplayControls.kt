@@ -86,8 +86,8 @@ class ReplayControls : Container() {
     var defaultBackgroundBrightness = OsuSettings.backgroundBrightness
         set(value) {
             field = value
-            brightnessSlider.defaultValue = value * 100
-            brightnessSlider.value = value * 100
+            brightnessSlider.defaultValue = (1f - value) * 100
+            brightnessSlider.value = (1f - value) * 100
         }
 
 
@@ -227,12 +227,13 @@ class ReplayControls : Container() {
         }
     }
 
-    private val brightnessSlider = FormSeekBar(defaultBackgroundBrightness * 100).apply {
-        label = Res.string.opt_bgbrightness_title
+    // Shown as the background's dim, as the settings show it.
+    private val brightnessSlider = FormSeekBar((1f - defaultBackgroundBrightness) * 100).apply {
+        label = Res.string.opt_bgdim_title
         control.min = 0f
         control.max = 100f
         valueFormatter = { "${it.roundToInt()}%" }
-        onValueChanged = { onBackgroundBrightnessChanged?.invoke(it / 100f) }
+        onValueChanged = { onBackgroundBrightnessChanged?.invoke(1f - it / 100f) }
     }
 
     private val speedPopup: ReplayPopup = ReplayPopup(speedSlider)

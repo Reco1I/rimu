@@ -808,12 +808,11 @@ class PlayerLoader : Scene() {
                 if (lastTouch.elapsedNow() > minimumTimeout.milliseconds || OsuGame.multiplayer != null) {
                     isStarting = true
 
-                    val backgroundBrightness = Settings[OsuSettings.BackgroundBrightness]
 
                     mainContainer?.fadeOut(0.1f, Easing.OutExpo)
                     fadeOutPreview()
 
-                    BeatmapBackground.fadeBrightness(backgroundBrightness / 100f, START_DURATION)
+                    BeatmapBackground.fadeBrightness(OsuSettings.backgroundBrightness, START_DURATION)
 
                     // Timed by the scene, gameplay changing the background mustn't keep it from starting.
                     delay(START_DURATION).after {

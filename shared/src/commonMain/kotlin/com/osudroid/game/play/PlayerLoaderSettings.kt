@@ -114,12 +114,12 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
             divider()
             sectionHeader(FAIcon.Image, "Visual")
 
-            slider(Res.string.opt_bgbrightness_title, OsuSettings.BackgroundBrightness) {
+            slider(Res.string.opt_bgdim_title, OsuSettings.BackgroundDim) {
                 // The video and the storyboard aren't shown while the background is too dark to see them, so
                 // they're reloaded.
                 host.player?.reloadVideo()
                 host.player?.reloadStoryboard()
-                host.onBrightnessPreview(it / 100f)
+                host.onBrightnessPreview(1f - it / 100f)
             }.apply {
                 control.onStopDragging = { host.onBrightnessPreview(null) }
                 valueFormatter = { "${it.roundToInt()}%" }

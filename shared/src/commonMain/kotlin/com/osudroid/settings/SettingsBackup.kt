@@ -85,6 +85,7 @@ object SettingsBackup {
                 values[name] = if (key.default is Float || value.intOrNull == null) JsonPrimitive(clamped) else JsonPrimitive(clamped.toInt())
             }
 
+            OsuSettings.migrateBackup(values)
             Settings.putAll(values)
             Settings.flush()
             true

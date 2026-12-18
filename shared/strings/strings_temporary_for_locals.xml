@@ -4,6 +4,8 @@
 <!-- Link to localizations pack: https://github.com/osudroid/language-pack-->
 
     <string name="gameplay_skip">Skip</string>
+    <string name="opt_bgdim_title">Background dim</string>
+    <string name="opt_bgdim_summary">How much the beatmap\'s background is darkened during gameplay</string>
     <string name="opt_enableStoryboard_summary">Draw the storyboard of beatmaps that have one during gameplay, and play its sounds.</string>
     <string name="opt_category_rendering">Rendering</string>
     <string name="opt_resolution_scale_title">Resolution</string>
