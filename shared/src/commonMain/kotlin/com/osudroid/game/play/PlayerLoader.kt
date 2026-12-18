@@ -718,7 +718,6 @@ class PlayerLoader : Scene() {
                 moveToY(0f, 0.55f, Easing.OutCubic)
             }
         }
-        settingsPanel?.playEntrance()
     }
 
     /**
@@ -780,7 +779,10 @@ class PlayerLoader : Scene() {
 
                 if (options != null) {
                     beatmapOptions = options
-                    settingsPanel?.offsetControl?.value = options.offset.toFloat()
+                    settingsPanel?.offsetSlider?.apply {
+                        value = options.offset.toFloat()
+                        defaultValue = options.offset.toFloat()
+                    }
                 }
                 isBeatmapOptionsLoaded = true
             }
