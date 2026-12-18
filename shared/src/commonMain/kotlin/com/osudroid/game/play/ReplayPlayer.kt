@@ -135,6 +135,17 @@ open class ReplayPlayer(
         return ReplayResultsScene(loader, watched, loaded.beatmapInfo, OsuGame.music, this.replayPath)
     }
 
+    // A replay has no pause menu: back leaves it, as there's nothing to resume nor retry.
+    internal override fun onBackPressed(): Boolean {
+        loader.quit()
+        return true
+    }
+
+    // In the background, its playback is paused as its controls pause it, to be resumed from them.
+    internal override fun onDeactivated() {
+        replayControls?.pausePlayback()
+    }
+
     // A replay isn't watched again by retrying once left.
     internal override fun performExit() {
         loader.forgetReplay()

@@ -24,6 +24,8 @@ import com.osudroid.*
 import com.osudroid.multiplayer.*
 import com.osudroid.resources.Res
 import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.CarrouselLinearContainer
+import com.osudroid.ui.MenuButton
 import com.osudroid.ui.scenes.LoaderScene
 import com.osudroid.skinning.skinTexture
 import com.osudroid.ui.scenes.settings.SettingsMenu
@@ -795,60 +797,3 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 }
 
 private fun Random.nextFloat(from: Float, until: Float) = from + nextFloat() * (until - from)
-
-class MenuButton(icon: Int, title: String) : TextButton() {
-
-    init {
-        width = 256f.dip
-        height = wrap()
-        radius = CornerRadius(10.4f.dip)
-        background = Background.Color(themed { palette.buttonBackgroundSurface.alpha(0.6f) })
-        density = Density.Large
-        padding = Padding(24f.dip)
-
-        textComponent.alignment = Anchor.CenterLeft
-        spannedText = buildSpannedText {
-            size(20f.dip) { icon(icon) }
-            space(16f.dip)
-            +title
-        }
-    }
-
-}
-
-
-/**
- * A column whose items lean away from the vertical center of [logo] the farther they are from it,
- * [shear] at [shearDistance] away.
- */
-class CarrouselLinearContainer(private val logo: Component) : LinearContainer() {
-
-    var shear: Dimension.Fixed = 32f.dip
-
-    var shearDistance: Dimension.Fixed = 128f.dip
-
-    override fun onUpdate(clock: FrameClock) {
-        val logoHalfHeight = logo.bounds.height / 2f
-        val shearDistance = shearDistance.toPixels()
-
-        // Before the first layout the logo has no size yet.
-        if (logoHalfHeight <= 0f || shearDistance <= 0f) {
-            super.onUpdate(clock)
-            return
-        }
-
-        val logoCenterY = logo.toSceneSpace(0f, logoHalfHeight).y
-        val shear = shear.toPixels()
-
-        forEach { component ->
-            val componentMiddleY = component.toSceneSpace(0f, component.bounds.height / 2f).y
-
-            val percentageDistance = (componentMiddleY - logoCenterY) / shearDistance
-
-            component.translationX = (-shear * abs(percentageDistance)).px
-        }
-
-        super.onUpdate(clock)
-    }
-
-}
