@@ -95,8 +95,8 @@ internal val DESKTOP_APPLICATION: PlatformApplication = run {
 }
 
 /**
- * Where a distribution (`./gradlew :desktopApp:distZip`) has FFmpeg's libraries: `ffmpeg/` next to
- * its `lib/`, which Verktex is told through `verktex.ffmpeg.path` unless it was given already, as
+ * Where a distribution (`./gradlew :desktopApp:distZip`) or a package (`:desktopApp:packageDesktop`)
+ * has FFmpeg's libraries: `ffmpeg/` next to the folder of its jars, which Verktex is told through `verktex.ffmpeg.path` unless it was given already, as
  * `./gradlew :desktopApp:run` does.
  */
 private fun locateBundledFFmpeg() {

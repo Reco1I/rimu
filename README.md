@@ -35,8 +35,8 @@ git submodule update --init
 rimu! requires Java 17, the Android NDK 22.1.7171670 and the android-36.1 SDK platform to build.
 
 - Android: `./gradlew assembleDebug` builds the debug APK in `androidApp/build/outputs/apk/`.
-- Desktop: `./gradlew :desktopApp:run` runs the game, and `./gradlew :desktopApp:distZip` builds a distribution
-  (`bin/rimu`), which needs a Java 17 runtime.
+- Desktop: `./gradlew :desktopApp:run` runs the game, and `./gradlew :desktopApp:packageDesktop` builds a package
+  with its own Java runtime in `desktopApp/build/packages/`: an AppImage on Linux, a zip with `rimu.exe` on Windows.
 - Tests: `./gradlew :shared:desktopTest`.
 
 ## Contributing

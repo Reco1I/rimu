@@ -9,7 +9,8 @@ name: Release
 #   RELEASE_KEY_ALIAS          the key's alias
 #   RELEASE_KEY_PASSWORD       the key's password
 # They're written to local.properties, which androidApp/build.gradle reads them from. The desktop
-# distributions aren't signed.
+# packages (an AppImage on Linux, a zip with rimu.exe on Windows, each with its own Java runtime)
+# aren't signed.
 
 on:
   workflow_dispatch:
@@ -130,8 +131,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+        # The oldest runner, so that the AppImage runs on distributions with an older glibc than the
+        # newest Ubuntu's: the Vulkan backend's library is built here.
         - platform: linux-x64
-          runner: ubuntu-latest
+          runner: ubuntu-22.04
         - platform: windows-x64
           runner: windows-latest
     defaults:
@@ -155,28 +158,36 @@ jobs:
       # pipe: the job's shell has pipefail, so that isn't an error.
       run: (yes 2> /dev/null || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;22.1.7171670" > /dev/null
 
-    # A zip with the game, its libraries, FFmpeg's for this platform and the start scripts
-    # (bin/rimu, bin/rimu.bat). It runs on a Java 17 runtime.
-    - name: Build the distribution
+    # The game with a Java runtime of its own and FFmpeg's libraries for this platform: an AppImage
+    # on Linux, a zip of a folder with rimu.exe on Windows.
+    - name: Build the package
       run: >
-        ./gradlew :desktopApp:distZip
+        ./gradlew :desktopApp:packageDesktop
         -PdesktopVersion=${{ needs.version.outputs.version }}
         -PdesktopBuildType=release
 
     - name: Check the Vulkan library was bundled
       if: matrix.platform == 'linux-x64'
-      run: unzip -p desktopApp/build/distributions/rimu.zip rimu/lib/verktex-natives.jar > "$RUNNER_TEMP/natives.jar" && unzip -l "$RUNNER_TEMP/natives.jar" | grep natives/linux-x64/libverktex_vulkan.so
+      working-directory: ${{ runner.temp }}
+      run: |
+        APPIMAGE_EXTRACT_AND_RUN=1 "$GITHUB_WORKSPACE/desktopApp/build/packages/rimu-x86_64.AppImage" --appimage-extract > /dev/null
+        unzip -l squashfs-root/usr/lib/rimu/lib/app/verktex-natives.jar | grep natives/linux-x64/libverktex_vulkan.so
 
-    - name: Name the distribution
+    - name: Name the package
       run: |
         mkdir -p dist
-        cp desktopApp/build/distributions/rimu.zip "dist/rimu-${{ needs.version.outputs.version }}-desktop-${{ matrix.platform }}.zip"
+        version="${{ needs.version.outputs.version }}"
+        if [ "${{ matrix.platform }}" = "linux-x64" ]; then
+          cp desktopApp/build/packages/rimu-x86_64.AppImage "dist/rimu-$version-linux-x86_64.AppImage"
+        else
+          cp desktopApp/build/packages/rimu-windows-x64.zip "dist/rimu-$version-windows-x64.zip"
+        fi
 
-    - name: Upload the distribution
+    - name: Upload the package
       uses: actions/upload-artifact@v7
       with:
         name: desktop-${{ matrix.platform }}
-        path: dist/*.zip
+        path: dist/*
         if-no-files-found: error
 
   release:
