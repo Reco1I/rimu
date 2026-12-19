@@ -113,6 +113,12 @@ class JudgementMarks(private val objects: List<HitObject>) {
     }
 
     /**
+     * How many objects are marked.
+     */
+    val count: Int
+        get() = kinds.count { it != null }
+
+    /**
      * Calls [action] with the time of each mark, in seconds, and its kind, in the order of the objects.
      */
     fun read(action: (time: Float, kind: Kind) -> Unit) {

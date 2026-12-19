@@ -26,11 +26,12 @@ import com.osudroid.library.LibraryManager
  * adb shell am start -S -n com.reco1l.rimu.debug/com.osudroid.android.MainActivity \
  *     --es quickplay "abracadabra normal" [--ez autoplay false]
  *
- * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay] [--seek 60,30,60]"
+ * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay] [--seek 60,30,60 [--seek-interval 100]]"
  * ```
  *
  * With seeks, the replay (Autoplay's) is paused once it starts, then seeked to each time in turn, in seconds, the
- * state of its rules logged once each seek ends: a seek back should leave what playing forward left.
+ * state of its rules logged once each seek ends: a seek back should leave what playing forward left. With an interval,
+ * in milliseconds, each seek is made that long after the last, without waiting for it to end, as fast taps are.
  */
 object QuickPlay {
 
@@ -47,7 +48,7 @@ object QuickPlay {
      */
     @JvmStatic
     @JvmOverloads
-    fun start(query: String, autoplay: Boolean, seeks: List<Float> = emptyList()): Boolean {
+    fun start(query: String, autoplay: Boolean, seeks: List<Float> = emptyList(), seekInterval: Long = 0): Boolean {
         if (!Platform.application.isDebug) {
             return false
         }
@@ -81,30 +82,45 @@ object QuickPlay {
         loader.start(PlayRequest(beatmap, mods))
 
         if (seeks.isNotEmpty()) {
-            seekInTurn(loader, seeks)
+            seekInTurn(loader, seeks, seekInterval)
         }
         return true
     }
 
-    private fun seekInTurn(loader: PlayerLoader, seeks: List<Float>) = OsuGame.scope.launch {
+    private fun seekInTurn(loader: PlayerLoader, seeks: List<Float>, interval: Long) = OsuGame.scope.launch {
         suspend fun <T> onUpdate(block: () -> T) = withContext(UpdateDispatcher) { block() }
 
         var player: Player? = null
         while (player == null) {
             delay(100)
-            player = onUpdate { loader.player?.takeIf { it.isRunning && it.elapsedTime > 0f } }
+            player = onUpdate { loader.player?.takeIf { it.isRunning && it.hasStarted } }
         }
 
-        onUpdate { player.replayControls?.pausePlayback() }
+        if (interval == 0L) {
+            onUpdate { player.replayControls?.pausePlayback() }
+        }
 
         for (time in seeks) {
             onUpdate { player.seekTo(time) }
+
+            // As fast taps do: the next seek while this one goes on.
+            if (interval > 0) {
+                delay(interval)
+                continue
+            }
 
             while (onUpdate { player.isSeeking }) {
                 delay(50)
             }
 
             onUpdate { Logger.i(TAG, "Seeked to $time: ${player.describeRules()}") }
+        }
+
+        if (interval > 0) {
+            while (onUpdate { player.isSeeking }) {
+                delay(50)
+            }
+            onUpdate { Logger.i(TAG, "Seeked to ${seeks.last()}: ${player.describeRules()}") }
         }
     }
 }

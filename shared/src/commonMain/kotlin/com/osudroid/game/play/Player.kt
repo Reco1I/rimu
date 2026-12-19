@@ -845,6 +845,7 @@ abstract class Player(
         // Changing the source took the music's time: back to where the attempt was prepared to start.
         clock.seek(preparedStartTime)
         startTime = clock.time
+        hasStarted = true
 
         music.volume = OsuSettings.musicVolume
 
@@ -1698,6 +1699,12 @@ abstract class Player(
         }
     }
 
+    /**
+     * Whether gameplay started ([start]), its clock following the music: the loader may still show before.
+     */
+    internal var hasStarted = false
+        private set
+
     // Where the seek going on goes, in seconds, which the seek bar shows until the play is there. NaN once there.
     private var seekTarget = Float.NaN
 
@@ -1716,6 +1723,8 @@ abstract class Player(
         append(" 300=${score.hit300.value} 100=${score.hit100.value} 50=${score.hit50.value} miss=${score.misses.value}")
         append(" ticks=${score.sliderTickHits} ends=${score.sliderEndHits} events=${score.hitEvents.size}")
         append(" offsets=${score.hitOffsets.size} ur=${score.unstableRate.value} health=${healthProcessor.health.value}")
+
+        append(" marked=${judgementMarks?.count ?: 0}")
     }
 
     // Where the rewind going on goes back to, in seconds, before playing forward to the seek's target.
