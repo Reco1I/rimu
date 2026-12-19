@@ -498,8 +498,10 @@ open class MusicService {
             lastVolume = volume
             stream.volume = volume
 
-            // A paused song continues from where it was, otherwise it starts over.
-            stream.play(restart = !stream.isPaused)
+            // A song continues from where it was paused or seeked to, also before it was ever played (a replay seeked
+            // in its lead-in, before the music started), and starts over once it ended.
+            val length = stream.length
+            stream.play(restart = !stream.isPaused && length > 0 && stream.position >= length)
         }
     }
 
