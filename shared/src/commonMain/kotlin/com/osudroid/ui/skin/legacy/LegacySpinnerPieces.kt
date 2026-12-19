@@ -67,7 +67,7 @@ class LegacyClassicSpinnerPiece : SpinnerPiece() {
         get() = true
 
 
-    override fun layout(centerX: Float, centerY: Float, visibleWidth: Float) {
+    override fun layoutPieces(centerX: Float, centerY: Float, visibleWidth: Float) {
         spinnerBackground.setPosition(centerX, centerY)
         circle.setPosition(centerX, centerY)
         metre.setPosition(centerX, centerY)
@@ -230,7 +230,7 @@ class LegacyModernSpinnerPiece : SpinnerPiece() {
     private val bonusScore = ScoreNumber(0f, 0f, "", 1.1f, true)
 
 
-    override fun layout(centerX: Float, centerY: Float, visibleWidth: Float) {
+    override fun layoutPieces(centerX: Float, centerY: Float, visibleWidth: Float) {
         for (sprite in arrayOf(middle, middle2, bottom, top, glow)) {
             sprite.setPosition(centerX, centerY)
         }

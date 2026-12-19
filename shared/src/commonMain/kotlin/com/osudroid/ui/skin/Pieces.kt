@@ -133,7 +133,6 @@ interface SliderBodyStyle {
 abstract class SpinnerPiece : Container() {
 
     init {
-        scale = Playfield.SCREEN_PIXEL
         scaleOrigin = Anchor.TopLeft
     }
 
@@ -149,8 +148,18 @@ abstract class SpinnerPiece : Container() {
     /**
      * Places the pieces around ([centerX], [centerY]), the centre of the playfield, where the part of the playfield
      * that's shown is [visibleWidth] wide, all in the pixels of the 1280x720 screen the piece is laid out in.
+     *
+     * The piece takes its scale here rather than once: the pool resets it as the piece is given back.
      */
-    abstract fun layout(centerX: Float, centerY: Float, visibleWidth: Float)
+    fun layout(centerX: Float, centerY: Float, visibleWidth: Float) {
+        scale = Playfield.SCREEN_PIXEL
+        layoutPieces(centerX, centerY, visibleWidth)
+    }
+
+    /**
+     * Places the pieces, see [layout].
+     */
+    protected abstract fun layoutPieces(centerX: Float, centerY: Float, visibleWidth: Float)
 
     /**
      * Shows a spinner from [hitTime] for [duration] seconds, fading in over the [timePreempt] before it. Its
