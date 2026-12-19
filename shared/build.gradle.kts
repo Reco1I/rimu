@@ -450,6 +450,10 @@ kotlin {
         androidMain.dependencies {
             implementation("dev.whyoleg.cryptography:cryptography-provider-jdk:$cryptographyVersion")
 
+            // Its lint check of opt-ins (UnsafeOptInUsageError), before 1.5.1, reports every @Serializable
+            // class as using InternalSerializationApi, through the serializer the plugin generates.
+            implementation("androidx.annotation:annotation-experimental:1.5.1")
+
             // The database's driver, see osuDatabaseDriver().
             implementation("androidx.sqlite:sqlite-bundled:$sqliteVersion")
 
