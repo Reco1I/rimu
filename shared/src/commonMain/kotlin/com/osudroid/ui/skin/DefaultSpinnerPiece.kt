@@ -103,7 +103,7 @@ class DefaultSpinnerPiece : SpinnerPiece() {
     private var bonusY = 0f
 
 
-    override fun layout(centerX: Float, centerY: Float, visibleWidth: Float) {
+    override fun layoutPieces(centerX: Float, centerY: Float, visibleWidth: Float) {
         spinnerDisc.setPosition(centerX, centerY)
         placeText(spinText, centerX, centerY + size * 0.6f)
         placeText(clearText, centerX, centerY - size * 0.25f)
