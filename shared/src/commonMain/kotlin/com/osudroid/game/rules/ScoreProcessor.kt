@@ -321,6 +321,7 @@ class ScoreProcessor(
         }
 
         hitOffsets.add(HitOffset(type, offset.toFloat()))
+        changeCount++
     }
 
     // A spinner hit isn't timed: it's shown at the offset of its result.
@@ -368,6 +369,7 @@ class ScoreProcessor(
 
         unstableRate.value = unstableRateValue
         averageHitOffset.value = sum / count
+        changeCount++
     }
 
     /**
@@ -514,6 +516,7 @@ class ScoreProcessor(
     fun resetCombo() {
         comboWasMissed = false
         comboWas100 = false
+        changeCount++
     }
 
     // What a judgement adds: the counts, the combo, the health and the score, as osu!droid has always scored them.
@@ -630,13 +633,127 @@ class ScoreProcessor(
         scoreHash = high16Bits(rawScore)
     }
 
+    /**
+     * How many times what the processor keeps changed: a [State] saved since is still what it keeps when it's the
+     * same.
+     */
+    var changeCount = 0
+        private set
+
     // Updates what's derived from the counts and the score.
     private fun updateScore() {
+        changeCount++
         totalScore.value = (rawScore * modScoreMultiplier).roundToLong()
         highestCombo.value = max(lastMaxCombo, combo.value)
         accuracy.value = ScoreInfo.accuracyOf(hit300.value, hit100.value, hit50.value, misses.value)
         rank.value = ScoreInfo.rankOf(hit300.value, hit100.value, hit50.value, misses.value, mods)
     }
+
+    //region State
+
+    /**
+     * Everything the processor keeps of the play at a time, which [restoreState] gives back, as a rewind does.
+     */
+    class State internal constructor(
+        internal val rawScore: Long,
+        internal val scoreHash: Int,
+        internal val bonusScore: Int,
+        internal val lastMaxCombo: Int,
+        internal val hit300k: Int,
+        internal val hit100k: Int,
+        internal val sliderHeadHits: Int,
+        internal val sliderTickHits: Int,
+        internal val sliderRepeatHits: Int,
+        internal val sliderEndHits: Int,
+        internal val comboWasMissed: Boolean,
+        internal val comboWas100: Boolean,
+        internal val positiveHitOffsetCount: Int,
+        internal val positiveHitOffsetSum: Double,
+        internal val negativeHitOffsetCount: Int,
+        internal val negativeHitOffsetSum: Double,
+        internal val unstableRateValue: Double,
+        internal val hit300: Int,
+        internal val hit100: Int,
+        internal val hit50: Int,
+        internal val misses: Int,
+        internal val combo: Int,
+        internal val hitEventCount: Int,
+        internal val hitOffsetCount: Int
+    )
+
+    /**
+     * What the processor keeps of the play now.
+     */
+    fun saveState() = State(
+        rawScore = rawScore,
+        scoreHash = scoreHash,
+        bonusScore = bonusScore,
+        lastMaxCombo = lastMaxCombo,
+        hit300k = hit300k,
+        hit100k = hit100k,
+        sliderHeadHits = sliderHeadHits,
+        sliderTickHits = sliderTickHits,
+        sliderRepeatHits = sliderRepeatHits,
+        sliderEndHits = sliderEndHits,
+        comboWasMissed = comboWasMissed,
+        comboWas100 = comboWas100,
+        positiveHitOffsetCount = positiveHitOffsetCount,
+        positiveHitOffsetSum = positiveHitOffsetSum,
+        negativeHitOffsetCount = negativeHitOffsetCount,
+        negativeHitOffsetSum = negativeHitOffsetSum,
+        unstableRateValue = unstableRateValue,
+        hit300 = hit300.value,
+        hit100 = hit100.value,
+        hit50 = hit50.value,
+        misses = misses.value,
+        combo = combo.value,
+        hitEventCount = hitEvents.size,
+        hitOffsetCount = hitOffsets.size
+    )
+
+    /**
+     * Goes back to [state], saved earlier in the play ([saveState]): the hits and offsets kept since are dropped.
+     */
+    fun restoreState(state: State) {
+        rawScore = state.rawScore
+        scoreHash = state.scoreHash
+        bonusScore = state.bonusScore
+        lastMaxCombo = state.lastMaxCombo
+        hit300k = state.hit300k
+        hit100k = state.hit100k
+        sliderHeadHits = state.sliderHeadHits
+        sliderTickHits = state.sliderTickHits
+        sliderRepeatHits = state.sliderRepeatHits
+        sliderEndHits = state.sliderEndHits
+        comboWasMissed = state.comboWasMissed
+        comboWas100 = state.comboWas100
+        positiveHitOffsetCount = state.positiveHitOffsetCount
+        positiveHitOffsetSum = state.positiveHitOffsetSum
+        negativeHitOffsetCount = state.negativeHitOffsetCount
+        negativeHitOffsetSum = state.negativeHitOffsetSum
+        unstableRateValue = state.unstableRateValue
+
+        hit300.value = state.hit300
+        hit100.value = state.hit100
+        hit50.value = state.hit50
+        misses.value = state.misses
+        combo.value = state.combo
+
+        while (hitEvents.size > state.hitEventCount) {
+            hitEvents.removeAt(hitEvents.size - 1)
+        }
+        while (hitOffsets.size > state.hitOffsetCount) {
+            hitOffsets.removeAt(hitOffsets.size - 1)
+        }
+
+        updateScore()
+
+        val count = positiveHitOffsetCount + negativeHitOffsetCount
+        unstableRate.value = unstableRateValue
+        averageHitOffset.value = if (count == 0) 0.0 else (positiveHitOffsetSum + negativeHitOffsetSum) / count
+    }
+
+    //endregion
 
     private companion object {
         const val SCORE_V2_MAX_SCORE = 1000000

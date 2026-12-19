@@ -644,6 +644,9 @@ abstract class Player(
 
     // The state of the gameplay as the attempt starts.
     private fun resetState() {
+        if (::history.isInitialized) {
+            history.clear()
+        }
         onReset()
         isPaused = false
         resetFailure()
@@ -661,6 +664,8 @@ abstract class Player(
         scoreProcessor = ScoreProcessor(
             ScoreInfo.migratedMods(mods, parsedBeatmap.difficulty), parsedBeatmap.difficulty, objects.size, parsedBeatmap.maxCombo, hitWindow, healthProcessor
         )
+
+        history = PlayHistory(scoreProcessor, healthProcessor)
 
         // The storyboard's pass and fail layers follow the health, as osu!lazer's.
         healthProcessor.health.bindValueChanged { backdrop.storyboard?.isPassing = it.newValue >= 0.5f }
@@ -904,6 +909,11 @@ abstract class Player(
     // steps by the frame-stable amount the clock moved, and the objects judge themselves as they're updated. More
     // frames are processed in an update while it catches up.
     private fun onGameplayFrame(gameplayClock: FrameStableClock) {
+        if (tree.gameplay.isRewinding) {
+            rewindStep(gameplayClock.time)
+            return
+        }
+
         if (isRunning) {
             input.lastStepTime = Platform.uptimeMillis
         }
@@ -984,6 +994,8 @@ abstract class Player(
     private fun endStep(dt: Float) {
         stepProfile.mark("judgement")
 
+        recordHistory()
+
         updateRestart()
 
         updateMetronomeAndMuted()
@@ -998,7 +1010,7 @@ abstract class Player(
 
     // What follows the gameplay over it, by a step of deltaTime seconds.
     private fun updateOverlays(deltaTime: Float) {
-        val seekTarget = if (tree.gameplay.isFastForwarding) seekTarget else Float.NaN
+        val seekTarget = if (isFastForwarding) seekTarget else Float.NaN
         replayControls?.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime, seekTarget)
 
         updateHudAndAnimations(deltaTime)
@@ -1114,6 +1126,7 @@ abstract class Player(
         backdrop.apply()
         scoreProcessor.reset()
         healthProcessor.reset()
+        history.clear()
         performancePoints.value = 0.0
         skip(force = true)
     }
@@ -1591,9 +1604,12 @@ abstract class Player(
 
     /**
      * Seeks the replay watched to [targetTimeSeconds], from its controls, as osu!lazer's replays seek: the attempt is
-     * played forward to the target, a frame-stable step at a time and without being heard, from where it is or, for a
-     * target behind it, from its start, every part of it reset. What it shows at the target is what it would show
-     * had it been watched there, the objects having judged the replay's frames on the way.
+     * played to the target a frame-stable step at a time and without being heard, forward, or for a target behind it
+     * backwards, its objects reverting their judgements and its rules going back to what they kept then (the
+     * [history]) as the time goes back past them. A rewind goes back to before the objects whose judgement wasn't
+     * over at the target (a slider being followed, a spinner being spun), whose state can't be taken back halfway,
+     * then plays forward to the target from there. What it shows at the target is what it would show had it been
+     * watched there, the objects having judged the replay's frames on the way.
      */
     internal fun seekTo(targetTimeSeconds: Float) {
         if (replayControls == null || isFinished) {
@@ -1603,69 +1619,150 @@ abstract class Player(
         val target = targetTimeSeconds.coerceIn(firstObjectStartTime, lastObjectEndTime)
         val gameplay = tree.gameplay
 
-        if (!gameplay.isFastForwarding) {
+        if (!gameplay.isFastForwarding && !gameplay.isRewinding) {
             playsAfterSeek = clock.isRunning
             clock.pause()
             video.pause()
             storyboardSamples?.stop()
             hitObjects.stopLoopingSamples()
         }
-        gameplay.cancelFastForward()
-
-        if (target < clock.time) {
-            resetToStart()
-        }
 
         scoreProcessor.isMuted = true
         seekTarget = target
-        gameplay.fastForward(target) { onSeekEnded(target) }
+
+        // Already going back: it goes as far back as the new target needs, then forward to it.
+        if (gameplay.isRewinding) {
+            rewindTarget = min(rewindTarget, rewindTimeFor(target))
+            gameplay.rewind(rewindTarget, ::onRewound)
+            return
+        }
+
+        gameplay.cancelFastForward()
+
+        if (target < clock.time) {
+            beginRewind(target)
+        } else {
+            gameplay.fastForward(target) { onSeekEnded(target) }
+        }
     }
 
-    // Where the seek going on goes, in seconds, which the seek bar shows until the play is there.
+    // Where the seek going on goes, in seconds, which the seek bar shows until the play is there. NaN once there.
     private var seekTarget = Float.NaN
 
-    // Puts every part of the attempt back where it starts, as a seek behind it does before playing it forward.
-    private fun resetToStart() {
-        clock.seek(startTime)
+    /**
+     * Whether a seek is going on, see [seekTo].
+     */
+    internal val isSeeking: Boolean
+        get() = !seekTarget.isNaN()
 
-        scoreProcessor.reset()
-        healthProcessor.reset()
-        performancePoints.value = 0.0
+    /**
+     * The state of the play's rules, for the log: its time, score, combo, counts, hits kept and health.
+     */
+    internal fun describeRules() = buildString {
+        val score = scoreProcessor
+        append("time=${clock.time} score=${score.totalScore.value} combo=${score.combo.value}/${score.highestCombo.value}")
+        append(" 300=${score.hit300.value} 100=${score.hit100.value} 50=${score.hit50.value} miss=${score.misses.value}")
+        append(" ticks=${score.sliderTickHits} ends=${score.sliderEndHits} events=${score.hitEvents.size}")
+        append(" offsets=${score.hitOffsets.size} ur=${score.unstableRate.value} health=${healthProcessor.health.value}")
+    }
 
+    // Where the rewind going on goes back to, in seconds, before playing forward to the seek's target.
+    private var rewindTarget = Float.NaN
+
+    // What the rules kept at each step of a replay that can be seeked, which a rewind goes back to.
+    private lateinit var history: PlayHistory
+
+    // Records the rules at the step just judged, for a rewind to go back to.
+    private fun recordHistory() {
+        if (replayControls != null && ::history.isInitialized) {
+            history.record(clock.time, performancePoints.value, isDrainingHealth)
+        }
+    }
+
+    // Starts going back to a time the play can go forward to target from.
+    private fun beginRewind(target: Float) {
+        rewindTarget = rewindTimeFor(target)
+
+        hitObjects.beginRewind()
+        playfield.particles.clear()
+        storyboardSamples?.stop()
+
+        tree.gameplay.rewind(rewindTarget, ::onRewound)
+    }
+
+    // Where a rewind for a seek to target goes back to: before the objects whose judgement wasn't over then, at a step
+    // the history recorded, from which the play goes forward as it went.
+    private fun rewindTimeFor(target: Float): Float {
+        var time = target
+
+        while (true) {
+            val objectsTime = hitObjects.rewindTimeFor(time)
+            val stepTime = history.stepTimeAt(objectsTime)
+
+            // Before the first step, the play starts over.
+            if (stepTime.isNaN() || stepTime == objectsTime) {
+                return objectsTime
+            }
+            time = stepTime
+        }
+    }
+
+    // A frame of the rewind, at time: the objects show what they showed then, without judging, and the rules go
+    // back to what they kept.
+    private fun rewindStep(time: Float) {
+        hitObjects.rewindTo(time)
+        hitObjects.updateFollowPoints(time)
+        restoreHistory(time)
+        storyboardSamples?.update(time, isFastForwarding = true)
+        updateOverlays(0f)
+    }
+
+    private fun restoreHistory(time: Float) {
+        val step = history.restore(time)
+        performancePoints.value = step?.performancePoints ?: 0.0
+        isDrainingHealth = step?.isDrainingHealth ?: false
+    }
+
+    // The rewind is back where the play can go forward from to the seek's target: every part of the attempt is put
+    // as it was then, and the objects judge themselves again.
+    private fun onRewound() {
+        val time = clock.time
+
+        restoreHistory(time)
         resetFailure()
         leadOut = 0f
         hideOutroSkipOverlay()
-        isDrainingHealth = false
 
-        // Every object is taken out, back to its pool, and shown again from the first as its lifetime starts.
-        hitObjects.restart()
-        playfield.particles.clear()
+        controlPoints.seekTo(time * 1000)
+        hitObjects.endRewind(time, controlPoints.timingPoint)
 
-        for (cursor in cursors) {
-            if (cursor != null) {
-                cursor.reset(Platform.uptimeMillis, 0f)
-                cursor.latestProcessedDownEventIndex = 0
-                cursor.latestProcessedEventIndex = 0
-            }
-        }
-
-        controlPoints.seekTo(startTime * 1000)
-        breaks.reset()
+        breaks.rewindTo(time)
         hud.onBreakStateChange(false)
         cursorPresenter.onBreak(false)
         hud.onSeek()
 
-        replayInput?.seekTo(startTime)
-        cursorPresenter.seekTo(startTime)
+        // The cursors are left as the replay has them then, held or not, without a press to judge.
+        for (cursor in cursors) {
+            cursor?.reset(Platform.uptimeMillis, time * 1000)
+        }
+        replayInput?.seekTo(time)
+        cursorPresenter.seekTo(time)
+        for (cursor in cursors) {
+            cursor?.reset(Platform.uptimeMillis, time * 1000)
+        }
 
-        // What the triggers played is dropped, the fast-forward plays them again.
+        // What the triggers played is dropped, the fast-forward plays them again from here.
         backdrop.storyboard?.reapply()
         storyboardSamples?.reset()
+
+        val target = seekTarget
+        tree.gameplay.fastForward(target) { onSeekEnded(target) }
     }
 
     // The play is at the target of a seek: the music and the video follow from there.
     private fun onSeekEnded(target: Float) {
         scoreProcessor.isMuted = false
+        seekTarget = Float.NaN
 
         // The rate of the mods at the target may differ from the current one, and FrameStableClock.seek() subtracts
         // (userGlobalOffset * rate) from the position of the music, so the rate is updated first.
@@ -1695,10 +1792,11 @@ abstract class Player(
         get() = scoreProcessor.combo.value
 
     override val isJudging: Boolean
-        get() = isRunning
+        get() = isRunning && !tree.gameplay.isRewinding
 
+    // Silent while it's played forward or backwards to a seek's target.
     override val isFastForwarding: Boolean
-        get() = tree.gameplay.isFastForwarding
+        get() = tree.gameplay.isFastForwarding || tree.gameplay.isRewinding
 
     override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String? {
         val cursorId = if (isCursorTracked) cursorPresenter.nearestCursor(position.x, position.y) else -1

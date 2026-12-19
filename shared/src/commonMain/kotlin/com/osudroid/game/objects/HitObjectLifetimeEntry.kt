@@ -27,6 +27,28 @@ open class HitObjectLifetimeEntry(
      */
     var armedState = GameObject.ArmedState.Idle
 
+    /**
+     * When the object's start was first judged (a circle hit or missed, a slider's head, a spinner started), in
+     * seconds, NaN before: a rewind behind it gives the object back unjudged.
+     */
+    var firstJudgementTime = Float.NaN
+
+    /**
+     * When the object got its final judgement, in seconds, NaN before: a rewind behind it gives the object back
+     * unjudged, and one after it leaves the object judged.
+     */
+    var finalJudgementTime = Float.NaN
+
+    /**
+     * When a judgement of the object can first change anything, in seconds: its start, or its first judgement when
+     * it was hit early. Before it, the object is as it was before being shown.
+     */
+    val judgementStartTime: Float
+        get() {
+            val startTime = hitObject.startTime.toFloat() / 1000
+            return if (firstJudgementTime.isNaN()) startTime else minOf(startTime, firstJudgementTime)
+        }
+
     init {
         reset()
     }
@@ -36,6 +58,8 @@ open class HitObjectLifetimeEntry(
      */
     fun reset() {
         armedState = GameObject.ArmedState.Idle
+        firstJudgementTime = Float.NaN
+        finalJudgementTime = Float.NaN
 
         // The casts can be simplified, but it is necessary to prevent floating point errors (see how
         // GameplayHitCircle and GameplaySlider track their passed time, where startTime and timePreempt are cast

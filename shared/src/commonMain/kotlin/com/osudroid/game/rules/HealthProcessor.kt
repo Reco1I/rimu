@@ -178,6 +178,31 @@ class HealthProcessor(
         health.value = 1f
     }
 
+    /**
+     * Everything the processor keeps of the play at a time, which [restoreState] gives back, as a rewind does.
+     */
+    class State internal constructor(
+        internal val health: Float,
+        internal val life: Int,
+        internal val usedLives: Int,
+        internal val isAlive: Boolean
+    )
+
+    /**
+     * What the processor keeps of the play now.
+     */
+    fun saveState() = State(health.value, life, usedLives, isAlive)
+
+    /**
+     * Goes back to [state], saved earlier in the play ([saveState]).
+     */
+    fun restoreState(state: State) {
+        life = state.life
+        usedLives = state.usedLives
+        isAlive = state.isAlive
+        health.value = state.health
+    }
+
     private fun useLife(): Boolean {
         if (usedLives >= lives) {
             return false

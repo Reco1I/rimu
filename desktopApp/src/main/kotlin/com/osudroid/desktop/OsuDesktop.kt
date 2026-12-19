@@ -17,13 +17,15 @@ import kotlinx.coroutines.launch
  * @param screenshot When set, the frame shown [screenshotDelaySeconds] after starting is saved to this
  * PNG and the window closes, e.g. for smoke checks.
  * @param quickPlay When set, the beatmap it matches is played once the game has started, see
- * [QuickPlay], with autoplay unless [quickPlayAutoplay] is false.
+ * [QuickPlay], with autoplay unless [quickPlayAutoplay] is false, the replay seeked to each of [quickPlaySeeks] in
+ * turn.
  */
 class OsuDesktop(
     private val screenshot: File? = null,
     private val screenshotDelaySeconds: Double = 10.0,
     private val quickPlay: String? = null,
     private val quickPlayAutoplay: Boolean = true,
+    private val quickPlaySeeks: List<Float> = emptyList(),
 ) : DesktopGameHost(title = "rimu!", applicationName = "rimu"), OsuGameHost {
 
     override val platformApplication = DESKTOP_APPLICATION
@@ -60,7 +62,7 @@ class OsuDesktop(
         // The beatmap may be one the library refresh started with the game imports.
         OsuGame.scope.launch {
             LibraryImport.awaitIdle()
-            QuickPlay.start(query, quickPlayAutoplay)
+            QuickPlay.start(query, quickPlayAutoplay, quickPlaySeeks)
         }
     }
 }
@@ -140,6 +142,7 @@ fun main(args: Array<String>) {
     var delay = 10.0
     var quickPlay: String? = null
     var quickPlayAutoplay = true
+    var quickPlaySeeks = emptyList<Float>()
 
     var i = 0
     while (i < args.size) {
@@ -148,10 +151,11 @@ fun main(args: Array<String>) {
             "--delay" -> delay = args.getOrNull(++i)?.toDoubleOrNull() ?: delay
             "--quickplay" -> quickPlay = args.getOrNull(++i).orEmpty()
             "--no-autoplay" -> quickPlayAutoplay = false
+            "--seek" -> quickPlaySeeks = args.getOrNull(++i).orEmpty().split(',').mapNotNull { it.trim().toFloatOrNull() }
             else -> {
                 System.err.println(
                     "Unknown argument: ${args[i]}. Usage: [--screenshot <file.png>] [--delay <seconds>] " +
-                        "[--quickplay <beatmap words>] [--no-autoplay]"
+                        "[--quickplay <beatmap words>] [--no-autoplay] [--seek <seconds,…>]"
                 )
                 kotlin.system.exitProcess(2)
             }
@@ -159,7 +163,7 @@ fun main(args: Array<String>) {
         i++
     }
 
-    val game = OsuDesktop(screenshot, delay, quickPlay, quickPlayAutoplay)
+    val game = OsuDesktop(screenshot, delay, quickPlay, quickPlayAutoplay, quickPlaySeeks)
     game.run()
 
     if (game.isRestartRequested) {
