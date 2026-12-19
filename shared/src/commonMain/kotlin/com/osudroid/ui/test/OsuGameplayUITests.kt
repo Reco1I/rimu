@@ -543,7 +543,10 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             var lastRate = 1f
 
             val controls = ReplayControls()
-            controls.marks = listOf(SeekBarMark(50f, 62f, alpha = 0.35f), SeekBarMark(120f, 128f, alpha = 0.35f))
+            // Its breaks, then its misses (red) and combo breaks (amber), as a replay's seek bar marks them.
+            controls.marks = listOf(SeekBarMark(50f, 62f, alpha = 0.35f), SeekBarMark(120f, 128f, alpha = 0.35f)) +
+                listOf(14f, 33f, 97f, 151f).map { SeekBarMark(it, color = Colors.Red500, alpha = 0.9f) } +
+                listOf(41f, 76f, 140f).map { SeekBarMark(it, color = Colors.Amber400, alpha = 0.9f) }
             controls.onPauseToggle = { isPaused = it; log(if (it) "Paused" else "Resumed") }
             controls.onSeek = { seekTarget = it; log("Seek to ${it.toFixed(1)}s") }
             controls.onBackgroundBrightnessChanged = { log("Background brightness ${(it * 100).toInt()}%") }

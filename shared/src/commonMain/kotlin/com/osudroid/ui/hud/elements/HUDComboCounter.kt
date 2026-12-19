@@ -238,6 +238,19 @@ class HUDComboCounter : HUDElement() {
         bindings.bind(game.scoreProcessor.combo) { setCombo(it.newValue) }
     }
 
+    // A seek shows the combo at once: a rewind to a lower combo isn't a break to roll down from.
+    override fun onSeek() {
+        isRolling = false
+        popOutSmallDelay = -1f
+
+        popOutCount.clearTransforms()
+        popOutCount.alpha = 0f
+
+        displayedCount = current
+        transformNoPopOut(current)
+        setDisplayedAlpha(if (current == 0) 0f else 1f)
+    }
+
     override fun onUpdate(clock: FrameClock) {
         val elapsed = clock.elapsedFrameTime
 

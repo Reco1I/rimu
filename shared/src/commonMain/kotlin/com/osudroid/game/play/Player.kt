@@ -56,6 +56,10 @@ import com.osudroid.ui.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.Logger
+import com.osudroid.mods.hooks.IModReflectsInput
+import com.osudroid.game.replay.ReplaySimulator
+import com.osudroid.game.replay.HitObjectResult
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Color4
@@ -514,6 +518,7 @@ abstract class Player(
         }
 
         scope?.ensureActive()
+        simulateWatchedReplay()
 
         SkinTextures.preloadGameplay()
         SkinSounds.preloadGameplay()
@@ -666,6 +671,9 @@ abstract class Player(
         )
 
         history = PlayHistory(scoreProcessor, healthProcessor)
+        scoreProcessor.hitEvents.bindCollectionChanged { event ->
+            judgementMarks?.let { marks -> event.added.forEach(marks::onJudgement) }
+        }
 
         // The storyboard's pass and fail layers follow the health, as osu!lazer's.
         healthProcessor.health.bindValueChanged { backdrop.storyboard?.isPassing = it.newValue >= 0.5f }
@@ -766,15 +774,52 @@ abstract class Player(
         skipOverlay = overlay
     }
 
+    // The misses and combo breaks of a replay watched, which its seek bar marks.
+    private var judgementMarks: JudgementMarks? = null
+
+    // The results of each object of the replay watched, judged from its frames without playing it, null for a
+    // replay a mod generates (which misses nothing) or a play.
+    private var simulatedResults: Array<HitObjectResult>? = null
+
+    private fun simulateWatchedReplay() {
+        val replay = replay
+
+        if (!showsReplayControls || replay == null || replay.isGenerated || simulatedResults != null) {
+            return
+        }
+
+        simulatedResults = try {
+            ReplaySimulator(playableBeatmap, mods.values.any { it is IModReflectsInput }).simulate(replay)
+        } catch (e: Exception) {
+            Logger.e(TAG, "Couldn't judge the replay to mark its misses", e)
+            null
+        }
+    }
+
+    // The seek bar's marks: the breaks, under the misses and the combo breaks.
+    private fun updateSeekBarMarks(controls: ReplayControls) {
+        val marks = ArrayList<SeekBarMark>()
+        loaded.breakPeriods.mapTo(marks) { SeekBarMark(it.startTime / 1000, it.endTime / 1000, alpha = 0.35f) }
+
+        judgementMarks?.read { time, kind ->
+            marks += SeekBarMark(time, color = if (kind == JudgementMarks.Kind.Miss) MISS_MARK_COLOR else COMBO_BREAK_MARK_COLOR, alpha = 0.9f)
+        }
+
+        controls.marks = marks
+    }
+
     // The controls of a replay watched: designed in dp, so they're not in the scaled HUD, added with it in show().
     private fun createReplayControls(): ReplayControls {
         val controls = ReplayControls()
 
         controls.onPauseToggle = { isPlaybackPaused -> setPlaybackPaused(isPlaybackPaused) }
         controls.onBackgroundBrightnessChanged = backdrop::setBrightness
-        controls.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
+        controls.updateSeekPosition(elapsedTime, startTime, lastObjectEndTime)
         controls.onSeek = { targetTime -> seekTo(targetTime) }
-        controls.marks = loaded.breakPeriods.map { SeekBarMark(it.startTime / 1000, it.endTime / 1000, alpha = 0.35f) }
+        judgementMarks = JudgementMarks(objects.asList()).also { marks ->
+            simulatedResults?.let(marks::setSimulated)
+        }
+        updateSeekBarMarks(controls)
         return controls
     }
 
@@ -1010,8 +1055,14 @@ abstract class Player(
 
     // What follows the gameplay over it, by a step of deltaTime seconds.
     private fun updateOverlays(deltaTime: Float) {
+        replayControls?.let { controls ->
+            if (judgementMarks?.hasChanged == true) {
+                updateSeekBarMarks(controls)
+            }
+        }
+
         val seekTarget = if (isFastForwarding) seekTarget else Float.NaN
-        replayControls?.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime, seekTarget)
+        replayControls?.updateSeekPosition(elapsedTime, startTime, lastObjectEndTime, seekTarget)
 
         updateHudAndAnimations(deltaTime)
     }
@@ -1616,7 +1667,8 @@ abstract class Player(
             return
         }
 
-        val target = targetTimeSeconds.coerceIn(firstObjectStartTime, lastObjectEndTime)
+        // From the start of the play, its intro included.
+        val target = targetTimeSeconds.coerceIn(startTime, lastObjectEndTime)
         val gameplay = tree.gameplay
 
         if (!gameplay.isFastForwarding && !gameplay.isRewinding) {
@@ -1776,6 +1828,13 @@ abstract class Player(
 
         clock.seek(target)
         video.seekTo(target)
+
+        // Back in the intro, it can be skipped again; past it, the next step takes the skip overlay away.
+        if (!canSkip && skipTime > 1 && target < skipTime - 1f) {
+            canSkip = true
+            createSkipOverlay()
+            skipOverlay?.follow(startTime, skipTime - 1f)
+        }
 
         if (playsAfterSeek && replayControls?.isPlaybackPaused != true && !isPaused) {
             clock.start()
@@ -2147,5 +2206,9 @@ abstract class Player(
 
         // The skip overlay's distance from the bottom right corner of the HUD.
         private const val SKIP_OVERLAY_MARGIN = 20f
+
+        // The seek bar's marks of the misses and of the combo breaks.
+        private val MISS_MARK_COLOR = Colors.Red500
+        private val COMBO_BREAK_MARK_COLOR = Colors.Amber400
     }
 }
