@@ -846,6 +846,7 @@ abstract class Player(
         clock.seek(preparedStartTime)
         startTime = clock.time
         hasStarted = true
+        furthestTime = Float.NaN
 
         music.volume = OsuSettings.musicVolume
 
@@ -955,10 +956,23 @@ abstract class Player(
     // steps by the frame-stable amount the clock moved, and the objects judge themselves as they're updated. More
     // frames are processed in an update while it catches up.
     private fun onGameplayFrame(gameplayClock: FrameStableClock) {
+        val time = gameplayClock.time
+
         if (tree.gameplay.isRewinding) {
-            rewindStep(gameplayClock.time)
+            furthestTime = time
+            rewindStep(time)
             return
         }
+
+        // In a replay that can be seeked, the clock going back by itself (the music's position jumping back) is a
+        // rewind to where it went, so the play there is what it was, rather than playing it again over what it judged.
+        if (replayControls != null && !furthestTime.isNaN() && time < furthestTime - BACKWARD_JUMP_TOLERANCE &&
+            !tree.gameplay.isFastForwarding) {
+            Logger.w(TAG, "The clock went back from $furthestTime to $time, rewinding")
+            seekTo(time)
+            return
+        }
+        furthestTime = if (furthestTime.isNaN()) time else max(furthestTime, time)
 
         if (isRunning) {
             input.lastStepTime = Platform.uptimeMillis
@@ -1174,6 +1188,7 @@ abstract class Player(
      */
     protected fun restartInPlace() {
         clock.seek(startTime)
+        furthestTime = Float.NaN
         prepare(null, loadBeatmapSkin = false)
         backdrop.apply()
         scoreProcessor.reset()
@@ -1692,7 +1707,10 @@ abstract class Player(
 
         gameplay.cancelFastForward()
 
-        if (target < clock.time) {
+        // Behind where the play got: the clock may already be behind it, gone back by itself.
+        val playedTime = if (furthestTime.isNaN()) clock.time else max(furthestTime, clock.time)
+
+        if (target < playedTime) {
             beginRewind(target)
         } else {
             gameplay.fastForward(target) { onSeekEnded(target) }
@@ -1704,6 +1722,10 @@ abstract class Player(
      */
     internal var hasStarted = false
         private set
+
+    // The furthest time the play got to since the clock was last seeked, in seconds, NaN before its first frame since:
+    // a clock behind it went back.
+    private var furthestTime = Float.NaN
 
     // Where the seek going on goes, in seconds, which the seek bar shows until the play is there. NaN once there.
     private var seekTarget = Float.NaN
@@ -1836,6 +1858,7 @@ abstract class Player(
         }
 
         clock.seek(target)
+        furthestTime = target
         video.seekTo(target)
 
         // Back in the intro, it can be skipped again; past it, the next step takes the skip overlay away.
@@ -2212,6 +2235,10 @@ abstract class Player(
         // seconds: lazer's 1 second, and the lead out of 2 seconds the attempt ends after.
         private const val VIRTUAL_TRACK_EXCESS = 3f
 
+
+        // How far the clock of a replay that can be seeked can go back by itself before it's rewound, in seconds: less
+        // is jitter, which the objects judged never come back for.
+        private const val BACKWARD_JUMP_TOLERANCE = 0.05f
 
         // The skip overlay's distance from the bottom right corner of the HUD.
         private const val SKIP_OVERLAY_MARGIN = 20f

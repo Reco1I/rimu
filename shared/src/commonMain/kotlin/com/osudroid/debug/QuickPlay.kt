@@ -26,12 +26,13 @@ import com.osudroid.library.LibraryManager
  * adb shell am start -S -n com.reco1l.rimu.debug/com.osudroid.android.MainActivity \
  *     --es quickplay "abracadabra normal" [--ez autoplay false]
  *
- * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay] [--seek 60,30,60 [--seek-interval 100]]"
+ * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay] [--seek 60,30,60 [--seek-interval 100] [--jump 20]]"
  * ```
  *
  * With seeks, the replay (Autoplay's) is paused once it starts, then seeked to each time in turn, in seconds, the
  * state of its rules logged once each seek ends: a seek back should leave what playing forward left. With an interval,
- * in milliseconds, each seek is made that long after the last, without waiting for it to end, as fast taps are.
+ * in milliseconds, each seek is made that long after the last, without waiting for it to end, as fast taps are. With a
+ * jump, the music then plays a second and its position jumps back to it by itself, as a glitch of the audio would.
  */
 object QuickPlay {
 
@@ -48,7 +49,13 @@ object QuickPlay {
      */
     @JvmStatic
     @JvmOverloads
-    fun start(query: String, autoplay: Boolean, seeks: List<Float> = emptyList(), seekInterval: Long = 0): Boolean {
+    fun start(
+        query: String,
+        autoplay: Boolean,
+        seeks: List<Float> = emptyList(),
+        seekInterval: Long = 0,
+        musicJump: Float = Float.NaN
+    ): Boolean {
         if (!Platform.application.isDebug) {
             return false
         }
@@ -78,16 +85,17 @@ object QuickPlay {
         Logger.i(TAG, "Playing ${beatmap.artist} - ${beatmap.title} [${beatmap.version}] with ${mods.values}")
 
         BeatmapSelection.beatmap = beatmap
-        val loader = PlayerLoader()
+        // Unattended: the pointer resting on the loader's settings mustn't hold it.
+        val loader = PlayerLoader().apply { ignoresSettingsInput = true }
         loader.start(PlayRequest(beatmap, mods))
 
         if (seeks.isNotEmpty()) {
-            seekInTurn(loader, seeks, seekInterval)
+            seekInTurn(loader, seeks, seekInterval, musicJump)
         }
         return true
     }
 
-    private fun seekInTurn(loader: PlayerLoader, seeks: List<Float>, interval: Long) = OsuGame.scope.launch {
+    private fun seekInTurn(loader: PlayerLoader, seeks: List<Float>, interval: Long, musicJump: Float) = OsuGame.scope.launch {
         suspend fun <T> onUpdate(block: () -> T) = withContext(UpdateDispatcher) { block() }
 
         var player: Player? = null
@@ -121,6 +129,26 @@ object QuickPlay {
                 delay(50)
             }
             onUpdate { Logger.i(TAG, "Seeked to ${seeks.last()}: ${player.describeRules()}") }
+        }
+
+        if (musicJump.isNaN()) {
+            return@launch
+        }
+
+        // The music's position jumps back by itself as it plays (with an interval, the seeks left it playing), as a
+        // glitch of the audio would.
+        delay(1000)
+        onUpdate {
+            Logger.i(TAG, "Before the jump: ${player.describeRules()}")
+            OsuGame.music.seekTo((musicJump * 1000).toInt())
+        }
+        delay(300)
+        while (onUpdate { player.isSeeking }) {
+            delay(50)
+        }
+        onUpdate {
+            player.replayControls?.pausePlayback()
+            Logger.i(TAG, "Jumped to $musicJump: ${player.describeRules()}")
         }
     }
 }

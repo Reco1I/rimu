@@ -27,6 +27,7 @@ class OsuDesktop(
     private val quickPlayAutoplay: Boolean = true,
     private val quickPlaySeeks: List<Float> = emptyList(),
     private val quickPlaySeekInterval: Long = 0,
+    private val quickPlayJump: Float = Float.NaN,
 ) : DesktopGameHost(title = "rimu!", applicationName = "rimu"), OsuGameHost {
 
     override val platformApplication = DESKTOP_APPLICATION
@@ -63,7 +64,7 @@ class OsuDesktop(
         // The beatmap may be one the library refresh started with the game imports.
         OsuGame.scope.launch {
             LibraryImport.awaitIdle()
-            QuickPlay.start(query, quickPlayAutoplay, quickPlaySeeks, quickPlaySeekInterval)
+            QuickPlay.start(query, quickPlayAutoplay, quickPlaySeeks, quickPlaySeekInterval, quickPlayJump)
         }
     }
 }
@@ -145,6 +146,7 @@ fun main(args: Array<String>) {
     var quickPlayAutoplay = true
     var quickPlaySeeks = emptyList<Float>()
     var quickPlaySeekInterval = 0L
+    var quickPlayJump = Float.NaN
 
     var i = 0
     while (i < args.size) {
@@ -153,12 +155,13 @@ fun main(args: Array<String>) {
             "--delay" -> delay = args.getOrNull(++i)?.toDoubleOrNull() ?: delay
             "--quickplay" -> quickPlay = args.getOrNull(++i).orEmpty()
             "--no-autoplay" -> quickPlayAutoplay = false
+            "--jump" -> quickPlayJump = args.getOrNull(++i)?.toFloatOrNull() ?: Float.NaN
             "--seek-interval" -> quickPlaySeekInterval = args.getOrNull(++i)?.toLongOrNull() ?: 0
             "--seek" -> quickPlaySeeks = args.getOrNull(++i).orEmpty().split(',').mapNotNull { it.trim().toFloatOrNull() }
             else -> {
                 System.err.println(
                     "Unknown argument: ${args[i]}. Usage: [--screenshot <file.png>] [--delay <seconds>] " +
-                        "[--quickplay <beatmap words>] [--no-autoplay] [--seek <seconds,…>] [--seek-interval <ms>]"
+                        "[--quickplay <beatmap words>] [--no-autoplay] [--seek <seconds,…>] [--seek-interval <ms>] [--jump <seconds>]"
                 )
                 kotlin.system.exitProcess(2)
             }
@@ -166,7 +169,7 @@ fun main(args: Array<String>) {
         i++
     }
 
-    val game = OsuDesktop(screenshot, delay, quickPlay, quickPlayAutoplay, quickPlaySeeks, quickPlaySeekInterval)
+    val game = OsuDesktop(screenshot, delay, quickPlay, quickPlayAutoplay, quickPlaySeeks, quickPlaySeekInterval, quickPlayJump)
     game.run()
 
     if (game.isRestartRequested) {
