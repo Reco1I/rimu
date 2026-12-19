@@ -26,6 +26,7 @@ import com.reco1l.verktex.ui.TextButton
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.control.SeekBar
+import com.reco1l.verktex.ui.control.SeekBarMark
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.fadeOut
 import com.reco1l.verktex.ui.fadeTo
@@ -88,6 +89,16 @@ class ReplayControls : Container() {
             field = value
             brightnessSlider.defaultValue = (1f - value) * 100
             brightnessSlider.value = (1f - value) * 100
+        }
+
+
+    /**
+     * The marks on the seek bar, at times in seconds: the breaks, and whatever else the player marks.
+     */
+    var marks: List<SeekBarMark>
+        get() = seekBar.marks
+        set(value) {
+            seekBar.marks = value
         }
 
 
@@ -308,23 +319,31 @@ class ReplayControls : Container() {
     /**
      * Shows the playback position. Called by the scene on each step.
      *
+     * While a seek is going on, the seek bar shows where it goes, the time chosen, and the play catching up with it as
+     * its secondary progress.
+     *
      * @param currentSeconds The position, in seconds.
      * @param minSeconds The earliest position to seek to (the first object's start time), in seconds.
      * @param maxSeconds The latest position to seek to (the last object's end time), in seconds.
+     * @param seekTargetSeconds Where the seek going on goes, in seconds, NaN when none is.
      */
-    fun updateSeekPosition(currentSeconds: Float, minSeconds: Float, maxSeconds: Float) {
+    fun updateSeekPosition(currentSeconds: Float, minSeconds: Float, maxSeconds: Float, seekTargetSeconds: Float = Float.NaN) {
         if (isDraggingSeekBar) {
             return
         }
 
+        val isSeeking = !seekTargetSeconds.isNaN()
+        val shownSeconds = if (isSeeking) seekTargetSeconds else currentSeconds
+
         this.minSeconds = minSeconds
         this.maxSeconds = maxSeconds
-        this.currentSeconds = currentSeconds
+        this.currentSeconds = shownSeconds
 
         seekBar.min = minSeconds
         seekBar.max = maxSeconds
         // Pinned to the start during the lead-in, whose time is still shown.
-        seekBar.value = currentSeconds.coerceIn(minSeconds, maxSeconds.coerceAtLeast(minSeconds))
+        seekBar.value = shownSeconds.coerceIn(minSeconds, maxSeconds.coerceAtLeast(minSeconds))
+        seekBar.secondaryValue = if (isSeeking) currentSeconds else Float.NaN
         updateTimeText()
     }
 

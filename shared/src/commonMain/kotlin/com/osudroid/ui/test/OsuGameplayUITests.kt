@@ -43,6 +43,9 @@ import com.reco1l.verktex.testing.section
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.text.text
 import com.osudroid.ui.game.ReplayControls
+import kotlin.math.max
+import kotlin.math.min
+import com.reco1l.verktex.ui.control.SeekBarMark
 import com.reco1l.verktex.math.toFixed
 import com.osudroid.ui.test.GameplayObjectHarness.Play
 import com.osudroid.game.objects.GameplayHitCircle
@@ -531,15 +534,18 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 background = Background.Color(Color4(0.1f, 0.1f, 0.14f))
             }
 
-            // A made up 3 minutes long play, which the controls drive.
+            // A made up 3 minutes long play, which the controls drive, with two breaks. A seek catches up with its
+            // target at 40 seconds a second, either way, as the play does.
             val duration = 180f
             var position = 0f
+            var seekTarget = Float.NaN
             var isPaused = false
             var lastRate = 1f
 
             val controls = ReplayControls()
+            controls.marks = listOf(SeekBarMark(50f, 62f, alpha = 0.35f), SeekBarMark(120f, 128f, alpha = 0.35f))
             controls.onPauseToggle = { isPaused = it; log(if (it) "Paused" else "Resumed") }
-            controls.onSeek = { position = it; log("Seek to ${it.toFixed(1)}s") }
+            controls.onSeek = { seekTarget = it; log("Seek to ${it.toFixed(1)}s") }
             controls.onBackgroundBrightnessChanged = { log("Background brightness ${(it * 100).toInt()}%") }
             +controls
 
@@ -549,10 +555,14 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                     lastRate = rate
                     log("Rate ${rate.toFixed(2)}x")
                 }
-                if (!isPaused) {
+                if (!seekTarget.isNaN()) {
+                    val step = clock.elapsedFrameTime * 40f
+                    position = if (seekTarget > position) min(seekTarget, position + step) else max(seekTarget, position - step)
+                    if (position == seekTarget) seekTarget = Float.NaN
+                } else if (!isPaused) {
                     position = (position + clock.elapsedFrameTime * rate).coerceAtMost(duration)
                 }
-                controls.updateSeekPosition(position, 0f, duration)
+                controls.updateSeekPosition(position, 0f, duration, seekTarget)
             }
 
             fun iconButton(vararg icons: Int) = input.click { findComponent<IconButton>(controls) { it.icon in icons } }
@@ -560,6 +570,7 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
             step("Pause") { iconButton(FAIcon.Pause) }
             step("Resume") { iconButton(FAIcon.Play) }
             step("Seek to the middle") { input.click { findComponent<SeekBar>(controls) } }
+            step("Seek back to a quarter") { input.drag(findComponent<SeekBar>(controls)!!, Anchor.Center, Vec2(0.25f, 0.5f)) }
             step("Open the speed") { input.click { findComponent<TextButton>(controls) } }
             step("Close it") { input.click { findComponent<TextButton>(controls) } }
             step("Open the options") { iconButton(FAIcon.Sliders) }
