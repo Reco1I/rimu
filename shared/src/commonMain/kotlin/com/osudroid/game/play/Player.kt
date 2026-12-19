@@ -32,6 +32,7 @@ import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.game.objects.PoolSizes
 import com.osudroid.ui.game.ReplayControls
+import com.reco1l.verktex.ui.control.SeekBarMark
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.mods.hooks.IModApplicableToTrackRate
@@ -768,6 +769,7 @@ abstract class Player(
         controls.onBackgroundBrightnessChanged = backdrop::setBrightness
         controls.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
         controls.onSeek = { targetTime -> seekTo(targetTime) }
+        controls.marks = loaded.breakPeriods.map { SeekBarMark(it.startTime / 1000, it.endTime / 1000, alpha = 0.35f) }
         return controls
     }
 
@@ -996,7 +998,8 @@ abstract class Player(
 
     // What follows the gameplay over it, by a step of deltaTime seconds.
     private fun updateOverlays(deltaTime: Float) {
-        replayControls?.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime)
+        val seekTarget = if (tree.gameplay.isFastForwarding) seekTarget else Float.NaN
+        replayControls?.updateSeekPosition(elapsedTime, firstObjectStartTime, lastObjectEndTime, seekTarget)
 
         updateHudAndAnimations(deltaTime)
     }
@@ -1614,8 +1617,12 @@ abstract class Player(
         }
 
         scoreProcessor.isMuted = true
+        seekTarget = target
         gameplay.fastForward(target) { onSeekEnded(target) }
     }
+
+    // Where the seek going on goes, in seconds, which the seek bar shows until the play is there.
+    private var seekTarget = Float.NaN
 
     // Puts every part of the attempt back where it starts, as a seek behind it does before playing it forward.
     private fun resetToStart() {
