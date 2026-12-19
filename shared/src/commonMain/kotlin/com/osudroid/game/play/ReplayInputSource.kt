@@ -105,28 +105,48 @@ class ReplayInputSource(
     }
 
     /**
-     * Moves to [time], in seconds, as a seek does: the movements are played back from the start again, and the
-     * presses before [time] are given to [onTouchDown] for what keeps their history.
+     * Moves to [time], in seconds, as a seek does, either way: each cursor is left as the replay has it then, held
+     * or released where it last moved, without a press to judge (the next update adds the movements after [time]),
+     * and the presses before [time] are given to [onTouchDown] for what keeps their history. The cursors' events
+     * should have been cleared first: this gives each one its state as its only event.
      */
     fun seekTo(time: Float) {
-        replay.cursorIndex.fill(0)
-        replay.lastMoveIndex.fill(-1)
+        val timeMs = time * 1000
 
-        for (i in 0 until replay.cursorMoves.size) {
+        for (i in 0 until replay.cursorIndex.size) {
+            if (replay.cursorMoves.size <= i) {
+                break
+            }
+
             val moveArray = replay.cursorMoves[i]
+            var index = 0
 
-            for (j in 0 until moveArray.size) {
-                val movement = moveArray.movements[j]
-                val tapTime = movement.time / 1000f
-
-                if (tapTime > time) {
-                    break
-                }
+            while (index < moveArray.size && moveArray.movements[index].time <= timeMs) {
+                val movement = moveArray.movements[index]
 
                 if (movement.touchType == TouchType.DOWN) {
-                    onTouchDown(tapTime)
+                    onTouchDown(movement.time / 1000f)
                 }
+                index++
             }
+
+            replay.cursorIndex[i] = index
+
+            val last = if (index > 0) moveArray.movements[index - 1] else null
+            replay.lastMoveIndex[i] = if (last?.touchType == TouchType.MOVE) index - 1 else -1
+
+            // Where the cursor is: held where it last went, or released there (before its first press, where it
+            // first goes).
+            val position = last ?: (if (moveArray.size > 0) moveArray.movements[0] else continue)
+            val event = CursorEvent.obtain()
+
+            event.systemTime = timeMs.toLong()
+            event.trackTime = timeMs
+            event.offset = 0.0
+            event.setTrackPosition(position.x, position.y, isFlipped)
+            event.action = if (last != null && last.touchType != TouchType.UP) PointerEvent.Action.Move else PointerEvent.Action.Up
+
+            cursors[i]!!.addEvent(event)
         }
     }
 }

@@ -1,6 +1,12 @@
 package com.osudroid.debug
 
 import com.osudroid.BeatmapSelection
+import com.osudroid.OsuGame
+import com.osudroid.UpdateDispatcher
+import com.osudroid.game.play.Player
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.mods.ModAutoplay
@@ -20,8 +26,11 @@ import com.osudroid.library.LibraryManager
  * adb shell am start -S -n com.reco1l.rimu.debug/com.osudroid.android.MainActivity \
  *     --es quickplay "abracadabra normal" [--ez autoplay false]
  *
- * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay]"
+ * ./gradlew :desktopApp:run --args="--quickplay 'abracadabra normal' [--no-autoplay] [--seek 60,30,60]"
  * ```
+ *
+ * With seeks, the replay (Autoplay's) is paused once it starts, then seeked to each time in turn, in seconds, the
+ * state of its rules logged once each seek ends: a seek back should leave what playing forward left.
  */
 object QuickPlay {
 
@@ -33,10 +42,12 @@ object QuickPlay {
      * ignoring case. Empty, it plays the selected beatmap or the first one of the library.
      *
      * @param autoplay Whether it's played with autoplay.
+     * @param seeks The times to seek the replay to in turn, in seconds, once it starts.
      * @return Whether a beatmap was started.
      */
     @JvmStatic
-    fun start(query: String, autoplay: Boolean): Boolean {
+    @JvmOverloads
+    fun start(query: String, autoplay: Boolean, seeks: List<Float> = emptyList()): Boolean {
         if (!Platform.application.isDebug) {
             return false
         }
@@ -66,7 +77,34 @@ object QuickPlay {
         Logger.i(TAG, "Playing ${beatmap.artist} - ${beatmap.title} [${beatmap.version}] with ${mods.values}")
 
         BeatmapSelection.beatmap = beatmap
-        PlayerLoader().start(PlayRequest(beatmap, mods))
+        val loader = PlayerLoader()
+        loader.start(PlayRequest(beatmap, mods))
+
+        if (seeks.isNotEmpty()) {
+            seekInTurn(loader, seeks)
+        }
         return true
+    }
+
+    private fun seekInTurn(loader: PlayerLoader, seeks: List<Float>) = OsuGame.scope.launch {
+        suspend fun <T> onUpdate(block: () -> T) = withContext(UpdateDispatcher) { block() }
+
+        var player: Player? = null
+        while (player == null) {
+            delay(100)
+            player = onUpdate { loader.player?.takeIf { it.isRunning && it.elapsedTime > 0f } }
+        }
+
+        onUpdate { player.replayControls?.pausePlayback() }
+
+        for (time in seeks) {
+            onUpdate { player.seekTo(time) }
+
+            while (onUpdate { player.isSeeking }) {
+                delay(50)
+            }
+
+            onUpdate { Logger.i(TAG, "Seeked to $time: ${player.describeRules()}") }
+        }
     }
 }

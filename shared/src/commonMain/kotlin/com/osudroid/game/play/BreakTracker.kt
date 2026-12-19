@@ -26,7 +26,8 @@ class BreakTracker(
             if (!animator.isBreak() && breakPeriods[index].startTime / 1000 <= time) {
                 val period = breakPeriods[index++]
 
-                animator.init(period.duration / 1000)
+                // From the time into it, as after a rewind into the break.
+                animator.init(period.duration / 1000, (time - period.startTime / 1000).coerceAtLeast(0f))
                 onBreakStart()
             }
         }
@@ -63,6 +64,21 @@ class BreakTracker(
         }
 
         return false
+    }
+
+    /**
+     * Goes back to [time], in seconds, as a rewind does: the break shown is taken out, and the break [time] is in, or
+     * the next one, starts on the next [update].
+     */
+    fun rewindTo(time: Float) {
+        index = 0
+        while (index < breakPeriods.size && breakPeriods[index].endTime / 1000 <= time) {
+            index++
+        }
+
+        if (animator.isBreak()) {
+            animator.reset()
+        }
     }
 
     /**

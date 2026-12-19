@@ -226,6 +226,17 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
         val obj = entry.hitObject
         objectIndex = max(objectIndex, entry.id + 1)
 
+        // Back before its judgement, the object is shown as it was before being judged, without judging itself
+        // until the rewind ends.
+        if (isRewinding) {
+            if (entry.armedState != GameObject.ArmedState.Idle || !entry.firstJudgementTime.isNaN() ||
+                !entry.finalJudgementTime.isNaN()) {
+                entry.reset()
+            }
+            show(entry)
+            return
+        }
+
         if (isPastMusic) {
             return
         }
@@ -246,19 +257,23 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
 
         events.onHitObjectLifetimeStart(obj)
 
-        val gameObject: GameObject = when (obj) {
+        show(entry)?.judgeFirstOver(spawnTime - entry.lifetimeStart.toFloat())
+    }
+
+    // Shows entry with an object of its kind from the pools.
+    private fun show(entry: HitObjectLifetimeEntry): GameObject? {
+        val gameObject: GameObject = when (entry.hitObject) {
             is HitCircle -> circles.get()
             is Spinner -> spinners.get()
             is Slider -> sliders.get()
-            else -> return
+            else -> return null
         }
 
         gameObject.apply(entry)
         gameObject.addToPlayfield()
         shown[entry] = gameObject
         insertAlive(gameObject)
-
-        gameObject.judgeFirstOver(spawnTime - entry.lifetimeStart.toFloat())
+        return gameObject
     }
 
     private fun onEntryBecameDead(entry: HitObjectLifetimeEntry) {
@@ -279,15 +294,100 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
 
     //endregion
 
-    //region Seeking and ending
+    //region Rewinding
+
+    // Whether the objects are being rewound, see beginRewind().
+    private var isRewinding = false
 
     /**
-     * Goes back to the first object, as a seek behind the play does: every object shown is taken out, and they're all
-     * shown again as their lifetime starts.
+     * How far back a rewind to [time], in seconds, must go for the objects to be judged again from there as they were:
+     * before every object whose judgement started by [time] and wasn't over, as a slider being followed or a spinner
+     * being spun, whose state can't be taken back halfway. The play is then played forward to [time].
      */
-    fun restart() {
-        addEntriesFrom(0)
+    fun rewindTimeFor(time: Float): Float {
+        var rewindTime = time
+        var changed: Boolean
+
+        do {
+            changed = false
+
+            for (i in 0 until objectIndex) {
+                val entry = entries[i]
+                val startTime = entry.judgementStartTime
+                val endTime = entry.finalJudgementTime
+
+                if (startTime < rewindTime && (endTime.isNaN() || endTime > rewindTime)) {
+                    rewindTime = startTime
+                    changed = true
+                }
+            }
+        } while (changed)
+
+        return rewindTime
     }
+
+    /**
+     * Starts rewinding the objects, as osu!lazer's objects revert their judgements as the time goes back past them:
+     * those judged end their lifetime at their judgement, which a rewind past gives them back unjudged, and those
+     * alive and not judged entirely are shown again unjudged. Until [endRewind], the objects shown don't judge
+     * themselves.
+     */
+    fun beginRewind() {
+        isRewinding = true
+
+        for (i in 0 until objectIndex) {
+            val entry = entries[i]
+            val finalJudgementTime = entry.finalJudgementTime
+
+            if (!finalJudgementTime.isNaN()) {
+                entry.lifetimeEnd = finalJudgementTime.toDouble()
+            }
+        }
+
+        val partial = alive.mapNotNull { obj -> obj.entry?.takeIf { it.finalJudgementTime.isNaN() } }
+
+        for (entry in partial) {
+            manager.removeEntry(entry)
+            entry.reset()
+            manager.addEntry(entry)
+        }
+    }
+
+    /**
+     * Shows the objects as the time goes back to [time], in seconds, while rewinding.
+     */
+    fun rewindTo(time: Float) {
+        manager.update(time.toDouble())
+    }
+
+    /**
+     * Ends the rewind at [time], in seconds: the objects shown judge themselves again from there.
+     *
+     * @param timingPoint The timing point at [time], which sets the least time health drains over.
+     */
+    fun endRewind(time: Float, timingPoint: TimingControlPoint) {
+        manager.update(time.toDouble())
+        isRewinding = false
+
+        // The objects whose lifetime started by then.
+        var index = 0
+        while (index < entries.size && entries[index].lifetimeStart <= time) {
+            index++
+        }
+        objectIndex = index
+
+        val obj = beatmapObjects.getOrNull(index - 1)
+        val nextObj = beatmapObjects.getOrNull(index)
+
+        distanceToNextObject = if (obj != null && nextObj != null)
+            max(nextObj.startTime - obj.startTime, timingPoint.msPerBeat / 2) / 1000
+        else
+            0.0
+    }
+
+    //endregion
+
+    //region Ending
 
     /**
      * Calls [action] with the id of each object not judged: those alive, then those whose lifetime didn't start yet,

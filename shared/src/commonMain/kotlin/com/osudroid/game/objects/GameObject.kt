@@ -135,10 +135,17 @@ abstract class GameObject(
 
     /**
      * Adds this object to the playfield, in the layer it's drawn in, as its lifetime starts. Newer objects are below
-     * older ones.
+     * older ones, also when they're shown again in the reverse order, as a rewind shows them.
      */
     open fun addToPlayfield() {
-        context.playfield.objects.add(0, this)
+        val layer = context.playfield.objects
+        var index = 0
+
+        // Almost always the first: the newest.
+        while (index < layer.childCount && (layer[index] as? GameObject)?.let { it.id > id } == true) {
+            index++
+        }
+        layer.add(index, this)
     }
 
     // The time the first judgement is given since the lifetime started, as the object is added in the middle of a
@@ -166,6 +173,13 @@ abstract class GameObject(
             firstJudgementTime = Float.NaN
 
             updateJudgement(dt)
+
+            if (entry.firstJudgementTime.isNaN() && startHit) {
+                entry.firstJudgementTime = timing.time
+            }
+            if (entry.finalJudgementTime.isNaN() && hasFinalJudgement()) {
+                entry.finalJudgementTime = timing.time
+            }
 
             val lifetimeEnd = lifetimeEnd
             entry.lifetimeEnd = if (lifetimeEnd == Float.MAX_VALUE) Double.POSITIVE_INFINITY else lifetimeEnd.toDouble()
