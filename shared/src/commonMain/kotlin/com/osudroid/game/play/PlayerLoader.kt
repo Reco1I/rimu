@@ -488,6 +488,12 @@ class PlayerLoader : Scene() {
     }
 
     private var lastTouch = TimeSource.Monotonic.markNow()
+
+    /**
+     * Whether the loader starts the play without waiting for the pointer to leave its settings, which it otherwise
+     * does while they're used or hovered: for a play started with no one to use them (QuickPlay).
+     */
+    var ignoresSettingsInput = false
     private var isStarting = false
     private var multiplayerLoadElapsed = 0f
 
@@ -643,6 +649,9 @@ class PlayerLoader : Scene() {
         override val player get() = this@PlayerLoader.player
 
         override fun onTouched() {
+            if (ignoresSettingsInput) {
+                return
+            }
             lastTouch = TimeSource.Monotonic.markNow()
 
             // When the player is restarting, and they touch the settings, assume they want to change them: the

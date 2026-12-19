@@ -237,6 +237,12 @@ class HitObjectLifetimeController(private val loaded: LoadedPlay) {
             return
         }
 
+        // The clock went back past the end of an object judged without a rewind (a jump of the music): it isn't shown
+        // again, as it would judge itself again without the presses it was judged with.
+        if (!entry.finalJudgementTime.isNaN()) {
+            return
+        }
+
         if (isPastMusic) {
             return
         }
