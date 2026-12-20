@@ -184,7 +184,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             val settings = scene(SettingsMenu())
 
             // Graphics has nothing to show where the platform offers neither a backend nor a resolution scale.
-            for (section in listOfNotNull("Gameplay", "Graphics".takeIf { graphicsSection.isNotEmpty() }, "Audio", "Input", "General")) {
+            for (section in listOfNotNull("Gameplay", "Graphics".takeIf { graphicsSection.isNotEmpty() }, "Audio", "Input", "General", "Skin")) {
                 step("Open $section") { clickButton(section) { settings } }
             }
             step("Scroll down") {
@@ -200,6 +200,12 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.click { findComponent<TextInput>(settings) }
                 input.erase()
                 input.type("frame limiter")
+                input.wait(0.5f)
+            }
+            step("Search \"accent\"") {
+                input.click { findComponent<TextInput>(settings) }
+                input.erase()
+                input.type("accent")
                 input.wait(0.5f)
             }
             step("Search something no setting has") {

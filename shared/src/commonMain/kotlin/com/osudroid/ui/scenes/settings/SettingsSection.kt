@@ -4,6 +4,7 @@ enum class SettingsSection {
     Player,
     Room,
     General,
+    Skin,
     Gameplay,
     Graphics,
     Audio,

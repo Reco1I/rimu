@@ -30,7 +30,7 @@ data class SettingsOption(
     /**
      * The setting this option shows and changes, whose type matches [type]: a `Boolean` for a
      * checkbox, a `String` for an input or a select, an `Int` or a `Float` for a slider. Null for
-     * buttons and the options with an [initialValue].
+     * buttons and the options with an [initialValue], which colors always have (a `Color4`).
      */
     val setting: SettingKey<*>? = null,
 
@@ -115,6 +115,7 @@ data class SettingsOption(
         Select,
         Button,
         Slider,
+        Color,
     }
 }
 
