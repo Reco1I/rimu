@@ -64,17 +64,11 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
      */
     var onBeatmapSetLongPress: ((BeatmapSetPanel) -> Unit)? = null
 
-    /**
-     * Whether to automatically scroll to the selected panel.
-     */
-    var autoScrollToSelectedPanel = false
-        set(value) {
-            if (value && !field) {
-                autoScrollVelocity = 0f
-                autoScrollPosition = scrollY
-            }
-            field = value
-        }
+    // How the carrousel follows the selected panel, see scrollToSelectedPanel.
+    private var autoScroll = AutoScroll.None
+
+    // Where the selected panel is centered, from the last layout: NaN until it was laid out.
+    private var autoScrollTarget = Float.NaN
 
     // The auto scroll is a critically damped spring, it speeds up and slows down smoothly instead
     // of jumping at the start.
@@ -165,10 +159,27 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     }
 
 
+    /**
+     * Scrolls to center the selected panel, following it while its set expands: with a spring, or
+     * [instant]ly, placing it there from the next layout on. Its position is only read once it was
+     * laid out, so a panel bound or expanded in this update isn't taken for one at the top.
+     */
+    fun scrollToSelectedPanel(instant: Boolean) {
+        if (autoScroll == AutoScroll.None) {
+            autoScrollVelocity = 0f
+            autoScrollPosition = scrollY
+        }
+        autoScroll = if (instant) AutoScroll.Instant else AutoScroll.Animated
+        autoScrollTarget = Float.NaN
+    }
+
     override fun onLayout(bounds: Vec4) {
         keepSelectedPanelInPlace()
 
         super.onLayout(bounds)
+
+        // Before the tilt and the entrance, which read where the panels end up.
+        updateAutoScrollTarget(bounds)
 
         // Applied after laying out, so the tilt follows the panels in the same frame while scrolling
         // instead of lagging a frame behind and shaking sideways.
@@ -181,6 +192,35 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         }
 
         entrance.onLayout()
+    }
+
+    private fun updateAutoScrollTarget(bounds: Vec4) {
+        val panel = selectedPanel
+        val target = panel?.scrollTarget
+
+        if (autoScroll == AutoScroll.None || panel == null || target == null || panel.parent == null || target.bounds.height <= 0f) {
+            autoScrollTarget = Float.NaN
+            return
+        }
+
+        // Laid out just now: the content's size and the panels' places are current.
+        autoScrollTarget = (scrollY + centerYOf(target) - bounds.height / 2f).coerceIn(0f, maxScrollY)
+
+        if (autoScroll == AutoScroll.Instant) {
+            val previous = scrollY
+            scrollY = autoScrollTarget
+            autoScrollPosition = scrollY
+            autoScrollVelocity = 0f
+
+            // Placed at the new scroll position in this frame, not the next.
+            if (scrollY != previous) {
+                super.onLayout(bounds)
+            }
+
+            if (!panel.isExpanding) {
+                autoScroll = AutoScroll.None
+            }
+        }
     }
 
     private fun keepSelectedPanelInPlace() {
@@ -210,9 +250,9 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         panelOverhang = Verktex.graphics.window.insets.safeArea.z
 
         val panel = selectedPanel
-        if (panel != null && autoScrollToSelectedPanel) {
+        val targetY = autoScrollTarget
 
-            val targetY = (scrollY + centerYOf(panel.scrollTarget) - bounds.height / 2f).coerceIn(0f, maxScrollY)
+        if (autoScroll == AutoScroll.Animated && panel != null && !targetY.isNaN()) {
             val difference = targetY - autoScrollPosition
 
             // Long frames would make the spring overshoot.
@@ -226,7 +266,13 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
                 scrollY = autoScrollPosition
             } else {
                 scrollY = targetY
-                autoScrollToSelectedPanel = false
+                autoScrollPosition = targetY
+                autoScrollVelocity = 0f
+
+                // The difficulties of a set expanding still move the target.
+                if (!panel.isExpanding) {
+                    autoScroll = AutoScroll.None
+                }
             }
         }
 
@@ -235,11 +281,13 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
 
     override fun onInputEvent(event: InputEvent): Boolean {
         if (event is PointerEvent && event.action == PointerEvent.Action.Down && containsScenePoint(event.x, event.y)) {
-            autoScrollToSelectedPanel = false
+            autoScroll = AutoScroll.None
         }
         return super.onInputEvent(event)
     }
 
+
+    private enum class AutoScroll { None, Animated, Instant }
 
     companion object {
         private const val TILT = 180f

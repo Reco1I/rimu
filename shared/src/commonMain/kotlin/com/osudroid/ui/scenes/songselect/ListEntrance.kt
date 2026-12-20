@@ -8,6 +8,7 @@ import com.reco1l.verktex.ui.container.RecyclerContainer
 import com.reco1l.verktex.ui.transformSequence
 import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.time.DurationUnit
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -18,8 +19,10 @@ import kotlin.time.TimeSource
  * scrolled to later just show.
  *
  * Its components tell it when they're bound ([onBind]) and recycled ([onRecycle]), and the list once it
- * laid them out ([onLayout]): the delay of each follows where it was placed. Only their alpha and
- * translation are animated, so the transitions of their own states go on.
+ * laid them out ([onLayout]): the delay of each follows where it was placed in the visible area, so the
+ * last one shown waits a screen's worth of items at most, whatever its place in the list. One laid out
+ * outside the visible area just shows: it isn't seen, and it would otherwise wait for its place.
+ * Only their alpha and translation are animated, so the transitions of their own states go on.
  */
 class ListEntrance(private val list: RecyclerContainer<*, *>, private val fromLeft: Boolean) {
 
@@ -51,8 +54,11 @@ class ListEntrance(private val list: RecyclerContainer<*, *>, private val fromLe
 
     fun onRecycle(component: Component) {
         pending -= component
+        show(component)
+    }
 
-        // Replaces a running entrance: the component is used again for another item.
+    // Shows the component right away, replacing a running entrance.
+    private fun show(component: Component) {
         component.alpha = 1f
         component.translationX = 0f.px
         component.transformSequence {
@@ -71,11 +77,22 @@ class ListEntrance(private val list: RecyclerContainer<*, *>, private val fromLe
 
         val elapsed = elapsed.coerceAtMost(WINDOW)
 
-        pending.forEach { component ->
-            val rank = floor(max(0f, topOf(component)) / max(1f, component.bounds.height))
+        val visibleHeight = list.bounds.height
 
-            // Items laid out a frame later stay in step with the ones before them.
-            component.transformSequence(rank * STAGGER - elapsed) {
+        pending.forEach { component ->
+            val top = topOf(component)
+            val height = max(1f, component.bounds.height)
+
+            if (top >= visibleHeight || top + height <= 0f) {
+                show(component)
+                return@forEach
+            }
+
+            val rank = min(floor(max(0f, top) / height), floor(visibleHeight / height))
+
+            // Items laid out a frame later stay in step with the ones before them. Never before now: the
+            // hiding transforms started when it was bound would start after the entrance's and replace them.
+            component.transformSequence(max(0f, rank * STAGGER - elapsed)) {
                 fadeIn(FADE_DURATION, Easing.OutQuad)
                 moveToX(0f, SWIPE_DURATION, Easing.OutQuint)
             }
