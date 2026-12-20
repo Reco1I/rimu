@@ -49,6 +49,7 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.math.ColorInterpolation
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
@@ -196,6 +197,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 origin = Anchor.TopLeft
                 fromTop = true
                 reverse = true
+                color = themed { ColorInterpolation.colorAt(MENU_TINT, Colors.White, palette.accent, 0f, 1f) }
                 alpha = SPECTRUM_ALPHA
             }
 
@@ -204,6 +206,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 height = SPECTRUM_HEIGHT
                 anchor = Anchor.BottomLeft
                 origin = Anchor.BottomLeft
+                color = themed { ColorInterpolation.colorAt(MENU_TINT, Colors.White, palette.accent, 0f, 1f) }
                 alpha = SPECTRUM_ALPHA
             }
 
@@ -215,8 +218,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 blendMode = BlendMode.Additive
                 colorStart = Color4.White
                 colorEnd = Color4.Transparent
-                // The theme's accent, as osu!lazer's blue.
-                color = themed { palette.accent }
+                // Tinted with the theme's accent, as the logo.
+                color = themed { ColorInterpolation.colorAt(MENU_TINT, Colors.White, palette.accent, 0f, 1f) }
 
                 alpha = 0f
                 leftFlash = this
@@ -231,8 +234,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 blendMode = BlendMode.Additive
                 colorStart = Color4.White
                 colorEnd = Color4.Transparent
-                // The theme's accent, as osu!lazer's blue.
-                color = themed { palette.accent }
+                // Tinted with the theme's accent, as the logo.
+                color = themed { ColorInterpolation.colorAt(MENU_TINT, Colors.White, palette.accent, 0f, 1f) }
 
                 alpha = 0f
                 rightFlash = this
@@ -240,6 +243,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 
             kiaiParticles = particleSystem(maxParticles = if (Platform.isLowEndDevice) 160 else 512) {
                 blendMode = BlendMode.Additive
+                color = themed { ColorInterpolation.colorAt(MENU_TINT, Colors.White, palette.accent, 0f, 1f) }
                 width = fill()
                 height = fill()
                 // Font Awesome's solid star, as the fountains' stars.
