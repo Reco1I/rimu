@@ -70,11 +70,13 @@ object BeatmapBackground : Container() {
      */
     private const val MAX_BLUR_RADIUS = 0.03f
 
-    // Shown where there's no texture, or around one that doesn't fill the window.
+    // Shown where there's no texture, or around one that doesn't fill the window. Black is what the
+    // window is cleared to, it isn't drawn then: it would fill the whole window for nothing.
     private val fallback = Box().apply {
         width = fill()
         height = fill()
         color = Colors.Black
+        isVisible = false
     }
 
     private val sprite = CrossfadeSprite().apply {
@@ -135,6 +137,7 @@ object BeatmapBackground : Container() {
         get() = fallback.color
         set(value) {
             fallback.color = value
+            fallback.isVisible = value != Colors.Black
             invalidateBlur()
         }
 
@@ -200,7 +203,11 @@ object BeatmapBackground : Container() {
         }
 
         loadJob = OsuGame.scope.launch {
-            val source = Platform.provider.createTextureSource(path, true)
+            // Decoded at most as wide as the window: sampling a larger texture smaller misses the GPU's texture cache on
+            // every pixel, without mipmaps. In a square box, so that an image narrower than the window, as most are, is
+            // scaled to its width and still covers its height.
+            val windowWidth = Verktex.graphics.window.windowWidth
+            val source = Platform.provider.createTextureSource(path, true, windowWidth, windowWidth)
 
             Verktex.scheduleOnDraw {
                 // A later selection may have been shown meanwhile.

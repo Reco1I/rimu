@@ -1,6 +1,8 @@
 package com.osudroid.ui.scenes.songselect
 
 import com.reco1l.verktex.data.Colors
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
@@ -129,6 +131,14 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
 
     private lateinit var cover: Sprite
 
+    // What the cover hides once it's opaque, see setCoverOpaque.
+    private lateinit var coverSurface: Component
+    private lateinit var coverDim: Component
+    private var isCoverOpaque = false
+
+    // The color the border is given, null for the themed one it's made with. It's dimmed with an opaque cover.
+    private var borderColor: Color4? = null
+
     // The background the cover shows, null without one.
     private var coverPath: String? = null
     private lateinit var titleText: Text
@@ -150,13 +160,13 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 origin = Anchor.TopRight
                 onActionLongPress = { beatmapCarrousel.onBeatmapSetLongPress?.invoke(this@BeatmapSetPanel) }
                 onActionUp = { select() }
-                border = Border(1f.dip, themed { palette.accent.alpha(0.3f) })
+                border = Border(1f.dip, themed { palette.accent.alpha(BORDER_ALPHA) })
                 radius = themed { CornerRadius(radius.xl) }
 
                 // The cover is the button's background, laid out to its size: as a child, the texture's size would
                 // count in the button's own. The surface shows without a cover, and under one fading in.
                 background = Background.Component(Container().apply {
-                    box {
+                    coverSurface = box {
                         width = fill()
                         height = fill()
                         color = themed { palette.surfaceRaised }
@@ -170,11 +180,11 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     }
                 })
 
-                box {
+                coverDim = box {
                     width = fill()
                     height = fill()
                     color = Colors.Black
-                    alpha = 0.6f
+                    alpha = COVER_DIM
                     radius = themed { CornerRadius(radius.xl) }
                 }
 
@@ -298,7 +308,12 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         button.shadow = if (it > 0f) Shadow(accent.alpha(GLOW_ALPHA * it), blur = GLOW_BLUR.dip, cutout = true) else Shadow.None
     })
 
-    private val buttonBorderColorProperty by lazy { animatableColor({ button.border.color }, { button.border = button.border.withColor(it) }) }
+    private val buttonBorderColorProperty by lazy {
+        animatableColor({ borderColor ?: button.border.color }, {
+            borderColor = it
+            applyBorderColor()
+        })
+    }
 
     // A fraction of the height of the content, measuring it with a fixed height would limit the panels to that height.
     private val panelsExpansionProperty = animatableFloat({ panelsExpansion }, {
@@ -317,7 +332,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         expansion.run {
             animate(buttonExtraWidthProperty, if (expanded) EXPANDED_EXTRA_WIDTH.dip.toPixels() else 0f, EXPANSION_DURATION, Easing.OutQuint)
             animate(buttonGlowProperty, target, EXPANSION_DURATION, Easing.OutQuint)
-            animateColor(buttonBorderColorProperty, accent.alpha(if (expanded) 1f else 0.3f), EXPANSION_DURATION, Easing.OutQuint)
+            animateColor(buttonBorderColorProperty, accent.alpha(if (expanded) 1f else BORDER_ALPHA), EXPANSION_DURATION, Easing.OutQuint)
             animate(panelsAlphaProperty, target, EXPANSION_DURATION, Easing.OutQuint)
             animate(panelsExpansionProperty, target, EXPANSION_DURATION, Easing.OutQuint).after {
                 isTransitioning = false
@@ -379,7 +394,8 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         if (region != null) {
             cover.texture = coverPath?.let { storedTexture(it, SongSelectCovers.store) }
             cover.alpha = 0f
-            cover.fadeTo(1f, COVER_FADE_DURATION, Easing.OutQuad)
+            setCoverOpaque(false)
+            cover.fadeTo(1f, COVER_FADE_DURATION, Easing.OutQuad).after { setCoverOpaque(true) }
         }
     }
 
@@ -390,7 +406,25 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         if (SongSelectCovers.acquire(path, onCoverLoaded) != null) {
             cover.texture = storedTexture(path, SongSelectCovers.store)
             cover.alpha = 1f
+            setCoverOpaque(true)
         }
+    }
+
+    // An opaque cover hides the surface under it, and is darkened by its own color rather than by the
+    // black box over it: the same pixels, without filling the panel twice more.
+    private fun setCoverOpaque(opaque: Boolean) {
+        if (opaque == isCoverOpaque) return
+        isCoverOpaque = opaque
+        coverSurface.isVisible = !opaque
+        coverDim.isVisible = !opaque
+        cover.color = if (opaque) COVER_TINT else Colors.White
+        applyBorderColor()
+    }
+
+    // The black box darkened the border too, which an opaque cover's tint doesn't reach.
+    private fun applyBorderColor() {
+        val color = borderColor ?: Verktex.theme.palette.accent.alpha(BORDER_ALPHA)
+        button.border = button.border.withColor(if (isCoverOpaque) color.rgb.scale(1f - COVER_DIM).alpha(color.alpha) else color)
     }
 
     /**
@@ -402,6 +436,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         cover.texture = null
         cover.clearTransforms()
         cover.alpha = 0f
+        setCoverOpaque(false)
     }
 
     /**
@@ -426,7 +461,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         panelsExpansionProperty.value = 0f
         buttonExtraWidthProperty.value = 0f
         buttonGlowProperty.value = 0f
-        buttonBorderColorProperty.value = Verktex.theme.palette.accent.alpha(0.3f)
+        buttonBorderColorProperty.value = Verktex.theme.palette.accent.alpha(BORDER_ALPHA)
 
         beatmapCarrousel.entrance.onRecycle(this)
     }
@@ -445,6 +480,11 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         private const val GLOW_BLUR = 24f
         private const val EXPANSION_DURATION = 0.25f
         private const val COVER_FADE_DURATION = 0.2f
+
+        // How much the black box over the cover darkens it, and the color an opaque cover takes instead.
+        private const val COVER_DIM = 0.6f
+        private const val BORDER_ALPHA = 0.3f
+        private val COVER_TINT = Color3(1f - COVER_DIM, 1f - COVER_DIM, 1f - COVER_DIM)
 
         /**
          * The delay between the entrances of the difficulties as the set expands, in seconds.
