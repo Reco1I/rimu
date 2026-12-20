@@ -4,20 +4,26 @@ import com.reco1l.verktex.data.Colors
 import com.osudroid.OsuGame
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.fonts.Font
 import com.reco1l.verktex.math.ColorInterpolation
+import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.math.interpolateFloat
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.TextEffect
 import com.reco1l.verktex.ui.themed
+import com.reco1l.verktex.ui.transformSequence
+import kotlin.math.max
 
 /**
  * The game's name where the menu's logo is: a text tinted by the theme's accent with a thin
  * outline, and a glow under it that pulses with the music's beats, brighter through kiai sections.
+ *
+ * It also grows a little with the music's loudness and kicks on each beat, more through kiai.
  *
  * The glow is a text of its own under the one shown: [Text.effectsAlpha] fades every effect of a
  * text, the outline would pulse with it.
@@ -39,9 +45,21 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
     }
 
 
+    // The logo kicks on each beat, and grows a little with the music's loudness, each in a
+    // container of its own so the scale the menu animates on the logo itself is kept.
+    private val beatContainer = Container().apply { scaleOrigin = Anchor.Center }
+    private val amplitudeContainer = Container().apply { scaleOrigin = Anchor.Center }
+
+    private var lastBeat = -1
+
+
     init {
-        +glow
-        +label
+        +beatContainer.apply {
+            +amplitudeContainer.apply {
+                +glow
+                +label
+            }
+        }
         updateEffects()
     }
 
@@ -86,7 +104,35 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
         // Smoothed so the jump on each beat is a quick flash rather than a cut.
         glow.effectsAlpha = clock.interpolateFloat(if (playEffects) 0.05f else 0.4f, glow.effectsAlpha, target)
 
+        updatePulse(clock)
+
         super.onUpdate(clock)
+    }
+
+
+    // A slight growth past a loudness, damped, and a kick on each beat: felt more than seen.
+    private fun updatePulse(clock: FrameClock) {
+        val isPlaying = playEffects && OsuGame.music.isPlaying && RythimManager.beatLength > 0.0
+        val kiaiFactor = if (RythimManager.isKiai) KIAI_PULSE_FACTOR else 1f
+
+        val amplitudeScale = if (!isPlaying) 1f else
+            1f + max(0f, RythimManager.amplitude - AMPLITUDE_CUTOFF) * AMPLITUDE_GROWTH * kiaiFactor
+        amplitudeContainer.scale = clock.interpolateFloat(0.1f, amplitudeContainer.scale, amplitudeScale)
+
+        val beat = RythimManager.barIndex * 64 + RythimManager.beatIndex
+        if (beat == lastBeat) {
+            return
+        }
+        lastBeat = beat
+
+        if (isPlaying) {
+            val beatSeconds = RythimManager.beatLength.toFloat() / 1000f
+            beatContainer.transformSequence {
+                scaleTo(1f + BEAT_KICK * kiaiFactor, BEAT_IN_DURATION, Easing.OutQuad)
+                then()
+                scaleTo(1f, beatSeconds * 2f, Easing.OutQuint)
+            }
+        }
     }
 
 
@@ -100,5 +146,15 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
         const val IDLE_GLOW = 0.5f
         const val LOW_GLOW = 0.35f
         const val KIAI_LOW_GLOW = 0.6f
+
+        // The loudness above which the logo grows, and how much it grows at the loudest.
+        const val AMPLITUDE_CUTOFF = 0.4f
+        const val AMPLITUDE_GROWTH = 0.04f
+
+        // The scale added on each beat, and the time to reach it.
+        const val BEAT_KICK = 0.01f
+        const val BEAT_IN_DURATION = 0.06f
+
+        const val KIAI_PULSE_FACTOR = 1.5f
     }
 }

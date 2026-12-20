@@ -27,11 +27,12 @@ import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.CarrouselLinearContainer
 import com.osudroid.ui.MenuButton
 import com.osudroid.ui.scenes.LoaderScene
-import com.osudroid.skinning.skinTexture
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.osudroid.utils.*
 import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.BuiltIn
+import com.reco1l.verktex.texture.TextureReference
 import kotlin.random.Random
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.ui.ParticleSystem
@@ -48,6 +49,7 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.Button
@@ -160,10 +162,16 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     private var isExiting = false
     private var hasEntered = false
 
-    // Seconds left emitting stars after a kiai section started, and the emission not done yet.
-    private var kiaiParticleTime = 0f
-    private var kiaiParticleBacklog = 0f
+    // The beat whose next one the sides were flashed for, see updateFlashes.
+    private var flashedBeat = -1
+
+    // The star fountains: the time into the current shot (past FOUNTAIN_DURATION when none), the
+    // emission not done yet, where each one points, and whether the last update was in kiai.
+    private var fountainTime = FOUNTAIN_DURATION
     private var wasKiai = false
+    private var fountainBacklog = 0f
+    private var leftFountainDirection = 0f
+    private var rightFountainDirection = 0f
 
 
     init {
@@ -171,30 +179,6 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         backgroundLayer = Container().apply {
             width = fill()
             height = fill()
-
-            +GradientBox().apply {
-                height = fill()
-                gradientAngle = 0f
-                colorStart = Color4.White
-                colorEnd = Color4.Transparent
-                width = 192f.dip
-
-                alpha = 0f
-                leftFlash = this
-            }
-
-            +GradientBox().apply {
-                height = fill()
-                anchor = Anchor.TopRight
-                origin = Anchor.TopRight
-                gradientAngle = 180f
-                colorStart = Color4.White
-                colorEnd = Color4.Transparent
-                width = 192f.dip
-
-                alpha = 0f
-                rightFlash = this
-            }
 
             +GradientBox().apply {
                 width = fill()
@@ -211,6 +195,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 anchor = Anchor.TopLeft
                 origin = Anchor.TopLeft
                 fromTop = true
+                reverse = true
                 alpha = SPECTRUM_ALPHA
             }
 
@@ -222,10 +207,43 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 alpha = SPECTRUM_ALPHA
             }
 
-            kiaiParticles = particleSystem(maxParticles = 128) {
+            // The side flashes light up what's under them, as a glow.
+            +GradientBox().apply {
+                height = fill()
+                width = FLASH_WIDTH
+                gradientAngle = 0f
+                blendMode = BlendMode.Additive
+                colorStart = Color4.White
+                colorEnd = Color4.Transparent
+                // The theme's accent, as osu!lazer's blue.
+                color = themed { palette.accent }
+
+                alpha = 0f
+                leftFlash = this
+            }
+
+            +GradientBox().apply {
+                height = fill()
+                width = FLASH_WIDTH
+                anchor = Anchor.TopRight
+                origin = Anchor.TopRight
+                gradientAngle = 180f
+                blendMode = BlendMode.Additive
+                colorStart = Color4.White
+                colorEnd = Color4.Transparent
+                // The theme's accent, as osu!lazer's blue.
+                color = themed { palette.accent }
+
+                alpha = 0f
+                rightFlash = this
+            }
+
+            kiaiParticles = particleSystem(maxParticles = if (Platform.isLowEndDevice) 160 else 512) {
+                blendMode = BlendMode.Additive
                 width = fill()
                 height = fill()
-                textureReference = skinTexture("star")
+                // Font Awesome's solid star, as the fountains' stars.
+                textureReference = GlyphTexture(FAIcon.Star, FOUNTAIN_STAR_SIZE)
             }
 
             // The intro's white flash, see playIntro.
@@ -367,23 +385,6 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                     isVisible = false
                 }
             }
-        }
-
-        RythimManager.addOnBeatChangeListener(this) {
-            if (!RythimManager.isKiai) {
-                if (RythimManager.beatIndex == 0) {
-                    flash(leftFlash, 0.35f)
-                    flash(rightFlash, 0.35f)
-                }
-            } else {
-                // +1 Because 0 is also even and we don't want double flashes on the first beat
-                if ((RythimManager.beatIndex + 1) % 2 == 0) {
-                    flash(leftFlash, 0.4f)
-                } else {
-                    flash(rightFlash, 0.4f)
-                }
-            }
-
         }
     }
 
@@ -638,48 +639,96 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     }
 
     /**
-     * Bursts stars from the bottom corners for a while when a kiai section starts, as the old menu did.
+     * Flashes the sides as osu!lazer's MenuSideFlashes, [FLASH_IN_DURATION] ahead of each beat so
+     * they're brightest on it: both on the first beat of a bar, and through kiai sections the left
+     * one on even beats and the right one on odd ones.
      */
-    private fun updateKiaiParticles(deltaTimeSec: Float) {
-        val isKiai = OsuGame.music.isPlaying && RythimManager.isKiai
-        if (isKiai && !wasKiai) {
-            kiaiParticleTime = KIAI_PARTICLE_DURATION
+    private fun updateFlashes() {
+        val beatLength = RythimManager.beatLength
+        if (isExiting || !OsuGame.music.isPlaying || beatLength <= 0.0) {
+            return
+        }
+
+        val beat = RythimManager.barIndex * 64 + RythimManager.beatIndex
+        if (beat == flashedBeat || beatLength - RythimManager.beatElapsed > FLASH_IN_DURATION * 1000f) {
+            return
+        }
+        flashedBeat = beat
+
+        val nextBeat = (RythimManager.beatIndex + 1) % RythimManager.beatSignature
+
+        if (RythimManager.isKiai) {
+            flash(if (nextBeat % 2 == 0) leftFlash else rightFlash)
+        } else if (nextBeat == 0) {
+            flash(leftFlash)
+            flash(rightFlash)
+        }
+    }
+
+    /**
+     * Shoots the star fountains as a kiai section starts, as osu!lazer's KiaiMenuFountains: both at
+     * once, converging, diverging or straight up. Not when the menu shows in the middle of one.
+     */
+    private fun updateFountains(deltaTimeSec: Float) {
+        val music = OsuGame.music
+        val isKiai = music.isPlaying && RythimManager.isKiai
+
+        if (isKiai && !wasKiai && abs(music.position - RythimManager.currentEffectControlPoint.time) < FOUNTAIN_TRIGGER_WINDOW) {
+            fountainTime = 0f
+            fountainBacklog = 0f
+
+            when (Random.nextInt(3)) {
+                0 -> { leftFountainDirection = 1f; rightFountainDirection = -1f }
+                1 -> { leftFountainDirection = 0f; rightFountainDirection = 0f }
+                else -> { leftFountainDirection = -1f; rightFountainDirection = 1f }
+            }
         }
         wasKiai = isKiai
 
-        if (kiaiParticleTime <= 0f) {
+        if (fountainTime >= FOUNTAIN_DURATION) {
             return
         }
-        kiaiParticleTime -= deltaTimeSec
 
-        // The old menu was laid out for a 720 pixels tall screen.
-        val scale = kiaiParticles.bounds.height / 720f
-        val y = kiaiParticles.bounds.height * 0.75f
+        // osu!lazer's StarFountain, in its 768 units tall space.
+        val height = kiaiParticles.bounds.height
+        val scale = height / 768f
+        val rate = if (Platform.isLowEndDevice) FOUNTAIN_RATE_LOW_END else FOUNTAIN_RATE
 
-        kiaiParticleBacklog += deltaTimeSec * KIAI_PARTICLE_RATE
+        fountainBacklog += deltaTimeSec * rate
 
-        while (kiaiParticleBacklog >= 1f) {
-            kiaiParticleBacklog -= 1f
+        while (fountainBacklog >= 1f) {
+            fountainBacklog -= 1f
+
+            // Where the shot is at, from 1 to -1: each star leaves with a sideways speed sweeping
+            // from one side to the other over the shot, which draws the fountain's wave.
+            val sweep = 1f - 2f * (fountainTime / FOUNTAIN_DURATION).coerceIn(0f, 1f)
 
             for (side in 0..1) {
-                val direction = if (side == 0) 1f else -1f
+                val direction = if (side == 0) leftFountainDirection else rightFountainDirection
+                val lifetime = Random.nextFloat(0.3f, 1f)
+
+                // Turning from up to 4 radians to up to 2, as lazer's.
+                val startAngle = Random.nextFloat(-4f, 4f) * RADIANS_TO_DEGREES
+                val endAngle = Random.nextFloat(-2f, 2f) * RADIANS_TO_DEGREES
 
                 kiaiParticles.emit(
-                    x = if (side == 0) -40f * scale else kiaiParticles.bounds.width,
-                    y = y,
-                    lifetime = 1f,
-                    velocityX = direction * Random.nextFloat(150f, 430f) * scale,
-                    velocityY = -Random.nextFloat(480f, 520f) * scale,
-                    accelerationX = direction * Random.nextFloat(10f, 30f) * scale,
-                    accelerationY = 30f * scale,
-                    startScale = 0.5f,
-                    endScale = 2f,
+                    x = if (side == 0) FOUNTAIN_INSET * scale else kiaiParticles.bounds.width - FOUNTAIN_INSET * scale,
+                    y = height + 50f * scale,
+                    lifetime = lifetime,
+                    velocityX = (direction * FOUNTAIN_SWEEP_SPEED * sweep + Random.nextFloat(-60f, 60f)) * scale,
+                    velocityY = -(FOUNTAIN_SPEED + Random.nextFloat(-100f, 100f)) * scale,
+                    accelerationY = FOUNTAIN_GRAVITY * scale,
+                    startScale = FOUNTAIN_STAR_SCALE,
+                    endScale = FOUNTAIN_STAR_SCALE * (2.2f + Random.nextFloat(-0.4f, 0.4f)),
                     startAlpha = 1f,
                     endAlpha = 0f,
-                    rotation = Random.nextFloat(0f, 360f)
+                    rotation = startAngle,
+                    angularVelocity = (endAngle - startAngle) / lifetime
                 )
             }
         }
+
+        fountainTime += deltaTimeSec
     }
 
     // A menu button that clicks before running its action.
@@ -701,7 +750,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             startIntro()
         }
 
-        updateKiaiParticles(deltaTimeSec)
+        updateFlashes()
+        updateFountains(deltaTimeSec)
         updateNotificationsBadge()
 
         super.onUpdate(clock)
@@ -737,13 +787,20 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         updateMusicButton()
     }
 
-    // On a beat, a flash lights up and fades out over the length of the beat.
-    private fun flash(flash: GradientBox, alpha: Float) {
-        val beatLengthSeconds =
-            RythimManager.beatLength.toFloat() / 1000f * (if (RythimManager.isKiai) 1f else RythimManager.beatSignature.toFloat())
+    // A flash lights up as loud as the music is, as osu!lazer's, and fades out over a beat.
+    private fun flash(flash: GradientBox) {
+        val isKiai = RythimManager.isKiai
+        val beatLengthSeconds = RythimManager.beatLength.toFloat() / 1000f
 
-        flash.alpha = alpha
-        flash.fadeOut(beatLengthSeconds * 2f, Easing.OutQuad)
+        val multiplier = if (isKiai) FLASH_KIAI_MULTIPLIER else FLASH_MULTIPLIER
+        val intensity = (0.1f + (RythimManager.amplitude - FLASH_DEAD_ZONE) / multiplier).coerceIn(0.1f, 1f)
+
+        flash.clearTransforms()
+        flash.transformSequence {
+            fadeTo(intensity * FLASH_MAX_ALPHA, FLASH_IN_DURATION)
+            then()
+            fadeOut(beatLengthSeconds, Easing.InQuad)
+        }
     }
 
 
@@ -763,13 +820,38 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         private const val INTRO_SETTLE_FRAMES = 2
 
         private val SPECTRUM_HEIGHT = 96f.dip
-        private const val SPECTRUM_ALPHA = 0.4f
+        // Of each of the spectrum's copies, which add up where they overlap (osu!lazer's 0.2).
+        private const val SPECTRUM_ALPHA = 0.2f
 
         private const val BACKGROUND_FADE_DURATION = 1f
-        private const val KIAI_PARTICLE_DURATION = 2f
 
-        // Stars per second from each corner.
-        private const val KIAI_PARTICLE_RATE = 40f
+        // The side flashes, as osu!lazer's MenuSideFlashes: below the dead zone the music only
+        // gives the dimmest flash, and kiai sections reach the brightest sooner. Lazer's boxes are
+        // twice as wide with half of them off screen, from 0.6 opaque: 0.3 at the screen's edges.
+        private val FLASH_WIDTH = 200f.dip
+        private const val FLASH_MAX_ALPHA = 0.3f
+        private const val FLASH_IN_DURATION = 0.065f
+        private const val FLASH_DEAD_ZONE = 0.25f
+        private const val FLASH_MULTIPLIER = (1f - FLASH_DEAD_ZONE) / 0.55f
+        private const val FLASH_KIAI_MULTIPLIER = (1f - FLASH_DEAD_ZONE * 0.95f) / 0.8f
+
+        // The star fountains, as osu!lazer's StarFountain, in its 768 units tall space.
+        private const val FOUNTAIN_DURATION = 0.8f
+        private const val FOUNTAIN_TRIGGER_WINDOW = 500
+        private const val FOUNTAIN_INSET = 250f
+        private const val FOUNTAIN_SPEED = 1400f
+        private const val FOUNTAIN_SWEEP_SPEED = 500f
+        private const val FOUNTAIN_GRAVITY = 1600f
+
+        // The star's size as it leaves, growing to about 2.2 times it.
+        private val FOUNTAIN_STAR_SIZE = 16f.dip
+        private const val FOUNTAIN_STAR_SCALE = 1f
+
+        // Stars per second from each fountain while it shoots.
+        private const val FOUNTAIN_RATE = 240f
+        private const val FOUNTAIN_RATE_LOW_END = 80f
+
+        private const val RADIANS_TO_DEGREES = 180f / PI.toFloat()
 
         /**
          * Shows the results screen of a replay file.
@@ -797,3 +879,10 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 }
 
 private fun Random.nextFloat(from: Float, until: Float) = from + nextFloat() * (until - from)
+
+/**
+ * A glyph of Font Awesome's solid font at [size], as a texture: its region in the font's atlas.
+ */
+private class GlyphTexture(private val codePoint: Int, private val size: Dimension.Fixed) : TextureReference.Lookup() {
+    override fun lookup() = BuiltIn.Fonts.FontAwesomeIconSolid[size][codePoint].region
+}
