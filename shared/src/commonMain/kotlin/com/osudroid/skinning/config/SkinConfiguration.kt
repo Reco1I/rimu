@@ -4,6 +4,7 @@ import com.osudroid.ui.hud.HUDSkinData
 import com.reco1l.verktex.data.Color4
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.pow
 
 /**
  * The configuration of a skin, as its `skin.json` has it: osu!droid's format, whose sections and keys
@@ -177,7 +178,61 @@ data class ThemeConfiguration(
      * The accent colour of the UI's theme.
      */
     val accentColor: @Serializable(HexColorSerializer::class) Color4 = Color4("#C2CAFF"),
-)
+) {
+
+    /**
+     * The [accentColor] the theme uses: lightened toward white, keeping its hue, when it's too dark for the text drawn
+     * in it to be read over the backgrounds the theme darkens it into, see [readable].
+     */
+    val readableAccentColor: Color4
+        get() = readable(accentColor)
+
+    companion object {
+
+        /**
+         * The lowest relative luminance of an accent. The theme's text is the accent at 93% and its surfaces at 17%
+         * or less, which at this luminance are still about 5:1 apart, over WCAG's 4.5:1 for text.
+         */
+        const val MIN_ACCENT_LUMINANCE = 0.3f
+
+        /**
+         * [color] mixed with white as little as it takes to reach [MIN_ACCENT_LUMINANCE], opaque: the color itself
+         * when it's light enough.
+         */
+        fun readable(color: Color4): Color4 {
+            fun mix(amount: Float) = Color4(
+                color.red + (1f - color.red) * amount,
+                color.green + (1f - color.green) * amount,
+                color.blue + (1f - color.blue) * amount,
+            )
+
+            if (luminance(color) >= MIN_ACCENT_LUMINANCE) {
+                return Color4(color.red, color.green, color.blue)
+            }
+
+            // The luminance grows with the amount of white, so the least amount reaching it is searched.
+            var low = 0f
+            var high = 1f
+            repeat(20) {
+                val middle = (low + high) / 2f
+                if (luminance(mix(middle)) >= MIN_ACCENT_LUMINANCE) high = middle else low = middle
+            }
+            return mix(high)
+        }
+
+        /**
+         * The relative luminance of [color], as WCAG defines it: its linear red, green and blue weighted by how bright
+         * they look.
+         */
+        fun luminance(color: Color4): Float {
+            fun linear(channel: Float): Float {
+                val c = channel.coerceIn(0f, 1f)
+                return if (c <= 0.04045f) c / 12.92f else ((c + 0.055f) / 1.055f).pow(2.4f)
+            }
+            return 0.2126f * linear(color.red) + 0.7152f * linear(color.green) + 0.0722f * linear(color.blue)
+        }
+    }
+}
 
 /**
  * The configuration of the current skin, which [com.osudroid.skinning.Skin.load] loads.
