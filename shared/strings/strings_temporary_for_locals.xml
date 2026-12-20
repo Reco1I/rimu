@@ -8,6 +8,9 @@
     <string name="opt_bgdim_summary">How much the beatmap\'s background is darkened during gameplay</string>
     <string name="opt_enableStoryboard_summary">Draw the storyboard of beatmaps that have one during gameplay, and play its sounds.</string>
     <string name="opt_category_rendering">Rendering</string>
+    <string name="opt_category_interface">Interface</string>
+    <string name="opt_ui_scale_title">UI scale</string>
+    <string name="opt_ui_scale_summary">The size of the menus. Gameplay and the HUD aren\'t affected.</string>
     <string name="opt_resolution_scale_title">Resolution</string>
     <string name="opt_resolution_scale_summary">Renders at a lower resolution than the display\'s, which improves performance at the cost of sharpness.</string>
     <string name="unstable_frame_rate_title">Unstable frame rate</string>

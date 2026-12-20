@@ -134,6 +134,9 @@ object OsuGame {
         Sounds.sampleVolume = OsuSettings.soundVolume
         Settings.observe(OsuSettings.SoundVolume) { Sounds.sampleVolume = OsuSettings.soundVolume }
 
+        // The menus are sized by the UI scale setting, from the splash on.
+        Verktex.uiScale = OsuSettings.uiScale
+
         // Toasts and notifications tell, on touch platforms, that they can be swiped away.
         Toasts.swipeHint = Res.string.notifications_swipe_to_dismiss
 

@@ -839,10 +839,43 @@ private fun frameLimiterOption(): SettingsOption? {
     )
 }
 
-// Empty where the platform has no choice of backend, frame limiter or resolution scale, the section isn't shown then.
-val graphicsSection = listOfNotNull(graphicsBackendOption(), frameLimiterOption(), resolutionScaleOption()).let { options ->
-    if (options.isEmpty()) emptyList() else listOf(SettingsCategory(title = Res.string.opt_category_rendering, options = options))
+/**
+ * The UI scale, as a percentage, which scales the menus (what a density independent pixel is worth, see
+ * [Verktex.uiScale]) but not gameplay nor the HUD.
+ */
+private fun uiScaleOption(): SettingsOption {
+    // Applied once the slider is released, the settings would be laid out again under the finger while dragging.
+    var isDragging = false
+
+    return SettingsOption(
+        type = Type.Slider,
+        key = "uiScale",
+        setting = OsuSettings.UIScale,
+        title = Res.string.opt_ui_scale_title,
+        summary = Res.string.opt_ui_scale_summary,
+        min = OsuSettings.UIScale.bounds!!.first.toFloat(),
+        max = OsuSettings.UIScale.bounds!!.last.toFloat(),
+        step = 5f,
+        valueFormatter = { "${it.roundToInt()}%" },
+        onChange = { value -> if (!isDragging) Verktex.uiScale = (value as Number).toFloat() / 100f },
+        onAttach = { component ->
+            val slider = component as FormSeekBar
+            slider.control.onStartDragging = { isDragging = true }
+            slider.control.onStopDragging = {
+                isDragging = false
+                Verktex.uiScale = slider.value / 100f
+            }
+        }
+    )
 }
+
+// The rendering category is left out where the platform has no choice of backend, frame limiter or resolution scale.
+val graphicsSection = listOfNotNull(
+    SettingsCategory(title = Res.string.opt_category_interface, options = listOf(uiScaleOption())),
+    listOfNotNull(graphicsBackendOption(), frameLimiterOption(), resolutionScaleOption()).takeIf { it.isNotEmpty() }?.let { options ->
+        SettingsCategory(title = Res.string.opt_category_rendering, options = options)
+    },
+)
 
 private fun audioBackendOption(): SettingsOption? {
     // Oboe is Android's, desktop has BASS alone.
@@ -1105,6 +1138,7 @@ private fun onBackupRestored(success: Boolean) {
     }
 
     OsuGame.music.volume = OsuSettings.musicVolume
+    Verktex.uiScale = OsuSettings.uiScale
 
     loadSkin(Skins.current).invokeOnCompletion {
         Toasts.showLong(Res.string.config_backup_restore_info_success)

@@ -90,6 +90,11 @@ object OsuSettings {
     @JvmField val ResolutionScale = key("resolutionScale", 100)
 
     /**
+     * The scale of the menus, as a percentage, see [uiScale].
+     */
+    @JvmField val UIScale = key("uiScale", 100, bounds = 80..150)
+
+    /**
      * The [ResolutionScale] the game last suggested lowering, see
      * [FrameRateMonitor][com.osudroid.game.FrameRateMonitor]: it's suggested again only once the
      * resolution is lower than this one. Above 100 if it was never suggested.
@@ -165,6 +170,14 @@ object OsuSettings {
     @JvmStatic
     val musicVolume: Float
         get() = Settings[MusicVolume] / 100f
+
+    /**
+     * The scale of the menus, from 0.8 to 1.5, which the engine's [Verktex.uiScale][com.reco1l.verktex.Verktex.uiScale]
+     * follows.
+     */
+    @JvmStatic
+    val uiScale: Float
+        get() = Settings[UIScale] / 100f
 
     /**
      * The volume of the sound effects, from 0 to 1.
