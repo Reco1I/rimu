@@ -41,7 +41,7 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
     }
 
     private val label = logoText().apply {
-        color = themed { ColorInterpolation.colorAt(TINT, Colors.White, palette.accent, 0f, 1f) }
+        color = themed { ColorInterpolation.colorAt(MENU_TINT, Colors.White, palette.accent, 0f, 1f) }
     }
 
 
@@ -140,8 +140,6 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
         val GLOW_RADIUS = 24f.dip
         val OUTLINE_WIDTH = 1.5f.dip
 
-        // How far the text's color goes from white to the accent.
-        const val TINT = 0.25f
 
         const val IDLE_GLOW = 0.5f
         const val LOW_GLOW = 0.35f
@@ -158,3 +156,9 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
         const val KIAI_PULSE_FACTOR = 1.5f
     }
 }
+
+/**
+ * How far the menu's logo and effects (the spectrums, the side flashes and the star fountains) go
+ * from white to the theme's accent: tinted, not coloured.
+ */
+internal const val MENU_TINT = 0.25f
