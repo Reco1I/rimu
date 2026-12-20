@@ -8,6 +8,10 @@ import com.osudroid.skinning.config.SkinJson
 import com.osudroid.utils.LenientJson
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import com.osudroid.skinning.config.HexColorSerializer
+import com.reco1l.verktex.data.Color4
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.skinning.config.SkinConfiguration
 import com.osudroid.skinning.config.SkinConfigurationLoader
@@ -45,10 +49,39 @@ object Skin {
             )
         }
         OsuSkin.current = configuration
-
-        // Applies the accent color of the skin to the theme of the UI.
-        Verktex.theme = Theme(palette = Theme.ColorPalette(configuration.theme.accentColor.rgb))
+        applyTheme()
     }
+
+    /**
+     * Applies the accent color of the skin in use to the theme of the UI.
+     */
+    fun applyTheme() {
+        Verktex.theme = Theme(palette = Theme.ColorPalette(OsuSkin.current.theme.accentColor.rgb))
+    }
+
+    /**
+     * Makes [color] the accent color of the skin in use, applied to the UI right away and saved to the skin's
+     * skin.json (`Theme.accentColor`), the rest of the file kept as it is.
+     */
+    fun setAccentColor(color: Color4) {
+        OsuSkin.current = OsuSkin.current.copy(theme = OsuSkin.current.theme.copy(accentColor = color))
+        applyTheme()
+    }
+
+    /**
+     * Saves the accent color of the skin in use to its skin.json, see [setAccentColor].
+     */
+    suspend fun saveAccentColor() = jsonMutex.withLock {
+        val color = OsuSkin.current.theme.accentColor
+        val json = readJson() ?: JsonObject(emptyMap())
+        val theme = json["Theme"] as? JsonObject ?: JsonObject(emptyMap())
+        val accent = SkinJson.encodeToJsonElement(HexColorSerializer, color)
+
+        writeJson(JsonObject(json + ("Theme" to JsonObject(theme + ("accentColor" to accent)))))
+    }
+
+    // One change of the skin.json at a time: each reads the file the last wrote.
+    private val jsonMutex = Mutex()
 
     /**
      * The skin.json of the skin in use as it is, `null` when it has none or it isn't valid.

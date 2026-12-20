@@ -38,6 +38,8 @@ import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.form.FormSelect
 import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.form.FormCheckbox
+import com.reco1l.verktex.ui.form.FormColorPicker
+import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.text.faSolidIcon
@@ -150,6 +152,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                             +SectionButton(SettingsSection.General, FAIcon.Gears)
                         }
 
+                        +SectionButton(SettingsSection.Skin, FAIcon.Paintbrush)
                         +SectionButton(SettingsSection.Gameplay, FAIcon.Gamepad)
                         if (graphicsSection.isNotEmpty()) {
                             +SectionButton(SettingsSection.Graphics, FAIcon.Display)
@@ -233,6 +236,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
         SettingsSection.Player -> playerSection
         SettingsSection.Room -> roomSection
         SettingsSection.General -> generalSection
+        SettingsSection.Skin -> skinSection
         SettingsSection.Gameplay -> gameplaySection
         SettingsSection.Graphics -> graphicsSection
         SettingsSection.Audio -> audioSection
@@ -418,6 +422,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                 Type.Input -> FormInput(initialValue as String)
                 Type.Select -> FormSelect(listOf(initialValue as String))
                 Type.Slider -> FormSeekBar((initialValue as Number).toFloat())
+                Type.Color -> FormColorPicker(initialValue as Color4)
                 Type.Button -> error("Buttons are not form controls")
             }.apply { showResetButton = false }
         } else {
@@ -433,6 +438,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
                     if (setting.default is Float) FloatPreferenceSlider(setting as SettingKey<Float>)
                     else IntPreferenceSlider(setting as SettingKey<Int>)
 
+                Type.Color -> error("Colors are not settings, they need an initial value")
                 Type.Button -> error("Buttons are not form controls")
             }
         }

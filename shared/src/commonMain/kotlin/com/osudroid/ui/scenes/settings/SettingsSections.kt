@@ -9,6 +9,10 @@ import com.osudroid.game.loading.PlayRequest
 import com.osudroid.settings.SettingsBackup
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.Skins
+import com.osudroid.skinning.config.OsuSkin
+import com.osudroid.skinning.config.ThemeConfiguration
+import com.reco1l.verktex.data.Color4
+import com.reco1l.verktex.ui.form.FormColorPicker
 import com.osudroid.library.OsuDroidImport
 import com.osudroid.resources.Languages
 import com.reco1l.verktex.FileFilter
@@ -380,7 +384,7 @@ val generalSection = listOf(
     )
 )
 
-val gameplaySection = listOf(
+val skinSection = listOf(
     SettingsCategory(
         title = Res.string.opt_category_skin,
         options = listOf(
@@ -396,6 +400,35 @@ val gameplaySection = listOf(
                     button as TextButton
                     button.text = "${Res.string.opt_skinpath_title}: ${Skins.current.ifEmpty { "Default" }}"
                     button.onActionUp = { SkinSelectModal(onSelected = ::loadSkin).show() }
+                }
+            ),
+            SettingsOption(
+                type = Type.Color,
+                key = "accentColor",
+                title = "Accent color",
+                summary = "The color of the menus, saved to the skin in use.",
+                initialValue = { OsuSkin.current.theme.accentColor },
+                onAttach = { component ->
+                    val picker = component as FormColorPicker
+                    picker.showAlpha = false
+                    // The default skin's, to reset it to.
+                    picker.defaultValue = ThemeConfiguration().accentColor
+                    picker.showResetButton = true
+
+                    // Shown right away, saved once the color stops changing: every value would be a new file of
+                    // the skin while dragging.
+                    var isDragging = false
+                    picker.control.onStartDragging = { isDragging = true }
+                    picker.control.onStopDragging = {
+                        isDragging = false
+                        saveAccentColor()
+                    }
+                    picker.onValueChanged = { value ->
+                        Skin.setAccentColor(value as Color4)
+                        if (!isDragging) {
+                            saveAccentColor()
+                        }
+                    }
                 }
             ),
             SettingsOption(
@@ -419,13 +452,6 @@ val gameplaySection = listOf(
                         PlayerLoader().start(PlayRequest.hudEditor(selectedBeatmap))
                     }
                 }
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
-                key = "skin",
-                setting = OsuSettings.UseCustomSkins,
-                title = Res.string.opt_skin_title,
-                summary = Res.string.opt_skin_summary,
             )
         )
     ),
@@ -454,6 +480,28 @@ val gameplaySection = listOf(
         )
     ),
 
+    SettingsCategory(
+        title = "Beatmap",
+        options = listOf(
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "skin",
+                setting = OsuSettings.UseCustomSkins,
+                title = Res.string.opt_skin_title,
+                summary = Res.string.opt_skin_summary,
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = "beatmapSounds",
+                setting = OsuSettings.UseBeatmapSounds,
+                title = Res.string.opt_sound_title,
+                summary = Res.string.opt_sound_summary,
+            )
+        )
+    )
+)
+
+val gameplaySection = listOf(
     SettingsCategory(
         title = Res.string.opt_category_animations,
         options = listOf(
@@ -905,13 +953,6 @@ val audioSection = listOfNotNull(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "beatmapSounds",
-                setting = OsuSettings.UseBeatmapSounds,
-                title = Res.string.opt_sound_title,
-                summary = Res.string.opt_sound_summary,
-            ),
-            SettingsOption(
-                type = Type.Checkbox,
                 key = "musicpreview",
                 setting = OsuSettings.PlayMusicPreview,
                 title = Res.string.opt_musicpreview_title,
@@ -1052,6 +1093,11 @@ private fun onBackupRestored(success: Boolean) {
     loadSkin(Skins.current).invokeOnCompletion {
         Toasts.showLong(Res.string.config_backup_restore_info_success)
     }
+}
+
+// Saves the accent color of the skin in use, see Skin.setAccentColor.
+private fun saveAccentColor() {
+    OsuGame.scope.launch { Skin.saveAccentColor() }
 }
 
 fun loadSkin(name: String): Job {
