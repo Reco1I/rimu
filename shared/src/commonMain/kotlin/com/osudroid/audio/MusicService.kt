@@ -105,6 +105,13 @@ open class MusicService {
     open val spectrum: FloatArray?
         get() = synchronized(lock) { stream?.readFFT() }
 
+    /**
+     * How loud what is playing is now, from 0 to 1, whatever the volume: the peak of the louder
+     * channel over the last moment, 0 when nothing plays.
+     */
+    open val level: Float
+        get() = synchronized(lock) { stream?.readLevel() } ?: 0f
+
     open var volume: Float
         get() = synchronized(lock) { stream?.volume ?: 0f }
         set(value) {

@@ -8,6 +8,7 @@ import com.osudroid.beatmaps.timings.TimingControlPoint
 import com.osudroid.beatmaps.timings.TimingControlPointManager
 import com.osudroid.data.BeatmapInfo
 import com.reco1l.verktex.Logger
+import kotlin.math.exp
 
 /**
  * The beat of the song playing in the menu, from the control points of its beatmap.
@@ -33,9 +34,18 @@ object RythimManager {
         private set(value) {
             if (field != value) {
                 field = value
+                if (value == 0) {
+                    barIndex++
+                }
                 onBeatChangeListeners.values.forEach { it() }
             }
         }
+
+    /**
+     * How many bars started since the menu first played, counted as [beatIndex] goes back to 0.
+     */
+    var barIndex = 0
+        private set
 
     /**
      * The current beat signature.
@@ -65,6 +75,13 @@ object RythimManager {
      * Whether the current section is in kiai time or not.
      */
     var isKiai = false
+        private set
+
+    /**
+     * How loud the music is now, from 0 to 1 (see [com.osudroid.audio.MusicService.level]): it
+     * rises at once with the music and falls back smoothly, 0 when it doesn't play.
+     */
+    var amplitude = 0f
         private set
 
 
@@ -121,6 +138,13 @@ object RythimManager {
             loadControlPoints(music.currentBeatmap)
         }
 
+        val level = if (music.isPlaying) music.level else 0f
+        amplitude = if (level >= amplitude) level else {
+            // Falls back over about a tenth of a second, as a meter's needle.
+            val decay = 1f - exp(-secondsElapsed / AMPLITUDE_RELEASE)
+            amplitude + (level - amplitude) * decay
+        }
+
         if (music.isPlaying) {
             val position = music.position.toDouble()
 
@@ -148,4 +172,7 @@ object RythimManager {
     fun removeOnBeatChangeListener(key: Any) {
         onBeatChangeListeners = onBeatChangeListeners - key
     }
+
+
+    private const val AMPLITUDE_RELEASE = 0.1f
 }

@@ -1,6 +1,7 @@
 package com.osudroid.ui.test
 
 import com.osudroid.audio.MusicService
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
 import com.osudroid.audio.Status
@@ -67,6 +68,16 @@ class FakeMusicService : MusicService() {
     override val spectrum get() = FloatArray(512) { level(it, 512) }
 
     override fun getAudioFFT(resolution: Int) = FloatArray(resolution) { level(it, resolution) }
+
+    // A made up loudness, pulsing twice a second.
+    override val level: Float
+        get() {
+            if (currentStatus != Status.PLAYING) {
+                return 0f
+            }
+            val time = positionPrecise / 1000.0
+            return (0.45 + 0.5 * abs(sin(time * PI * 2.0))).toFloat()
+        }
 
     override var isGaming = false
 

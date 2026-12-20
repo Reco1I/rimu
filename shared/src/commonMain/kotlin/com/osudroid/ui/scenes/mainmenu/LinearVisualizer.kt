@@ -1,18 +1,30 @@
 package com.osudroid.ui.scenes.mainmenu
 
 import com.osudroid.OsuGame
-import com.osudroid.utils.forEachIndexedTolerant
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
+import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.graphics.Renderer
-import com.reco1l.verktex.math.Easing
-import com.reco1l.verktex.math.FloatInterpolation
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Canvas
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
 
 /**
- * The spectrum of the music playing, as bars across the width growing from an edge: from the top
- * one down when [fromTop], from the bottom one up otherwise. A bar at its loudest fills the height.
+ * The spectrum of the music playing as osu!lazer's logo visualisation draws it, laid along an edge
+ * instead of around the logo: bars growing from the top edge down when [fromTop], from the bottom
+ * one up otherwise.
+ *
+ * As lazer's, each of its [BARS] bars is a band of the spectrum. Every [UPDATE_INTERVAL] a bar rises
+ * to its band if that's louder, the bands written a few bars further each time, so the spectrum
+ * travels along the edge, and bars fall back in proportion to their height, the tall ones fast and
+ * the short ones slowly. The bars are drawn [ROUNDS] times, each copy a part of the width further
+ * along, translucent and additive: where copies overlap the bars are brighter, the tallest showing
+ * fainter past the others. Through kiai sections the bars are twice as tall.
+ *
+ * The bars may reach past the component's height, up to [MAX_LENGTH] times it, which they approach
+ * smoothly instead of being cut flat.
  */
 class LinearVisualizer : Canvas() {
 
@@ -22,122 +34,138 @@ class LinearVisualizer : Canvas() {
     var fromTop = false
 
     /**
-     * The thickness of each bar.
+     * Whether the spectrum travels from right to left instead of from left to right.
      */
-    var barThickness: Dimension.Fixed = 4f.dip
-        set(value) {
-            if (field != value) {
-                field = value
-                initializeBars()
-            }
-        }
+    var reverse = false
 
     /**
-     * The gap between each bar.
+     * The thickest a bar is drawn, thinner when the width doesn't leave room for it.
      */
-    var gap: Dimension.Fixed = 2f.dip
-        set(value) {
-            if (field != value) {
-                field = value
-                initializeBars()
-            }
-        }
+    var barThickness: Dimension.Fixed = 3f.dip
 
     /**
-     * The multiplier applied to the FFT magnitude values.
+     * The height of a band of the spectrum at its loudest, relative to the component's height.
      */
-    var magnitudeMultiplier = 2f
+    var magnitudeMultiplier = 7f
 
 
     private val music = OsuGame.music
 
-    private var bars = mutableListOf<BarInfo>()
+    // Heights in relative units, 1 filling the height.
+    private val amplitudes = FloatArray(BARS)
+
+    private var indexOffset = 0
+    private var updateTimer = 0f
 
 
-    private fun initializeBars() {
-        // The measured size, this runs from onSizeChanged() while measuring, before the bounds
-        // are laid out with the new size.
-        val barCount = (measuredSize.x / (barThickness.toPixels() + gap.toPixels())).toInt().coerceAtLeast(0)
-
-        bars = MutableList(barCount) { i -> if (i < bars.size) bars[i] else BarInfo() }
+    init {
+        blendMode = BlendMode.Additive
     }
 
-
-    override fun onSizeChanged() {
-        super.onSizeChanged()
-        initializeBars()
-    }
-
-    override fun onThemeChanged() {
-        super.onThemeChanged()
-        initializeBars()
-    }
 
     override fun onUpdate(clock: FrameClock) {
         val deltaTimeSec = clock.elapsedFrameTime
-        val bars = bars
 
-        // Fewer values than bars, the lower frequencies are the ones that move: each bar
-        // interpolates between the two values around its position.
-        val fft = music.getAudioFFT((bars.size / 3).coerceAtLeast(1))
-        val fftSize = fft?.size ?: 0
+        updateTimer += deltaTimeSec
+        if (updateTimer >= UPDATE_INTERVAL) {
+            // Missed updates aren't caught up with, as lazer's.
+            updateTimer %= UPDATE_INTERVAL
+            updateAmplitudes()
+        }
 
-        bars.forEachIndexedTolerant { index, barInfo ->
-            barInfo.targetHeight = if (fft == null || fftSize == 0) 0f else {
-                val exactIndex = index.toFloat() / bars.size * (fftSize - 1)
-                val index1 = exactIndex.toInt()
-                val index2 = (index1 + 1).coerceAtMost(fftSize - 1)
-                val fraction = exactIndex - index1
-
-                (fft[index1] * (1f - fraction) + fft[index2] * fraction) * magnitudeMultiplier
-            }
-            barInfo.update(deltaTimeSec)
+        // Proportional, with a little more so a short bar doesn't linger.
+        val decay = deltaTimeSec * 1000f * DECAY_PER_MILLISECOND
+        for (i in 0 until BARS) {
+            amplitudes[i] = max(0f, amplitudes[i] - decay * (amplitudes[i] + 0.03f))
         }
 
         super.onUpdate(clock)
     }
 
+    private fun updateAmplitudes() {
+        // The raw spectrum of a 1024 points FFT, whose bands are half as wide as those of lazer's
+        // 512 points: two of them make one of its bars.
+        val spectrum = music.spectrum ?: return
+        val multiplier = magnitudeMultiplier * if (RythimManager.isKiai) 1f else NON_KIAI_FACTOR
+
+        for (i in 0 until BARS) {
+            val band = (i + indexOffset) % BARS
+            val first = band * 2
+
+            val magnitude = when {
+                first + 1 < spectrum.size -> max(spectrum[first], spectrum[first + 1])
+                first < spectrum.size -> spectrum[first]
+                else -> 0f
+            }
+            val target = magnitude * multiplier
+
+            if (target > amplitudes[i]) {
+                amplitudes[i] = target
+            }
+        }
+
+        indexOffset = (indexOffset + INDEX_CHANGE) % BARS
+    }
+
     override fun onDraw(renderer: Renderer) {
-        val bars = bars
-        if (bars.isEmpty()) {
+        val width = bounds.width
+        val height = bounds.height
+        if (width <= 0f || height <= 0f) {
             return
         }
 
-        val height = bounds.height
-        val thickness = barThickness.toPixels()
-        val step = bounds.width / bars.size
+        val step = width / BARS
+        val thickness = min(barThickness.toPixels(), step * 0.75f)
         val color = this.color
 
-        bars.forEachIndexedTolerant { index, barInfo ->
-            val length = height * barInfo.currentHeight.coerceIn(0f, 1f)
-            if (length <= 0f) {
-                return@forEachIndexedTolerant
-            }
-            val x = step * (index + 0.5f)
+        for (round in 0 until ROUNDS) {
+            val roundOffset = round * BARS / ROUNDS
 
-            if (fromTop) {
-                renderer.drawLine(x, 0f, x, length, thickness, color)
-            } else {
-                renderer.drawLine(x, height, x, height - length, thickness, color)
+            for (i in 0 until BARS) {
+                val amplitude = amplitudes[i]
+                if (amplitude < DEAD_ZONE) {
+                    continue
+                }
+
+                // The rounds share the bars' slots, so their bars overlap rather than interleave.
+                val slot = (i + roundOffset) % BARS
+                val x = step * ((if (reverse) BARS - 1 - slot else slot) + 0.5f)
+                val length = height * softLimit(amplitude)
+
+                if (fromTop) {
+                    renderer.drawLine(x, 0f, x, length, thickness, color)
+                } else {
+                    renderer.drawLine(x, height, x, height - length, thickness, color)
+                }
             }
         }
     }
 
+    // Approaches MAX_LENGTH instead of reaching it, as a limiter would: no bar is cut flat.
+    private fun softLimit(amplitude: Float) = MAX_LENGTH * (1f - exp(-amplitude / MAX_LENGTH))
 
-    private class BarInfo(
-        // Heights are in relative units (0 to 1)
-        var targetHeight: Float = 0f,
-        var currentHeight: Float = 0f
-    ) {
-        fun update(deltaTimeSec: Float) {
-            currentHeight = FloatInterpolation.floatAt(
-                deltaTimeSec.coerceIn(0f, 0.3f),
-                currentHeight,
-                targetHeight,
-                0f,
-                0.3f,
-                Easing.OutQuint
-            )
-        }
+
+    private companion object {
+        // osu!lazer's bars_per_visualiser, drawn over the whole width.
+        const val BARS = 200
+
+        // How many copies of the bars are drawn, a fraction of the width apart. Lazer's 5 go around
+        // a circle, 4 along an edge.
+        const val ROUNDS = 4
+
+        const val UPDATE_INTERVAL = 0.05f
+
+        // The bars the bands move along each update: lazer's 5 crosses the width in 2 seconds,
+        // which is too fast along a straight edge.
+        const val INDEX_CHANGE = 2
+
+        // osu!lazer's.
+        const val DECAY_PER_MILLISECOND = 0.0024f
+
+        const val NON_KIAI_FACTOR = 0.5f
+
+        const val DEAD_ZONE = 0.002f
+
+        const val MAX_LENGTH = 2f
     }
 }
