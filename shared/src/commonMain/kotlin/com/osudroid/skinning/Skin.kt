@@ -53,10 +53,11 @@ object Skin {
     }
 
     /**
-     * Applies the accent color of the skin in use to the theme of the UI.
+     * Applies the accent color of the skin in use to the theme of the UI, lightened when it's too dark to read (see
+     * [com.osudroid.skinning.config.ThemeConfiguration.readable]): every color of the theme is the accent darkened.
      */
     fun applyTheme() {
-        Verktex.theme = Theme(palette = Theme.ColorPalette(OsuSkin.current.theme.accentColor.rgb))
+        Verktex.theme = Theme(palette = Theme.ColorPalette(OsuSkin.current.theme.readableAccentColor.rgb))
     }
 
     /**

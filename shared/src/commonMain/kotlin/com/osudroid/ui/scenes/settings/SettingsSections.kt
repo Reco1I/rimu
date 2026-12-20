@@ -406,7 +406,7 @@ val skinSection = listOf(
                 type = Type.Color,
                 key = "accentColor",
                 title = "Accent color",
-                summary = "The color of the menus, saved to the skin in use.",
+                summary = "The color of the menus, saved to the skin in use. Colors too dark to read the menus in are lightened.",
                 initialValue = { OsuSkin.current.theme.accentColor },
                 onAttach = { component ->
                     val picker = component as FormColorPicker
@@ -416,17 +416,33 @@ val skinSection = listOf(
                     picker.showResetButton = true
 
                     // Shown right away, saved once the color stops changing: every value would be a new file of
-                    // the skin while dragging.
+                    // the skin while dragging. A color too dark to read the menus in is shown lightened while
+                    // dragging, and the picker takes the lightened one once it stops, so it's the one saved.
                     var isDragging = false
+                    var isSnapping = false
+
+                    fun commit() {
+                        val readable = ThemeConfiguration.readable(picker.value)
+
+                        if (ThemeConfiguration.luminance(picker.value) < ThemeConfiguration.MIN_ACCENT_LUMINANCE) {
+                            isSnapping = true
+                            picker.value = readable
+                            isSnapping = false
+                        }
+                        Skin.setAccentColor(readable)
+                        saveAccentColor()
+                    }
+
                     picker.control.onStartDragging = { isDragging = true }
                     picker.control.onStopDragging = {
                         isDragging = false
-                        saveAccentColor()
+                        commit()
                     }
                     picker.onValueChanged = { value ->
-                        Skin.setAccentColor(value as Color4)
-                        if (!isDragging) {
-                            saveAccentColor()
+                        when {
+                            isSnapping -> Unit
+                            isDragging -> Skin.setAccentColor(value as Color4)
+                            else -> commit()
                         }
                     }
                 }
