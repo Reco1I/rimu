@@ -25,7 +25,6 @@ import com.osudroid.utils.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
 import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Dimension
@@ -55,12 +54,9 @@ import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
-import com.reco1l.verktex.ui.fadeTo
-import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
-import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.ui.transitionSlot
 import kotlinx.coroutines.*
@@ -134,19 +130,9 @@ class SongSelect : Scene() {
     private var currentBeatmapLoadingJob: Job? = null
     private var currentCalculationJob: Job? = null
 
-    // Dims the selection's background behind the lists. The background itself stays at full
-    // brightness: a crossfade under a lowered alpha shows the old texture through the new one,
-    // brightening while it runs.
-    private val backgroundDim = Box().apply {
-        width = fill()
-        height = fill()
-        color = themed { palette.inset }
-        alpha = 0f
-    }
 
 
     init {
-        background = Background.Component(backgroundDim)
 
         filterBar.onFilterChanged = { applyFilter() }
 
@@ -614,9 +600,10 @@ class SongSelect : Scene() {
     override fun onEnter() {
         super.onEnter()
 
-        // The selection's background, dimmed behind the lists.
-        backgroundDim.alpha = 0f
-        backgroundDim.fadeTo(1f - BACKGROUND_BRIGHTNESS, BeatmapBackground.BRIGHTNESS_DURATION)
+        // The selection's background, dimmed behind the lists. Its brightness stays full: a crossfade under a
+        // lowered alpha shows the old texture through the new one, brightening while it runs, which a dim doesn't.
+        BeatmapBackground.setDim(0f)
+        BeatmapBackground.fadeDim(Verktex.theme.palette.inset, 1f - BACKGROUND_BRIGHTNESS)
         BeatmapBackground.fadeBrightness(1f)
 
         // Entrance: the wedges swing down from their outer top corners as cards dropped in place,
@@ -681,7 +668,8 @@ class SongSelect : Scene() {
         SongSelectCovers.trim()
 
         // The dim goes with the scene: the next one fades the background from how bright it looked.
-        BeatmapBackground.setBrightness(BeatmapBackground.brightness * (1f - backgroundDim.alpha))
+        BeatmapBackground.setBrightness(BeatmapBackground.brightness * (1f - BeatmapBackground.dim))
+        BeatmapBackground.setDim(0f)
     }
 
     private companion object {

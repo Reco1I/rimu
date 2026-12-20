@@ -8,6 +8,7 @@ import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.fill
@@ -18,6 +19,9 @@ import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.CrossfadeSprite
 import com.reco1l.verktex.ui.Transform
+import com.reco1l.verktex.ui.animatableFloat
+import com.reco1l.verktex.ui.animate
+import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.fadeTo
@@ -100,6 +104,21 @@ object BeatmapBackground : Container() {
         alpha = 0f
     }
 
+    // The color the window shows where there's no texture, black by default, see fallbackColor.
+    private var baseFallbackColor: Color3 = Colors.Black
+
+    // The dim over the background, see fadeDim.
+    private var dimColor: Color3 = Colors.Black
+    private var dimAlpha = 0f
+    private val dimFade = transitionSlot()
+    private val dimAlphaProperty = animatableFloat({ dimAlpha }) {
+        dimAlpha = it
+        applyDim()
+    }
+
+    // The dim the blur was captured with, it's captured again when it changes.
+    private var capturedDim: Color4? = null
+
     // The radius of the blur shown, in pixels, zero for none.
     private var blurRadius = 0f
     private var blur: Background.Blur? = null
@@ -134,12 +153,18 @@ object BeatmapBackground : Container() {
      * the one of a beatmap's events. Black by default.
      */
     var fallbackColor: Color3
-        get() = fallback.color
+        get() = baseFallbackColor
         set(value) {
-            fallback.color = value
-            fallback.isVisible = value != Colors.Black
+            baseFallbackColor = value
+            applyDim()
             invalidateBlur()
         }
+
+    /**
+     * How much the background is dimmed, see [fadeDim].
+     */
+    val dim: Float
+        get() = dimAlpha
 
     /**
      * What the background brightness dims, see [fadeBrightness]. Gameplay dims it through breaks.
@@ -232,6 +257,7 @@ object BeatmapBackground : Container() {
     private fun crossfadeTo(region: Texture.Region?, duration: Float) {
         sprite.crossfadeTo(region, duration)
         keyIndex = 1 - keyIndex
+        applyDim()
 
         // A frame more than the fade, so its last frame is captured.
         changingUntil = TimeSource.Monotonic.markNow() + (duration + 0.05).toDouble().seconds
@@ -274,10 +300,46 @@ object BeatmapBackground : Container() {
             return
         }
 
-        if (content.alpha != capturedBrightness || !changingUntil.hasPassedNow()) {
+        if (content.alpha != capturedBrightness || sprite.overlay != capturedDim || !changingUntil.hasPassedNow()) {
             capturedBrightness = content.alpha
+            capturedDim = sprite.overlay
             blur.invalidate()
         }
+    }
+
+    /**
+     * Fades a dim of [color] over the background to [alpha], from 0 (none) to 1 (the color alone), in
+     * [duration] seconds: it looks as a box of that color over the background, e.g. song select's behind
+     * its lists, but it's mixed into the background's own pixels instead of filling the window again. Unlike
+     * [fadeBrightness] it's the same through a crossfade, and it's under the blur. A scene that dims it takes
+     * the dim away as it's left, see [setDim].
+     */
+    fun fadeDim(color: Color3, alpha: Float, duration: Float = BRIGHTNESS_DURATION) {
+        dimColor = color
+        dimFade.run { animate(dimAlphaProperty, alpha, duration) }
+    }
+
+    /**
+     * Sets how much the background is dimmed at once, stopping a [fadeDim].
+     */
+    fun setDim(alpha: Float) {
+        dimFade.cancel()
+        dimAlphaProperty.value = alpha
+    }
+
+    private fun applyDim() {
+        sprite.overlay = if (dimAlpha > 0f) dimColor.alpha(dimAlpha) else Color4.Transparent
+
+        // Without a texture the dim is over the fallback, which black stands for unless dimmed: the window is
+        // cleared to black.
+        val base = baseFallbackColor
+        val dim = if (sprite.textureRegion == null) dimAlpha else 0f
+        fallback.color = Color3(
+            base.red + (dimColor.red - base.red) * dim,
+            base.green + (dimColor.green - base.green) * dim,
+            base.blue + (dimColor.blue - base.blue) * dim,
+        )
+        fallback.isVisible = fallback.color != Colors.Black
     }
 
     /**

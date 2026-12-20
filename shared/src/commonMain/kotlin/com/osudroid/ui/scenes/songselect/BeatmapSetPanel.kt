@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.songselect
 
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Color3
-import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
@@ -135,9 +134,6 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     private lateinit var coverSurface: Component
     private lateinit var coverDim: Component
     private var isCoverOpaque = false
-
-    // The color the border is given, null for the themed one it's made with. It's dimmed with an opaque cover.
-    private var borderColor: Color4? = null
 
     // The background the cover shows, null without one.
     private var coverPath: String? = null
@@ -308,12 +304,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         button.shadow = if (it > 0f) Shadow(accent.alpha(GLOW_ALPHA * it), blur = GLOW_BLUR.dip, cutout = true) else Shadow.None
     })
 
-    private val buttonBorderColorProperty by lazy {
-        animatableColor({ borderColor ?: button.border.color }, {
-            borderColor = it
-            applyBorderColor()
-        })
-    }
+    private val buttonBorderColorProperty by lazy { animatableColor({ button.border.color }, { button.border = button.border.withColor(it) }) }
 
     // A fraction of the height of the content, measuring it with a fixed height would limit the panels to that height.
     private val panelsExpansionProperty = animatableFloat({ panelsExpansion }, {
@@ -418,13 +409,6 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         coverSurface.isVisible = !opaque
         coverDim.isVisible = !opaque
         cover.color = if (opaque) COVER_TINT else Colors.White
-        applyBorderColor()
-    }
-
-    // The black box darkened the border too, which an opaque cover's tint doesn't reach.
-    private fun applyBorderColor() {
-        val color = borderColor ?: Verktex.theme.palette.accent.alpha(BORDER_ALPHA)
-        button.border = button.border.withColor(if (isCoverOpaque) color.rgb.scale(1f - COVER_DIM).alpha(color.alpha) else color)
     }
 
     /**
