@@ -10,6 +10,7 @@ import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.CornerRadius
+import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.BlendMode
@@ -17,6 +18,7 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.GradientBox
+import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.shape.Box
@@ -123,8 +125,8 @@ internal fun ring(size: Float, thickness: Float, color: Color4 = Color4.White) =
 
 /**
  * The circle of the default skin, modelled on osu!lazer's `ArgonMainCirclePiece`: a white ring around a band of the
- * combo colour, a dark centre with the number in Fredoka, and a white flash when it's hit, as the circle grows and
- * fades.
+ * combo colour and a dark centre with the number in Fredoka. When it's hit it explodes as Argon's does: the ring
+ * snaps inward, the band flashes white as it follows, and a glow in the combo colour blooms as the circle fades.
  */
 class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece() {
 
@@ -136,12 +138,31 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
     private val outerFill = ring(size, size * BORDER_THICKNESS)
     private val outerGradient = gradientDisc(size * OUTER_GRADIENT_SIZE)
     private val innerFill = disc(size * INNER_FILL_SIZE)
-    private val hitRing = ring(size, size * BORDER_THICKNESS).apply { isVisible = false }
+    // Wrapped, for its colour to tint the ring: a container's own border is tinted by its ancestors only.
+    private val hitRing = Container().apply {
+        width = size.px
+        height = size.px
+        anchor = Anchor.Center
+        origin = Anchor.Center
+        isVisible = false
+        +ring(size, size * BORDER_THICKNESS)
+    }
 
     private val number = fredokaText(size * NUMBER_SIZE).apply { isVisible = hasNumber }
 
-    private val flash = disc(size).apply {
+    // The band turning white as it shrinks, before it fades.
+    private val gradientFlash = disc(size * OUTER_GRADIENT_SIZE).apply {
         color = Colors.White
+        alpha = 0f
+    }
+
+    // The glow in the combo colour, past the circle's edge.
+    private val flash = UnboundedSprite().apply {
+        anchor = Anchor.Center
+        origin = Anchor.Center
+        DefaultSkin.flashTexture()?.let { textureRegion = it }
+        width = SkinDimensions.HIT_CIRCLE_FLASH.width.px
+        height = SkinDimensions.HIT_CIRCLE_FLASH.height.px
         blendMode = BlendMode.Additive
         alpha = 0f
     }
@@ -155,6 +176,7 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
 
         +outerFill
         +outerGradient
+        +gradientFlash
         +innerFill
         +hitRing
         +number
@@ -177,6 +199,7 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
         outerGradient.colorStart = color
         outerGradient.colorEnd = color.darken(0.1f)
         innerFill.color = color.darken(4f).rgb
+        flash.color = color.rgb
     }
 
     override fun setComboNumber(value: Int) {
@@ -202,10 +225,10 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
         hitRing.isVisible = false
     }
 
-    private val parts = arrayOf<Component>(outerFill, outerGradient, innerFill, number, flash)
+    private val parts = arrayOf<Component>(outerFill, outerGradient, gradientFlash, innerFill, number, flash)
 
     // The parts a hit animates.
-    private val animatedParts = arrayOf<Component>(outerGradient, innerFill, hitRing, number, flash)
+    private val animatedParts = arrayOf<Component>(outerFill, outerGradient, gradientFlash, innerFill, hitRing, number, flash)
 
     /**
      * Gives back the look before a hit, for the piece to be used again.
@@ -220,6 +243,8 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
         }
         outerFill.border = RING_BORDER
         hitRing.isVisible = false
+        hitRing.color = Colors.White
+        gradientFlash.alpha = 0f
         flash.alpha = 0f
         // The number is rasterised larger and shown smaller.
         number.scale = 1f / DefaultSkin.TEXT_RESOLUTION
@@ -229,23 +254,40 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
     override fun playHit(scale: Float, time: Float): Float {
         reset()
 
-        // The ring leaves the disc to grow and fade on its own.
+        // The ring leaves the disc to shrink and fade on its own.
         outerFill.border = Border.None
         hitRing.isVisible = true
 
         // Reference: https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Osu/Skinning/Argon/ArgonMainCirclePiece.cs
-        flash.transformsAt(time) { fadeTo(FLASH_ALPHA, FLASH_IN).then().fadeOut(HIT_DURATION, Easing.OutQuint) }
-        number.transformsAt(time) { fadeOut(FLASH_IN * 2) }
-        hitRing.transformsAt(time) { scaleTo(1.1f, HIT_DURATION, Easing.OutQuint).fadeOut(HIT_DURATION, Easing.OutQuint) }
-        outerGradient.transformsAt(time) { scaleTo(1.08f, HIT_DURATION, Easing.OutQuint) }
-        innerFill.transformsAt(time) { scaleTo(0.8f, HIT_DURATION, Easing.OutQuint) }
+        // Animating with the number shown is distracting.
+        number.transformsAt(time) { fadeOut(FLASH_IN / 2) }
 
-        transformsAt(time) {
-            scaleTo(scale * 1.15f, HIT_DURATION, Easing.OutQuint)
-                .delay(FLASH_IN)
-                .fadeOut(HIT_DURATION, Easing.OutQuint)
+        // The fills would add noise to the explosion, which hides them anyway.
+        outerFill.transformsAt(time) { fadeOut(FLASH_IN, Easing.OutQuint) }
+        innerFill.transformsAt(time) { fadeOut(FLASH_IN, Easing.OutQuint) }
+
+        // The ring shrinks at once, keeping its thickness out of the band, and takes the combo colour, fainter, so it
+        // doesn't dominate the explosion.
+        hitRing.transformsAt(time) {
+            scaleTo(SHRINK_SIZE + BORDER_THICKNESS, RESIZE_DURATION, Easing.OutElasticHalf)
+                .colorTo(circleColor?.rgb ?: Colors.White, FADE_OUT_TIME)
+                .fadeTo(0.4f, FADE_OUT_TIME)
         }
-        return max(time, max(transformsEndTime(), flash.transformsEndTime()))
+
+        // The band follows the ring a moment later, as if the ring set it off, turning white before it fades.
+        for (band in arrayOf(outerGradient, gradientFlash)) {
+            band.transformsAt(time) { delay(FLASH_IN / 12).scaleTo(SHRINK_SIZE, RESIZE_DURATION, Easing.OutElasticHalf) }
+        }
+        gradientFlash.transformsAt(time) { fadeIn(GRADIENT_WHITEN).then().fadeOut(FLASH_IN) }
+        outerGradient.transformsAt(time) { delay(GRADIENT_WHITEN).fadeOut(FLASH_IN) }
+
+        flash.transformsAt(time) { fadeIn(FLASH_IN, Easing.OutQuint) }
+
+        transformsAt(time) { fadeOut(FADE_OUT_TIME, Easing.OutQuad) }
+
+        var end = max(time, transformsEndTime())
+        for (part in animatedParts) end = max(end, part.transformsEndTime())
+        return end
     }
 
     private companion object {
@@ -258,10 +300,22 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
 
         val RING_BORDER = Border((SkinDimensions.HIT_CIRCLE.width * BORDER_THICKNESS).px, Color4.White)
 
-        const val FLASH_ALPHA = 0.9f
-        const val FLASH_IN = 0.04f
-        const val HIT_DURATION = 0.4f
+        // osu!lazer's Argon timings.
+        const val FADE_OUT_TIME = 0.8f
+        const val FLASH_IN = 0.15f
+        const val RESIZE_DURATION = 0.4f
+        const val GRADIENT_WHITEN = 0.08f
+        const val SHRINK_SIZE = 0.8f
     }
+}
+
+/**
+ * A sprite taking its own size whatever its parent's, as the glow of [DefaultMainCirclePiece]'s flash reaches past
+ * the circle.
+ */
+private class UnboundedSprite : Sprite() {
+    override fun adjustParentConstraints(constraints: LayoutConstraints) =
+        LayoutConstraints(0f, Float.POSITIVE_INFINITY, 0f, Float.POSITIVE_INFINITY)
 }
 
 /**

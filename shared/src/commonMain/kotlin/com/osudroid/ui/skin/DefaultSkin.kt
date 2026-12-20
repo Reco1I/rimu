@@ -3,6 +3,7 @@ package com.osudroid.ui.skin
 import com.reco1l.verktex.graphics.PixelsSource
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.texture.Textures
+import kotlin.math.sqrt
 
 /**
  * The default skin, drawn in code as osu!lazer's Argon skin, see `docs/plans/default-skin.md`. It provides the
@@ -25,6 +26,42 @@ object DefaultSkin : GameplaySkin {
      */
     private fun lightingTexture(): Texture.Region? = Textures[LIGHTING_KEY]
         ?: Textures.load(LIGHTING_KEY, PixelsSource.softDot(SkinDimensions.HIT_LIGHTING.width.toInt(), falloff = 2.5f))
+
+    private const val FLASH_KEY = "default-skin:flash"
+
+    /**
+     * The glow a circle of the default skin flashes when it's hit, as osu!lazer's Argon `FlashPiece`: a solid disc
+     * of a quarter of the circle's size with a glow around it, white for the circle to tint with its colour, made
+     * once in code and kept in [Textures], made again if they were unloaded.
+     */
+    internal fun flashTexture(): Texture.Region? = Textures[FLASH_KEY]
+        ?: Textures.load(FLASH_KEY, glowSource(SkinDimensions.HIT_CIRCLE_FLASH.width.toInt(), core = 0.3f))
+
+    // A white disc solid out to core (of its radius), then fading out quadratically to its edge.
+    private fun glowSource(size: Int, core: Float): PixelsSource {
+        val pixels = ByteArray(size * size * 4)
+        val center = (size - 1) / 2f
+        val radius = size / 2f
+
+        for (py in 0 until size) {
+            for (px in 0 until size) {
+                val dx = (px - center) / radius
+                val dy = (py - center) / radius
+                val distance = sqrt(dx * dx + dy * dy)
+                val t = ((distance - core) / (1f - core)).coerceIn(0f, 1f)
+                val alpha = (1f - t) * (1f - t)
+                val value = (alpha * 255f + 0.5f).toInt().coerceIn(0, 255).toByte()
+
+                // Premultiplied white: every channel is the alpha.
+                val index = (py * size + px) * 4
+                pixels[index] = value
+                pixels[index + 1] = value
+                pixels[index + 2] = value
+                pixels[index + 3] = value
+            }
+        }
+        return PixelsSource(size, size, pixels)
+    }
 
     override fun provides(component: SkinComponent<*>) = when (component) {
         SkinComponent.HitCircle,
@@ -85,6 +122,8 @@ object SkinDimensions {
     val FOLLOW_CIRCLE = PieceSize(256f, 256f)
     val SLIDER_TICK = PieceSize(16f, 16f)
     val HIT_LIGHTING = PieceSize(184f, 184f)
+    // The default skin's own: the glow of a hit circle's flash, as far as osu!lazer's Argon glow reaches.
+    val HIT_CIRCLE_FLASH = PieceSize(220f, 220f)
 
     // Judgements, centred on the object.
     val JUDGEMENT_GREAT = PieceSize(103f, 60f)
