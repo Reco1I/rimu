@@ -84,7 +84,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 }
 
                 if (value != null) {
-                    beatmapCarrousel.autoScrollToSelectedPanel = true
+                    beatmapCarrousel.scrollToSelectedPanel(instant = false)
                 }
             }
         }
@@ -123,6 +123,12 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
 
 
     private var isTransitioning = false
+
+    /**
+     * Whether the panel is expanding or collapsing: the place of its difficulties still changes.
+     */
+    val isExpanding
+        get() = isTransitioning
 
     private var buttonExtraWidth = 0f
     private var buttonGlow = 0f

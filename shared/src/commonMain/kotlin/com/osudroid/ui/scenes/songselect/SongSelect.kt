@@ -394,11 +394,13 @@ class SongSelect : Scene() {
     }
 
     /**
-     * Expands the panel of the given beatmap and scrolls to it, if it's shown.
+     * Expands the panel of the given beatmap and shows it right away, if it's shown: called as the scene
+     * shows and its list is reloaded, which start from where the selection is instead of scrolling to it.
      */
     private fun showBeatmap(beatmapInfo: BeatmapInfo) {
         val model = beatmapCarrousel.data.find { model -> model.beatmapSetInfo.beatmaps.any { it.isSameFile(beatmapInfo) } } ?: return
         beatmapCarrousel.applyComponent(model) { select(beatmapInfo) }
+        beatmapCarrousel.scrollToSelectedPanel(instant = true)
     }
 
     /**
