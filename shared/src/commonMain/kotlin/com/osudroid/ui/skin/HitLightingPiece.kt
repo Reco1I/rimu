@@ -7,8 +7,8 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.graphics.BlendFactor
 import com.reco1l.verktex.graphics.BlendMode
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.ui.transformsEndTime
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.transformsAt
@@ -19,11 +19,11 @@ import com.reco1l.verktex.ui.transformsAt
  *
  * It shows the skin's `lighting`, or [glow], an image made in code, for the default skin.
  */
-class HitLightingPiece(glow: Texture.Region? = null) : Sprite() {
+class HitLightingPiece(glow: TextureReference? = null) : Sprite() {
 
     init {
         origin = Anchor.Center
-        if (glow != null) textureRegion = glow else texture = skinTexture("lighting")
+        texture = glow ?: skinTexture("lighting")
 
         // The colour is premultiplied, so One weighs it by its alpha as SrcAlpha would with straight alpha.
         blendMode = BlendMode.Custom(BlendFactor.One, BlendFactor.DstAlpha, BlendFactor.SrcAlpha, BlendFactor.DstAlpha)

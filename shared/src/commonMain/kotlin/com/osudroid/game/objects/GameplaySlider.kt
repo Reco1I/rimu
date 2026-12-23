@@ -236,7 +236,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         headCirclePiece.scale = objectScale
         headCirclePiece.setCircleColor(comboColor)
         headCirclePiece.alpha = 0f
-        headCirclePiece.setPosition(position.x, position.y)
+        headCirclePiece.setPosition(playfieldPosition.x, playfieldPosition.y)
         var comboNum = hitObject.indexInCurrentCombo + 1
         if (OsuSkin.current.utils.limitComboTextLength) {
             comboNum %= 10
@@ -265,7 +265,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         if (spanCount > 2) {
             startArrow.alpha = 0f
             startArrow.scale = objectScale
-            startArrow.setPosition(position.x, position.y)
+            startArrow.setPosition(playfieldPosition.x, playfieldPosition.y)
 
             getPositionAt(0f, true, false)
             startArrow.rotationZ = ballAngle
@@ -285,8 +285,8 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             if (Settings[OsuSettings.SnakingInSliders]) {
                 getPositionAt(0f, false, true)
 
-                tailCirclePiece.setPosition(position.x, position.y)
-                endArrow.setPosition(position.x, position.y)
+                tailCirclePiece.setPosition(playfieldPosition.x, playfieldPosition.y)
+                endArrow.setPosition(playfieldPosition.x, playfieldPosition.y)
             } else {
                 getPositionAt(1f, false, true)
 
@@ -327,7 +327,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         approachCircle.color = comboColor.rgb
         approachCircle.scale = objectScale * approachCircleStartScale
         approachCircle.alpha = 0f
-        approachCircle.setPosition(position.x, position.y)
+        approachCircle.setPosition(playfieldPosition.x, playfieldPosition.y)
         approachCircle.isVisible = appearance.isApproachCircleVisible
 
         this += approachCircle
@@ -350,7 +350,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     private fun setUpBody() {
         // The widths of the skin are in osu!pixels, scaled as the objects are.
         sliderBody.path = superPath
-        sliderBody.setPosition(position.x, position.y)
+        sliderBody.setPosition(playfieldPosition.x, playfieldPosition.y)
         sliderBodyStyle.apply(sliderBody, bodyColor, context.sliderBorderColor, objectScale)
         sliderBody.startLength = 0f
         sliderBody.endLength = if (Settings[OsuSettings.SnakingInSliders]) 0f else Float.MAX_VALUE
@@ -388,7 +388,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     }
 
     private fun getPositionAt(percentage: Float, updateBallAngle: Boolean, updateEndArrowRotation: Boolean): Vec2 {
-        val point = path.positionAt(percentage) + position
+        val point = path.positionAt(percentage) + playfieldPosition
 
         if (path.anchorCount < 2) {
             return point
@@ -436,8 +436,8 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     private fun findRotationTarget(startIndex: Int, direction: Int, currentPos: Vec2): Vec2? {
         var i = startIndex
         while (i >= 0 && i < path.anchorCount) {
-            val xi = path.getX(i) + position.x
-            val yi = path.getY(i) + position.y
+            val xi = path.getX(i) + playfieldPosition.x
+            val yi = path.getY(i) + playfieldPosition.y
 
             if (!currentPos.x.almostEquals(xi) || !currentPos.y.almostEquals(yi)) {
                 return Vec2(xi, yi)
@@ -556,7 +556,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
         val isTracking = this.isTracking
 
         // If slider was in reverse mode, we should swap start and end points
-        val spanEndJudgementPosition = if (reverse) position else pathEndPosition
+        val spanEndJudgementPosition = if (reverse) playfieldPosition else pathEndPosition
 
         // Do not judge slider repeats if the slider head has not been hit.
         if (startHit) {
@@ -955,9 +955,9 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
             playCurrentNestedObjectHitSound()
             ticksGot++
             shouldSnakeOut = true
-            judgePart(SliderPart.Head, true, position)
+            judgePart(SliderPart.Head, true, playfieldPosition)
         } else {
-            judgePart(SliderPart.Head, false, position)
+            judgePart(SliderPart.Head, false, playfieldPosition)
         }
 
         updateSlidingSamplesVolume()

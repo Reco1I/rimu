@@ -11,7 +11,7 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.Vec2
-import com.reco1l.verktex.graphics.Texture
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.Sprite
@@ -83,7 +83,7 @@ class LegacyCursorPiece : CursorPiece() {
  */
 object LegacyCursorTrailStyle : CursorTrailStyle {
 
-    override val texture: Texture.Region?
+    override val texture: TextureReference?
         get() = SkinTextures["cursortrail"]
 
     override val isContinuous: Boolean

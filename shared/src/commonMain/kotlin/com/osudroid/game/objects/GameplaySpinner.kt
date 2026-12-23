@@ -116,7 +116,7 @@ class GameplaySpinner(
         laidOutArea = null
 
         // The center of the playfield, where the cursor goes in autoplay.
-        position = Vec2(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
+        playfieldPosition = Vec2(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
 
         this += piece
         loadSequenceSamples()
@@ -145,7 +145,7 @@ class GameplaySpinner(
         laidOutArea = area
 
         val pixel = Playfield.SCREEN_PIXEL
-        piece.layout(position.x / pixel, position.y / pixel, area.width / pixel)
+        piece.layout(playfieldPosition.x / pixel, playfieldPosition.y / pixel, area.width / pixel)
         rpmCounter.layout(area)
     }
 
@@ -155,7 +155,7 @@ class GameplaySpinner(
     private fun showResult(judgement: String?) {
         judgement ?: return
 
-        showJudgement(judgement, position.x, position.y, hitObject.gameplayScale, null, spinnerMiss = true)
+        showJudgement(judgement, playfieldPosition.x, playfieldPosition.y, hitObject.gameplayScale, null, spinnerMiss = true)
     }
 
     /**
@@ -247,7 +247,7 @@ class GameplaySpinner(
 
             if (mouse == null) {
                 if (spinsByItself) {
-                    mouse = position
+                    mouse = playfieldPosition
                 } else {
                     if (latestEvent != null && !latestEvent.isActionUp) {
                         mouse = latestEvent.playfieldPosition
@@ -256,7 +256,7 @@ class GameplaySpinner(
                         continue
                     }
                 }
-                currMouse = mouse - position
+                currMouse = mouse - playfieldPosition
             }
 
             if (oldMouse == null || (!spinsByItself && latestEvent != null && latestEvent.isActionDown)) {

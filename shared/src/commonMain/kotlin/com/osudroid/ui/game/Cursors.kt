@@ -207,14 +207,14 @@ private class CursorTrail(private val cursor: CursorSprite, private val style: C
     }
 
     fun spawn(x: Float, y: Float, secondsElapsed: Float) {
-        val texture = texture ?: return
+        val region = texture?.region ?: return
 
         if (!isContinuous) {
             timeSinceLast += secondsElapsed
 
             if (timeSinceLast >= SEPARATE_INTERVAL) {
                 timeSinceLast = 0f
-                emitPart(x, y, texture.displayWidth, texture.displayHeight)
+                emitPart(x, y, region.displayWidth, region.displayHeight)
             }
             return
         }
@@ -222,12 +222,12 @@ private class CursorTrail(private val cursor: CursorSprite, private val style: C
         if (lastX.isNaN()) {
             lastX = x
             lastY = y
-            emitPart(x, y, texture.displayWidth, texture.displayHeight)
+            emitPart(x, y, region.displayWidth, region.displayHeight)
             return
         }
 
         // Parts along the way, overlapping so they look like one.
-        val interval = texture.displayWidth * partScale / 2.5f
+        val interval = region.displayWidth * partScale / 2.5f
         val dx = x - lastX
         val dy = y - lastY
         var distance = sqrt(dx * dx + dy * dy)
@@ -243,7 +243,7 @@ private class CursorTrail(private val cursor: CursorSprite, private val style: C
             lastX += directionX * interval
             lastY += directionY * interval
             distance -= interval
-            emitPart(lastX, lastY, texture.displayWidth, texture.displayHeight)
+            emitPart(lastX, lastY, region.displayWidth, region.displayHeight)
         }
     }
 

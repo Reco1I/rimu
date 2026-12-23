@@ -160,7 +160,7 @@ class DefaultMainCirclePiece(private val hasNumber: Boolean) : MainCirclePiece()
     private val flash = UnboundedSprite().apply {
         anchor = Anchor.Center
         origin = Anchor.Center
-        DefaultSkin.flashTexture()?.let { textureRegion = it }
+        texture = DefaultSkin.flashTexture()
         width = SkinDimensions.HIT_CIRCLE_FLASH.width.px
         height = SkinDimensions.HIT_CIRCLE_FLASH.height.px
         blendMode = BlendMode.Additive

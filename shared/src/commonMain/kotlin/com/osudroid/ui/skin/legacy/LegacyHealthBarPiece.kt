@@ -7,10 +7,10 @@ import com.osudroid.ui.skin.HealthBarPiece
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.BlendMode
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.math.ColorInterpolation
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.math.FloatInterpolation
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.clearTransforms
@@ -31,9 +31,9 @@ class LegacyHealthBarPiece : HealthBarPiece() {
     private val marker: Sprite
     private val explode: Sprite
 
-    private val markerNormalTexture: Texture.Region?
-    private val markerDangerTexture: Texture.Region?
-    private val markerSuperDangerTexture: Texture.Region?
+    private val markerNormalTexture: TextureReference?
+    private val markerDangerTexture: TextureReference?
+    private val markerSuperDangerTexture: TextureReference?
 
     private val isNewStyle: Boolean
 
@@ -56,13 +56,13 @@ class LegacyHealthBarPiece : HealthBarPiece() {
         isNewStyle = backgroundTexture != null && markerTexture != null
 
         // background implementation is the same for both versions.
-        +Sprite().apply { textureRegion = backgroundTexture }
+        +Sprite().apply { texture = backgroundTexture }
 
         val fillFrames = SkinTextures.frames("scorebar-colour").ifEmpty { listOfNotNull(SkinTextures["scorebar-colour"]) }
 
         // Preserve the first frame size.
-        fillWidth = fillFrames.firstOrNull()?.displayWidth ?: 0f
-        fillHeight = fillFrames.firstOrNull()?.displayHeight ?: 0f
+        fillWidth = fillFrames.firstOrNull()?.region?.displayWidth ?: 0f
+        fillHeight = fillFrames.firstOrNull()?.region?.displayHeight ?: 0f
 
         fill = AnimatedSprite(fillFrames, OsuSkin.current.utils.animationFramerate)
         fill.width = fillWidth.px
@@ -93,8 +93,8 @@ class LegacyHealthBarPiece : HealthBarPiece() {
             fillX = 7.5f * 1.6f
             fillY = 7.8f * 1.6f
 
-            marker.textureRegion = markerTexture
-            explode.textureRegion = markerTexture
+            marker.texture = markerTexture
+            explode.texture = markerTexture
 
             markerNormalTexture = null
             markerDangerTexture = null
@@ -107,8 +107,8 @@ class LegacyHealthBarPiece : HealthBarPiece() {
             markerDangerTexture = SkinTextures["scorebar-kidanger"]
             markerSuperDangerTexture = SkinTextures["scorebar-kidanger2"]
 
-            marker.textureRegion = markerNormalTexture
-            explode.textureRegion = markerNormalTexture
+            marker.texture = markerNormalTexture
+            explode.texture = markerNormalTexture
         }
 
         fillClip.x = fillX.px
@@ -142,7 +142,7 @@ class LegacyHealthBarPiece : HealthBarPiece() {
 
         } else {
 
-            marker.textureRegion = when {
+            marker.texture = when {
                 hp < 0.2f -> markerSuperDangerTexture
                 hp < EPIC_CUTOFF -> markerDangerTexture
                 else -> markerNormalTexture

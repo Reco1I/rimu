@@ -27,10 +27,10 @@ const val SHAKE_MAGNITUDE = 8f
  */
 fun Component.shake(time: Float, magnitude: Float, duration: Float = SHAKE_DURATION) {
     transformsAt(time) {
-        moveToX(magnitude, duration / 2, Easing.OutSine)
-            .then().moveToX(-magnitude, duration, Easing.InOutSine)
-            .then().moveToX(magnitude, duration, Easing.InOutSine)
-            .then().moveToX(-magnitude, duration, Easing.InOutSine)
-            .then().moveToX(0f, duration / 2, Easing.InSine)
+        translateToX(magnitude, duration / 2, Easing.OutSine)
+            .then().translateToX(-magnitude, duration, Easing.InOutSine)
+            .then().translateToX(magnitude, duration, Easing.InOutSine)
+            .then().translateToX(-magnitude, duration, Easing.InOutSine)
+            .then().translateToX(0f, duration / 2, Easing.InSine)
     }
 }

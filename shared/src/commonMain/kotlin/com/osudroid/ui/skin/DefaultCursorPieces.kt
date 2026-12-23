@@ -6,7 +6,7 @@ import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.graphics.PixelsSource
-import com.reco1l.verktex.graphics.Texture
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.container.Container
 
@@ -63,7 +63,7 @@ object DefaultCursorTrailStyle : CursorTrailStyle {
 
     private const val KEY = "default-skin:cursortrail"
 
-    override val texture: Texture.Region?
+    override val texture: TextureReference?
         // Made again if the textures were unloaded.
         get() = Textures[KEY] ?: Textures.load(KEY, PixelsSource.softDot(SIZE))
 

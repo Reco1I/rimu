@@ -77,7 +77,7 @@ class LobbyScene : ScaffoldScene() {
             translationY = (-20f).dip
             transformSequence {
                 fadeIn(0.4f, Easing.OutCubic)
-                moveToY(0f, 0.55f, Easing.OutCubic)
+                translateToY(0f, 0.55f, Easing.OutCubic)
             }
         }
 
@@ -87,7 +87,7 @@ class LobbyScene : ScaffoldScene() {
             translationY = 32f.dip
             transformSequence(0.05f) {
                 fadeIn(0.4f, Easing.OutCubic)
-                moveToY(0f, 0.55f, Easing.OutCubic)
+                translateToY(0f, 0.55f, Easing.OutCubic)
             }
         }
     }

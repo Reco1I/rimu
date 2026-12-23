@@ -71,7 +71,6 @@ import com.osudroid.storyboard.StoryboardParser
 import com.osudroid.storyboard.StoryboardTextureLookup
 import com.osudroid.ui.storyboard.DrawableStoryboard
 import com.reco1l.verktex.texture.Textures
-import com.reco1l.verktex.texture.storedTexture
 import com.reco1l.verktex.time.ManualClock
 
 /**
@@ -91,7 +90,6 @@ object OsuGameplayUITests : UITestSuite("Gameplay") {
                 val name = Storyboard.normalizePath(path).removeSuffix(".png")
                 val asset = if (name.startsWith("fx")) "firework_explosion${name.removePrefix("fx").toInt() + 1}" else "gfx/$name"
                 store[asset] ?: store.load(asset, "$asset.png", isInternal = true)
-                storedTexture(asset, store)
             }
 
             val storyboard = DrawableStoryboard(StoryboardParser.parse(null, STORYBOARD), lookup)

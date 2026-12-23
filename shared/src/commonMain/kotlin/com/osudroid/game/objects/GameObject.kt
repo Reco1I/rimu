@@ -72,7 +72,7 @@ abstract class GameObject(
     /**
      * The position of this object in the playfield, in osu!pixels.
      */
-    var position = Vec2.Zero
+    var playfieldPosition = Vec2.Zero
         protected set
 
     /**
@@ -112,7 +112,7 @@ abstract class GameObject(
         val hitObject = entry.hitObject
         id = entry.id
         hitTime = hitObject.startTime.toFloat() / 1000
-        position = hitObject.gameplayStackedPosition
+        playfieldPosition = hitObject.gameplayStackedPosition
         appearance = context.appearanceOf(hitObject)
 
         startHit = false
@@ -402,7 +402,7 @@ abstract class GameObject(
             return false
         }
 
-        return position.distanceSquared(cursorEvent.playfieldPosition) <= hitObject.gameplayRadius.toFloat().let { it * it }
+        return playfieldPosition.distanceSquared(cursorEvent.playfieldPosition) <= hitObject.gameplayRadius.toFloat().let { it * it }
     }
 
     //region Proxies

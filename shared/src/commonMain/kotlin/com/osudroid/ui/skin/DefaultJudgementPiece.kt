@@ -40,8 +40,8 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
 
             fromStart()
                 .scaleTo(baseScale, 0.1f, Easing.InQuad)
-                .moveToY(0f)
-                .moveToY(MISS_DROP, MISS_DURATION, Easing.InQuad)
+                .translateToY(0f)
+                .translateToY(MISS_DROP, MISS_DURATION, Easing.InQuad)
 
             fromStart()
                 .rotateTo(0f)

@@ -48,7 +48,7 @@ import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.colorTo
 import com.reco1l.verktex.ui.fadeIn
 import com.reco1l.verktex.ui.fadeOut
-import com.reco1l.verktex.ui.moveToX
+import com.reco1l.verktex.ui.translateToX
 import com.reco1l.verktex.ui.control.TabSelector
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
 import com.reco1l.verktex.ui.container.linearContainer
@@ -475,14 +475,14 @@ class ModMenu(val mods: ModHashMap) : ScaffoldScene() {
 
             hidden.clearTransforms()
             hidden.fadeOut(TAB_SWITCH_DURATION / 2f, Easing.OutQuint)
-            hidden.moveToX(-offset, TAB_SWITCH_DURATION, Easing.OutQuint).after { hidden.isVisible = false }
+            hidden.translateToX(-offset, TAB_SWITCH_DURATION, Easing.OutQuint).after { hidden.isVisible = false }
 
             shown.clearTransforms()
             shown.isVisible = true
             shown.alpha = 0f
             shown.translationX = offset.px
             shown.fadeIn(TAB_SWITCH_DURATION, Easing.OutQuint)
-            shown.moveToX(0f, TAB_SWITCH_DURATION, Easing.OutQuint)
+            shown.translateToX(0f, TAB_SWITCH_DURATION, Easing.OutQuint)
         }
 
         // Search only filters the mod sections.

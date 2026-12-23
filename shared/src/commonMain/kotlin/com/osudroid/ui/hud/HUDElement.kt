@@ -10,7 +10,6 @@ import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.LayoutConstraints
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.reco1l.verktex.data.px
 import kotlin.reflect.KClass
 import kotlinx.serialization.json.JsonObject
 import com.osudroid.ui.hud.elements.HUDAccuracyCounter
@@ -88,16 +87,6 @@ abstract class HUDElement : Container(), IGameplayEvents {
      */
     open val shouldBeShown = !Settings[OsuSettings.HideInGameUI]
 
-
-    /**
-     * The position of this element relative to its anchor, in pixels.
-     */
-    var position = Vec2.Zero
-        set(value) {
-            field = value
-            x = value.x.px
-            y = value.y.px
-        }
 
     /**
      * The point of the parent this element is anchored to, in pixels.

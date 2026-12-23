@@ -20,7 +20,6 @@ import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.settings.Settings
-import com.reco1l.verktex.texture.reference
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.FAIcon
@@ -143,7 +142,7 @@ class PlayerPanel(trigger: PlayerButton) {
 
                     val avatarUrl = profile.avatarUrl
                     texture = if (avatarUrl != null && online.isAvatarLoaded.value) {
-                        CachedTextures[avatarUrl]?.reference ?: skinTexture("emptyavatar")
+                        CachedTextures[avatarUrl] ?: skinTexture("emptyavatar")
                     } else {
                         skinTexture("emptyavatar")
                     }

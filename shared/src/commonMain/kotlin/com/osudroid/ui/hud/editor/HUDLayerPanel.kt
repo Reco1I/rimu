@@ -26,8 +26,8 @@ import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.safeArea
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.themed
-import com.reco1l.verktex.ui.moveToY
-import com.reco1l.verktex.ui.moveToX
+import com.reco1l.verktex.ui.translateToY
+import com.reco1l.verktex.ui.translateToX
 import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.delay
 import com.reco1l.verktex.ui.clearTransforms
@@ -161,7 +161,7 @@ class HUDLayerPanel(private val editor: HUDEditorOverlay) : Container() {
         }
         clearTransforms()
         fadeTo(1f, SHOW_DURATION, Easing.OutCubic)
-        moveToX(0f, SHOW_DURATION, Easing.OutCubic)
+        translateToX(0f, SHOW_DURATION, Easing.OutCubic)
     }
 
     /**
@@ -174,7 +174,7 @@ class HUDLayerPanel(private val editor: HUDEditorOverlay) : Container() {
         isShown = false
         clearTransforms()
         fadeTo(0f, HIDE_DURATION, Easing.OutCubic)
-        moveToX(SLIDE_DISTANCE.dip.toPixels(), HIDE_DURATION, Easing.OutCubic)
+        translateToX(SLIDE_DISTANCE.dip.toPixels(), HIDE_DURATION, Easing.OutCubic)
     }
 
     /**
@@ -323,7 +323,7 @@ class HUDLayerPanel(private val editor: HUDEditorOverlay) : Container() {
             translationY = 0f.px
             delay(after)
             fadeTo(1f, ROW_DURATION, Easing.OutCubic)
-            moveToX(0f, ROW_DURATION, Easing.OutCubic)
+            translateToX(0f, ROW_DURATION, Easing.OutCubic)
         }
 
         /**
@@ -332,7 +332,7 @@ class HUDLayerPanel(private val editor: HUDEditorOverlay) : Container() {
         fun glide(from: Float) {
             // Starting from wherever it was gliding to before.
             translationY = (translationY.resolve(bounds.height) + from).px
-            moveToY(0f, ROW_DURATION, Easing.OutCubic)
+            translateToY(0f, ROW_DURATION, Easing.OutCubic)
         }
 
         /**

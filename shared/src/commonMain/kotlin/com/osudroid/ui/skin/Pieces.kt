@@ -5,7 +5,7 @@ import com.reco1l.verktex.data.Color4
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
-import com.reco1l.verktex.graphics.Texture
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.ui.text.TextAlign
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
@@ -223,7 +223,7 @@ interface CursorTrailStyle {
     /**
      * The image of each part of the trail, null for none.
      */
-    val texture: Texture.Region?
+    val texture: TextureReference?
 
     /**
      * Whether the trail is continuous along the path of the cursor, additive, rather than separate images left

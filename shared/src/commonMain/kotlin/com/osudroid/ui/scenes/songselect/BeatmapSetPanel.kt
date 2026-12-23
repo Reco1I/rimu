@@ -19,6 +19,7 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.ui.animatableColor
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.animate
@@ -40,8 +41,6 @@ import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.sprite
-import com.reco1l.verktex.graphics.Texture
-import com.reco1l.verktex.texture.storedTexture
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import kotlin.math.abs
@@ -387,9 +386,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
 
 
     // The cover loaded after the panel was bound to it, faded in. A panel bound to another set meanwhile released it.
-    private val onCoverLoaded: (Texture.Region?) -> Unit = { region ->
-        if (region != null) {
-            cover.texture = coverPath?.let { storedTexture(it, SongSelectCovers.store) }
+    private val onCoverLoaded: (TextureReference?) -> Unit = { texture ->
+        if (texture != null) {
+            cover.texture = texture
             cover.alpha = 0f
             setCoverOpaque(false)
             cover.fadeTo(1f, COVER_FADE_DURATION, Easing.OutQuad).after { setCoverOpaque(true) }
@@ -400,8 +399,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         val path = data.beatmapSetInfo.beatmaps.getOrNull(0)?.backgroundPath?.takeIf { SongSelectCovers.isEnabled } ?: return
         coverPath = path
 
-        if (SongSelectCovers.acquire(path, onCoverLoaded) != null) {
-            cover.texture = storedTexture(path, SongSelectCovers.store)
+        val texture = SongSelectCovers.acquire(path, onCoverLoaded)
+        if (texture != null) {
+            cover.texture = texture
             cover.alpha = 1f
             setCoverOpaque(true)
         }

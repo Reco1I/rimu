@@ -11,9 +11,9 @@ import com.osudroid.utils.*
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.time.FrameClock
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.fadeIn
@@ -80,7 +80,7 @@ object BannerManager {
 
     data class Banner(
         val url: String,
-        val image: Texture.Region?,
+        val image: TextureReference?,
     )
 
     class BannerSprite(private val banners: List<Banner>) : Sprite() {
@@ -92,7 +92,7 @@ object BannerManager {
 
 
         init {
-            textureRegion = banners[currentBannerIndex].image
+            texture = banners[currentBannerIndex].image
             alpha = 0f
         }
 
@@ -115,7 +115,7 @@ object BannerManager {
                     val banner = banners[currentBannerIndex]
 
                     fadeOut(0.5f).after {
-                        textureRegion = banner.image
+                        texture = banner.image
                         fadeIn(0.5f)
                     }
                 }

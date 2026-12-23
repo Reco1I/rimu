@@ -10,8 +10,9 @@ import com.reco1l.verktex.audio.Sample
 import com.reco1l.verktex.audio.Sounds
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.skinTexture
-import com.reco1l.verktex.texture.storedTexture
 import kotlin.concurrent.Volatile
+import kotlinx.atomicfu.locks.SynchronizedObject
+import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
@@ -116,6 +117,7 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
         get() = Sounds.store(StoryboardLoader.STORE)
 
     private val samples = HashMap<String, Sample>()
+    private val samplesLock = SynchronizedObject()
 
     /**
      * Whether [load] ran to its end since the files were last unloaded.
@@ -163,13 +165,13 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
             scope?.ensureActive()
 
             val key = Storyboard.normalizePath(path)
-            if (synchronized(samples) { key in samples }) {
+            if (synchronized(samplesLock) { key in samples }) {
                 continue
             }
 
             val file = StoryboardLoader.resolveFile(beatmap, path) ?: continue
             val resource = soundStore.loadSampleResource(key, file) ?: continue
-            synchronized(samples) { samples[key] = Sample(resource) }
+            synchronized(samplesLock) { samples[key] = Sample(resource) }
         }
 
         isLoaded = true
@@ -181,13 +183,13 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
         }
 
         val key = Storyboard.normalizePath(path)
-        return if (key in textureStore) storedTexture(key, textureStore) else null
+        return textureStore[key]
     }
 
     /**
      * The sample of the storyboard's file [path], null when it couldn't be loaded.
      */
-    fun sample(path: String): Sample? = synchronized(samples) { samples[Storyboard.normalizePath(path)] }
+    fun sample(path: String): Sample? = synchronized(samplesLock) { samples[Storyboard.normalizePath(path)] }
 
     // The name of the skin's texture for [path], its name without extension, null when the skin has none.
     private fun skinTextureName(path: String): String? {
@@ -200,7 +202,7 @@ class StoryboardResources(private val storyboard: Storyboard, private val beatma
      */
     fun unload() {
         isLoaded = false
-        synchronized(samples) { samples.clear() }
+        synchronized(samplesLock) { samples.clear() }
         Textures.remove(StoryboardLoader.STORE)
         Sounds.remove(StoryboardLoader.STORE)
     }

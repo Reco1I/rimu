@@ -1,7 +1,7 @@
 package com.osudroid.ui.skin
 
 import com.reco1l.verktex.graphics.PixelsSource
-import com.reco1l.verktex.graphics.Texture
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.Textures
 import kotlin.math.sqrt
 
@@ -24,7 +24,7 @@ object DefaultSkin : GameplaySkin {
      * The glow behind judgements, as big as the default `lighting`, made once in code and kept in [Textures],
      * made again if they were unloaded.
      */
-    private fun lightingTexture(): Texture.Region? = Textures[LIGHTING_KEY]
+    private fun lightingTexture(): TextureReference? = Textures[LIGHTING_KEY]
         ?: Textures.load(LIGHTING_KEY, PixelsSource.softDot(SkinDimensions.HIT_LIGHTING.width.toInt(), falloff = 2.5f))
 
     private const val FLASH_KEY = "default-skin:flash"
@@ -34,7 +34,7 @@ object DefaultSkin : GameplaySkin {
      * of a quarter of the circle's size with a glow around it, white for the circle to tint with its colour, made
      * once in code and kept in [Textures], made again if they were unloaded.
      */
-    internal fun flashTexture(): Texture.Region? = Textures[FLASH_KEY]
+    internal fun flashTexture(): TextureReference? = Textures[FLASH_KEY]
         ?: Textures.load(FLASH_KEY, glowSource(SkinDimensions.HIT_CIRCLE_FLASH.width.toInt(), core = 0.3f))
 
     // A white disc solid out to core (of its radius), then fading out quadratically to its edge.

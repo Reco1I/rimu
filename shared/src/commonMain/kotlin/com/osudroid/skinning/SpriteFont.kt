@@ -27,7 +27,7 @@ open class SpriteFont(private val skinFont: SkinFont) : TextureText(mutableMapOf
      * legacy sprite texts do. Other characters keep their own width, or the one [others] gives them.
      */
     fun useFixedDigitWidth(others: Map<Char, Float> = emptyMap()) {
-        val digitWidth = characters['5']?.displayWidth ?: 0f
+        val digitWidth = characters['5']?.region?.displayWidth ?: 0f
 
         fixedCharWidths = buildMap {
             for (c in '0'..'9') {

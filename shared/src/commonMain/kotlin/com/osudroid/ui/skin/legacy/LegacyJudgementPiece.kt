@@ -2,12 +2,10 @@ package com.osudroid.ui.skin.legacy
 
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.game.HitResult
-import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.skinFrames
+import com.osudroid.skinning.skinSingleFrame
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.math.Easing
-import com.reco1l.verktex.texture.FramesReference
-import com.reco1l.verktex.texture.Textures
 import com.osudroid.ui.skin.JudgementPiece
 import com.reco1l.verktex.ui.AnimatedSprite
 import com.reco1l.verktex.ui.TransformSequence
@@ -25,7 +23,7 @@ import kotlin.random.Random
 class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
 
     private val sprite = AnimatedSprite(
-        if (textureName in ANIMATED) skinFrames(textureName, orStatic = true) else StaticSkinTexture(textureName),
+        if (textureName in ANIMATED) skinFrames(textureName, orStatic = true) else skinSingleFrame(textureName),
         OsuSkin.current.utils.animationFramerate
     ).also {
         it.origin = Anchor.Center
@@ -53,8 +51,8 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
 
                     fromStart()
                         .scaleTo(baseScale, 0.1f, Easing.InQuad)
-                        .moveToY(-5f)
-                        .moveToY(80f, FADE_OUT_DELAY + FADE_OUT_LENGTH, Easing.InQuad)
+                        .translateToY(-5f)
+                        .translateToY(80f, FADE_OUT_DELAY + FADE_OUT_LENGTH, Easing.InQuad)
 
                     fromStart()
                         .rotateTo(0f)
@@ -121,15 +119,4 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         // The judgements a skin can animate.
         val ANIMATED = setOf("hit0", "hit50", "hit100", "hit100k", "hit300", "hit300k", "hit300g")
     }
-}
-
-/**
- * The skin texture named [name] as the only frame, following it as the skin changes.
- */
-private data class StaticSkinTexture(val name: String) : FramesReference.Lookup() {
-
-    override val revision: Int
-        get() = Textures.revision + SkinTextures.revision
-
-    override fun lookup() = listOfNotNull(SkinTextures[name])
 }

@@ -4,7 +4,6 @@ import com.osudroid.online.model.toModel
 import com.osudroid.online.api.ApiResult
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
-import com.reco1l.verktex.texture.reference
 import com.osudroid.skinning.skinTexture
 import com.osudroid.BeatmapSelection
 import com.reco1l.verktex.data.Background
@@ -485,7 +484,7 @@ class SongSelectLeaderboard : LinearContainer() {
             if (avatarSprite != null) {
                 val avatarUrl = data.avatarUrl
 
-                avatarSprite.texture = (if (avatarUrl != null) CachedTextures[avatarUrl] else null)?.reference ?: skinTexture("offline-avatar")
+                avatarSprite.texture = (if (avatarUrl != null) CachedTextures[avatarUrl] else null) ?: skinTexture("offline-avatar")
             }
 
             scoreText.text = formatString("%,d", data.score)

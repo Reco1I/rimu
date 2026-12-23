@@ -175,7 +175,7 @@ class FollowPointPool {
             fp.transformsAt(fadeInTime) {
                 fadeIn(endFadeInTime)
                 scaleTo(scale, endFadeInTime, Easing.OutQuad)
-                moveTo(pointEndX, pointEndY, endFadeInTime, Easing.OutQuad)
+                translateTo(pointEndX, pointEndY, endFadeInTime, Easing.OutQuad)
 
                 delay(fadeOutTime - fadeInTime)
                 fadeOut(endFadeInTime)

@@ -227,7 +227,7 @@ class SettingsMenu(private val initialSection: SettingsSection? = null) : Scaffo
             part.translationY = 32f.dip
             part.transformSequence(0.05f + index * 0.05f) {
                 fadeIn(0.4f, Easing.OutCubic)
-                moveToY(0f, 0.55f, Easing.OutCubic)
+                translateToY(0f, 0.55f, Easing.OutCubic)
             }
         }
     }

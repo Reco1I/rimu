@@ -7,7 +7,6 @@ import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.CachedTextures
 import com.reco1l.verktex.Platform
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.texture.Textures
 import kotlinx.coroutines.Job
@@ -17,6 +16,7 @@ import com.osudroid.utils.MD5Calculator
 import com.osudroid.online.downloadTo
 import com.osudroid.online.httpClient
 import com.reco1l.verktex.Logger
+import com.reco1l.verktex.texture.TextureReference
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.launch
 import com.osudroid.OsuGame
@@ -132,13 +132,13 @@ object BeatmapCovers {
     /**
      * The cover at [url] if it's loaded.
      */
-    fun loaded(url: String): Texture.Region? = CachedTextures.store[CachedTextures.keyOf(url)]
+    fun loaded(url: String): TextureReference? = CachedTextures.store[CachedTextures.keyOf(url)]
 
     /**
      * Downloads the cover at [url] if it isn't cached and loads it, giving it to [onLoaded] on the update
      * thread, or null if it couldn't be loaded. Cancelling the job before skips it.
      */
-    fun load(url: String, onLoaded: (Texture.Region?) -> Unit): Job = OsuGame.scope.launch {
+    fun load(url: String, onLoaded: (TextureReference?) -> Unit): Job = OsuGame.scope.launch {
         val file = GameFolders.cachePath.toPath() / MD5Calculator.getStringMD5(url)
 
         if (!Platform.fileSystem.exists(file)) {

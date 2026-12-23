@@ -86,7 +86,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         circlePiece.setCircleColor(comboColor)
         circlePiece.scale = objectScale
         circlePiece.alpha = 0f
-        circlePiece.setPosition(position.x, position.y)
+        circlePiece.setPosition(playfieldPosition.x, playfieldPosition.y)
 
         var comboNum = circle.indexInCurrentCombo + 1
         if (OsuSkin.current.utils.limitComboTextLength) {
@@ -129,7 +129,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         approachCircle.color = comboColor.rgb
         approachCircle.scale = objectScale * approachCircleStartScale
         approachCircle.alpha = 0f
-        approachCircle.setPosition(position.x, position.y)
+        approachCircle.setPosition(playfieldPosition.x, playfieldPosition.y)
         approachCircle.isVisible = appearance.isApproachCircleVisible
 
         if (!approachCircle.isVisible) {
@@ -166,7 +166,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         applyState(if (judgement != null && judgement != "hit0") ArmedState.Hit else ArmedState.Miss)
 
         if (judgement != null) {
-            showJudgement(judgement, position.x, position.y, objectScale, comboColor)
+            showJudgement(judgement, playfieldPosition.x, playfieldPosition.y, objectScale, comboColor)
         }
     }
 
@@ -226,7 +226,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
             startHit = true
             successfulHit = abs(hitOffset).toDouble() <= mehWindow
             // Remove circle and register hit in update thread
-            judgement = judgements.onCircleJudged(id, hitOffset, position, endsCombo)
+            judgement = judgements.onCircleJudged(id, hitOffset, playfieldPosition, endsCombo)
             if (successfulHit) {
                 playHitSamples()
             }
@@ -269,7 +269,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         startHit = true
 
         judgements.registerAccuracy(HitObjectType.Normal, hitObject.hitWindow!!.mehWindow / 1000 + 1)
-        judgement = judgements.onCircleJudged(id, 10f, position, false)
+        judgement = judgements.onCircleJudged(id, 10f, playfieldPosition, false)
         removeFromScene()
     }
 

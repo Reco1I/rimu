@@ -285,12 +285,12 @@ sealed class GameplayMenuOverlay(protected val player: Player, title: CharSequen
         info.translationX = (-48f).dip
         info.transformSequence {
             fadeIn(0.4f, Easing.OutCubic)
-            moveToX(0f, 0.55f, Easing.OutCubic)
+            translateToX(0f, 0.55f, Easing.OutCubic)
         }
 
         buttonsScroll.translationX = 64f.dip
         buttonsScroll.transformSequence {
-            moveToX(0f, 0.55f, Easing.OutCubic)
+            translateToX(0f, 0.55f, Easing.OutCubic)
         }
 
         // The buttons come in one after another; their own translation is the wheel's.

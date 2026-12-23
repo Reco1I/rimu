@@ -636,7 +636,7 @@ class SongSelect : Scene() {
             child.translationX = (-BUTTON_SLIDE_DISTANCE).dip
             child.transformSequence(0.1f + index++ * BUTTON_STAGGER) {
                 fadeIn(0.3f, Easing.OutQuart)
-                moveToX(0f, 0.45f, Easing.OutQuart)
+                translateToX(0f, 0.45f, Easing.OutQuart)
             }
         }
 

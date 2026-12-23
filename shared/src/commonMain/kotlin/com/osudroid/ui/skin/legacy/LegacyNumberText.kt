@@ -51,5 +51,5 @@ class LegacyNumberText(private val skinFont: SkinFont) : NumberText() {
     override fun useFixedDigitWidth() = font.useFixedDigitWidth()
 
     override val digitHeight: Float
-        get() = SkinTextures[skinFont, "0"]?.displayHeight ?: 0f
+        get() = SkinTextures[skinFont, "0"]?.region?.displayHeight ?: 0f
 }

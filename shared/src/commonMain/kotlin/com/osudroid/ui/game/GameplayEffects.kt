@@ -53,13 +53,13 @@ class FlashLightEntity(flashlight: ModFlashlight) : Container(), GameplayOverlay
     }
 
     private val dimLayer = Box().also {
-        val texture = mainSprite.textureRegion
+        val region = mainSprite.texture?.region
 
         it.origin = Anchor.Center
         it.scale = FLASHLIGHT_BASE_SIZE
         it.color = Colors.Black
         it.alpha = 0f
-        it.setSize(texture?.displayWidth ?: 0f, texture?.displayHeight ?: 0f)
+        it.setSize(region?.displayWidth ?: 0f, region?.displayHeight ?: 0f)
         +it
     }
 

@@ -7,7 +7,6 @@ import com.osudroid.multiplayer.MultiplayerClient
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
 import com.reco1l.verktex.data.Colors
-import com.reco1l.verktex.texture.reference
 import com.osudroid.game.play.PlayerLoader
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
@@ -32,7 +31,6 @@ import com.osudroid.ui.scenes.songselect.SongSelect
 import com.osudroid.utils.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.BuiltIn
-import com.reco1l.verktex.texture.TextureReference
 import kotlin.random.Random
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.ui.ParticleSystem
@@ -92,6 +90,7 @@ import kotlin.math.*
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.texture.lookupTexture
 import com.osudroid.library.LibraryManager
 import com.osudroid.ui.scenes.multi.LobbyScene
 import kotlinx.coroutines.launch
@@ -247,7 +246,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 width = fill()
                 height = fill()
                 // Font Awesome's solid star, as the fountains' stars.
-                textureReference = GlyphTexture(FAIcon.Star, FOUNTAIN_STAR_SIZE)
+                texture = glyphTexture(FAIcon.Star, FOUNTAIN_STAR_SIZE)
             }
 
             // The intro's white flash, see playIntro.
@@ -532,7 +531,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             translationY = (-20f).dip
             transformSequence {
                 fadeIn(0.4f, Easing.OutCubic)
-                moveToY(0f, 0.55f, Easing.OutCubic)
+                translateToY(0f, 0.55f, Easing.OutCubic)
             }
         }
         listOf(logo, menuContainer).forEachIndexed { index, part ->
@@ -541,7 +540,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             part.translationY = 32f.dip
             part.transformSequence(0.05f + index * 0.05f) {
                 fadeIn(0.4f, Easing.OutCubic)
-                moveToY(0f, 0.55f, Easing.OutCubic)
+                translateToY(0f, 0.55f, Easing.OutCubic)
             }
         }
     }
@@ -626,7 +625,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         topBar.translationY = (-20f).dip
         topBar.transformSequence(impact + 0.2f) {
             fadeIn(0.4f, Easing.OutCubic)
-            moveToY(0f, 0.55f, Easing.OutCubic)
+            translateToY(0f, 0.55f, Easing.OutCubic)
         }
     }
 
@@ -885,8 +884,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 private fun Random.nextFloat(from: Float, until: Float) = from + nextFloat() * (until - from)
 
 /**
- * A glyph of Font Awesome's solid font at [size], as a texture: its region in the font's atlas.
+ * A glyph of Font Awesome's solid font at [size], as a texture: its image in the font's atlas.
  */
-private class GlyphTexture(private val codePoint: Int, private val size: Dimension.Fixed) : TextureReference.Lookup() {
-    override fun lookup() = BuiltIn.Fonts.FontAwesomeIconSolid[size][codePoint].region
-}
+private fun glyphTexture(codePoint: Int, size: Dimension.Fixed) =
+    lookupTexture { BuiltIn.Fonts.FontAwesomeIconSolid[size][codePoint].reference }

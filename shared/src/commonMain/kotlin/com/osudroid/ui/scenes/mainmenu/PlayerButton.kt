@@ -1,6 +1,5 @@
 package com.osudroid.ui.scenes.mainmenu
 
-import com.reco1l.verktex.texture.reference
 import com.osudroid.skinning.CachedTextures
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
@@ -127,7 +126,7 @@ class PlayerButton : ClickableContainer() {
             avatarSprite.texture = if (!avatarLoaded || avatarUri.isEmpty()) {
                 skinTexture("emptyavatar")
             } else {
-                CachedTextures[avatarUri]?.reference ?: skinTexture("emptyavatar")
+                CachedTextures[avatarUri] ?: skinTexture("emptyavatar")
             }
         }
 

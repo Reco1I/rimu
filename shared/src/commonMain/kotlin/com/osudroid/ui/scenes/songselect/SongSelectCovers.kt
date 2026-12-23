@@ -10,6 +10,7 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.settings.Settings
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.TextureStore
 import com.reco1l.verktex.texture.Textures
 import kotlinx.coroutines.Dispatchers
@@ -68,7 +69,7 @@ object SongSelectCovers {
     private class Entry {
         var references = 0
         var job: Job? = null
-        val waiting = mutableListOf<(Texture.Region?) -> Unit>()
+        val waiting = mutableListOf<(TextureReference?) -> Unit>()
     }
 
     private val entries = HashMap<String, Entry>()
@@ -90,7 +91,7 @@ object SongSelectCovers {
      * with null if it couldn't be. Returns it when it's already loaded, without calling [onLoaded]. Each call is followed
      * by one to [release] once the cover isn't shown anymore.
      */
-    fun acquire(path: String, onLoaded: (Texture.Region?) -> Unit): Texture.Region? {
+    fun acquire(path: String, onLoaded: (TextureReference?) -> Unit): TextureReference? {
         val entry = entries.getOrPut(path) { Entry() }
         entry.references++
         unused.remove(path)
@@ -112,7 +113,7 @@ object SongSelectCovers {
      * Stops showing the cover of the background at [path]. One no panel waits for anymore isn't loaded, and one loaded is
      * kept a while, see [MAX_UNUSED].
      */
-    fun release(path: String, onLoaded: (Texture.Region?) -> Unit) {
+    fun release(path: String, onLoaded: (TextureReference?) -> Unit) {
         val entry = entries[path] ?: return
         entry.waiting -= onLoaded
 
@@ -191,17 +192,17 @@ object SongSelectCovers {
             }
             entry.job = null
 
-            val region = source?.let { store.load(path, it) }
+            val texture = source?.let { store.load(path, it) }
             val waiting = entry.waiting.toList()
             entry.waiting.clear()
 
-            if (region == null) {
+            if (texture == null) {
                 // Nothing to keep: the panels waiting for it show none, and release it later.
                 failed += path
                 waiting.forEach { it(null) }
                 return@withContext
             }
-            waiting.forEach { it(region) }
+            waiting.forEach { it(texture) }
         }
     }
 

@@ -44,7 +44,7 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.TextInput
-import com.reco1l.verktex.ui.moveTo
+import com.reco1l.verktex.ui.translateTo
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
@@ -251,7 +251,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
             isExpanded = true
 
             content.clearTransforms()
-            content.moveTo(0f, 0f, 0.4f, Easing.OutExpo)
+            content.translateTo(0f, 0f, 0.4f, Easing.OutExpo)
 
             dismissArea.apply {
                 clearTransforms()
@@ -276,7 +276,7 @@ class RoomChat(private val client: MultiplayerClient) : Container() {
             if (immediate) {
                 content.translationY = BODY_HEIGHT.dip
             } else {
-                content.moveTo(0f, BODY_HEIGHT.dip.toPixels(), 0.4f, Easing.OutExpo)
+                content.translateTo(0f, BODY_HEIGHT.dip.toPixels(), 0.4f, Easing.OutExpo)
             }
         }
     }

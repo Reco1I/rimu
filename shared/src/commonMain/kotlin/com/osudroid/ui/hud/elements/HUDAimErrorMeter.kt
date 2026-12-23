@@ -11,7 +11,7 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.container
-import com.reco1l.verktex.ui.moveTo
+import com.reco1l.verktex.ui.translateTo
 import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.shape.circle
 
@@ -218,7 +218,7 @@ class HUDAimErrorMeter : HUDElement() {
             hasAveragePosition = true
         }
 
-        averageMarker.moveTo(
+        averageMarker.translateTo(
             averagePositionX * SIZE,
             averagePositionY * SIZE,
             AVERAGE_MARKER_MOVE_DURATION,

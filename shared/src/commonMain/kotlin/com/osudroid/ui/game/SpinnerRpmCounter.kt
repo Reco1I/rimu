@@ -100,11 +100,11 @@ class SpinnerRpmCounter {
 
         container.transformsAt(startTime) {
             fadeIn(SLIDE_DURATION)
-                .moveToY(0f, SLIDE_DURATION, Easing.OutQuint) }
+                .translateToY(0f, SLIDE_DURATION, Easing.OutQuint) }
 
         container.transformsAt(endTime) {
             fadeOut(SLIDE_DURATION)
-                .moveToY(HIDE_OFFSET, SLIDE_DURATION, Easing.OutQuint) }
+                .translateToY(HIDE_OFFSET, SLIDE_DURATION, Easing.OutQuint) }
 
         scene += screen
     }

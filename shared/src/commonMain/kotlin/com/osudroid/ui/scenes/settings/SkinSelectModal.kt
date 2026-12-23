@@ -20,9 +20,9 @@ import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.Component
@@ -156,7 +156,7 @@ class SkinSelectModal(
                 jsonText = readText(name, SkinConfigurationLoader.JSON_FILE),
                 iniText = readText(name, SkinConfigurationLoader.INI_FILE),
             )
-            val textures = listOf(
+            val names = listOf(
                 HIT_CIRCLE to "hitcircle",
                 OVERLAY to "hitcircleoverlay",
                 NUMBER to "${configuration.fonts.hitCirclePrefix}-1",
@@ -164,7 +164,7 @@ class SkinSelectModal(
             )
 
             // Decoded here, uploaded on the draw thread.
-            val sources = textures.mapNotNull { (part, texture) ->
+            val sources = names.mapNotNull { (part, texture) ->
                 findTexture(name, texture)?.let { (path, density) ->
                     Platform.provider.createTextureSource(path, true)?.let { part to (it to density) }
                 }
@@ -175,11 +175,11 @@ class SkinSelectModal(
                 if (!isShown) {
                     return@scheduleOnDraw
                 }
-                val regions = sources.mapNotNull { (part, source) ->
+                val textures = sources.mapNotNull { (part, source) ->
                     store.load("$name/$part", source.first, density = source.second)?.let { part to it }
                 }.toMap()
 
-                val preview = SkinPreview(configuration.comboColors.resolved.first(), regions)
+                val preview = SkinPreview(configuration.comboColors.resolved.first(), textures)
                 Verktex.scheduleOnUpdate { onPreviewLoaded(name, preview) }
             }
         }
@@ -213,7 +213,7 @@ class SkinSelectModal(
      * What a card shows of a skin: its first combo color and the textures it has of [HIT_CIRCLE],
      * [OVERLAY], [NUMBER] and [CURSOR].
      */
-    private class SkinPreview(val comboColor: Color4, val regions: Map<String, Texture.Region>)
+    private class SkinPreview(val comboColor: Color4, val textures: Map<String, TextureReference>)
 
 
     /**
@@ -307,13 +307,13 @@ class SkinSelectModal(
                 setPosition(offsetX, offsetY)
             }
 
-            val regions = preview.regions
-            val circle = regions[HIT_CIRCLE]
+            val textures = preview.textures
+            val circle = textures[HIT_CIRCLE]
 
             if (circle != null) {
                 stage += Sprite(circle).placeAt().apply { color = preview.comboColor.rgb }
-                regions[NUMBER]?.let { stage += Sprite(it).placeAt() }
-                regions[OVERLAY]?.let { stage += Sprite(it).placeAt() }
+                textures[NUMBER]?.let { stage += Sprite(it).placeAt() }
+                textures[OVERLAY]?.let { stage += Sprite(it).placeAt() }
             } else {
                 stage += DefaultMainCirclePiece(hasNumber = true).apply {
                     placeAt()
@@ -323,7 +323,7 @@ class SkinSelectModal(
             }
 
             // Placed at the circle's lower right, as if aiming at it.
-            val cursor = regions[CURSOR]?.let { Sprite(it) } ?: DefaultCursorPiece()
+            val cursor = textures[CURSOR]?.let { Sprite(it) } ?: DefaultCursorPiece()
             stage += cursor.placeAt(SkinDimensions.HIT_CIRCLE.width * 0.35f, SkinDimensions.HIT_CIRCLE.height * 0.35f)
         }
     }

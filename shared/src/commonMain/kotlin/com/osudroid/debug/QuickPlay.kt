@@ -13,6 +13,7 @@ import com.osudroid.mods.ModAutoplay
 import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
+import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 import com.osudroid.library.LibraryManager
 

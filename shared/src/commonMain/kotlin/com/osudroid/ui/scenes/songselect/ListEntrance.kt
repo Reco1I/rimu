@@ -63,7 +63,7 @@ class ListEntrance(private val list: RecyclerContainer<*, *>, private val fromLe
         component.translationX = 0f.px
         component.transformSequence {
             fadeTo(1f)
-            moveToX(0f)
+            translateToX(0f)
         }
     }
 
@@ -94,7 +94,7 @@ class ListEntrance(private val list: RecyclerContainer<*, *>, private val fromLe
             // hiding transforms started when it was bound would start after the entrance's and replace them.
             component.transformSequence(max(0f, rank * STAGGER - elapsed)) {
                 fadeIn(FADE_DURATION, Easing.OutQuad)
-                moveToX(0f, SWIPE_DURATION, Easing.OutQuint)
+                translateToX(0f, SWIPE_DURATION, Easing.OutQuint)
             }
         }
         pending.clear()
@@ -113,7 +113,7 @@ class ListEntrance(private val list: RecyclerContainer<*, *>, private val fromLe
         component.translationX = offset.px
         component.transformSequence {
             fadeTo(0f)
-            moveToX(offset)
+            translateToX(offset)
         }
         pending += component
     }

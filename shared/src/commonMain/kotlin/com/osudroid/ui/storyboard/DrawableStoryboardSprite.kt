@@ -58,7 +58,7 @@ open class DrawableStoryboardSprite : Sprite() {
         this.texture = texture
 
         // Its own size, whatever the size of its layer.
-        val region = texture?.resolve()
+        val region = texture?.region
         setSize(region?.displayWidth ?: 0f, region?.displayHeight ?: 0f)
 
         anchor = Anchor.TopLeft
@@ -130,8 +130,8 @@ open class DrawableStoryboardSprite : Sprite() {
 
         transformsAt(start) {
             when (command.property) {
-                StoryboardProperty.X -> moveToX(command.endFloat, duration, easing).from(command.startFloat).looped()
-                StoryboardProperty.Y -> moveToY(command.endFloat, duration, easing).from(command.startFloat).looped()
+                StoryboardProperty.X -> translateToX(command.endFloat, duration, easing).from(command.startFloat).looped()
+                StoryboardProperty.Y -> translateToY(command.endFloat, duration, easing).from(command.startFloat).looped()
                 StoryboardProperty.Rotation -> rotateTo(command.endFloat, duration, easing).from(command.startFloat).looped()
                 StoryboardProperty.Alpha -> fadeTo(command.endFloat, duration, easing).from(command.startFloat).looped()
 

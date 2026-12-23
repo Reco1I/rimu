@@ -150,16 +150,16 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
         val url = set.thumbnail
 
         if (url == null) {
-            cover.textureRegion = null
+            cover.texture = null
             return
         }
 
-        cover.textureRegion = BeatmapCovers.loaded(url)
+        cover.texture = BeatmapCovers.loaded(url)
 
-        if (cover.textureRegion == null) {
-            coverJob = BeatmapCovers.load(url) { region ->
+        if (cover.texture == null) {
+            coverJob = BeatmapCovers.load(url) { texture ->
                 if (this.set?.id == set.id) {
-                    cover.textureRegion = region
+                    cover.texture = texture
                 }
             }
         }
@@ -171,7 +171,7 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
     fun release(unloadCover: Boolean) {
         coverJob?.cancel()
         coverJob = null
-        cover.textureRegion = null
+        cover.texture = null
 
         if (unloadCover) {
             set?.thumbnail?.let(BeatmapCovers::unload)

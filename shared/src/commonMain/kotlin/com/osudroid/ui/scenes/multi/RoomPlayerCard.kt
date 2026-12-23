@@ -7,7 +7,6 @@ import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.multiplayer.MultiplayerClient
 
 import com.reco1l.verktex.data.Color3
-import com.reco1l.verktex.texture.reference
 import com.reco1l.verktex.texture.TextureReference
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Background
@@ -352,7 +351,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
             val loadedTexture = CachedTextures.store[CachedTextures.keyOf(avatarUrl)]
 
             if (loadedTexture != null) {
-                showAvatar(loadedTexture.reference)
+                showAvatar(loadedTexture)
             } else {
                 showAvatar(null)
 
@@ -364,7 +363,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
 
                         withContext(UpdateDispatcher) {
                             if (lastPlayerId == userId) {
-                                showAvatar(CachedTextures[avatarUrl]?.reference)
+                                showAvatar(CachedTextures[avatarUrl])
                             }
                         }
                     } else {

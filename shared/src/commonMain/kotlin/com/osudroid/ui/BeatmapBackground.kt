@@ -12,8 +12,8 @@ import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
-import com.reco1l.verktex.graphics.Texture
 import com.reco1l.verktex.settings.Settings
+import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.Textures
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.CrossfadeSprite
@@ -214,8 +214,12 @@ object BeatmapBackground : Container() {
                 if (shownPath != path) {
                     return@scheduleOnDraw
                 }
-                val region = source?.let { Textures.store("backgrounds").load("background-$keyIndex", it) }
-                crossfadeTo(region ?: SkinTextures["menu-background"], duration)
+                val texture = source?.let { Textures.store("backgrounds").load("background-$keyIndex", it) }
+                if (texture != null) {
+                    // The next one goes to the other key, as this one is still shown while it fades out.
+                    keyIndex = 1 - keyIndex
+                }
+                crossfadeTo(texture ?: SkinTextures["menu-background"], duration)
             }
         }
     }
@@ -229,9 +233,8 @@ object BeatmapBackground : Container() {
         show(BeatmapSelection.beatmap)
     }
 
-    private fun crossfadeTo(region: Texture.Region?, duration: Float) {
-        sprite.crossfadeTo(region, duration)
-        keyIndex = 1 - keyIndex
+    private fun crossfadeTo(texture: TextureReference?, duration: Float) {
+        sprite.crossfadeTo(texture, duration)
 
         // A frame more than the fade, so its last frame is captured.
         changingUntil = TimeSource.Monotonic.markNow() + (duration + 0.05).toDouble().seconds
@@ -301,6 +304,6 @@ object BeatmapBackground : Container() {
     /**
      * The texture shown, or being faded to, null for none.
      */
-    val textureRegion: Texture.Region?
-        get() = sprite.textureRegion
+    val texture: TextureReference?
+        get() = sprite.texture
 }

@@ -180,7 +180,7 @@ class SetupGuide(
             part.translationY = offset.dip
             part.transformSequence(i * 0.05f) {
                 fadeIn(0.4f, Easing.OutCubic)
-                moveToY(0f, 0.55f, Easing.OutCubic)
+                translateToY(0f, 0.55f, Easing.OutCubic)
             }
         }
 
@@ -205,7 +205,7 @@ class SetupGuide(
         page.translationX = (direction * 64f).dip
         page.transformSequence {
             fadeIn(0.3f, Easing.OutQuint)
-            moveToX(0f, 0.4f, Easing.OutQuint)
+            translateToX(0f, 0.4f, Easing.OutQuint)
         }
 
         page.onShown()

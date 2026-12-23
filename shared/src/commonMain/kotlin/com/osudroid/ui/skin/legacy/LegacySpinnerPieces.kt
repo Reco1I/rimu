@@ -84,23 +84,23 @@ class LegacyClassicSpinnerPiece : SpinnerPiece() {
      * their textures changed, as when the skin does, or the window did.
      */
     private fun layoutToBackground(visibleWidth: Float = laidOutVisibleWidth) {
-        val backgroundTexture = spinnerBackground.textureRegion
-        val metreTexture = metreSprite.textureRegion
+        val backgroundRegion = spinnerBackground.texture?.region
+        val metreRegion = metreSprite.texture?.region
 
-        if (isLaidOut && backgroundTexture === laidOutBackground && metreTexture === laidOutMetre && visibleWidth == laidOutVisibleWidth) {
+        if (isLaidOut && backgroundRegion === laidOutBackground && metreRegion === laidOutMetre && visibleWidth == laidOutVisibleWidth) {
             return
         }
         isLaidOut = true
-        laidOutBackground = backgroundTexture
-        laidOutMetre = metreTexture
+        laidOutBackground = backgroundRegion
+        laidOutMetre = metreRegion
         laidOutVisibleWidth = visibleWidth
 
-        spinnerBackground.scale = if (backgroundTexture != null) visibleWidth / backgroundTexture.displayWidth else 1f
+        spinnerBackground.scale = if (backgroundRegion != null) visibleWidth / backgroundRegion.displayWidth else 1f
 
         // The metre matches the background: its own size, so it isn't stretched into the background's when their
         // textures differ, and the background's scale and centre, so both line up. Sized to the screen instead, it
         // would be cut to the height of its layer, the background being taller than the screen.
-        metre.setSize(metreTexture?.displayWidth ?: 0f, metreTexture?.displayHeight ?: 0f)
+        metre.setSize(metreRegion?.displayWidth ?: 0f, metreRegion?.displayHeight ?: 0f)
         metre.scale = spinnerBackground.scaleX
     }
 

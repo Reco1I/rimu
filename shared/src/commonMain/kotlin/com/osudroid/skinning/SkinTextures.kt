@@ -7,11 +7,11 @@ import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.config.SkinFont
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
-import com.reco1l.verktex.graphics.Texture
-import com.reco1l.verktex.texture.FramesReference
+import com.reco1l.verktex.data.Lookup
 import com.reco1l.verktex.texture.TextureReference
 import com.reco1l.verktex.texture.TextureStore
 import com.reco1l.verktex.texture.Textures
+import com.reco1l.verktex.texture.lookupTexture
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.Container
 import com.osudroid.utils.MD5Calculator
@@ -38,7 +38,7 @@ object CachedTextures {
     /**
      * Gets the texture of an already downloaded file, loading it if needed.
      */
-    operator fun get(url: String): Texture.Region? {
+    operator fun get(url: String): TextureReference? {
         val key = keyOf(url)
         val file = GameFolders.cachePath.toPath() / MD5Calculator.getStringMD5(url)
 
@@ -109,7 +109,7 @@ object SkinTextures {
 
     /**
      * Goes up whenever a name may look up another texture than before without [Textures] changing,
-     * such as when the files of the beatmap skin are registered or it's enabled, see [SkinTexture].
+     * such as when the files of the beatmap skin are registered or it's enabled, see [skinTexture].
      */
     var revision = 0
         private set
@@ -127,13 +127,13 @@ object SkinTextures {
      * Gets a skin texture by name, loading it if needed.
      */
     @JvmStatic
-    operator fun get(name: String): Texture.Region? = lookup(name, name)
+    operator fun get(name: String): TextureReference? = lookup(name, name)
 
     /**
      * Gets a texture of a skin font, named with its prefix, loading it if needed.
      */
     @JvmStatic
-    operator fun get(font: SkinFont, name: String): Texture.Region? {
+    operator fun get(font: SkinFont, name: String): TextureReference? {
         return lookup("${font.prefix}-$name".replace("\\", ""), "${font.defaultPrefix}-$name")
     }
 
@@ -141,7 +141,7 @@ object SkinTextures {
      * Gets the frames of an animated skin texture, an empty list if it isn't animated.
      */
     @JvmStatic
-    fun frames(name: String): List<Texture.Region> {
+    fun frames(name: String): List<TextureReference> {
         // Found once for each skin: finding them reads storage (the skin's files, the game's assets), and they're
         // resolved again whenever any texture is loaded, by every component showing them (dozens of follow points).
         // The loader looks them up while the game updates.
@@ -153,7 +153,7 @@ object SkinTextures {
             frameNames[name]
         } ?: findFrames(name).map { it.first }.also { synchronized(frameNamesLock) { frameNames[name] = it } }
 
-        val frames = ArrayList<Texture.Region>(names.size)
+        val frames = ArrayList<TextureReference>(names.size)
         for (i in names.indices) {
             frames += get(names[i]) ?: return frames
         }
@@ -166,8 +166,8 @@ object SkinTextures {
     private val frameNamesLock = SynchronizedObject()
 
     // The frames of the animated texture [name], with the name of each.
-    private fun findFrames(name: String): List<Pair<String, Texture.Region>> {
-        val frames = mutableListOf<Pair<String, Texture.Region>>()
+    private fun findFrames(name: String): List<Pair<String, TextureReference>> {
+        val frames = mutableListOf<Pair<String, TextureReference>>()
 
         // The frames of a beatmap skin replace the whole animation, as its single image does.
         if (BeatmapSkinManager.isSkinEnabled()) {
@@ -371,7 +371,7 @@ object SkinTextures {
             || assetExists("$name.png")
     }
 
-    private fun lookupBeatmap(name: String): Texture.Region? {
+    private fun lookupBeatmap(name: String): TextureReference? {
         if (!BeatmapSkinManager.isSkinEnabled()) {
             return null
         }
@@ -413,7 +413,7 @@ object SkinTextures {
         }
     }
 
-    private fun lookup(customName: String, defaultName: String): Texture.Region? {
+    private fun lookup(customName: String, defaultName: String): TextureReference? {
         if (isHiddenSliderOverlay(defaultName)) {
             return null
         }
@@ -435,21 +435,21 @@ object SkinTextures {
             Logger.w(TAG, "\"$customName\" isn't listed in SkinElements, imported skins won't have it")
         }
 
-        val region = when {
+        val texture = when {
             isOptional(customName) -> null
             else -> loadFromSkin(key, customName)
                 ?: skinFallbacks[customName]?.let { loadFromSkin(key, it) }
                 ?: loadDefault(key, defaultName)
         }
 
-        if (region == null) {
+        if (texture == null) {
             missingTextures += key
         }
 
-        return region
+        return texture
     }
 
-    private fun loadFromSkin(key: String, name: String): Texture.Region? {
+    private fun loadFromSkin(key: String, name: String): TextureReference? {
         skinFile("$name.png")?.let { path ->
             return skinStore.load(key, path, isInternal = false)
         }
@@ -463,7 +463,7 @@ object SkinTextures {
         return null
     }
 
-    private fun loadDefault(key: String, name: String): Texture.Region? {
+    private fun loadDefault(key: String, name: String): TextureReference? {
         val defaultPath = "gfx/$name.png"
 
         // Assets that aren't skinnable, such as UI icons, are at the root.
@@ -556,48 +556,43 @@ object SkinTextures {
     fun isDefaultSkin() = Skins.isDefault
 }
 
-/**
- * Refers to the skin texture named [name], see [SkinTextures.get], following it as the skin or the
- * beatmap skin changes. With a [font], it's that font's texture named so.
- */
-data class SkinTexture(val name: String, val font: SkinFont? = null) : TextureReference.Lookup() {
+// The references made, so that the ones of a name are the same.
+private val followedTextures = HashMap<Pair<SkinFont?, String>, TextureReference>()
+private val followedTexturesLock = SynchronizedObject()
 
-    // Both only go up, so their sum changes whenever either does.
-    override val revision: Int
-        get() = Textures.revision + SkinTextures.revision
-
-    override fun lookup() = if (font != null) SkinTextures[font, name] else SkinTextures[name]
-}
+// Both only go up, so their sum changes whenever either does.
+private fun lookupRevision() = Textures.revision + SkinTextures.revision
 
 /**
- * Refers to the skin texture named [name], following it as the skin changes.
+ * Refers to the skin texture named [name], see [SkinTextures.get], following it as the skin or the beatmap skin changes.
  */
-fun skinTexture(name: String) = SkinTexture(name)
+fun skinTexture(name: String): TextureReference = followedTexture(null, name)
 
 /**
  * Refers to the texture named [name] of the skin font [font], following it as the skin changes.
  */
-fun skinTexture(font: SkinFont, name: String) = SkinTexture(name, font)
+fun skinTexture(font: SkinFont, name: String): TextureReference = followedTexture(font, name)
 
-/**
- * Refers to the frames of the animated skin texture named [name], see [SkinTextures.frames], following
- * them as the skin or the beatmap skin changes. With [orStatic], a skin where it isn't animated gives
- * its single texture as the only frame.
- */
-data class SkinFrames(val name: String, val orStatic: Boolean = false) : FramesReference.Lookup() {
-
-    override val revision: Int
-        get() = Textures.revision + SkinTextures.revision
-
-    override fun lookup(): List<Texture.Region> {
-        val frames = SkinTextures.frames(name)
-
-        return if (orStatic && frames.isEmpty()) listOfNotNull(SkinTextures[name]) else frames
+private fun followedTexture(font: SkinFont?, name: String) = synchronized(followedTexturesLock) {
+    followedTextures.getOrPut(font to name) {
+        lookupTexture(::lookupRevision) { if (font != null) SkinTextures[font, name] else SkinTextures[name] }
     }
 }
 
 /**
- * Refers to the frames of the animated skin texture named [name], following them as the skin changes.
- * With [orStatic], a skin where it isn't animated gives its single texture as the only frame.
+ * Looks up the frames of the animated skin texture named [name], see [SkinTextures.frames], following them as the skin
+ * or the beatmap skin changes. With [orStatic], a skin where it isn't animated gives its single texture as the only
+ * frame.
  */
-fun skinFrames(name: String, orStatic: Boolean = false) = SkinFrames(name, orStatic)
+fun skinFrames(name: String, orStatic: Boolean = false): Lookup<List<TextureReference>> = Lookup(::lookupRevision) {
+    val frames = SkinTextures.frames(name)
+
+    if (orStatic && frames.isEmpty()) listOfNotNull(SkinTextures[name]) else frames
+}
+
+/**
+ * Looks up the skin texture named [name] as the only frame of an animation, following it as the skin changes.
+ */
+fun skinSingleFrame(name: String): Lookup<List<TextureReference>> = Lookup(::lookupRevision) {
+    listOfNotNull(SkinTextures[name])
+}
