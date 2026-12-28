@@ -1,6 +1,8 @@
 package com.osudroid.ui.scenes.mainmenu
 
 import com.osudroid.OsuGame
+import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.graphics.BlendMode
@@ -10,6 +12,7 @@ import com.reco1l.verktex.ui.Canvas
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.round
 
 /**
  * The spectrum of the music playing as osu!lazer's logo visualisation draws it, laid along an edge
@@ -21,7 +24,9 @@ import kotlin.math.min
  * travels along the edge, and bars fall back in proportion to their height, the tall ones fast and
  * the short ones slowly. The bars are drawn [ROUNDS] times, each copy a part of the width further
  * along, translucent and additive: where copies overlap the bars are brighter, the tallest showing
- * fainter past the others. Through kiai sections the bars are twice as tall.
+ * fainter past the others. What overlaps is drawn once, as bright as the copies add up to, rather
+ * than blended a copy at a time, which cost most of a frame on slow GPUs. Through kiai sections the
+ * bars are twice as tall.
  *
  * The bars may reach past the component's height, up to [MAX_LENGTH] times it, which they approach
  * smoothly instead of being cut flat.
@@ -53,6 +58,14 @@ class LinearVisualizer : Canvas() {
 
     // Heights in relative units, 1 filling the height.
     private val amplitudes = FloatArray(BARS)
+
+    // The lengths of the bars drawn, in pixels, and those of the bars sharing a slot.
+    private val lengths = FloatArray(BARS)
+    private val slotLengths = FloatArray(ROUNDS)
+
+    // What 1, 2… overlapping bars add up to, made again when the color changes.
+    private val layerColors = Array(ROUNDS) { Color4.White }
+    private var layersColor: Color3? = null
 
     private var indexOffset = 0
     private var updateTimer = 0f
@@ -115,29 +128,54 @@ class LinearVisualizer : Canvas() {
         }
 
         val step = width / BARS
-        val thickness = min(barThickness.toPixels(), step * 0.75f)
-        val color = this.color
+        // Whole pixels, as the edges of plain rectangles aren't antialiased.
+        val thickness = max(1f, round(min(barThickness.toPixels(), step * 0.75f)))
+        updateLayerColors()
 
-        for (round in 0 until ROUNDS) {
-            val roundOffset = round * BARS / ROUNDS
+        for (i in 0 until BARS) {
+            lengths[i] = round(height * softLimit(amplitudes[i]))
+        }
 
-            for (i in 0 until BARS) {
-                val amplitude = amplitudes[i]
-                if (amplitude < DEAD_ZONE) {
+        for (slot in 0 until BARS) {
+            // The rounds share the bars' slots, so their bars overlap rather than interleave: the
+            // bars of the slot, from the shortest to the tallest.
+            for (round in 0 until ROUNDS) {
+                slotLengths[round] = lengths[(slot + round * BARS / ROUNDS) % BARS]
+            }
+            slotLengths.sort()
+
+            val x = round(step * ((if (reverse) BARS - 1 - slot else slot) + 0.5f) - thickness / 2f)
+            var start = 0f
+
+            // From the end of a bar to the next one's, only the taller ones are left.
+            for (shorter in 0 until ROUNDS) {
+                val end = slotLengths[shorter]
+                if (end <= start) {
                     continue
                 }
 
-                // The rounds share the bars' slots, so their bars overlap rather than interleave.
-                val slot = (i + roundOffset) % BARS
-                val x = step * ((if (reverse) BARS - 1 - slot else slot) + 0.5f)
-                val length = height * softLimit(amplitude)
-
-                if (fromTop) {
-                    renderer.drawLine(x, 0f, x, length, thickness, color)
-                } else {
-                    renderer.drawLine(x, height, x, height - length, thickness, color)
-                }
+                val color = layerColors[ROUNDS - shorter - 1]
+                // Without a radius it's drawn by the color shader, much cheaper per pixel than the
+                // one of boxes and lines.
+                renderer.drawGradientRect(
+                    x, if (fromTop) start else height - end, thickness, end - start,
+                    color, color, color, color
+                )
+                start = end
             }
+        }
+    }
+
+    private fun updateLayerColors() {
+        val color = this.color
+        if (color === layersColor) {
+            return
+        }
+        layersColor = color
+
+        for (i in 0 until ROUNDS) {
+            // An alpha over 1 is multiplied by the component's before it's clamped.
+            layerColors[i] = Color4(color.red, color.green, color.blue, i + 1f)
         }
     }
 
@@ -163,8 +201,6 @@ class LinearVisualizer : Canvas() {
         const val DECAY_PER_MILLISECOND = 0.0024f
 
         const val NON_KIAI_FACTOR = 0.5f
-
-        const val DEAD_ZONE = 0.002f
 
         const val MAX_LENGTH = 2f
     }
