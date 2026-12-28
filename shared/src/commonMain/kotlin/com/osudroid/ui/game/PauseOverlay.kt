@@ -19,10 +19,4 @@ class PauseOverlay(player: Player) :
         }
     }
 
-    override fun addTrailingItems() {
-        addItem(FAIcon.PenRuler, Res.string.gameplay_menu_edit_hud) {
-            SkinSounds["menuhit"]?.play()
-            player.openHUDEditor()
-        }
-    }
 }
