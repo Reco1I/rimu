@@ -788,6 +788,21 @@ private fun graphicsBackendOption(): SettingsOption? {
 }
 
 /**
+ * The multisampling of the window, the engine's own setting ([VerktexSettings.AntiAliasing]), read as it creates the
+ * graphics context. A device without the chosen samples uses the closest it has.
+ */
+private fun antiAliasingOption() = SettingsOption(
+    type = Type.Select,
+    key = "antiAliasing",
+    setting = VerktexSettings.AntiAliasing,
+    title = Res.string.opt_anti_aliasing_title,
+    summary = Res.string.opt_anti_aliasing_summary,
+    entries = Res.array.opt_anti_aliasing_names,
+    entryValues = Res.array.opt_anti_aliasing_values,
+    onChange = { askToRestart(Res.string.opt_anti_aliasing_restart) }
+)
+
+/**
  * Asks to restart the game for a setting the engine only reads when it starts, telling [message] (why, what the change
  * does). The game restarts right away when confirmed, the change waits for the next start otherwise. Hosts that can't
  * restart the game ([OsuGameHost.canRestart]) only tell it.
@@ -869,12 +884,13 @@ private fun uiScaleOption(): SettingsOption {
     )
 }
 
-// The rendering category is left out where the platform has no choice of backend, frame limiter or resolution scale.
-val graphicsSection = listOfNotNull(
+// The backend, the frame limiter and the resolution scale are left out where the platform has no choice of them.
+val graphicsSection = listOf(
     SettingsCategory(title = Res.string.opt_category_interface, options = listOf(uiScaleOption())),
-    listOfNotNull(graphicsBackendOption(), frameLimiterOption(), resolutionScaleOption()).takeIf { it.isNotEmpty() }?.let { options ->
-        SettingsCategory(title = Res.string.opt_category_rendering, options = options)
-    },
+    SettingsCategory(
+        title = Res.string.opt_category_rendering,
+        options = listOfNotNull(graphicsBackendOption(), antiAliasingOption(), frameLimiterOption(), resolutionScaleOption())
+    ),
 )
 
 private fun audioBackendOption(): SettingsOption? {

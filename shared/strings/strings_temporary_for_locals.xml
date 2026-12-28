@@ -58,6 +58,23 @@
         <item>OpenGL</item>
         <item>Vulkan</item>
     </string-array>
+    <string name="opt_anti_aliasing_title">Anti-aliasing</string>
+    <string name="opt_anti_aliasing_summary">Smooths the edges of rotated images and sliders, but increases GPU load and battery usage. Applied after restarting the game.</string>
+    <string name="opt_anti_aliasing_restart">Restart the game to apply the new anti-aliasing. The closest mode the device supports is used.</string>
+    <string-array name="opt_anti_aliasing_names">
+        <item>Off</item>
+        <item>MSAA 2x</item>
+        <item>MSAA 4x</item>
+        <item>MSAA 8x</item>
+    </string-array>
+    <!-- The names of Verktex's AntiAliasing. -->
+    <string-array name="opt_anti_aliasing_values" translatable="false">
+        <item>Off</item>
+        <item>MSAA2x</item>
+        <item>MSAA4x</item>
+        <item>MSAA8x</item>
+    </string-array>
+
     <string name="opt_frame_limiter_title">Frame limiter</string>
     <string name="opt_frame_limiter_summary">Disabling VSync lowers visual latency but greatly increases battery usage and heat</string>
     <!-- Where low latency VSync can be used, see com.reco1l.verktex.Verktex.supportedFrameSyncs. -->
