@@ -75,7 +75,7 @@ class BeatmapListingScene(
 
         override fun download(set: BeatmapSetModel, withVideo: Boolean) {
             val url = BeatmapMirror.selected.download.request(set.id, withVideo)
-            BeatmapDownloader.download(url, set.archiveName(withVideo), set.id)
+            BeatmapDownloader.download(url, set.archiveName(withVideo), set.id, statuses = set.statusesByMD5)
         }
 
         override fun showDetails(set: BeatmapSetModel) = details.show(set)

@@ -213,6 +213,19 @@ class BeatmapStatusCheckerTest {
     }
 
     @Test
+    fun `a status kept from the listing isn't asked for, nor replaces what's known`() {
+        val beatmaps = listOf(local(1, "a"), local(2, "b"))
+        val mirror = Mirror(online(1, "new"))
+        check(beatmaps.take(1), mirror)
+
+        runBlocking { checker(emptyList()).keep(mapOf("a" to RankedStatus.loved, "b" to RankedStatus.loved)) }
+
+        assertEquals(listOf(status(RankedStatus.ranked, hasUpdate = true)), check(beatmaps.take(1), mirror))
+        assertEquals(listOf(status(RankedStatus.loved)), check(beatmaps.drop(1), mirror))
+        assertEquals(listOf(listOf(1L)), mirror.idRequests)
+    }
+
+    @Test
     fun `sets asked for together go in one request, without the ones not waited for anymore`() = runBlocking {
         val mirror = Mirror(online(1, "a"), online(2, "b"), online(3, "c"))
         val checker = checker(listOf(mirror), 200.milliseconds)

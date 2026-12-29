@@ -16,7 +16,14 @@ data class BeatmapSetModel(
     val thumbnail: String?,
     val beatmaps: List<BeatmapModel>,
     val hasVideo: Boolean
-)
+) {
+
+    /**
+     * The status of the set's beatmaps, by the MD5 of their files.
+     */
+    val statusesByMD5
+        get() = beatmaps.mapNotNull { it.md5 }.associateWith { status }
+}
 
 /**
  * Beatmap response model for beatmaps mirrors.
@@ -33,5 +40,10 @@ data class BeatmapModel(
     val lengthSec: Long,
     val circleCount: Int,
     val sliderCount:Int,
-    val spinnerCount: Int
+    val spinnerCount: Int,
+
+    /**
+     * The MD5 of its file, null if the mirror doesn't tell it.
+     */
+    val md5: String? = null
 )

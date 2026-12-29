@@ -106,6 +106,22 @@ class BeatmapStatusChecker(
         }
     }
 
+    /**
+     * Keeps [statuses], by MD5, which a mirror told of the current version of beatmaps without being asked
+     * here, e.g. of a set downloaded from the listing. What's kept already of a beatmap stays.
+     */
+    suspend fun keep(statuses: Map<String, RankedStatus>) = try {
+        val stored = table().get(statuses.keys.toList()).map { it.md5 }
+        val added = (statuses - stored.toSet()).map { (md5, status) -> StoredBeatmapStatus(md5, status.value, md5, now()) }
+
+        table().upsertAll(added)
+        synchronized(lock) { known += added.associateBy { it.md5 } }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.e(TAG, "Couldn't keep the beatmaps' statuses", e)
+    }
+
     private suspend fun request(beatmap: BeatmapInfo): StoredBeatmapStatus? {
         val md5 = beatmap.md5
 

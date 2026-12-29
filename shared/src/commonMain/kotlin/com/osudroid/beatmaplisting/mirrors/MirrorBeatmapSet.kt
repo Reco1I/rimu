@@ -49,6 +49,7 @@ internal class MirrorBeatmapSet(
         @SerialName("count_sliders") val countSliders: Int,
         @SerialName("count_spinners") val countSpinners: Int,
         @SerialName("mode_int") val modeInt: Int = 0,
+        val checksum: String? = null,
     )
 
     fun toModel(thumbnail: String?) = BeatmapSetModel(
@@ -76,6 +77,7 @@ internal class MirrorBeatmapSet(
                 circleCount = it.countCircles,
                 sliderCount = it.countSliders,
                 spinnerCount = it.countSpinners,
+                md5 = it.checksum,
             )
         }.sortedBy(BeatmapModel::starRating),
     )

@@ -6,6 +6,7 @@ import com.osudroid.library.LibraryImport
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.online.DownloadProgress
+import com.osudroid.online.RankedStatus
 import com.osudroid.online.downloadTo
 import com.osudroid.online.httpClient
 import com.osudroid.resources.Res
@@ -95,8 +96,16 @@ object BeatmapDownloader {
      * Downloads the beatmap set archive at [url] and imports it, saving it as [suggestedFilename], or
      * replacing the library's set [replacedDirectory] if it's given. Nothing happens while another set is
      * being downloaded.
+     *
+     * @param statuses The ranked statuses of its beatmaps by MD5, if they're known, so they aren't asked for.
      */
-    fun download(url: String, suggestedFilename: String, beatmapSetId: Long? = null, replacedDirectory: String? = null) {
+    fun download(
+        url: String,
+        suggestedFilename: String,
+        beatmapSetId: Long? = null,
+        replacedDirectory: String? = null,
+        statuses: Map<String, RankedStatus> = emptyMap()
+    ) {
 
         if (isDownloading) {
             return
@@ -130,14 +139,21 @@ object BeatmapDownloader {
                 return@launch
             }
 
-            onDownloadEnd(toast, filename, beatmapSetId, file, replacedDirectory)
+            onDownloadEnd(toast, filename, beatmapSetId, file, replacedDirectory, statuses)
         }
 
         toast.setAction(Res.string.beatmap_downloader_cancel) { download.cancel() }
     }
 
 
-    private suspend fun onDownloadEnd(toast: Notification, filename: String, beatmapSetId: Long?, file: Path, replacedDirectory: String?) {
+    private suspend fun onDownloadEnd(
+        toast: Notification,
+        filename: String,
+        beatmapSetId: Long?,
+        file: Path,
+        replacedDirectory: String?,
+        statuses: Map<String, RankedStatus>
+    ) {
         toast.setAction(null)
         toast.isIndeterminate = true
         toast.text = Res.string.beatmap_downloader_importing.format(filename)
@@ -146,6 +162,11 @@ object BeatmapDownloader {
 
         var imported = false
         try {
+            // Before song select shows the set.
+            if (statuses.isNotEmpty()) {
+                BeatmapStatusChecker.shared.keep(statuses)
+            }
+
             // After the refresh running, if any: they'd scan the same folder.
             if (!LibraryImport.importDownloaded(file, replacedDirectory)) {
                 return
