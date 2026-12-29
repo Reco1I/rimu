@@ -4,9 +4,8 @@ import com.osudroid.mods.implementations.ModCustomSpeed
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.osudroid.ui.scenes.songselect.toModels
-import com.osudroid.online.api.ApiResult
 import com.osudroid.online.api.HttpOnlineApi
-import com.osudroid.online.api.OnlineError
+import com.osudroid.online.api.OnlineException
 import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.scoring.ScoreInfo
 import io.ktor.client.HttpClient
@@ -22,6 +21,11 @@ import io.ktor.http.HttpStatusCode
 import java.io.IOException
 import java.nio.file.Files
 import kotlin.io.encoding.Base64
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -31,7 +35,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
+
+/**
+ * The failure of the request [block] makes.
+ */
+internal suspend fun failureOf(block: suspend () -> Unit): OnlineException {
+    try {
+        block()
+    } catch (e: OnlineException) {
+        return e
+    }
+    throw AssertionError("The request didn't fail")
+}
 
 /**
  * How the game requests the server's API and follows its session, over canned answers.
@@ -84,30 +101,32 @@ class OnlineApiTest {
         assertEquals("http://server/api/v1/users/me", requests.single().first.url.toString())
 
         isOver = true
-        val result = session.request { token -> api { refuse(HttpStatusCode.Unauthorized, "unauthorized") }.profile(token) }
-        assertTrue(result.errorOrNull()!!.isUnauthorized)
+        val failure = failureOf { session.request { token -> api { refuse(HttpStatusCode.Unauthorized, "unauthorized") }.profile(token) } }
+        assertTrue(failure.isUnauthorized)
         assertNull(session.current)
         assertTrue((session.resume("abc") as SessionState.Failed).error.isUnauthorized)
     }
 
     @Test
     fun `failures tell apart a refusal, an unreachable server and an unreadable answer`() = runBlocking {
-        suspend fun error(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) = api(handler = handler).login("a", "b").errorOrNull()!!
+        suspend fun error(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) = failureOf { api(handler = handler).login("a", "b") }
 
-        val refusal = error { refuse(HttpStatusCode.Unauthorized, "wrong_credentials") } as OnlineError.Refused
+        val refusal = error { refuse(HttpStatusCode.Unauthorized, "wrong_credentials") } as OnlineException.Refused
         assertEquals("wrong_credentials", refusal.code)
         assertEquals("Told to the player", refusal.message)
 
-        assertEquals(503, (error { respond("<html>", HttpStatusCode.ServiceUnavailable) } as OnlineError.Network).status)
-        assertTrue(error { throw IOException("down") } is OnlineError.Network)
-        assertTrue(error { respond("<html>") } is OnlineError.InvalidResponse)
+        assertEquals(503, (error { respond("<html>", HttpStatusCode.ServiceUnavailable) } as OnlineException.Network).status)
+        val unreachable = error { throw IOException("down") }
+        assertTrue(unreachable is OnlineException.Network)
+        assertEquals("down", unreachable.cause?.message)
+        assertTrue(error { respond("<html>") } is OnlineException.InvalidResponse)
     }
 
     @Test
     fun `a game built without a server requests nothing`() = runBlocking {
         val server = OnlineServer.at(" ")
         assertTrue(!server.isAvailable)
-        assertTrue(api(server) { respond("") }.banners().errorOrNull() is OnlineError.Refused)
+        assertTrue(failureOf { api(server) { respond("") }.banners() } is OnlineException.Refused)
         assertTrue(requests.isEmpty())
     }
 
@@ -117,8 +136,8 @@ class OnlineApiTest {
         val submission = ScoreInfo().toSubmission("md5", "Ártist - Title", 8f)
         val result = api { respond("""{ "score": ${score(5, 1)}, "beatmapRank": 1, "user": $user }""") }.submitScore("abc", submission, replay.toOkioPath())
 
-        assertEquals(1060000L, result.getOrNull()!!.user.rankedScore)
-        assertNull(result.getOrNull()!!.score.pp)
+        assertEquals(1060000L, result.user.rankedScore)
+        assertNull(result.score.pp)
 
         val (request, body) = requests.single()
         assertEquals(HttpMethod.Post, request.method)
@@ -129,6 +148,31 @@ class OnlineApiTest {
         val sent = Base64.decode(request.headers["Rimu-Score"]!!).decodeToString()
         assertEquals(NetworkJson.encodeToString(submission), sent)
         assertTrue("Ártist" in sent)
+    }
+
+    @Test
+    fun `a request without a session is refused before it's sent`() = runBlocking {
+        val session = OnlineSession { api { respond(user) } }
+
+        assertTrue(failureOf { session.request { fail("It was sent") } } is OnlineException.Refused)
+    }
+
+    @Test
+    fun `a request cancelled isn't a failure of the server`() = runBlocking {
+        val sent = CompletableDeferred<Unit>()
+        var thrown: Throwable? = null
+        val job = launch {
+            try {
+                api { sent.complete(Unit); awaitCancellation() }.score(1)
+            } catch (e: Throwable) {
+                thrown = e
+                throw e
+            }
+        }
+        sent.await()
+        job.cancelAndJoin()
+
+        assertTrue(thrown is CancellationException)
     }
 
     // The server's tests read the same file.
@@ -150,8 +194,8 @@ class OnlineApiTest {
 
     @Test
     fun `a leaderboard lists the player's own score when it's further down`() = runBlocking {
-        suspend fun ranks(own: String) = (api { respond("""{ "scores": [${score(1, 1)}, ${score(2, 2)}], "own": $own }""") }
-            .leaderboard("abc", "md5", LeaderboardSort.Score) as ApiResult.Success).value.toModels().map { it.rank }
+        suspend fun ranks(own: String) = api { respond("""{ "scores": [${score(1, 1)}, ${score(2, 2)}], "own": $own }""") }
+            .leaderboard("abc", "md5", LeaderboardSort.Score).toModels().map { it.rank }
 
         assertEquals(listOf(1, 2), ranks("null"))
         assertEquals(listOf(1, 2), ranks(score(2, 2)))
@@ -160,7 +204,7 @@ class OnlineApiTest {
 
     @Test
     fun `an online score keeps the score the server gave it`() = runBlocking {
-        val score = api { respond(score(1, 1)) }.score(1).getOrNull()!!
+        val score = api { respond(score(1, 1)) }.score(1)
         val info = ScoreInfo.fromOnline(score)
 
         assertSame(info, info.withScoreMultiplier(null))

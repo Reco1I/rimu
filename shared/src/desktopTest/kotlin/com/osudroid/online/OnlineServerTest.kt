@@ -3,7 +3,7 @@ package com.osudroid.online
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.osudroid.online.api.HttpOnlineApi
-import com.osudroid.online.api.OnlineError
+import com.osudroid.online.api.OnlineException
 import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.scoring.ScoreInfo
 import io.ktor.client.HttpClient
@@ -47,7 +47,7 @@ class OnlineServerTest {
         client.post(server.api + "users") { setBody("""{ "username": "$name", "password": "password" }""") }
 
         val refused = session.login(name, "wrong password") as SessionState.Failed
-        assertEquals("wrong_credentials", (refused.error as OnlineError.Refused).code)
+        assertEquals("wrong_credentials", (refused.error as OnlineException.Refused).code)
 
         val logged = session.login(name.uppercase(), "password") as SessionState.LoggedIn
         assertEquals(name, logged.profile.username)
@@ -57,27 +57,27 @@ class OnlineServerTest {
         val score = ScoreInfo(mods = ModHashMap().apply { put(ModHidden()) }, rawScore = 1_000_000, maxCombo = 500, hit300 = 98, hit100 = 2, time = 1765280000000)
         val submission = score.toSubmission(md5, "Artist - Title (Mapper) [Hard]", 8f)
 
-        val submitted = session.request { api.submitScore(it, submission, replay) }.getOrNull()!!
+        val submitted = session.request { api.submitScore(it, submission, replay) }
         assertEquals(1, submitted.beatmapRank)
         assertEquals(score.rank, submitted.score.mark)
         assertEquals(score.accuracy, submitted.score.accuracy, 1e-5f)
-        assertEquals("already_submitted", (session.request { api.submitScore(it, submission, replay) }.errorOrNull() as OnlineError.Refused).code)
+        assertEquals("already_submitted", (failureOf { session.request { api.submitScore(it, submission, replay) } } as OnlineException.Refused).code)
 
-        val leaderboard = session.request { api.leaderboard(it, md5, LeaderboardSort.Score) }.getOrNull()!!
+        val leaderboard = session.request { api.leaderboard(it, md5, LeaderboardSort.Score) }
         assertEquals(submitted.score.id, leaderboard.scores.single().id)
         assertEquals(submitted.score.id, leaderboard.own!!.id)
 
-        val found = ScoreInfo.fromOnline(api.score(submitted.score.id).getOrNull()!!)
+        val found = ScoreInfo.fromOnline(api.score(submitted.score.id))
         assertEquals(score.withScoreMultiplier(null).totalScore, found.totalScore)
         assertEquals(score.time, found.time)
         assertArrayEquals(content, client.get(server.replayUrl(submitted.score.id)).readRawBytes())
         assertTrue(client.get(server.avatarUrl(logged.profile.id)).readRawBytes().isNotEmpty())
         assertTrue(name in client.get(server.profileUrl(logged.profile.id)).readRawBytes().decodeToString())
-        assertTrue(api.banners().getOrNull()!!.isEmpty())
+        assertTrue(api.banners().isEmpty())
 
         assertTrue(OnlineSession { api }.resume(logged.token) is SessionState.LoggedIn)
         api.logout(logged.token)
-        assertTrue(session.request { api.profile(it) }.errorOrNull()!!.isUnauthorized)
+        assertTrue(failureOf { session.request { api.profile(it) } }.isUnauthorized)
     }
 
 }

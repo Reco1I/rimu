@@ -1,7 +1,7 @@
 package com.osudroid.ui.scenes.songselect
 
 import com.osudroid.scoring.ScoreBoardItem
-import com.osudroid.online.api.ApiResult
+import com.osudroid.online.api.OnlineException
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
 import com.osudroid.skinning.skinTexture
@@ -276,16 +276,13 @@ class SongSelectLeaderboard : LinearContainer() {
                         }
 
                         ensureActive()
-                        when (val result = OsuGame.online.leaderboard(beatmapInfo.md5)) {
-                            is ApiResult.Success -> itemModels = result.value.toModels()
-                            is ApiResult.Failure -> {
-                                ensureActive()
-                                withContext(UpdateDispatcher) { showMessage(result.error.message) }
-                                return@launch
-                            }
-                        }
+                        itemModels = OsuGame.online.leaderboard(beatmapInfo.md5).toModels()
                     }
                 }
+            } catch (e: OnlineException) {
+                ensureActive()
+                withContext(UpdateDispatcher) { showMessage(e.message) }
+                return@launch
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 ensureActive()
@@ -344,9 +341,9 @@ class SongSelectLeaderboard : LinearContainer() {
                         withContext(UpdateDispatcher) { Toasts.show(Res.string.online_loadrecord) }
 
                         val online = OsuGame.online
-                        val details = online.score(score.scoreId).getOrNull()
-
-                        if (details == null) {
+                        val details = try {
+                            online.score(score.scoreId)
+                        } catch (_: OnlineException) {
                             withContext(UpdateDispatcher) { Toasts.show("Could not load score") }
                             return@launch
                         }

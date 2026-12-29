@@ -5,7 +5,7 @@ import com.osudroid.mods.implementations.ModCustomSpeed
 import com.osudroid.mods.implementations.ModDifficultyAdjust
 import com.osudroid.mods.implementations.ModFlashlight
 import com.osudroid.ui.skin.default.DefaultJudgementPiece
-import com.osudroid.online.api.ApiResult
+import com.osudroid.online.api.OnlineException
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -301,14 +301,13 @@ abstract class ResultsScene(
         showSubmission(card)
 
         OsuGame.scope.launch {
-            when (val result = OsuGame.online.submit(beatmap, score, replayPath)) {
-                is ApiResult.Success -> with(result.value) {
+            try {
+                with(OsuGame.online.submit(beatmap, score, replayPath)) {
                     card.show(beatmapRank.toLong(), user.rank, user.rankedScore, user.accuracy, user.pp, isPPPending = this.score.pp == null)
                 }
-                is ApiResult.Failure -> {
-                    Toasts.showLong(result.error.message)
-                    card.setFail()
-                }
+            } catch (e: OnlineException) {
+                Toasts.showLong(e.message)
+                card.setFail()
             }
         }
     }

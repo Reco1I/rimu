@@ -1,8 +1,7 @@
 package com.osudroid.online
 
-import com.osudroid.online.api.ApiResult
 import com.osudroid.online.api.OnlineApi
-import com.osudroid.online.api.OnlineError
+import com.osudroid.online.api.OnlineException
 import com.osudroid.online.api.model.OnlineProfile
 import com.reco1l.verktex.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +22,7 @@ sealed interface SessionState {
      */
     class LoggedIn(val profile: OnlineProfile, val token: String) : SessionState
 
-    class Failed(val error: OnlineError) : SessionState
+    class Failed(val error: OnlineException) : SessionState
 }
 
 /**
@@ -49,45 +48,44 @@ class OnlineSession(private val api: () -> OnlineApi) {
      * Logs in as [username], replacing the session.
      */
     suspend fun login(username: String, password: String) = start {
-        when (val result = api().login(username.trim(), password)) {
-            is ApiResult.Success -> SessionState.LoggedIn(result.value.user, result.value.token)
-            is ApiResult.Failure -> SessionState.Failed(result.error)
-        }
+        val response = api().login(username.trim(), password)
+        SessionState.LoggedIn(response.user, response.token)
     }
 
     /**
      * Continues the session of [token].
      */
-    suspend fun resume(token: String) = start {
-        when (val result = api().profile(token)) {
-            is ApiResult.Success -> SessionState.LoggedIn(result.value, token)
-            is ApiResult.Failure -> SessionState.Failed(result.error)
-        }
-    }
+    suspend fun resume(token: String) = start { SessionState.LoggedIn(api().profile(token), token) }
 
-    private suspend fun start(login: suspend () -> SessionState): SessionState {
+    private suspend fun start(login: suspend () -> SessionState.LoggedIn): SessionState {
         _state.value = SessionState.LoggingIn
-        val state = login()
-        if (state is SessionState.Failed) {
-            Logger.w("OnlineSession", "Login failed: ${state.error.message}")
+        val state = try {
+            login()
+        } catch (e: OnlineException) {
+            Logger.w("OnlineSession", "Login failed: ${e.message}")
+            SessionState.Failed(e)
         }
         _state.value = state
         return state
     }
 
     /**
-     * Makes a request with the session's token, failing without one. The session is over once the server says so.
+     * Makes a request with the session's token, refused without one. The session is over once the server says so.
+     *
+     * @throws OnlineException If the request fails.
      */
-    suspend fun <T> request(block: suspend (token: String) -> ApiResult<T>): ApiResult<T> {
-        val session = current ?: return ApiResult.Failure(OnlineError.Refused("You must be logged in"))
-        val result = block(session.token)
-        val error = result.errorOrNull()
+    suspend fun <T> request(block: suspend (token: String) -> T): T {
+        val session = current ?: throw OnlineException.Refused("You must be logged in")
 
-        // Another session may have started meanwhile.
-        if (error != null && error.isUnauthorized && current?.token == session.token) {
-            _state.value = SessionState.Failed(error)
+        try {
+            return block(session.token)
+        } catch (e: OnlineException) {
+            // Another session may have started meanwhile.
+            if (e.isUnauthorized && current?.token == session.token) {
+                _state.value = SessionState.Failed(e)
+            }
+            throw e
         }
-        return result
     }
 
     /**

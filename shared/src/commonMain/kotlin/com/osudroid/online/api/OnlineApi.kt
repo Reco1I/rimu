@@ -12,65 +12,53 @@ import okio.Path
 
 /**
  * Why a request to the server failed.
+ *
+ * @param message What to show the player.
  */
-sealed interface OnlineError {
-
-    /** What to show the player. */
-    val message: String
+sealed class OnlineException(override val message: String, cause: Throwable? = null) : Exception(message, cause) {
 
     /** The server couldn't be reached, or answered an HTTP error of its host ([status]) rather than of its own. */
-    class Network(override val message: String, val status: Int? = null) : OnlineError
+    class Network(message: String, val status: Int? = null, cause: Throwable? = null) : OnlineException(message, cause)
 
     /** The server didn't answer in time. */
-    class Timeout(override val message: String = "Timed out waiting for a response") : OnlineError
+    class Timeout(cause: Throwable? = null) : OnlineException("Timed out waiting for a response", cause)
 
     /** The request was refused, by the server with a [code] or by the game itself before sending it. */
-    class Refused(override val message: String, val code: String? = null) : OnlineError
+    class Refused(message: String, val code: String? = null, cause: Throwable? = null) : OnlineException(message, cause)
 
     /** The server's answer can't be read. */
-    class InvalidResponse(override val message: String) : OnlineError
+    class InvalidResponse(message: String, cause: Throwable? = null) : OnlineException(message, cause)
 
     /** Whether the session isn't valid anymore, so the player has to log in again. */
     val isUnauthorized get() = (this as? Refused)?.code == "unauthorized"
 }
 
 /**
- * A request's result: its value, or why it failed.
- */
-sealed interface ApiResult<out T> {
-
-    class Success<out T>(val value: T) : ApiResult<T>
-
-    class Failure(val error: OnlineError) : ApiResult<Nothing>
-
-    fun getOrNull(): T? = (this as? Success)?.value
-
-    fun errorOrNull(): OnlineError? = (this as? Failure)?.error
-}
-
-/**
  * The server's API, see docs/online-api.md. Requests are made once: retrying is for whoever calls them. The ones made
  * as a player take the token of their session.
+ *
+ * Every request throws an [OnlineException] when it fails, and nothing else but the cancellation of its coroutine:
+ * catch that one, as an uncaught failure ends as an error of the game.
  */
 interface OnlineApi {
 
-    suspend fun login(username: String, password: String): ApiResult<LoginResponse>
+    suspend fun login(username: String, password: String): LoginResponse
 
-    suspend fun logout(token: String): ApiResult<Unit>
+    suspend fun logout(token: String)
 
     /**
      * The player of the session.
      */
-    suspend fun profile(token: String): ApiResult<OnlineProfile>
+    suspend fun profile(token: String): OnlineProfile
 
-    suspend fun submitScore(token: String, score: ScoreSubmission, replay: Path): ApiResult<SubmittedScore>
+    suspend fun submitScore(token: String, score: ScoreSubmission, replay: Path): SubmittedScore
 
     /**
      * The leaderboard of the beatmap of [md5].
      */
-    suspend fun leaderboard(token: String, md5: String, sort: LeaderboardSort): ApiResult<Leaderboard>
+    suspend fun leaderboard(token: String, md5: String, sort: LeaderboardSort): Leaderboard
 
-    suspend fun score(id: Long): ApiResult<OnlineScore>
+    suspend fun score(id: Long): OnlineScore
 
-    suspend fun banners(): ApiResult<List<Banner>>
+    suspend fun banners(): List<Banner>
 }

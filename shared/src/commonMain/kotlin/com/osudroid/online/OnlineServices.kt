@@ -3,10 +3,9 @@ package com.osudroid.online
 import com.osudroid.OsuGame
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.notifications.Notifications
-import com.osudroid.online.api.ApiResult
 import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineApi
-import com.osudroid.online.api.OnlineError
+import com.osudroid.online.api.OnlineException
 import com.osudroid.online.api.model.Banner
 import com.osudroid.online.api.model.Leaderboard
 import com.osudroid.online.api.model.LeaderboardSort
@@ -15,6 +14,7 @@ import com.osudroid.online.api.model.SubmittedScore
 import com.osudroid.scoring.BeatmapLeaderboardScoringMode
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
+import com.reco1l.verktex.Logger
 import com.reco1l.verktex.settings.Settings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -24,7 +24,8 @@ import kotlinx.coroutines.launch
 
 /**
  * The game's online features, reached through [OsuGame.online]: the [session], the submission of scores, the
- * leaderboards and the profile's images, on the server the game was built for ([OnlineServer.current]).
+ * leaderboards and the profile's images, on the server the game was built for ([OnlineServer.current]). Its requests
+ * throw an [OnlineException] when they fail, as [OnlineApi]'s.
  */
 class OnlineServices(
     private val serverProvider: () -> OnlineServer = { OnlineServer.current },
@@ -105,7 +106,7 @@ class OnlineServices(
 
                 is SessionState.Failed -> when {
                     state.error.isUnauthorized -> Settings[OsuSettings.OnlineToken] = ""
-                    state.error is OnlineError.Network || state.error is OnlineError.Timeout -> showConnectionFailure()
+                    state.error is OnlineException.Network || state.error is OnlineException.Timeout -> showConnectionFailure()
                 }
 
                 else -> Unit
@@ -136,7 +137,13 @@ class OnlineServices(
         val token = Settings[OsuSettings.OnlineToken]
         if (token.isNotEmpty()) {
             Settings[OsuSettings.OnlineToken] = ""
-            OsuGame.scope.launch { api.logout(token) }
+            OsuGame.scope.launch {
+                try {
+                    api.logout(token)
+                } catch (e: OnlineException) {
+                    Logger.w("OnlineServices", "The session wasn't ended on the server: ${e.message}")
+                }
+            }
         }
     }
 
@@ -148,31 +155,33 @@ class OnlineServices(
     /**
      * The leaderboard of the beatmap of [md5], ranked as the setting says.
      */
-    suspend fun leaderboard(md5: String): ApiResult<Leaderboard> = request { api.leaderboard(it, md5, leaderboardSort) }
+    suspend fun leaderboard(md5: String): Leaderboard =
+        forgettingEndedSession { session.request { api.leaderboard(it, md5, leaderboardSort) } }
 
     /**
      * Submits [score] on [beatmap] with its replay, see [ScoreSubmitter].
      */
-    suspend fun submit(beatmap: BeatmapInfo, score: ScoreInfo, replayPath: String): ApiResult<SubmittedScore> =
-        submitter.submit(beatmap, score, replayPath).also(::forgetIfUnauthorized)
+    suspend fun submit(beatmap: BeatmapInfo, score: ScoreInfo, replayPath: String): SubmittedScore =
+        forgettingEndedSession { submitter.submit(beatmap, score, replayPath) }
 
     /**
      * The score [id].
      */
-    suspend fun score(id: Long): ApiResult<OnlineScore> = api.score(id)
+    suspend fun score(id: Long): OnlineScore = api.score(id)
 
     /**
      * The banners the main menu shows.
      */
-    suspend fun banners(): ApiResult<List<Banner>> = api.banners()
+    suspend fun banners(): List<Banner> = api.banners()
 
-    private suspend fun <T> request(block: suspend (token: String) -> ApiResult<T>) = session.request(block).also(::forgetIfUnauthorized)
-
-    // The session ended, so it isn't resumed the next time.
-    private fun forgetIfUnauthorized(result: ApiResult<*>) {
-        if (result.errorOrNull()?.isUnauthorized == true && session.current == null) {
+    // Once the session ended, it isn't resumed the next time.
+    private suspend fun <T> forgettingEndedSession(request: suspend () -> T): T = try {
+        request()
+    } catch (e: OnlineException) {
+        if (e.isUnauthorized && session.current == null) {
             Settings[OsuSettings.OnlineToken] = ""
         }
+        throw e
     }
 
     private fun showConnectionFailure() {

@@ -91,35 +91,41 @@ class HttpOnlineApi(private val server: OnlineServer, private val client: HttpCl
     private suspend inline fun <reified T> HttpResponse.decode(): T = NetworkJson.decodeFromString<T>(bodyAsText())
 
     /**
-     * Runs the request [name], turning its exceptions into failures.
+     * Runs the request [name], its failures thrown as [OnlineException]s.
      */
-    private suspend fun <T> request(name: String, block: suspend () -> T): ApiResult<T> = try {
-        if (server.isAvailable) ApiResult.Success(block()) else ApiResult.Failure(OnlineError.Refused("This version of the game has no server"))
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: HttpRequestTimeoutException) {
-        Logger.w(TAG, "$name timed out")
-        ApiResult.Failure(OnlineError.Timeout())
-    } catch (e: ConnectTimeoutException) {
-        ApiResult.Failure(OnlineError.Network("Cannot connect to server"))
-    } catch (e: ResponseException) {
-        ApiResult.Failure(readError(e.response).also { Logger.w(TAG, "$name answered ${e.response.status}: ${it.message}") })
-    } catch (e: SerializationException) {
-        Logger.e(TAG, "$name answered something unreadable", e)
-        ApiResult.Failure(OnlineError.InvalidResponse("Invalid server response"))
-    } catch (e: Exception) {
-        Logger.e(TAG, "$name failed", e)
-        ApiResult.Failure(OnlineError.Network("Cannot connect to server"))
+    private suspend fun <T> request(name: String, block: suspend () -> T): T {
+        if (!server.isAvailable) {
+            throw OnlineException.Refused("This version of the game has no server")
+        }
+
+        try {
+            return block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: HttpRequestTimeoutException) {
+            Logger.w(TAG, "$name timed out")
+            throw OnlineException.Timeout(e)
+        } catch (e: ConnectTimeoutException) {
+            throw OnlineException.Network("Cannot connect to server", cause = e)
+        } catch (e: ResponseException) {
+            throw readError(e).also { Logger.w(TAG, "$name answered ${e.response.status}: ${it.message}") }
+        } catch (e: SerializationException) {
+            Logger.e(TAG, "$name answered something unreadable", e)
+            throw OnlineException.InvalidResponse("Invalid server response", e)
+        } catch (e: Exception) {
+            Logger.e(TAG, "$name failed", e)
+            throw OnlineException.Network("Cannot connect to server", cause = e)
+        }
     }
 
     // An unsuccessful answer without the API's JSON isn't the server's own, e.g. its host's while it's down.
-    private suspend fun readError(response: HttpResponse): OnlineError = try {
-        val error = response.decode<ErrorResponse>().error
-        OnlineError.Refused(error.message, error.code)
+    private suspend fun readError(e: ResponseException): OnlineException = try {
+        val error = e.response.decode<ErrorResponse>().error
+        OnlineException.Refused(error.message, error.code, e)
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        OnlineError.Network("The server answered ${response.status.value}", response.status.value)
+        OnlineException.Network("The server answered ${e.response.status.value}", e.response.status.value, e)
     }
 
     companion object {
