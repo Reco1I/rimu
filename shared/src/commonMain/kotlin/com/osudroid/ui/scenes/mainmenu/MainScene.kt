@@ -647,20 +647,20 @@ class MainScene(playIntro: Boolean = false) : Scene() {
      * one on even beats and the right one on odd ones.
      */
     private fun updateFlashes() {
-        val beatLength = RythimManager.beatLength
+        val beatLength = RhythmManager.beatLength
         if (isExiting || !OsuGame.music.isPlaying || beatLength <= 0.0) {
             return
         }
 
-        val beat = RythimManager.barIndex * 64 + RythimManager.beatIndex
-        if (beat == flashedBeat || beatLength - RythimManager.beatElapsed > FLASH_IN_DURATION * 1000f) {
+        val beat = RhythmManager.barIndex * 64 + RhythmManager.beatIndex
+        if (beat == flashedBeat || beatLength - RhythmManager.beatElapsed > FLASH_IN_DURATION * 1000f) {
             return
         }
         flashedBeat = beat
 
-        val nextBeat = (RythimManager.beatIndex + 1) % RythimManager.beatSignature
+        val nextBeat = (RhythmManager.beatIndex + 1) % RhythmManager.beatSignature
 
-        if (RythimManager.isKiai) {
+        if (RhythmManager.isKiai) {
             flash(if (nextBeat % 2 == 0) leftFlash else rightFlash)
         } else if (nextBeat == 0) {
             flash(leftFlash)
@@ -674,9 +674,9 @@ class MainScene(playIntro: Boolean = false) : Scene() {
      */
     private fun updateFountains(deltaTimeSec: Float) {
         val music = OsuGame.music
-        val isKiai = music.isPlaying && RythimManager.isKiai
+        val isKiai = music.isPlaying && RhythmManager.isKiai
 
-        if (isKiai && !wasKiai && abs(music.position - RythimManager.currentEffectControlPoint.time) < FOUNTAIN_TRIGGER_WINDOW) {
+        if (isKiai && !wasKiai && abs(music.position - RhythmManager.currentEffectControlPoint.time) < FOUNTAIN_TRIGGER_WINDOW) {
             fountainTime = 0f
             fountainBacklog = 0f
 
@@ -747,7 +747,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     override fun onUpdate(clock: FrameClock) {
         val deltaTimeSec = clock.elapsedFrameTime
 
-        RythimManager.onUpdate(deltaTimeSec)
+        RhythmManager.onUpdate(deltaTimeSec)
 
         if (introSettleFrames >= 0 && introSettleFrames-- == 0) {
             startIntro()
@@ -792,11 +792,11 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 
     // A flash lights up as loud as the music is, as osu!lazer's, and fades out over a beat.
     private fun flash(flash: GradientBox) {
-        val isKiai = RythimManager.isKiai
-        val beatLengthSeconds = RythimManager.beatLength.toFloat() / 1000f
+        val isKiai = RhythmManager.isKiai
+        val beatLengthSeconds = RhythmManager.beatLength.toFloat() / 1000f
 
         val multiplier = if (isKiai) FLASH_KIAI_MULTIPLIER else FLASH_MULTIPLIER
-        val intensity = (0.1f + (RythimManager.amplitude - FLASH_DEAD_ZONE) / multiplier).coerceIn(0.1f, 1f)
+        val intensity = (0.1f + (RhythmManager.amplitude - FLASH_DEAD_ZONE) / multiplier).coerceIn(0.1f, 1f)
 
         flash.clearTransforms()
         flash.transformSequence {

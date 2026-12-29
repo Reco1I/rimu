@@ -1,7 +1,7 @@
 package com.osudroid.ui.scenes
 
 import com.osudroid.OsuGame
-import com.osudroid.audio.Status
+import com.osudroid.audio.MusicStatus
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.game.HitResult
 import com.osudroid.resources.Res.string
@@ -357,7 +357,7 @@ class CalibrationScene(
         updateOffsetDisplay()
 
         val music = OsuGame.music
-        wasMusicPlaying = music.status == Status.PLAYING
+        wasMusicPlaying = music.status == MusicStatus.PLAYING
 
         if (wasMusicPlaying) {
             music.pause()

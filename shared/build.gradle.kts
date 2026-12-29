@@ -501,7 +501,7 @@ dependencies {
 
 room3 {
     // Each version's schema, kept in git: the migrations of the database are made from them, see
-    // DATABASE_VERSION in com/osudroid/data/DatabaseManager.kt.
+    // DATABASE_VERSION in com/osudroid/data/OsuDatabase.kt.
     schemaDirectory(layout.projectDirectory.dir("schemas"))
 }
 

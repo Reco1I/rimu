@@ -13,7 +13,7 @@ import kotlin.math.exp
 /**
  * The beat of the song playing in the menu, from the control points of its beatmap.
  */
-object RythimManager {
+object RhythmManager {
 
     /**
      * The current timing control point.
@@ -109,7 +109,7 @@ object RythimManager {
             timingControlPointManager = data.controlPoints.timing
             effectControlPointManager = data.controlPoints.effect
         } catch (e: Exception) {
-            Logger.e("RythimManager", "Failed to load the control points of ${beatmap.path}", e)
+            Logger.e("RhythmManager", "Failed to load the control points of ${beatmap.path}", e)
         }
     }
 

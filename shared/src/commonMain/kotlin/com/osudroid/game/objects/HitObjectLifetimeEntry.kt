@@ -2,7 +2,7 @@ package com.osudroid.game.objects
 
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.game.SliderPath
+import com.osudroid.game.GameplaySliderPath
 import com.reco1l.verktex.math.Path
 import com.reco1l.verktex.ui.lifetime.LifetimeEntry
 
@@ -78,6 +78,6 @@ open class HitObjectLifetimeEntry(
 class SliderLifetimeEntry(
     hitObject: Slider,
     id: Int,
-    val path: SliderPath,
+    val path: GameplaySliderPath,
     val renderPath: Path
 ) : HitObjectLifetimeEntry(hitObject, id)

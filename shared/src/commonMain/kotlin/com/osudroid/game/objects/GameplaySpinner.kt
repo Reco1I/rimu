@@ -31,7 +31,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sign
 import com.osudroid.audio.MusicService
-import com.osudroid.game.Constants
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.ui.game.SpinnerRpmCounter
@@ -116,7 +115,7 @@ class GameplaySpinner(
         laidOutArea = null
 
         // The center of the playfield, where the cursor goes in autoplay.
-        playfieldPosition = Vec2(Constants.MAP_WIDTH / 2f, Constants.MAP_HEIGHT / 2f)
+        playfieldPosition = Vec2(Playfield.WIDTH / 2f, Playfield.HEIGHT / 2f)
 
         this += piece
         loadSequenceSamples()

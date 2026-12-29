@@ -8,7 +8,7 @@ import com.osudroid.library.BeatmapCache
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
-import com.osudroid.game.SliderPath
+import com.osudroid.game.GameplaySliderPath
 import com.osudroid.game.convertSliderPath
 import com.osudroid.game.createSliderRenderPath
 import com.osudroid.resources.Res
@@ -187,7 +187,7 @@ object PlayLoader {
         }
     }
 
-    private fun calculateSliderPaths(playableBeatmap: DroidPlayableBeatmap, scope: CoroutineScope?): Pair<Array<SliderPath>, Array<Path>> {
+    private fun calculateSliderPaths(playableBeatmap: DroidPlayableBeatmap, scope: CoroutineScope?): Pair<Array<GameplaySliderPath>, Array<Path>> {
         val sliders = playableBeatmap.hitObjects.objects.filterIsInstance<Slider>()
 
         val sliderPaths = Array(sliders.size) {

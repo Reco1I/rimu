@@ -21,7 +21,7 @@ import okio.IOException
 import okio.Source
 import com.reco1l.verktex.io.inflatedRaw
 import okio.use
-import com.osudroid.game.Constants
+import com.osudroid.game.Playfield
 
 // Replays before version 10, upstream's: a zip with a single "data" entry, written with Java's object
 // serialization. They're read through com.reco1l.javaserialization, on any platform, and never
@@ -215,8 +215,8 @@ internal fun firstVersionScreenToTrack(point: Vec2, isHardRock: Boolean): Vec2 {
     val y = if (isHardRock) FIRST_VERSION_SCREEN_HEIGHT - point.y else point.y
 
     return Vec2(
-        (point.x - (FIRST_VERSION_SCREEN_WIDTH - FIRST_VERSION_PLAYFIELD_WIDTH) / 2f) * Constants.MAP_WIDTH / FIRST_VERSION_PLAYFIELD_WIDTH,
-        (y - (FIRST_VERSION_SCREEN_HEIGHT - FIRST_VERSION_PLAYFIELD_HEIGHT) / 2f) * Constants.MAP_HEIGHT / FIRST_VERSION_PLAYFIELD_HEIGHT
+        (point.x - (FIRST_VERSION_SCREEN_WIDTH - FIRST_VERSION_PLAYFIELD_WIDTH) / 2f) * Playfield.WIDTH / FIRST_VERSION_PLAYFIELD_WIDTH,
+        (y - (FIRST_VERSION_SCREEN_HEIGHT - FIRST_VERSION_PLAYFIELD_HEIGHT) / 2f) * Playfield.HEIGHT / FIRST_VERSION_PLAYFIELD_HEIGHT
     )
 }
 

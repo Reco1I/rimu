@@ -57,7 +57,7 @@ import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.text.faSolidIcon
-import com.osudroid.ui.scenes.mainmenu.RythimManager
+import com.osudroid.ui.scenes.mainmenu.RhythmManager
 import com.reco1l.verktex.ui.text.text
 import com.osudroid.library.LibraryManager
 import com.osudroid.mods.Mod
@@ -144,7 +144,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             useGameContext()
 
             // Played as the main menu does, which isn't shown here.
-            onEachFrame { RythimManager.onUpdate(it.elapsedFrameTime) }
+            onEachFrame { RhythmManager.onUpdate(it.elapsedFrameTime) }
             if (BeatmapSelection.beatmap == null) {
                 OsuGame.music.next()
             }

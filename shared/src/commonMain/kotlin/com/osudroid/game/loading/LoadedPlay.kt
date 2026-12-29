@@ -10,7 +10,7 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.difficulty.attributes.StandardDifficultyAttributes
 import com.osudroid.difficulty.attributes.TimedDifficultyAttributes
-import com.osudroid.game.SliderPath
+import com.osudroid.game.GameplaySliderPath
 import com.osudroid.storyboard.Storyboard
 import com.osudroid.storyboard.StoryboardResources
 import com.osudroid.utils.ModHashMap
@@ -47,7 +47,7 @@ class LoadedPlay(
     /**
      * The paths of the sliders, in the order of the objects.
      */
-    val sliderPaths: Array<SliderPath>,
+    val sliderPaths: Array<GameplaySliderPath>,
 
     /**
      * The paths the bodies of the sliders are drawn along, in the order of the objects.

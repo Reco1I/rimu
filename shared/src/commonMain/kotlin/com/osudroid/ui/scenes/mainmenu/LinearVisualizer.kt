@@ -99,7 +99,7 @@ class LinearVisualizer : Canvas() {
         // The raw spectrum of a 1024 points FFT, whose bands are half as wide as those of lazer's
         // 512 points: two of them make one of its bars.
         val spectrum = music.spectrum ?: return
-        val multiplier = magnitudeMultiplier * if (RythimManager.isKiai) 1f else NON_KIAI_FACTOR
+        val multiplier = magnitudeMultiplier * if (RhythmManager.isKiai) 1f else NON_KIAI_FACTOR
 
         for (i in 0 until BARS) {
             val band = (i + indexOffset) % BARS

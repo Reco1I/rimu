@@ -19,7 +19,7 @@ import com.osudroid.game.CursorEvent
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.game.samples.GameplaySequenceHitSampleInfo
 import com.osudroid.game.Playfield
-import com.osudroid.game.SliderPath
+import com.osudroid.game.GameplaySliderPath
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
@@ -60,7 +60,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     /**
      * The path of the slider, which the ball follows.
      */
-    private lateinit var path: SliderPath
+    private lateinit var path: GameplaySliderPath
 
     private var objectScale = 1f
     private var hitWindow: HitWindow? = null

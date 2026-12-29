@@ -75,12 +75,12 @@ fun createSliderRenderPath(slider: Slider, scope: CoroutineScope?): Path {
 /**
  * Converts the path of a [Slider] to one that can be used in gameplay, in osu!pixels as the playfield is.
  *
- * @return The converted [SliderPath].
+ * @return The converted [GameplaySliderPath].
  */
-fun convertSliderPath(slider: Slider, scope: CoroutineScope?): SliderPath {
+fun convertSliderPath(slider: Slider, scope: CoroutineScope?): GameplaySliderPath {
     val calculatedPath = slider.path.calculatedPath
     val cumulativeLength = slider.path.cumulativeLength
-    val path = SliderPath(slider.path.pathType, calculatedPath.size)
+    val path = GameplaySliderPath(slider.path.pathType, calculatedPath.size)
 
     for (i in calculatedPath.indices) {
         if (scope != null) {
@@ -99,7 +99,7 @@ fun convertSliderPath(slider: Slider, scope: CoroutineScope?): SliderPath {
  * The path of a slider as gameplay follows it: its points, in osu!pixels relative to the slider's position, and
  * their distance along it.
  */
-class SliderPath(@JvmField val pathType: SliderPathType, anchorPointCount: Int) {
+class GameplaySliderPath(@JvmField val pathType: SliderPathType, anchorPointCount: Int) {
     private val data = FloatArray(anchorPointCount * strip)
     @JvmField
     var anchorCount = 0

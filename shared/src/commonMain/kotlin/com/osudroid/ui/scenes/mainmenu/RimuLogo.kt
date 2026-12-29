@@ -90,12 +90,12 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
     override fun onUpdate(clock: FrameClock) {
         val target = when {
             !playEffects -> 0f
-            !OsuGame.music.isPlaying || RythimManager.beatLength <= 0.0 -> IDLE_GLOW
+            !OsuGame.music.isPlaying || RhythmManager.beatLength <= 0.0 -> IDLE_GLOW
 
             else -> {
                 // Brightest on the beat, dimming until the next one.
-                val progress = (RythimManager.beatElapsed / RythimManager.beatLength).toFloat().coerceIn(0f, 1f)
-                val low = if (RythimManager.isKiai) KIAI_LOW_GLOW else LOW_GLOW
+                val progress = (RhythmManager.beatElapsed / RhythmManager.beatLength).toFloat().coerceIn(0f, 1f)
+                val low = if (RhythmManager.isKiai) KIAI_LOW_GLOW else LOW_GLOW
                 val falloff = 1f - progress
                 low + (1f - low) * falloff * falloff
             }
@@ -112,21 +112,21 @@ class RimuLogo(withEffects: Boolean = true) : Container() {
 
     // A slight growth past a loudness, damped, and a kick on each beat: felt more than seen.
     private fun updatePulse(clock: FrameClock) {
-        val isPlaying = playEffects && OsuGame.music.isPlaying && RythimManager.beatLength > 0.0
-        val kiaiFactor = if (RythimManager.isKiai) KIAI_PULSE_FACTOR else 1f
+        val isPlaying = playEffects && OsuGame.music.isPlaying && RhythmManager.beatLength > 0.0
+        val kiaiFactor = if (RhythmManager.isKiai) KIAI_PULSE_FACTOR else 1f
 
         val amplitudeScale = if (!isPlaying) 1f else
-            1f + max(0f, RythimManager.amplitude - AMPLITUDE_CUTOFF) * AMPLITUDE_GROWTH * kiaiFactor
+            1f + max(0f, RhythmManager.amplitude - AMPLITUDE_CUTOFF) * AMPLITUDE_GROWTH * kiaiFactor
         amplitudeContainer.scale = clock.interpolateFloat(0.1f, amplitudeContainer.scale, amplitudeScale)
 
-        val beat = RythimManager.barIndex * 64 + RythimManager.beatIndex
+        val beat = RhythmManager.barIndex * 64 + RhythmManager.beatIndex
         if (beat == lastBeat) {
             return
         }
         lastBeat = beat
 
         if (isPlaying) {
-            val beatSeconds = RythimManager.beatLength.toFloat() / 1000f
+            val beatSeconds = RhythmManager.beatLength.toFloat() / 1000f
             beatContainer.transformSequence {
                 scaleTo(1f + BEAT_KICK * kiaiFactor, BEAT_IN_DURATION, Easing.OutQuad)
                 then()
