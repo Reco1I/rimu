@@ -1,9 +1,10 @@
 package com.osudroid.ui.skin.default
 
+import com.osudroid.game.rules.JudgementResult
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.ui.skin.JudgementPiece
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Color3
-import com.osudroid.game.HitResult
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.Easing
@@ -16,27 +17,25 @@ import kotlin.random.Random
  *
  * Its size is that of the default `hit300`… textures, so it lines up with the judgements of a texture skin.
  */
-class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
-
-    private val result = HitResult.fromTexture(textureName)
+class DefaultJudgementPiece(judgement: ShownJudgement) : JudgementPiece(judgement) {
 
     private val text = fredokaText(TEXT_SIZE).apply {
-        text = when (result) {
-            HitResult.Great -> "GREAT"
-            HitResult.Ok -> "OK"
-            HitResult.Meh -> "MEH"
-            HitResult.Miss -> "MISS"
-            HitResult.SliderPoint, HitResult.Tick -> ""
+        text = when (judgement.result) {
+            JudgementResult.Great -> "GREAT"
+            JudgementResult.Ok -> "OK"
+            JudgementResult.Meh -> "MEH"
+            JudgementResult.Miss -> "MISS"
+            null -> ""
         }
-        color = colorOf(result)
+        color = colorOf(judgement.result)
     }
 
     // What the animation of the current judgement is played with.
     private var baseScale = 1f
     private var missRotation = 0f
 
-    private val judgementTransitions = stateTransitions<HitResult> {
-        on(HitResult.Miss) {
+    private val judgementTransitions = stateTransitions<ShownJudgement> {
+        on(ShownJudgement.Miss) {
             fadeInFrom(0f, FADE_IN).then(MISS_DURATION - FADE_IN - FADE_OUT).fadeOut(FADE_OUT)
 
             fromStart()
@@ -49,7 +48,7 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
                 .rotateTo(missRotation, MISS_DURATION, Easing.InQuad)
         }
 
-        on(HitResult.SliderPoint, HitResult.Tick) {}
+        on(ShownJudgement.SliderPoint, ShownJudgement.SliderTick) {}
 
         otherwise {
             fadeInFrom(0f, HIT_FADE_IN, Easing.OutQuint).then(HIT_HOLD).fadeOut(FADE_OUT)
@@ -71,7 +70,7 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
     }
 
 
-    override fun play(x: Float, y: Float, result: HitResult, scale: Float, time: Float, spinnerMiss: Boolean): Float {
+    override fun play(x: Float, y: Float, scale: Float, time: Float, spinnerMiss: Boolean): Float {
         clearTransforms()
 
         baseScale = scale
@@ -81,9 +80,9 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         translationY = 0f.px
         rotationZ = 0f
         alpha = 1f
-        this.scale = if (result == HitResult.Miss && !spinnerMiss) scale * 1.6f else scale
+        this.scale = if (judgement == ShownJudgement.Miss && !spinnerMiss) scale * 1.6f else scale
 
-        return judgementTransitions.play(this, result, time)
+        return judgementTransitions.play(this, judgement, time)
     }
 
     internal companion object {
@@ -105,11 +104,11 @@ class DefaultJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         val MEH = Color3("#FFCC22")
         val MISS = Color3("#ED1121")
 
-        fun colorOf(result: HitResult) = when (result) {
-            HitResult.Great, HitResult.SliderPoint, HitResult.Tick -> GREAT
-            HitResult.Ok -> OK
-            HitResult.Meh -> MEH
-            HitResult.Miss -> MISS
+        fun colorOf(result: JudgementResult?) = when (result) {
+            JudgementResult.Great, null -> GREAT
+            JudgementResult.Ok -> OK
+            JudgementResult.Meh -> MEH
+            JudgementResult.Miss -> MISS
         }
     }
 }

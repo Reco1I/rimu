@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.game.replay.ReplayInputSource
 import com.osudroid.mods.implementations.ModAutoplay
 import com.osudroid.mods.ModHashMap
@@ -408,26 +409,19 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         spawned.gameObject.free()
     }
 
-    private fun scoreName(score: Int) = when (score) {
-        300 -> "hit300"
-        100 -> "hit100"
-        50 -> "hit50"
-        else -> "hit0"
-    }
-
 
     //region JudgementListener
 
-    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String? {
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): ShownJudgement? {
         // The objects of a loop share their difficulty, and so their hit window.
         val hitWindow = current.firstOrNull()?.hitObject?.hitWindow ?: return null
-        val score = HitJudging.judge(hitOffset, hitWindow).score
+        val result = HitJudging.judge(hitOffset, hitWindow)
 
-        stage.log(if (score == 0) "Circle missed" else "Circle hit $score, offset ${(hitOffset * 1000).toInt()}ms")
-        return scoreName(score)
+        stage.log(if (result == JudgementResult.Miss) "Circle missed" else "Circle hit ${result.score}, offset ${(hitOffset * 1000).toInt()}ms")
+        return ShownJudgement.of(result)
     }
 
-    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String? {
+    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): ShownJudgement? {
         val name = part.name.lowercase()
 
         // A missed part only breaks the combo.
@@ -437,12 +431,12 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
         }
 
         stage.log("Slider $name hit")
-        return if (part == SliderPart.Tick) "sliderpoint10" else "sliderpoint30"
+        return if (part == SliderPart.Tick) ShownJudgement.SliderTick else ShownJudgement.SliderPoint
     }
 
-    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String? {
+    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): ShownJudgement? {
         stage.log(if (result == JudgementResult.Miss) "Slider missed" else "Slider end, score ${result.score}")
-        return scoreName(result.score)
+        return ShownJudgement.of(result)
     }
 
     override fun onSliderEnd(id: Int) = Unit
@@ -456,9 +450,9 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
     override val combo
         get() = 0
 
-    override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
+    override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): ShownJudgement? {
         stage.log(if (result == JudgementResult.Miss) "Spinner missed" else "Spinner judged ${result.score}")
-        return scoreName(result.score)
+        return ShownJudgement.of(result)
     }
 
     override val isJudging = true

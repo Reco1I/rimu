@@ -1,7 +1,7 @@
 package com.osudroid.ui.skin.legacy
 
+import com.osudroid.game.rules.ShownJudgement
 import com.reco1l.verktex.ui.clearTransforms
-import com.osudroid.game.HitResult
 import com.osudroid.skinning.skinFrames
 import com.osudroid.skinning.skinSingleFrame
 import com.reco1l.verktex.data.Anchor
@@ -14,16 +14,17 @@ import com.osudroid.skinning.config.OsuSkin
 import kotlin.random.Random
 
 /**
- * The judgement of a hit object (300, 100, miss, a slider point…), shown with the skin's texture [textureName], as
+ * The judgement of a hit object (300, 100, miss, a slider point…), shown with the skin's texture for it, as
  * osu!stable shows it (osu!lazer's `LegacyJudgementPieceOld`). Its animation is kept transforms played at the time of
  * the judgement, so seeking shows it as it was.
  *
- * Owned by the hit object it judges, until the object expires, and pooled by texture.
+ * Owned by the hit object it judges, until the object expires, and pooled by judgement.
  */
-class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
+class LegacyJudgementPiece(judgement: ShownJudgement) : JudgementPiece(judgement) {
 
     private val sprite = AnimatedSprite(
-        if (textureName in ANIMATED) skinFrames(textureName, orStatic = true) else skinSingleFrame(textureName),
+        // A skin can animate the judgements but for the parts of a slider.
+        if (judgement.result != null) skinFrames(judgement.textureName, orStatic = true) else skinSingleFrame(judgement.textureName),
         OsuSkin.current.utils.animationFramerate
     ).also {
         it.origin = Anchor.Center
@@ -41,8 +42,8 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
     private val isAnimated
         get() = sprite.frames.size > 1
 
-    private val judgementTransitions = stateTransitions<HitResult> {
-        on(HitResult.Miss) {
+    private val judgementTransitions = stateTransitions<ShownJudgement> {
+        on(ShownJudgement.Miss) {
             when {
                 isSpinnerMiss -> fadeIn(0.15f).then(0.35f).fadeOut(0.25f)
                 isAnimated -> fades()
@@ -90,24 +91,24 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
 
 
     // A spinner's miss only fades.
-    override fun play(x: Float, y: Float, result: HitResult, scale: Float, time: Float, spinnerMiss: Boolean): Float {
+    override fun play(x: Float, y: Float, scale: Float, time: Float, spinnerMiss: Boolean): Float {
         clearTransforms()
         sprite.stop()
         sprite.play()
 
         baseScale = scale
-        isSpinnerMiss = spinnerMiss && result == HitResult.Miss
+        isSpinnerMiss = spinnerMiss && judgement == ShownJudgement.Miss
         missRotation = Random.nextDouble(8.6 * 2).toFloat() - 8.6f
 
         setPosition(x, y)
         alpha = 1f
         this.scale = when {
             isSpinnerMiss || isAnimated -> scale
-            result == HitResult.Miss -> scale * 1.6f
+            judgement == ShownJudgement.Miss -> scale * 1.6f
             else -> scale * 0.6f
         }
 
-        return judgementTransitions.play(this, result, time)
+        return judgementTransitions.play(this, judgement, time)
     }
 
     private companion object {
@@ -115,8 +116,5 @@ class LegacyJudgementPiece(textureName: String) : JudgementPiece(textureName) {
         const val FADE_IN_LENGTH = 0.12f
         const val FADE_OUT_LENGTH = 0.6f
         const val FADE_OUT_DELAY = 0.5f
-
-        // The judgements a skin can animate.
-        val ANIMATED = setOf("hit0", "hit50", "hit100", "hit100k", "hit300", "hit300k", "hit300g")
     }
 }

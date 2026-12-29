@@ -1,6 +1,7 @@
 package com.osudroid.game.objects
 
 
+import com.osudroid.game.rules.ShownJudgement
 import com.reco1l.verktex.math.toDegrees
 import kotlin.math.atan2
 import com.osudroid.game.GameplayContext
@@ -149,9 +150,9 @@ class GameplaySpinner(
     }
 
     /**
-     * Shows the judgement the game gave the spinner, with the texture [judgement], at the center of the playfield.
+     * Shows the [judgement] the game gave the spinner at the center of the playfield.
      */
-    private fun showResult(judgement: String?) {
+    private fun showResult(judgement: ShownJudgement?) {
         judgement ?: return
 
         showJudgement(judgement, playfieldPosition.x, playfieldPosition.y, hitObject.gameplayScale, null, spinnerMiss = true)

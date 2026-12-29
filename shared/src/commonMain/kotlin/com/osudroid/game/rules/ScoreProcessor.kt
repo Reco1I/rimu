@@ -272,14 +272,14 @@ class ScoreProcessor(
      * Applies the result of an object judged as a whole as it's played: [applyObject], or [applySliderTail] for the
      * end of a slider, playing the combo break of a miss first, then tells the listeners.
      *
-     * @return The texture of the judgement the object shows.
+     * @return The judgement the object shows.
      */
-    fun applyResult(event: HitEvent, endCombo: Boolean, incrementCombo: Boolean = true, sliderTail: Boolean = false): String {
+    fun applyResult(event: HitEvent, endCombo: Boolean, incrementCombo: Boolean = true, sliderTail: Boolean = false): ShownJudgement {
         if (!event.isHit) {
             playComboBreak()
         }
 
-        val name = if (sliderTail) {
+        val judgement = if (sliderTail) {
             applySliderTail(event.result, endCombo, incrementCombo)
         } else {
             applyObject(event.result, endCombo, incrementCombo)
@@ -287,17 +287,17 @@ class ScoreProcessor(
 
         hitEvents.add(event)
         addSpinnerHitOffset(event)
-        return name
+        return judgement
     }
 
     /**
      * Applies a head, repeat or tick of a slider as it's played, hit or missed ([applySliderPart],
      * [applySliderPartMiss]), playing the combo break of a miss, then tells the listeners.
      *
-     * @return The texture of the judgement the part shows, null for a miss.
+     * @return The judgement the part shows, null for a miss.
      */
-    fun applySliderPartResult(event: HitEvent): String? {
-        val name = if (event.isHit) {
+    fun applySliderPartResult(event: HitEvent): ShownJudgement? {
+        val judgement = if (event.isHit) {
             applySliderPart(event.sliderPart!!)
         } else {
             playComboBreak()
@@ -306,7 +306,7 @@ class ScoreProcessor(
         }
 
         hitEvents.add(event)
-        return name
+        return judgement
     }
 
     /**
@@ -389,11 +389,10 @@ class ScoreProcessor(
      *
      * @param endCombo Whether the object is the last of its combo.
      * @param incrementCombo Whether the object adds to the combo: the end of a slider doesn't when it wasn't tracked.
-     * @return The texture of the judgement the object shows: `hit0`, `hit50`, `hit100`, `hit100k`, `hit300`,
-     * `hit300k` or `hit300g`.
+     * @return The judgement the object shows, which tells how it ended its combo.
      */
-    fun applyObject(result: JudgementResult, endCombo: Boolean, incrementCombo: Boolean = true): String {
-        val name: String
+    fun applyObject(result: JudgementResult, endCombo: Boolean, incrementCombo: Boolean = true): ShownJudgement {
+        val judgement: ShownJudgement
 
         when (result) {
             JudgementResult.Miss -> {
@@ -401,13 +400,13 @@ class ScoreProcessor(
                 registerHit(0, false, false, incrementCombo)
 
                 // A miss keeps the flags of its combo even when it ends it, as it always has.
-                return "hit0"
+                return ShownJudgement.Miss
             }
 
             JudgementResult.Meh -> {
                 registerHit(50, false, false, incrementCombo)
                 comboWas100 = true
-                name = "hit50"
+                judgement = ShownJudgement.Meh
             }
 
             JudgementResult.Ok -> {
@@ -415,10 +414,10 @@ class ScoreProcessor(
 
                 if (endCombo && !comboWasMissed) {
                     registerHit(100, true, false, incrementCombo)
-                    name = "hit100k"
+                    judgement = ShownJudgement.OkKatu
                 } else {
                     registerHit(100, false, false, incrementCombo)
-                    name = "hit100"
+                    judgement = ShownJudgement.Ok
                 }
             }
 
@@ -426,14 +425,14 @@ class ScoreProcessor(
                 if (endCombo && !comboWasMissed) {
                     if (!comboWas100) {
                         registerHit(300, true, true, incrementCombo)
-                        name = "hit300g"
+                        judgement = ShownJudgement.GreatGeki
                     } else {
                         registerHit(300, true, false, incrementCombo)
-                        name = "hit300k"
+                        judgement = ShownJudgement.GreatKatu
                     }
                 } else {
                     registerHit(300, false, false, incrementCombo)
-                    name = "hit300"
+                    judgement = ShownJudgement.Great
                 }
             }
         }
@@ -442,33 +441,33 @@ class ScoreProcessor(
             resetCombo()
         }
 
-        return name
+        return judgement
     }
 
     /**
      * Applies a hit head, repeat or tick of a slider. Its [SliderPart.Tail] judges the whole slider, through
      * [applySliderTail].
      *
-     * @return The texture of the judgement the part shows: `sliderpoint30` or `sliderpoint10`.
+     * @return The judgement the part shows.
      */
-    fun applySliderPart(part: SliderPart): String {
+    fun applySliderPart(part: SliderPart): ShownJudgement {
         return when (part) {
             SliderPart.Head -> {
                 registerHit(30, false, false)
                 sliderHeadHits++
-                "sliderpoint30"
+                ShownJudgement.SliderPoint
             }
 
             SliderPart.Repeat -> {
                 registerHit(30, false, false)
                 sliderRepeatHits++
-                "sliderpoint30"
+                ShownJudgement.SliderPoint
             }
 
             SliderPart.Tick -> {
                 registerHit(10, false, false)
                 sliderTickHits++
-                "sliderpoint10"
+                ShownJudgement.SliderTick
             }
 
             SliderPart.Tail -> throw IllegalArgumentException("The tail of a slider judges the whole slider, see applySliderTail")
@@ -480,7 +479,7 @@ class ScoreProcessor(
      *
      * @param tracked Whether the end was tracked: it adds to the combo and counts as hit only then.
      */
-    fun applySliderTail(result: JudgementResult, endCombo: Boolean, tracked: Boolean): String {
+    fun applySliderTail(result: JudgementResult, endCombo: Boolean, tracked: Boolean): ShownJudgement {
         if (tracked) {
             sliderEndHits++
         }

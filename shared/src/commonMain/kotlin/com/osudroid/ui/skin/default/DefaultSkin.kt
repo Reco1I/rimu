@@ -104,7 +104,7 @@ object DefaultSkin : GameplaySkin {
         SkinComponent.CursorTrail -> DefaultCursorTrailStyle
         SkinComponent.ScoreFont, SkinComponent.ComboFont -> DefaultNumberText(SkinDimensions.SCORE_DIGIT_HEIGHT)
         SkinComponent.HealthBar -> DefaultHealthBarPiece()
-        is SkinComponent.Judgement -> DefaultJudgementPiece(component.textureName)
+        is SkinComponent.Judgement -> DefaultJudgementPiece(component.judgement)
         SkinComponent.HitLighting -> HitLightingPiece(lightingTexture())
     } as T?
 }

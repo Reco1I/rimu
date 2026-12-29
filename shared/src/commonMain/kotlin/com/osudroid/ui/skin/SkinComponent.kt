@@ -1,5 +1,6 @@
 package com.osudroid.ui.skin
 
+import com.osudroid.game.rules.ShownJudgement
 import com.reco1l.verktex.ui.Component
 
 /**
@@ -99,7 +100,7 @@ sealed class SkinComponent<T : Any> {
     data object HitLighting : SkinComponent<HitLightingPiece>()
 
     /**
-     * The judgement shown with the texture [textureName] (`hit300`, `hit0`, `sliderpoint30`…).
+     * The [judgement] of a hit object or a part of a slider.
      */
-    data class Judgement(val textureName: String) : SkinComponent<JudgementPiece>()
+    data class Judgement(val judgement: ShownJudgement) : SkinComponent<JudgementPiece>()
 }

@@ -14,8 +14,8 @@ class ScoreProcessorTest {
 
     @Test
     fun `A combo of 300s ends in a geki`() {
-        assertEquals("hit300", processor.applyObject(JudgementResult.Great, false))
-        assertEquals("hit300g", processor.applyObject(JudgementResult.Great, true))
+        assertEquals(ShownJudgement.Great, processor.applyObject(JudgementResult.Great, false))
+        assertEquals(ShownJudgement.GreatGeki, processor.applyObject(JudgementResult.Great, true))
 
         assertEquals(2, score.hit300)
         assertEquals(1, score.hit300k)
@@ -25,10 +25,10 @@ class ScoreProcessorTest {
     @Test
     fun `A combo with a 100 or a 50 ends in a katu`() {
         processor.applyObject(JudgementResult.Ok, false)
-        assertEquals("hit300k", processor.applyObject(JudgementResult.Great, true))
+        assertEquals(ShownJudgement.GreatKatu, processor.applyObject(JudgementResult.Great, true))
 
         processor.applyObject(JudgementResult.Meh, false)
-        assertEquals("hit100k", processor.applyObject(JudgementResult.Ok, true))
+        assertEquals(ShownJudgement.OkKatu, processor.applyObject(JudgementResult.Ok, true))
 
         assertEquals(0, score.hit300k)
         assertEquals(1, score.hit100k)
@@ -36,9 +36,9 @@ class ScoreProcessorTest {
 
     @Test
     fun `A combo with a miss ends in neither`() {
-        assertEquals("hit0", processor.applyObject(JudgementResult.Miss, false))
-        assertEquals("hit300", processor.applyObject(JudgementResult.Great, true))
-        assertEquals("hit300g", processor.applyObject(JudgementResult.Great, true))
+        assertEquals(ShownJudgement.Miss, processor.applyObject(JudgementResult.Miss, false))
+        assertEquals(ShownJudgement.Great, processor.applyObject(JudgementResult.Great, true))
+        assertEquals(ShownJudgement.GreatGeki, processor.applyObject(JudgementResult.Great, true))
 
         assertEquals(1, score.misses)
         assertEquals(1, score.hit300k)
@@ -49,7 +49,7 @@ class ScoreProcessorTest {
         processor.applyObject(JudgementResult.Miss, true)
         assertTrue(processor.comboWasMissed)
 
-        assertEquals("hit300", processor.applyObject(JudgementResult.Great, true))
+        assertEquals(ShownJudgement.Great, processor.applyObject(JudgementResult.Great, true))
         assertFalse(processor.comboWasMissed)
     }
 
@@ -64,10 +64,10 @@ class ScoreProcessorTest {
 
     @Test
     fun `Slider parts add to the combo and to their counts`() {
-        assertEquals("sliderpoint30", processor.applySliderPart(SliderPart.Head))
-        assertEquals("sliderpoint10", processor.applySliderPart(SliderPart.Tick))
-        assertEquals("sliderpoint30", processor.applySliderPart(SliderPart.Repeat))
-        assertEquals("hit300g", processor.applySliderTail(JudgementResult.Great, true, true))
+        assertEquals(ShownJudgement.SliderPoint, processor.applySliderPart(SliderPart.Head))
+        assertEquals(ShownJudgement.SliderTick, processor.applySliderPart(SliderPart.Tick))
+        assertEquals(ShownJudgement.SliderPoint, processor.applySliderPart(SliderPart.Repeat))
+        assertEquals(ShownJudgement.GreatGeki, processor.applySliderTail(JudgementResult.Great, true, true))
 
         assertEquals(1, score.sliderHeadHits)
         assertEquals(1, score.sliderTickHits)

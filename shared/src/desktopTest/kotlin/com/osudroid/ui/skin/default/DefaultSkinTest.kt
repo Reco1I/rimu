@@ -1,5 +1,6 @@
 package com.osudroid.ui.skin.default
 
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.ui.skin.SkinComponent
 import com.reco1l.verktex.data.Dimension
 import org.junit.Assert.assertEquals
@@ -12,7 +13,7 @@ class DefaultSkinTest {
     fun `it provides every component`() {
         for (component in listOf(
             SkinComponent.HitCircle, SkinComponent.SliderHeadCircle, SkinComponent.SliderTailCircle,
-            SkinComponent.ApproachCircle, SkinComponent.TraceableApproachCircle, SkinComponent.Judgement("hit300"),
+            SkinComponent.ApproachCircle, SkinComponent.TraceableApproachCircle, SkinComponent.Judgement(ShownJudgement.Great),
             SkinComponent.SliderBody, SkinComponent.SliderBall, SkinComponent.FollowCircle, SkinComponent.ReverseArrow,
             SkinComponent.SliderTick, SkinComponent.Spinner, SkinComponent.FollowPoint, SkinComponent.Cursor,
             SkinComponent.CursorTrail, SkinComponent.HealthBar, SkinComponent.HitLighting,

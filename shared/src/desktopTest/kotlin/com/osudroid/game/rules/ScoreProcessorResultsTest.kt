@@ -26,7 +26,7 @@ class ScoreProcessorResultsTest {
         processor.hitEvents.bindCollectionChanged { told += it.added; assertEquals(1, processor.combo.value) }
 
         val hit = event(JudgementResult.Great)
-        assertEquals("hit300", processor.applyResult(hit, endCombo = false))
+        assertEquals(ShownJudgement.Great, processor.applyResult(hit, endCombo = false))
 
         assertEquals(1, told.size)
         assertSame(hit, told[0])
@@ -44,7 +44,7 @@ class ScoreProcessorResultsTest {
         val told = mutableListOf<HitEvent>()
         processor.hitEvents.bindCollectionChanged { told += it.added }
 
-        assertEquals("sliderpoint30", processor.applySliderPartResult(event(JudgementResult.Great, SliderPart.Head)))
+        assertEquals(ShownJudgement.SliderPoint, processor.applySliderPartResult(event(JudgementResult.Great, SliderPart.Head)))
         assertNull(processor.applySliderPartResult(event(JudgementResult.Miss, SliderPart.Tick)))
 
         assertEquals(2, told.size)

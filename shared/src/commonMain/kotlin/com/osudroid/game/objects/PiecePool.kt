@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.game.SpinnerRpmCounter
 import com.osudroid.ui.skin.SkinComponent
@@ -26,7 +27,7 @@ class PiecePool {
     private val unavailable = HashSet<SkinComponent<*>>()
 
     // The components of the judgements, by their texture, not to make one for each judgement.
-    private val judgementComponents = HashMap<String, SkinComponent.Judgement>()
+    private val judgementComponents = ShownJudgement.entries.map { SkinComponent.Judgement(it) }
 
     private val sliderBodies = ArrayDeque<PathShape>()
     private val rpmCounters = ArrayDeque<SpinnerRpmCounter>()
@@ -75,10 +76,9 @@ class PiecePool {
     }
 
     /**
-     * The component of the judgement with the texture [textureName] (`hit300`, `hit0`, `sliderpoint30`…).
+     * The component of [judgement], the same one each time.
      */
-    fun judgement(textureName: String): SkinComponent.Judgement =
-        judgementComponents.getOrPut(textureName) { SkinComponent.Judgement(textureName) }
+    fun judgement(judgement: ShownJudgement): SkinComponent.Judgement = judgementComponents[judgement.ordinal]
 
     /**
      * A body for a slider, drawn as the skin's [SkinComponent.SliderBody] styles it.
@@ -144,11 +144,11 @@ class PiecePool {
 
         // Each object shows its judgement until it expires, a slider one for each of its parts.
         val fewJudgements = max(MARGIN, sizes.activeObjects / 4)
-        fill(judgement("hit300"), sizes.activeObjects + MARGIN)
-        fill(judgement("sliderpoint30"), sizes.sliders * 2 + MARGIN)
-        fill(judgement("sliderpoint10"), sizes.sliderTicks + MARGIN)
-        for (name in FEW_JUDGEMENTS) {
-            fill(judgement(name), fewJudgements)
+        fill(judgement(ShownJudgement.Great), sizes.activeObjects + MARGIN)
+        fill(judgement(ShownJudgement.SliderPoint), sizes.sliders * 2 + MARGIN)
+        fill(judgement(ShownJudgement.SliderTick), sizes.sliderTicks + MARGIN)
+        for (shown in FEW_JUDGEMENTS) {
+            fill(judgement(shown), fewJudgements)
         }
     }
 
@@ -177,6 +177,9 @@ class PiecePool {
     companion object {
         private const val MARGIN = 2
 
-        private val FEW_JUDGEMENTS = arrayOf("hit300k", "hit300g", "hit100", "hit100k", "hit50", "hit0")
+        private val FEW_JUDGEMENTS = arrayOf(
+            ShownJudgement.GreatKatu, ShownJudgement.GreatGeki, ShownJudgement.Ok, ShownJudgement.OkKatu, ShownJudgement.Meh,
+            ShownJudgement.Miss
+        )
     }
 }

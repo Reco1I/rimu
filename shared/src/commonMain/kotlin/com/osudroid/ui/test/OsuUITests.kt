@@ -1,5 +1,7 @@
 package com.osudroid.ui.test
 
+import com.osudroid.game.rules.JudgementResult
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.mods.implementations.ModDoubleTime
 import com.osudroid.mods.implementations.ModEasy
 import com.osudroid.mods.implementations.ModFlashlight
@@ -29,7 +31,6 @@ import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.StarRatingBadge
 import com.reco1l.verktex.ui.Badge
 import com.osudroid.ui.game.CursorEntity
-import com.osudroid.game.HitResult
 import com.osudroid.ui.skin.FollowCirclePiece
 import com.osudroid.ui.skin.SliderBallPiece
 import com.osudroid.ui.skin.GameplaySkin
@@ -176,7 +177,7 @@ object OsuUITests : UITestSuite("osu!") {
                 val lightings: List<HitLightingPiece?>,
             )
 
-            val results = listOf("hit300" to HitResult.Great, "hit100" to HitResult.Ok, "hit50" to HitResult.Meh, "hit0" to HitResult.Miss)
+            val shown = JudgementResult.entries.map { ShownJudgement.of(it) }
             val rows = mutableListOf<Row>()
             var isHitLightingShown = true
             var areBurstsShown = true
@@ -209,20 +210,20 @@ object OsuUITests : UITestSuite("osu!") {
                                 +approach
                             }
 
-                            for ((texture, result) in results) {
+                            for (judgement in shown) {
                                 container {
                                     width = 160f.px
                                     height = 160f.px
 
                                     // Under the judgement, and only for hits, as in gameplay. A texture skin without
                                     // its lighting has none.
-                                    lightings += if (result == HitResult.Miss) null else {
+                                    lightings += if (judgement == ShownJudgement.Miss) null else {
                                         skin.create(SkinComponent.HitLighting)?.also {
                                             it.alpha = 0f
                                             +it
                                         }
                                     }
-                                    judgements += skin.create(SkinComponent.Judgement(texture))!!.also { +it }
+                                    judgements += skin.create(SkinComponent.Judgement(judgement))!!.also { +it }
                                 }
                             }
 
@@ -277,9 +278,7 @@ object OsuUITests : UITestSuite("osu!") {
                         row.approach.alpha = 0f
                         // Without bursts, a hit circle disappears as soon as it's hit.
                         if (areBurstsShown) row.circle.playHit(1f, now) else row.circle.alpha = 0f
-                        row.judgements.forEachIndexed { index, piece ->
-                            piece.play(80f, 80f, results[index].second, 1f, now)
-                        }
+                        row.judgements.forEach { it.play(80f, 80f, 1f, now) }
                         if (isHitLightingShown) {
                             row.lightings.forEach { it?.play(80f, 80f, COMBO_COLORS[2], 1f, now) }
                         }

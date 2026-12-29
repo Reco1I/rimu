@@ -1,5 +1,7 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.rules.JudgementResult
+import com.osudroid.game.rules.ShownJudgement
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.GameplayContext
@@ -10,7 +12,6 @@ import com.osudroid.beatmaps.hitobjects.HitSampleInfo
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.game.CursorEvent
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.game.HitResult
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.skin.MainCirclePiece
 import com.osudroid.ui.skin.SkinComponent
@@ -499,13 +500,13 @@ abstract class GameObject(
     private var isLightingLookedUp = false
 
     /**
-     * Shows the judgement with the texture [textureName] (`hit300`, `hit0`, `sliderpoint30`…) at ([x], [y]) in this
-     * object, for an object of the given [scale], now: the judgement, drawn above every object, its particles and its
-     * hit lighting, in [color]. The particles are thrown in the playfield, at ([particleX], [particleY]) and the
-     * given [particleScale]. A [spinnerMiss] only fades. This object lives until they end.
+     * Shows [judgement] at ([x], [y]) in this object, for an object of the given [scale], now: the judgement, drawn
+     * above every object, its particles and its hit lighting, in [color]. The particles are thrown in the playfield, at
+     * ([particleX], [particleY]) and the given [particleScale]. A [spinnerMiss] only fades. This object lives until
+     * they end.
      */
     protected fun showJudgement(
-        textureName: String,
+        judgement: ShownJudgement,
         x: Float,
         y: Float,
         scale: Float,
@@ -517,13 +518,11 @@ abstract class GameObject(
     ) {
         val playfield = context.playfield
         val time = timing.time
-        val result = HitResult.fromTexture(textureName)
 
-        playfield.particles.emit(particleX, particleY, textureName, particleScale)
+        playfield.particles.emit(particleX, particleY, judgement, particleScale)
 
-        if (result != HitResult.Miss && result != HitResult.SliderPoint && result != HitResult.Tick &&
-            Settings[OsuSettings.HitLighting]) {
-
+        // The parts of a slider aren't lit, nor misses.
+        if (judgement.result != null && judgement.result != JudgementResult.Miss && Settings[OsuSettings.HitLighting]) {
             if (!isLightingLookedUp) {
                 // Only texture skins have it.
                 lighting = obtainOrNull(SkinComponent.HitLighting)
@@ -540,11 +539,11 @@ abstract class GameObject(
             }
         }
 
-        val piece = obtain(context.pools.pieces.judgement(textureName))
+        val piece = obtain(context.pools.pieces.judgement(judgement))
         this += piece
         drawIn(playfield.judgements, piece)
 
-        piece.play(x, y, result, scale, time, spinnerMiss)
+        piece.play(x, y, scale, time, spinnerMiss)
     }
 
     /**

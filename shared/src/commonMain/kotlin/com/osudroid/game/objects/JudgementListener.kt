@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.game.samples.GameplayHitSampleInfo
 
 import com.osudroid.beatmaps.constants.HitObjectType
@@ -12,27 +13,27 @@ import com.reco1l.verktex.data.Vec2
  * it, and so does the harness of the UI tests.
  *
  * Positions are in the playfield, in osu!pixels, as hit objects are placed (see
- * [com.osudroid.ui.game.GameplayPlayfield]). The judgements return the texture of the judgement the object shows
- * (`hit300g`, `sliderpoint30`, `hit0`…), null for none.
+ * [com.osudroid.ui.game.GameplayPlayfield]). The judgements return the one the object shows, null for
+ * none.
  */
 interface JudgementListener {
 
     /**
      * Judges a hit circle hit [hitOffset] seconds from its start, early or late (above the hit window for a miss).
      */
-    fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String?
+    fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): ShownJudgement?
 
     /**
      * Judges the head, a repeat or a tick of a slider, hit or missed. A missed part only breaks the combo.
      */
-    fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String?
+    fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): ShownJudgement?
 
     /**
      * Judges a slider as a whole, as its end is reached.
      *
      * @param isTracked Whether its end was tracked, which adds to the combo.
      */
-    fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String?
+    fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): ShownJudgement?
 
     /**
      * Called once a slider ended.
@@ -49,7 +50,7 @@ interface JudgementListener {
     /**
      * Judges a spinner, spun [spins] times.
      */
-    fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String?
+    fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): ShownJudgement?
 
     /**
      * Gives a bonus spin of a cleared spinner, which gives [health].

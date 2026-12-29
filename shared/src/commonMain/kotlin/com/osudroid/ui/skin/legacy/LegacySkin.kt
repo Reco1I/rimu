@@ -41,7 +41,7 @@ object LegacySkin : GameplaySkin {
         SkinComponent.ComboFont -> isFontSkinned(SkinFont.Combo)
         SkinComponent.HealthBar -> isSkinned("scorebar-bg")
         SkinComponent.HitLighting -> isSkinned("lighting")
-        is SkinComponent.Judgement -> isAnimationSkinned(component.textureName)
+        is SkinComponent.Judgement -> isAnimationSkinned(component.judgement.textureName)
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -67,7 +67,7 @@ object LegacySkin : GameplaySkin {
         SkinComponent.ComboFont -> LegacyNumberText(SkinFont.Combo)
         SkinComponent.HealthBar -> LegacyHealthBarPiece()
         SkinComponent.HitLighting -> if (SkinTextures["lighting"] != null) HitLightingPiece() else null
-        is SkinComponent.Judgement -> LegacyJudgementPiece(component.textureName)
+        is SkinComponent.Judgement -> LegacyJudgementPiece(component.judgement)
     } as T?
 
     /**

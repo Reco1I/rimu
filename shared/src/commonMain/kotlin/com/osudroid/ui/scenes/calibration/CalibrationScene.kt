@@ -1,9 +1,10 @@
 package com.osudroid.ui.scenes.calibration
 
+import com.osudroid.game.rules.JudgementResult
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.ui.skin.default.SkinDimensions
 import com.osudroid.OsuGame
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
-import com.osudroid.game.HitResult
 import com.osudroid.resources.Res.string
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
@@ -132,7 +133,7 @@ class CalibrationScene(
 
     private val circles = mutableListOf<BeatCircle>()
     private val freeCircles = ArrayDeque<BeatCircle>()
-    private val judgements = mutableMapOf<HitResult, JudgementPiece>()
+    private val judgements = mutableMapOf<ShownJudgement, JudgementPiece>()
 
     private val circleScale = CIRCLE_SIZE.dip.toPixels() / SkinDimensions.HIT_CIRCLE.width
     private val fieldSize = CIRCLE_SIZE.dip.toPixels() * APPROACH_SCALE
@@ -514,10 +515,10 @@ class CalibrationScene(
         pendingOffset = computePendingOffset()
 
         val result = when {
-            absErr < judgementHitWindow.greatWindow -> HitResult.Great
-            absErr < judgementHitWindow.okWindow -> HitResult.Ok
-            absErr < judgementHitWindow.mehWindow -> HitResult.Meh
-            else -> HitResult.Miss
+            absErr < judgementHitWindow.greatWindow -> JudgementResult.Great
+            absErr < judgementHitWindow.okWindow -> JudgementResult.Ok
+            absErr < judgementHitWindow.mehWindow -> JudgementResult.Meh
+            else -> JudgementResult.Miss
         }
 
         val circle = circles.firstOrNull { it.beat == beat && !it.isJudged }
@@ -530,7 +531,7 @@ class CalibrationScene(
             piece.clearTransforms()
             piece.scale = circleScale
 
-            circle.endTime = if (result != HitResult.Miss && Settings[OsuSettings.BurstEffects]) {
+            circle.endTime = if (result != JudgementResult.Miss && Settings[OsuSettings.BurstEffects]) {
                 piece.alpha = 1f
                 piece.playHit(circleScale, now)
             } else {
@@ -539,45 +540,37 @@ class CalibrationScene(
             }
         }
 
-        if (result != HitResult.Miss) {
+        if (result != JudgementResult.Miss) {
             SkinSounds["normal-hitnormal"]?.play()
         }
-        if (result == HitResult.Great || result == HitResult.Ok) {
+        if (result == JudgementResult.Great || result == JudgementResult.Ok) {
             successfulTapStreak++
         } else {
             successfulTapStreak = 0
         }
 
-        showJudgement(result, now)
+        showJudgement(ShownJudgement.of(result), now)
         updateOffsetDisplay()
         updateStatistics()
         updateStreakDisplay(pulse = true)
     }
 
-    private fun showJudgement(result: HitResult, time: Float) {
+    private fun showJudgement(shown: ShownJudgement, time: Float) {
         for (judgement in judgements.values) {
             judgement.clearTransforms()
             judgement.alpha = 0f
         }
 
-        val piece = judgements.getOrPut(result) {
-            SkinPieces.current.create(SkinComponent.Judgement(result.textureName)).also {
+        val piece = judgements.getOrPut(shown) {
+            SkinPieces.current.create(SkinComponent.Judgement(shown)).also {
                 it.alpha = 0f
                 judgementLayer += it
             }
         }
         // Above the circle rather than on it, where the next one already approaches.
         val y = fieldSize / 2f - CIRCLE_SIZE.dip.toPixels() * JUDGEMENT_OFFSET
-        piece.play(fieldSize / 2f, y, result, circleScale, time)
+        piece.play(fieldSize / 2f, y, circleScale, time)
     }
-
-    private val HitResult.textureName
-        get() = when (this) {
-            HitResult.Great -> "hit300"
-            HitResult.Ok -> "hit100"
-            HitResult.Meh -> "hit50"
-            else -> "hit0"
-        }
 
     private fun clearTaps() {
         tapOffsets.clear()

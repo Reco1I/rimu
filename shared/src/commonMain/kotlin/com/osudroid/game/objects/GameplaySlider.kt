@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.rules.ShownJudgement
 import com.reco1l.verktex.data.px
 import com.osudroid.ui.game.SHAKE_MAGNITUDE
 import com.osudroid.ui.game.shake
@@ -482,7 +483,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     // Shows the judgement of a part of the slider at [at], with the piece bursting there when it's given. The head and
     // the end are in the combo colour, as they're shown, whatever colour the skin gives the body (a skin's
     // SliderTrackOverride, e.g. black).
-    private fun showSliderJudgement(judgement: String?, at: Vec2, burstPiece: MainCirclePiece?) {
+    private fun showSliderJudgement(judgement: ShownJudgement?, at: Vec2, burstPiece: MainCirclePiece?) {
 
         if (burstPiece != null && areBurstsShown()) {
             burstPiece.setPosition(at.x, at.y)

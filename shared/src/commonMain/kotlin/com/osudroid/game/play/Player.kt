@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.game.play.components.BreakTracker
 import com.osudroid.game.play.components.ControlPointTracker
 import com.osudroid.game.play.components.CursorPresenter
@@ -1903,7 +1904,7 @@ abstract class Player(
     override val isFastForwarding: Boolean
         get() = tree.gameplay.isFastForwarding || tree.gameplay.isRewinding
 
-    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): String? {
+    override fun onCircleJudged(id: Int, hitOffset: Float, position: Vec2, endCombo: Boolean): ShownJudgement? {
         val cursorId = if (isCursorTracked) cursorPresenter.nearestCursor(position.x, position.y) else -1
 
         if (cursorId >= 0 && cursorPresenter.overlays.isNotEmpty()) {
@@ -1916,7 +1917,7 @@ abstract class Player(
         return applyResult(event, endCombo)
     }
 
-    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): String? {
+    override fun onSliderPartJudged(id: Int, part: SliderPart, isHit: Boolean, position: Vec2): ShownJudgement? {
         val cursorId = followSliderCursor(position, isHeadHit = isHit && part == SliderPart.Head)
 
         val result = if (isHit) JudgementResult.Great else JudgementResult.Miss
@@ -1932,7 +1933,7 @@ abstract class Player(
         return scoreProcessor.applySliderPartResult(hitEvent(id, HitObjectType.Slider, result, part, 0f, position, aimCursorId))
     }
 
-    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): String? {
+    override fun onSliderJudged(id: Int, result: JudgementResult, position: Vec2, endCombo: Boolean, isTracked: Boolean): ShownJudgement? {
         followSliderCursor(position, isHeadHit = false)
 
         val event = hitEvent(id, HitObjectType.Slider, result, null, 0f, position, -1)
@@ -1971,7 +1972,7 @@ abstract class Player(
         healthProcessor.applySpinnerHealth(health)
     }
 
-    override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): String? {
+    override fun onSpinnerJudged(id: Int, result: JudgementResult, endCombo: Boolean, spins: Int): ShownJudgement? {
         val position = playableBeatmap.hitObjects.objects[id].position
         return applyResult(hitEvent(id, HitObjectType.Spinner, result, null, 0f, position, -1), endCombo)
     }
@@ -1987,12 +1988,12 @@ abstract class Player(
         endCombo: Boolean,
         incrementCombo: Boolean = true,
         sliderTail: Boolean = false
-    ): String {
+    ): ShownJudgement {
         if (isGameOver) {
-            return "hit0"
+            return ShownJudgement.Miss
         }
 
-        val scoreName = scoreProcessor.applyResult(event, endCombo, incrementCombo, sliderTail)
+        val judgement = scoreProcessor.applyResult(event, endCombo, incrementCombo, sliderTail)
 
         if (event.isHit) {
             backdrop.storyboard?.triggers?.onHitObjectHit()
@@ -2001,7 +2002,7 @@ abstract class Player(
         healthProcessor.applyResult(event.result, sliderPart = null)
         updatePerformance(event.objectId)
 
-        return scoreName
+        return judgement
     }
 
     // The judgement of object [id], whose aim is told when [cursorId] hit it (-1 for none): how far from its center

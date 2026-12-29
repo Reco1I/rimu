@@ -1,5 +1,6 @@
 package com.osudroid.game.objects
 
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.ui.clearTransforms
 import com.osudroid.beatmaps.hitwindows.HitWindow
@@ -41,8 +42,8 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
     private var isRemoved = false
     private val hitSamples = ArrayList<GameplayHitSampleInfo>()
 
-    // The texture of the judgement the game gave the circle, shown once it's removed. Null for none.
-    private var judgement: String? = null
+    // The judgement the game gave the circle, shown once it's removed. Null for none.
+    private var judgement: ShownJudgement? = null
 
     /**
      * The circle piece that represents the circle body and overlay.
@@ -163,7 +164,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
         approachCircle.translationX = 0f.px
         approachCircle.removeSelf()
 
-        applyState(if (judgement != null && judgement != "hit0") ArmedState.Hit else ArmedState.Miss)
+        applyState(if (judgement != null && judgement != ShownJudgement.Miss) ArmedState.Hit else ArmedState.Miss)
 
         if (judgement != null) {
             showJudgement(judgement, playfieldPosition.x, playfieldPosition.y, objectScale, comboColor)

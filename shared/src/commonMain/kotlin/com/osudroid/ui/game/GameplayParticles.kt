@@ -1,5 +1,7 @@
 package com.osudroid.ui.game
 
+import com.osudroid.game.rules.JudgementResult
+import com.osudroid.game.rules.ShownJudgement
 import com.osudroid.skinning.SkinTextures
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.ui.ParticleSystem
@@ -26,16 +28,16 @@ class GameplayParticles(private val layer: Container) {
     }
 
     /**
-     * Throws the particles of the judgement texture [name] out from ([x], [y]) in the layer, for an object of the
+     * Throws the particles of [judgement] out from ([x], [y]) in the layer, for an object of the
      * given [scale], if the skin has a texture for them.
      */
-    fun emit(x: Float, y: Float, name: String, scale: Float) {
+    fun emit(x: Float, y: Float, judgement: ShownJudgement, scale: Float) {
         // The names are constants: this runs on every judgement.
-        val names = when {
-            name.startsWith("hit300") -> NAMES_300
-            name.startsWith("hit100") -> NAMES_100
-            name.startsWith("hit50") -> NAMES_50
-            else -> return
+        val names = when (judgement.result) {
+            JudgementResult.Great -> NAMES_300
+            JudgementResult.Ok -> NAMES_100
+            JudgementResult.Meh -> NAMES_50
+            JudgementResult.Miss, null -> return
         }
 
         // Only for skins that have their own judgement too.

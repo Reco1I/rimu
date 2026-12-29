@@ -1,6 +1,6 @@
 package com.osudroid.ui.skin
 
-import com.osudroid.game.HitResult
+import com.osudroid.game.rules.ShownJudgement
 import com.reco1l.verktex.data.Color4
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor
@@ -300,18 +300,17 @@ abstract class HealthBarPiece : Container() {
 }
 
 /**
- * The judgement of a hit object (300, 100, miss, a slider point…), shown for the texture [textureName] a hit object
- * was given, and pooled by it.
+ * The [judgement] of a hit object (300, 100, miss, a slider point…), which it's pooled by.
  */
-abstract class JudgementPiece(val textureName: String) : Container() {
+abstract class JudgementPiece(val judgement: ShownJudgement) : Container() {
 
     /**
-     * Shows the judgement [result] at ([x], [y]) in the space of its parent, for an object of the given [scale],
+     * Shows the judgement at ([x], [y]) in the space of its parent, for an object of the given [scale],
      * from [time] on its clock. A [spinnerMiss] is a spinner's miss.
      *
      * @return The time its animation ends at.
      */
-    abstract fun play(x: Float, y: Float, result: HitResult, scale: Float, time: Float, spinnerMiss: Boolean = false): Float
+    abstract fun play(x: Float, y: Float, scale: Float, time: Float, spinnerMiss: Boolean = false): Float
 
     companion object {
 
