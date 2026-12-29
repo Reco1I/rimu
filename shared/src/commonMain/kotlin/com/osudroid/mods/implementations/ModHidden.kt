@@ -50,7 +50,7 @@ class ModHidden : ModWithVisibilityAdjustment() {
     override fun applyToAppearance(hitObject: HitObject, appearance: ObjectAppearance, increaseFirstObjectVisibility: Boolean) {
         if (!onlyFadeApproachCircles) {
             appearance.fadeOutDurationMultiplier = FADE_OUT_DURATION_MULTIPLIER.toFloat()
-            appearance.showsBursts = false
+            appearance.showsHitExplosions = false
         }
 
         if (!isIncreasedVisibility(hitObject, increaseFirstObjectVisibility)) {

@@ -547,11 +547,11 @@ abstract class GameObject(
     }
 
     /**
-     * Whether hit circles, slider ends and reverse arrows burst when they're hit: the setting, unless the mods
-     * hide them (see [ObjectAppearance.showsBursts]).
+     * Whether hit circles, slider ends and reverse arrows explode when they're hit: the setting, unless the mods
+     * hide them (see [ObjectAppearance.showsHitExplosions]).
      */
-    protected fun areBurstsShown(): Boolean {
-        return Settings[OsuSettings.BurstEffects] && appearance.showsBursts
+    protected fun areHitExplosionsShown(): Boolean {
+        return Settings[OsuSettings.HitExplosion] && appearance.showsHitExplosions
     }
 
     /**

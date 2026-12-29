@@ -39,7 +39,7 @@ class LivePerformance(private val timedDifficulty: TimedDifficulty) {
      * @param isEditingHUD Whether the HUD editor is open, which shows the pp counter.
      */
     fun update(objectId: Int, processor: ScoreProcessor, pp: BindableDouble, isEditingHUD: Boolean) {
-        if (Settings[OsuSettings.HideInGameUI] || !isEditingHUD && !isCounterInSkin) {
+        if (Settings[OsuSettings.HideHUD] || !isEditingHUD && !isCounterInSkin) {
             return
         }
 

@@ -250,14 +250,14 @@ data class BeatmapInfo(
      * will return [title], otherwise [titleUnicode] if it's not blank.
      */
     val titleText
-        get() = if (Settings[OsuSettings.ForceRomanized]) title else titleUnicode.takeUnless { it.isBlank() } ?: title
+        get() = if (Settings[OsuSettings.ForceRomanizedMetadata]) title else titleUnicode.takeUnless { it.isBlank() } ?: title
 
     /**
      * Returns the artist text based on the current configuration, whether romanization is forced it
      * will return [artist], otherwise [artistUnicode] if it's not blank.
      */
     val artistText
-        get() = if (Settings[OsuSettings.ForceRomanized]) artist else artistUnicode.takeUnless { it.isBlank() } ?: artist
+        get() = if (Settings[OsuSettings.ForceRomanizedMetadata]) artist else artistUnicode.takeUnless { it.isBlank() } ?: artist
 
     /**
      * Whether the beatmap needs a difficulty calculation.

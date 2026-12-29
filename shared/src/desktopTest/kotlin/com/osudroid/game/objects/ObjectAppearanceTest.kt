@@ -45,7 +45,7 @@ class ObjectAppearanceTest {
         assertEquals(ObjectAppearance.ApproachCircleStyle.Normal, appearance.approachCircleStyle)
         assertNull(appearance.approachCircleScale)
         assertNull(appearance.fadeOutDurationMultiplier)
-        assertTrue(appearance.showsBursts)
+        assertTrue(appearance.showsHitExplosions)
     }
 
     @Test
@@ -55,7 +55,7 @@ class ObjectAppearanceTest {
         assertFalse(appearance.isApproachCircleVisible)
         assertTrue(appearance.isCircleVisible)
         assertEquals(ModHidden.FADE_OUT_DURATION_MULTIPLIER.toFloat(), appearance.fadeOutDurationMultiplier)
-        assertFalse(appearance.showsBursts)
+        assertFalse(appearance.showsHitExplosions)
     }
 
     @Test
@@ -74,7 +74,7 @@ class ObjectAppearanceTest {
 
         assertFalse(appearance.isApproachCircleVisible)
         assertFalse(appearance.fadesOut)
-        assertTrue(appearance.showsBursts)
+        assertTrue(appearance.showsHitExplosions)
     }
 
     @Test
@@ -84,7 +84,7 @@ class ObjectAppearanceTest {
         assertTrue(context.appearanceOf(first).isCircleVisible)
         assertFalse(context.appearanceOf(second).isCircleVisible)
         assertEquals(ObjectAppearance.ApproachCircleStyle.Traceable, context.appearanceOf(second).approachCircleStyle)
-        assertFalse(context.appearanceOf(second).showsBursts)
+        assertFalse(context.appearanceOf(second).showsHitExplosions)
         assertTrue(context.appearanceOf(second).isApproachCircleVisible)
     }
 

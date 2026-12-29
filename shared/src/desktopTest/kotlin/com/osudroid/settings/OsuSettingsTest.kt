@@ -39,32 +39,14 @@ class OsuSettingsTest {
 
         assertFalse("secret" in backup.readText())
 
-        // A backup of the old preferences, with a value out of range and one of the wrong type.
-        backup.writeText("""{ "cursorSize": 1000, "playfieldSize": "big", "onlineToken": "other", "bgmvolume": 30 }""")
+        // A backup with a value out of range and one of the wrong type.
+        backup.writeText("""{ "cursorSize": 1000, "playfieldSize": "big", "onlineToken": "other", "musicVolume": 30 }""")
         assertTrue(SettingsBackup.import(backup.toOkioPath()))
 
         assertEquals(300, Settings[OsuSettings.CursorSize])
         assertEquals(100, Settings[OsuSettings.PlayfieldSize])
         assertEquals("secret", Settings[OsuSettings.OnlineToken])
         assertEquals(30f, Settings[OsuSettings.MusicVolume])
-    }
-
-    @Test
-    fun `the background's brightness becomes its dim`() {
-        Settings[OsuSettings.all.getValue("bgbrightness") as OsuSettingKey<Float>] = 40f
-        OsuSettings.migrateBackgroundDim()
-
-        assertEquals(60f, Settings[OsuSettings.BackgroundDim])
-        assertFalse(Settings.contains(OsuSettings.all.getValue("bgbrightness")))
-        assertEquals(0.4f, OsuSettings.backgroundBrightness, 1e-6f)
-
-        // A backup made before, which has the brightness alone.
-        val backup = folder.resolve("rimu.cfg")
-        backup.writeText("""{ "bgbrightness": 10 }""")
-        assertTrue(SettingsBackup.import(backup.toOkioPath()))
-
-        assertEquals(90f, Settings[OsuSettings.BackgroundDim])
-        assertFalse(Settings.contains(OsuSettings.all.getValue("bgbrightness")))
     }
 
     @Test

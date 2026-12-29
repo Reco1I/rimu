@@ -53,7 +53,7 @@ class ObjectAppearance {
     /**
      * Whether the object bursts when it's hit.
      */
-    var showsBursts = true
+    var showsHitExplosions = true
 
     /**
      * Whether the object fades out before it's hit.

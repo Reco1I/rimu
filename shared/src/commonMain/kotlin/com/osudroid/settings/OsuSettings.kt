@@ -1,7 +1,5 @@
 package com.osudroid.settings
 
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonPrimitive
 import com.osudroid.online.OnlineServer
 import com.osudroid.resources.Languages
 import com.reco1l.verktex.settings.VerktexSettings
@@ -31,8 +29,7 @@ class OsuSettingKey<T>(
 ) : SettingKey<T>(name, default, serializer)
 
 /**
- * The settings of the game, stored by Verktex's [Settings] under the names the game's preferences
- * always had, so older values and backups keep working.
+ * The settings of the game, stored by Verktex's [Settings] under their names.
  *
  * Read one with `Settings[OsuSettings.X]`, or with the properties below for the ones read in another
  * unit than they're stored in.
@@ -57,10 +54,10 @@ object OsuSettings {
 
     //region Graphics
 
-    @JvmField val UseCustomSkins = key("skin", false)
-    @JvmField val UseBeatmapSounds = key("beatmapSounds", true)
-    @JvmField val ShowFps = key("fps", true)
-    @JvmField val ShowFirstApproachCircle = key("showfirstapproachcircle", false)
+    @JvmField val UseCustomSkins = key("useCustomSkins", false)
+    @JvmField val UseBeatmapSounds = key("useBeatmapSounds", true)
+    @JvmField val ShowFps = key("showFPS", true)
+    @JvmField val ShowFirstApproachCircle = key("showFirstApproachCircle", false)
     @JvmField val EnableVideo = key("enableVideo", false)
     @JvmField val EnableStoryboard = key("enableStoryboard", true)
     @JvmField val NoChangeDimInBreaks = key("noChangeDimInBreaks", false)
@@ -70,17 +67,15 @@ object OsuSettings {
     @JvmField val DisplayPlayfieldBorder = key("displayPlayfieldBorder", false)
     @JvmField val SnakingInSliders = key("snakingInSliders", true)
     @JvmField val SnakingOutSliders = key("snakingOutSliders", true)
-    @JvmField val BackgroundDim = key("bgdim", 75f, bounds = 0..100)
-    // The background's brightness, as it was stored before its dim replaced it: the dim's opposite.
-    private val LegacyBackgroundBrightness = key("bgbrightness", 25f, bounds = 0..100)
-    @JvmField val BackgroundBlur = key("bgblur", 0, bounds = 0..100)
+    @JvmField val BackgroundDim = key("backgroundDim", 75f, bounds = 0..100)
+    @JvmField val BackgroundBlur = key("backgroundBlur", 0, bounds = 0..100)
     @JvmField val CursorSize = key("cursorSize", 50, bounds = 25..300)
-    @JvmField val BurstEffects = key("bursts", true)
-    @JvmField val HitLighting = key("hitlighting", false)
-    @JvmField val ShowCursor = key("showcursor", false)
-    @JvmField val HideInGameUI = key("hideInGameUI", false)
-    @JvmField val ShowScoreboard = key("showscoreboard", true)
-    @JvmField val SafeBeatmapBackground = key("safebeatmapbg", false)
+    @JvmField val HitExplosion = key("hitExplosion", true)
+    @JvmField val HitLighting = key("hitLighting", false)
+    @JvmField val ShowCursor = key("showCursor", false)
+    @JvmField val HideHUD = key("hideHUD", false)
+    @JvmField val ShowScoreboard = key("showScoreboard", true)
+    @JvmField val SafeBeatmapBackground = key("safeBeatmapBackground", false)
 
     /**
      * The resolution scale, as a percentage, which the engine's own setting follows (see
@@ -104,12 +99,12 @@ object OsuSettings {
 
     //region Audio
 
-    @JvmField val MusicVolume = key("bgmvolume", 100f, bounds = 0..100)
-    @JvmField val SoundVolume = key("soundvolume", 100f, bounds = 0..100)
+    @JvmField val MusicVolume = key("musicVolume", 100f, bounds = 0..100)
+    @JvmField val SoundVolume = key("soundVolume", 100f, bounds = 0..100)
     @JvmField val Offset = key("offset", 0, bounds = -750..750)
-    @JvmField val MetronomeSwitch = key("metronomeswitch", "1")
+    @JvmField val MetronomeSwitch = key("metronomeSwitch", "1")
     @JvmField val ShiftPitchInRateChange = key("shiftPitchInRateChange", false)
-    @JvmField val PlayMusicPreview = key("musicpreview", true)
+    @JvmField val PlayMusicPreview = key("playMusicPreview", true)
 
     //endregion
 
@@ -117,7 +112,7 @@ object OsuSettings {
 
     // The skin in use, by name, empty for the default skin, see Skins.
     @JvmField val SkinName = key("skinName", "")
-    @JvmField val ForceRomanized = key("forceromanized", false)
+    @JvmField val ForceRomanizedMetadata = key("forceRomanizedMetadata", false)
     @JvmField val PreferNoVideoDownloads = key("preferNoVideoDownloads", false)
     @JvmField val BeatmapMirror = key("beatmapMirror", 0)
     @JvmField val SongSelectSortOrder = key("songSelectSortOrder", 0)
@@ -130,7 +125,7 @@ object OsuSettings {
 
     //region Gameplay and input
 
-    @JvmField val BackButtonPressTime = key("back_button_press_time", 300, bounds = 0..300)
+    @JvmField val BackButtonPressTime = key("backButtonPressTime", 300, bounds = 0..300)
 
     //endregion
 
@@ -139,21 +134,19 @@ object OsuSettings {
     @JvmField val OnlineUsername = key("onlineUsername", "", isSensitive = true)
     /** What the session is resumed with, empty when logged out. */
     @JvmField val OnlineToken = key("onlineToken", "", isSensitive = true)
-    // The password of the game's old server: only forgotten, see forgetPassword.
-    private val LegacyOnlinePassword = key("onlinePassword", "", isSensitive = true)
     /** Plays without connecting, keeping the account, unlike signing out. */
     @JvmField val OfflineMode = key("offlineMode", false)
     @JvmField val DifficultyAlgorithmSetting = key("difficultyAlgorithm", "0")
     @JvmField val BeatmapLeaderboardScoringModeSetting = key("beatmapLeaderboardScoringMode", "0")
-    @JvmField val UseNightcoreOnMultiplayer = key("player_nightcore", false)
-    @JvmField val SubmitScoreOnMultiplayer = key("player_submitScore", true)
-    @JvmField val PreferModAcronymInMultiplayer = key("player_preferModAcronym", false)
+    @JvmField val UseNightcoreOnMultiplayer = key("useNightcoreOnMultiplayer", false)
+    @JvmField val SubmitScoreOnMultiplayer = key("submitScoreOnMultiplayer", true)
+    @JvmField val PreferModAcronymInMultiplayer = key("preferModAcronymInMultiplayer", false)
 
     //endregion
 
     //region Application
 
-    @JvmField val Language = key("appLanguage", "system")
+    @JvmField val Language = key("language", "system")
     @JvmField val InstallId = key("installID", "", isSensitive = true)
     @JvmField val DroidStarRatingVersion = key("droidStarRatingVersion", 0L, isSensitive = true)
     @JvmField val StandardStarRatingVersion = key("standardStarRatingVersion", 0L, isSensitive = true)
@@ -293,35 +286,7 @@ object OsuSettings {
     @JvmStatic
     fun load() {
         installId
-        migrateBackgroundDim()
-        forgetPassword()
-
         Languages.apply(Settings[Language])
     }
 
-    // The background's brightness became its dim, its opposite, which the setting stored before keeps.
-    internal fun migrateBackgroundDim() {
-        if (Settings.contains(LegacyBackgroundBrightness)) {
-            if (!Settings.contains(BackgroundDim)) {
-                Settings[BackgroundDim] = 100f - Settings[LegacyBackgroundBrightness]
-            }
-            Settings.remove(LegacyBackgroundBrightness)
-        }
-    }
-
-    // The game kept the password of its account on osu!droid's server.
-    internal fun forgetPassword() {
-        Settings.remove(LegacyOnlinePassword)
-    }
-
-    /**
-     * Converts the settings of a backup made before the background's brightness became its dim.
-     */
-    internal fun migrateBackup(values: MutableMap<String, JsonElement>) {
-        val brightness = values.remove(LegacyBackgroundBrightness.name) ?: return
-        val value = (brightness as? JsonPrimitive)?.content?.toFloatOrNull() ?: return
-        if (BackgroundDim.name !in values) {
-            values[BackgroundDim.name] = JsonPrimitive(100f - value)
-        }
-    }
 }

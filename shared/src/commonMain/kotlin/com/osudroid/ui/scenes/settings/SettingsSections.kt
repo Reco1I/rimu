@@ -1,10 +1,8 @@
 package com.osudroid.ui.scenes.settings
 
-import com.osudroid.mods.implementations.ModAutoplay
 import com.osudroid.ui.scenes.calibration.CalibrationScene
 import com.osudroid.library.pickAndImportArchives
 import com.osudroid.library.pickAndImportReplays
-import com.osudroid.mods.ModHashMap
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
 import com.osudroid.online.OnlineServer
@@ -59,8 +57,6 @@ import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.ui.toast.Toasts
 import com.osudroid.skinning.BeatmapSkinManager
 import com.reco1l.verktex.localization.formatString
-import okio.IOException
-import okio.Path.Companion.toPath
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.osudroid.UpdateDispatcher
@@ -95,7 +91,7 @@ val playerSection = listOf(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "player_preferModAcronym",
+                key = OsuSettings.PreferModAcronymInMultiplayer.name,
                 setting = OsuSettings.PreferModAcronymInMultiplayer,
                 title = Res.string.mp_room_prefer_mod_acronym_title,
                 summary = Res.string.mp_room_prefer_mod_acronym_summary,
@@ -108,14 +104,14 @@ val playerSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "player_submitScore",
+                key = OsuSettings.SubmitScoreOnMultiplayer.name,
                 setting = OsuSettings.SubmitScoreOnMultiplayer,
                 title = Res.string.mp_room_enable_score_submission_title,
                 summary = Res.string.mp_room_enable_score_submission_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "player_nightcore",
+                key = OsuSettings.UseNightcoreOnMultiplayer.name,
                 setting = OsuSettings.UseNightcoreOnMultiplayer,
                 title = Res.string.mp_room_nightcore_title,
                 summary = Res.string.mp_room_nightcore_summary,
@@ -266,7 +262,7 @@ val generalSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "offlineMode",
+                key = OsuSettings.OfflineMode.name,
                 setting = OsuSettings.OfflineMode,
                 title = "Offline mode",
                 summary = "Play without connecting to the server. Your account is kept, and scores aren't submitted.",
@@ -282,7 +278,7 @@ val generalSection = listOf(
             ),
             SettingsOption(
                 type = Type.Select,
-                key = "difficultyAlgorithm",
+                key = OsuSettings.DifficultyAlgorithmSetting.name,
                 setting = OsuSettings.DifficultyAlgorithmSetting,
                 title = Res.string.difficulty_algorithm_title,
                 summary = Res.string.difficulty_algorithm_summary,
@@ -345,7 +341,7 @@ val generalSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Select,
-                key = "appLanguage",
+                key = OsuSettings.Language.name,
                 setting = OsuSettings.Language,
                 title = Res.string.opt_language_title,
                 summary = Res.string.opt_language_summary,
@@ -369,7 +365,7 @@ val generalSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "safebeatmapbg",
+                key = OsuSettings.SafeBeatmapBackground.name,
                 setting = OsuSettings.SafeBeatmapBackground,
                 title = Res.string.opt_safe_beatmap_bg_title,
                 summary = Res.string.opt_safe_beatmap_bg_summary,
@@ -380,7 +376,7 @@ val generalSection = listOf(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "songSelectCovers",
+                key = OsuSettings.SongSelectCovers.name,
                 setting = OsuSettings.SongSelectCovers,
                 title = Res.string.opt_song_select_covers_title,
                 summary = Res.string.opt_song_select_covers_summary,
@@ -483,14 +479,14 @@ val skinSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "showcursor",
+                key = OsuSettings.ShowCursor.name,
                 setting = OsuSettings.ShowCursor,
                 title = Res.string.opt_showcursor_title,
                 summary = Res.string.opt_showcursor_summary,
             ),
             SettingsOption(
                 type = Type.Slider,
-                key = "cursorSize",
+                key = OsuSettings.CursorSize.name,
                 setting = OsuSettings.CursorSize,
                 title = Res.string.opt_cursor_size,
                 summary = Res.string.opt_cursor_size_summary,
@@ -507,14 +503,14 @@ val skinSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "skin",
+                key = OsuSettings.UseCustomSkins.name,
                 setting = OsuSettings.UseCustomSkins,
                 title = Res.string.opt_skin_title,
                 summary = Res.string.opt_skin_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "beatmapSounds",
+                key = OsuSettings.UseBeatmapSounds.name,
                 setting = OsuSettings.UseBeatmapSounds,
                 title = Res.string.opt_sound_title,
                 summary = Res.string.opt_sound_summary,
@@ -529,35 +525,35 @@ val gameplaySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "snakingInSliders",
+                key = OsuSettings.SnakingInSliders.name,
                 setting = OsuSettings.SnakingInSliders,
                 title = Res.string.opt_snakingInSliders_title,
                 summary = Res.string.opt_snakingInSliders_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "snakingOutSliders",
+                key = OsuSettings.SnakingOutSliders.name,
                 setting = OsuSettings.SnakingOutSliders,
                 title = Res.string.opt_snakingOutSliders_title,
                 summary = Res.string.opt_snakingOutSliders_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "noChangeDimInBreaks",
+                key = OsuSettings.NoChangeDimInBreaks.name,
                 setting = OsuSettings.NoChangeDimInBreaks,
                 title = Res.string.opt_noChangeDimInBreaks_title,
                 summary = Res.string.opt_noChangeDimInBreaks_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "bursts",
-                setting = OsuSettings.BurstEffects,
+                key = OsuSettings.HitExplosion.name,
+                setting = OsuSettings.HitExplosion,
                 title = Res.string.opt_bursts_title,
                 summary = Res.string.opt_bursts_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "hitlighting",
+                key = OsuSettings.HitLighting.name,
                 setting = OsuSettings.HitLighting,
                 title = Res.string.opt_hitlighting_title,
                 summary = Res.string.opt_hitlighting_summary,
@@ -570,7 +566,7 @@ val gameplaySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "showfirstapproachcircle",
+                key = OsuSettings.ShowFirstApproachCircle.name,
                 setting = OsuSettings.ShowFirstApproachCircle,
                 title = Res.string.opt_show_first_approach_circle_title,
                 summary = Res.string.opt_show_first_approach_circle_summary,
@@ -583,7 +579,7 @@ val gameplaySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Slider,
-                key = "bgdim",
+                key = OsuSettings.BackgroundDim.name,
                 setting = OsuSettings.BackgroundDim,
                 title = Res.string.opt_bgdim_title,
                 summary = Res.string.opt_bgdim_summary,
@@ -594,7 +590,7 @@ val gameplaySection = listOf(
             ),
             SettingsOption(
                 type = Type.Slider,
-                key = "bgblur",
+                key = OsuSettings.BackgroundBlur.name,
                 setting = OsuSettings.BackgroundBlur,
                 title = Res.string.opt_bgblur_title,
                 summary = Res.string.opt_bgblur_summary,
@@ -605,14 +601,14 @@ val gameplaySection = listOf(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "enableVideo",
+                key = OsuSettings.EnableVideo.name,
                 setting = OsuSettings.EnableVideo,
                 title = Res.string.opt_video_title,
                 summary = Res.string.opt_video_summary,
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "enableStoryboard",
+                key = OsuSettings.EnableStoryboard.name,
                 setting = OsuSettings.EnableStoryboard,
                 title = Res.string.opt_enableStoryboard_title,
                 summary = Res.string.opt_enableStoryboard_summary,
@@ -625,7 +621,7 @@ val gameplaySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Slider,
-                key = "playfieldSize",
+                key = OsuSettings.PlayfieldSize.name,
                 setting = OsuSettings.PlayfieldSize,
                 title = Res.string.opt_setplayfield_title,
                 summary = Res.string.opt_setplayfield_summary,
@@ -639,7 +635,7 @@ val gameplaySection = listOf(
             ),
             SettingsOption(
                 type = Type.Slider,
-                key = "playfieldHorizontalPosition",
+                key = OsuSettings.PlayfieldHorizontalPosition.name,
                 setting = OsuSettings.PlayfieldHorizontalPosition,
                 title = Res.string.opt_playfieldHorizontalPosition_title,
                 summary = Res.string.opt_playfieldHorizontalPosition_summary,
@@ -653,7 +649,7 @@ val gameplaySection = listOf(
             ),
             SettingsOption(
                 type = Type.Slider,
-                key = "playfieldVerticalPosition",
+                key = OsuSettings.PlayfieldVerticalPosition.name,
                 setting = OsuSettings.PlayfieldVerticalPosition,
                 title = Res.string.opt_playfieldVerticalPosition_title,
                 summary = Res.string.opt_playfieldVerticalPosition_summary,
@@ -667,7 +663,7 @@ val gameplaySection = listOf(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "displayPlayfieldBorder",
+                key = OsuSettings.DisplayPlayfieldBorder.name,
                 setting = OsuSettings.DisplayPlayfieldBorder,
                 title = Res.string.opt_display_playfield_border_title,
                 summary = Res.string.opt_display_playfield_border_summary,
@@ -680,8 +676,8 @@ val gameplaySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "hideInGameUI",
-                setting = OsuSettings.HideInGameUI,
+                key = OsuSettings.HideHUD.name,
+                setting = OsuSettings.HideHUD,
                 title = Res.string.opt_hide_ingame_ui_title,
                 summary = Res.string.opt_hide_ingame_ui_summary,
             )
@@ -728,7 +724,7 @@ private fun resolutionScaleOption(): SettingsOption? {
 
     return SettingsOption(
         type = Type.Slider,
-        key = "resolutionScale",
+        key = OsuSettings.ResolutionScale.name,
         setting = OsuSettings.ResolutionScale,
         title = Res.string.opt_resolution_scale_title,
         summary = Res.string.opt_resolution_scale_summary,
@@ -870,7 +866,7 @@ private fun uiScaleOption(): SettingsOption {
 
     return SettingsOption(
         type = Type.Slider,
-        key = "uiScale",
+        key = OsuSettings.UIScale.name,
         setting = OsuSettings.UIScale,
         title = Res.string.opt_ui_scale_title,
         summary = Res.string.opt_ui_scale_summary,
@@ -940,7 +936,7 @@ val audioSection = listOfNotNull(
         options = listOf(
             SettingsOption(
                 type = Type.Slider,
-                key = "bgmvolume",
+                key = OsuSettings.MusicVolume.name,
                 setting = OsuSettings.MusicVolume,
                 title = Res.string.opt_bgm_volume_title,
                 summary = Res.string.opt_bgm_volume_summary,
@@ -954,7 +950,7 @@ val audioSection = listOfNotNull(
             ),
             SettingsOption(
                 type = Type.Slider,
-                key = "soundvolume",
+                key = OsuSettings.SoundVolume.name,
                 setting = OsuSettings.SoundVolume,
                 title = Res.string.opt_sound_volume_title,
                 summary = Res.string.opt_sound_volume_summary,
@@ -976,7 +972,7 @@ val audioSection = listOfNotNull(
         options = listOf(
             SettingsOption(
                 type = Type.Slider,
-                key = "offset",
+                key = OsuSettings.Offset.name,
                 setting = OsuSettings.Offset,
                 title = Res.string.opt_offset_title,
                 summary = Res.string.opt_offset_summary,
@@ -1002,7 +998,7 @@ val audioSection = listOfNotNull(
         options = listOf(
             SettingsOption(
                 type = Type.Select,
-                key = "metronomeswitch",
+                key = OsuSettings.MetronomeSwitch.name,
                 setting = OsuSettings.MetronomeSwitch,
                 title = Res.string.opt_metronome_switch_title,
                 summary = Res.string.opt_metronome_switch_summary,
@@ -1011,7 +1007,7 @@ val audioSection = listOfNotNull(
             ),
             SettingsOption(
                 type = Type.Checkbox,
-                key = "shiftPitchInRateChange",
+                key = OsuSettings.ShiftPitchInRateChange.name,
                 setting = OsuSettings.ShiftPitchInRateChange,
                 title = Res.string.opt_shiftPitchInRateChange_title,
                 summary = Res.string.opt_shiftPitchInRateChange_summary,
@@ -1024,7 +1020,7 @@ val audioSection = listOfNotNull(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "musicpreview",
+                key = OsuSettings.PlayMusicPreview.name,
                 setting = OsuSettings.PlayMusicPreview,
                 title = Res.string.opt_musicpreview_title,
                 summary = Res.string.opt_musicpreview_summary,
@@ -1039,7 +1035,7 @@ val librarySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "preferNoVideoDownloads",
+                key = OsuSettings.PreferNoVideoDownloads.name,
                 setting = OsuSettings.PreferNoVideoDownloads,
                 title = Res.string.opt_prefer_no_video_downloads_title,
                 summary = Res.string.opt_prefer_no_video_downloads_summary,
@@ -1075,8 +1071,8 @@ val librarySection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "forceromanized",
-                setting = OsuSettings.ForceRomanized,
+                key = OsuSettings.ForceRomanizedMetadata.name,
+                setting = OsuSettings.ForceRomanizedMetadata,
                 title = Res.string.force_romanized,
                 summary = Res.string.force_romanized_summary,
             )
@@ -1117,7 +1113,7 @@ val inputSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Slider,
-                key = "back_button_press_time",
+                key = OsuSettings.BackButtonPressTime.name,
                 setting = OsuSettings.BackButtonPressTime,
                 title = Res.string.opt_backButtonPressTime_title,
                 summary = Res.string.opt_backButtonPressTime_summary,
@@ -1136,7 +1132,7 @@ val advancedSection = listOf(
         options = listOf(
             SettingsOption(
                 type = Type.Checkbox,
-                key = "fps",
+                key = OsuSettings.ShowFps.name,
                 setting = OsuSettings.ShowFps,
                 title = Res.string.opt_fps_title,
                 summary = Res.string.opt_fps_summary,

@@ -10,7 +10,6 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.CachedTextures
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.settings.Settings
-import com.reco1l.verktex.texture.Textures
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
@@ -110,13 +109,13 @@ open class BeatmapListingState {
  * The title of the set, romanized when the setting asks for it.
  */
 val BeatmapSetModel.displayTitle: String
-    get() = if (Settings[OsuSettings.ForceRomanized] || titleUnicode.isBlank()) title else titleUnicode
+    get() = if (Settings[OsuSettings.ForceRomanizedMetadata] || titleUnicode.isBlank()) title else titleUnicode
 
 /**
  * The artist of the set, romanized when the setting asks for it.
  */
 val BeatmapSetModel.displayArtist: String
-    get() = if (Settings[OsuSettings.ForceRomanized] || artistUnicode.isBlank()) artist else artistUnicode
+    get() = if (Settings[OsuSettings.ForceRomanizedMetadata] || artistUnicode.isBlank()) artist else artistUnicode
 
 /**
  * The name the archive of the set is saved as.

@@ -24,7 +24,7 @@ class ModTraceable : ModWithVisibilityAdjustment() {
     // Only the approach circles show, the first object's circles too when it's kept visible.
     override fun applyToAppearance(hitObject: HitObject, appearance: ObjectAppearance, increaseFirstObjectVisibility: Boolean) {
         appearance.approachCircleStyle = ObjectAppearance.ApproachCircleStyle.Traceable
-        appearance.showsBursts = false
+        appearance.showsHitExplosions = false
 
         if (!isIncreasedVisibility(hitObject, increaseFirstObjectVisibility)) {
             appearance.isCircleVisible = false

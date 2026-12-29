@@ -174,7 +174,7 @@ class GameplayHitCircle(context: GameplayContext) : GameObject(context) {
     // What the circle shows as it's judged, from the time it is.
     override fun playState(state: ArmedState, time: Float) {
         when (state) {
-            ArmedState.Hit -> if (areBurstsShown()) {
+            ArmedState.Hit -> if (areHitExplosionsShown()) {
                 // The circle bursts itself.
                 circlePiece.setCircleColor(comboColor)
                 circlePiece.setColor(1f, 1f, 1f)

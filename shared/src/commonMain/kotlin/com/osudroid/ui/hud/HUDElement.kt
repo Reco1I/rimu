@@ -10,7 +10,6 @@ import com.reco1l.verktex.data.Mat2
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.LayoutConstraints
-import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitObject
 import kotlin.reflect.KClass
 import kotlinx.serialization.json.JsonObject
@@ -87,7 +86,7 @@ abstract class HUDElement : Container(), IGameplayEvents {
     /**
      * Whether this [HUDElement] should be shown. The HUD editor shows every element.
      */
-    open val shouldBeShown = !Settings[OsuSettings.HideInGameUI]
+    open val shouldBeShown = !Settings[OsuSettings.HideHUD]
 
 
     /**

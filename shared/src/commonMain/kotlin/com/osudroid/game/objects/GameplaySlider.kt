@@ -40,8 +40,6 @@ import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.transformsAt
 import com.reco1l.verktex.ui.transformsNow
-import com.reco1l.verktex.ui.container.Container
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -485,7 +483,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
     // SliderTrackOverride, e.g. black).
     private fun showSliderJudgement(judgement: ShownJudgement?, at: Vec2, burstPiece: MainCirclePiece?) {
 
-        if (burstPiece != null && areBurstsShown()) {
+        if (burstPiece != null && areHitExplosionsShown()) {
             burstPiece.setPosition(at.x, at.y)
             burstPiece.setCircleColor(circleColor)
             burst(burstPiece, objectScale)
@@ -604,7 +602,7 @@ class GameplaySlider(context: GameplayContext) : GameObject(context) {
                     ?.let { headCirclePiece.setCircleColor(it) }
             }
 
-            if (areBurstsShown()) {
+            if (areHitExplosionsShown()) {
                 burstReverseArrow(spanEndJudgementPosition, if (reverse) endArrow.rotationZ else startArrow.rotationZ)
             }
 

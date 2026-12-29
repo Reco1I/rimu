@@ -31,7 +31,6 @@ import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.testing.UITestStage
 import com.reco1l.verktex.time.ManualClock
 import com.reco1l.verktex.ui.container.Container
-import com.osudroid.utils.BitSet
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -40,7 +39,6 @@ import kotlin.math.sin
 import com.osudroid.game.objects.GameObject
 import com.osudroid.game.objects.HitObjectLifetimeEntry
 import com.osudroid.game.objects.GameplayPools
-import com.osudroid.replay.Replay
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.BeatmapSkinManager
@@ -235,7 +233,7 @@ class GameplayObjectHarness(private val stage: UITestStage) : JudgementListener 
      */
     private fun effectSteps() {
         stage.stepLabel("Effects")
-        stage.toggleStep("Bursts", Settings[OsuSettings.BurstEffects]) { Settings[OsuSettings.BurstEffects] = it }
+        stage.toggleStep("Hit explosion", Settings[OsuSettings.HitExplosion]) { Settings[OsuSettings.HitExplosion] = it }
         stage.toggleStep("Hit lighting", Settings[OsuSettings.HitLighting]) { Settings[OsuSettings.HitLighting] = it }
     }
 

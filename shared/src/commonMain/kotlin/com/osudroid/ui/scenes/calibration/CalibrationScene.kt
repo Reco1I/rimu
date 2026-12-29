@@ -24,7 +24,6 @@ import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
-import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
@@ -531,7 +530,7 @@ class CalibrationScene(
             piece.clearTransforms()
             piece.scale = circleScale
 
-            circle.endTime = if (result != JudgementResult.Miss && Settings[OsuSettings.BurstEffects]) {
+            circle.endTime = if (result != JudgementResult.Miss && Settings[OsuSettings.HitExplosion]) {
                 piece.alpha = 1f
                 piece.playHit(circleScale, now)
             } else {
