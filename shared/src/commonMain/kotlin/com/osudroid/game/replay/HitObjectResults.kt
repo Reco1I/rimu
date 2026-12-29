@@ -7,7 +7,7 @@ import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.BitSet
 import kotlin.math.abs
-import com.osudroid.scoring.ResultType
+import com.osudroid.game.rules.JudgementResult
 
 /**
  * How an object of a play was hit, as the pp's checks read it (see `com.osudroid.replay`): the offset of a circle or
@@ -28,9 +28,9 @@ class HitObjectResult {
     var tickSet: BitSet? = null
 
     /**
-     * The result of the object, a [ResultType]'s id.
+     * The result of the object, null when it has none.
      */
-    var result: Byte = 0
+    var result: JudgementResult? = null
 }
 
 /**
@@ -61,12 +61,12 @@ class HitObjectResults(count: Int) {
     /**
      * Records the result of object [id].
      */
-    fun addScore(id: Int, result: ResultType) {
-        obtain(id)?.result = result.id
+    fun addScore(id: Int, result: JudgementResult) {
+        obtain(id)?.result = result
     }
 
     /**
-     * The result of each object, a miss for those without one.
+     * The result of each object, an empty one for those without it.
      */
     fun toArray(): Array<HitObjectResult> = Array(results.size) { results[it] ?: HitObjectResult() }
 

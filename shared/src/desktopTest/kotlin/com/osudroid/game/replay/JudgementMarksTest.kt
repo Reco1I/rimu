@@ -9,7 +9,6 @@ import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.scoring.ResultType
 import com.osudroid.utils.BitSet
 import com.reco1l.verktex.data.Vec2
 import org.junit.Assert.assertEquals
@@ -32,7 +31,7 @@ class JudgementMarksTest {
     // Every object hit perfectly.
     private fun perfect() = Array(objects.size) { id ->
         HitObjectResult().apply {
-            result = ResultType.HIT300.id
+            result = JudgementResult.Great
             val obj = objects[id]
             accuracy = if (obj is Spinner) 3 else 0
             if (obj is Slider) {
@@ -55,7 +54,7 @@ class JudgementMarksTest {
     @Test
     fun `The replay judged without playing it marks its misses and its sliders whose parts were missed`() {
         val results = perfect()
-        results[circle].result = ResultType.MISS.id
+        results[circle].result = JudgementResult.Miss
         // A tick missed: the combo broke.
         results[slider].tickSet!!.set(0, false)
 
@@ -79,7 +78,7 @@ class JudgementMarksTest {
     @Test
     fun `An object judged as it's played replaces what the simulation gave, the same when judged again`() {
         val results = perfect()
-        results[circle].result = ResultType.MISS.id
+        results[circle].result = JudgementResult.Miss
         marks.setSimulated(results)
 
         // Played, the circle was hit, and the slider's head was missed.

@@ -9,7 +9,6 @@ import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.implementations.ModReplayV6
 import com.osudroid.mods.ModHashMap
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.scoring.ResultType
 import com.osudroid.utils.BitSet
 import okio.Buffer
 import org.junit.Assert.assertEquals
@@ -137,7 +136,8 @@ class LegacyReplayTest {
                 }
 
                 if (version >= 1) {
-                    os.writeByte(if (i == 1) ResultType.HIT100.id.toInt() else ResultType.HIT300.id.toInt())
+                    // The object's result: 3 is a 100 and 4 a 300.
+                    os.writeByte(if (i == 1) 3 else 4)
                 }
             }
 

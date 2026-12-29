@@ -12,7 +12,7 @@ import com.osudroid.game.replay.HitObjectResult
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.replay.Replay.ReplayMovement
 import com.osudroid.replay.TouchType
-import com.osudroid.scoring.ResultType
+import com.osudroid.game.rules.JudgementResult
 import kotlin.jvm.JvmField
 import kotlin.math.max
 import kotlin.math.min
@@ -155,7 +155,7 @@ class ThreeFingerChecker(
 
             if (objectBefore is HitCircle) {
                 timeBefore +=
-                    if (objectBeforeData.result != ResultType.MISS.id) objectBeforeData.accuracy.toDouble()
+                    if (objectBeforeData.result != JudgementResult.Miss) objectBeforeData.accuracy.toDouble()
                     else beatmap.hitWindow.mehWindow
             }
 
@@ -164,7 +164,7 @@ class ThreeFingerChecker(
             val objectAfterData = objectData[afterIndex]
             var timeAfter = objectAfter.startTime
 
-            if (objectAfter is HitCircle && objectAfterData.result != ResultType.MISS.id) {
+            if (objectAfter is HitCircle && objectAfterData.result != JudgementResult.Miss) {
                 timeAfter += objectAfterData.accuracy
             }
 
@@ -191,8 +191,8 @@ class ThreeFingerChecker(
 
         if (firstObject is HitCircle) {
             firstObjectHitWindow = when (firstObjectResult.result) {
-                ResultType.HIT300.id -> beatmap.hitWindow.greatWindow
-                ResultType.HIT100.id -> beatmap.hitWindow.okWindow
+                JudgementResult.Great -> beatmap.hitWindow.greatWindow
+                JudgementResult.Ok -> beatmap.hitWindow.okWindow
                 else -> beatmap.hitWindow.mehWindow
             }
         }
@@ -202,8 +202,8 @@ class ThreeFingerChecker(
 
         if (lastObject is HitCircle) {
             lastObjectHitWindow = when (lastObjectResult.result) {
-                ResultType.HIT300.id -> beatmap.hitWindow.greatWindow
-                ResultType.HIT100.id -> beatmap.hitWindow.okWindow
+                JudgementResult.Great -> beatmap.hitWindow.greatWindow
+                JudgementResult.Ok -> beatmap.hitWindow.okWindow
                 else -> beatmap.hitWindow.mehWindow
             }
         } else if (lastObject is Slider) {
@@ -279,7 +279,7 @@ class ThreeFingerChecker(
         cursorGroupIndices: IntArray,
         cursorIndices: IntArray
     ): Int {
-        if (objData.result == ResultType.MISS.id || obj is Spinner) {
+        if (objData.result == JudgementResult.Miss || obj is Spinner) {
             return -1
         }
 
@@ -387,7 +387,7 @@ class ThreeFingerChecker(
         objData: HitObjectResult,
         cursorLookupIndices: IntArray
     ): Int {
-        if (obj is Spinner || objData.result == ResultType.MISS.id) {
+        if (obj is Spinner || objData.result == JudgementResult.Miss) {
             return -1
         }
 

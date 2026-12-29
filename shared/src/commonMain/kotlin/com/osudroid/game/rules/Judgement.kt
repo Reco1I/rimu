@@ -1,7 +1,5 @@
 package com.osudroid.game.rules
 
-import com.osudroid.scoring.ResultType
-
 /**
  * The result of judging a hit object as a whole: a circle, the end of a slider or a spinner.
  */
@@ -9,17 +7,12 @@ enum class JudgementResult(
     /**
      * The score the result is worth before combo and mods, as the statistic registers it.
      */
-    val score: Int,
-
-    /**
-     * How replays store the result.
-     */
-    val resultType: ResultType
+    val score: Int
 ) {
-    Great(300, ResultType.HIT300),
-    Ok(100, ResultType.HIT100),
-    Meh(50, ResultType.HIT50),
-    Miss(0, ResultType.MISS);
+    Great(300),
+    Ok(100),
+    Meh(50),
+    Miss(0);
 
     companion object {
 
@@ -31,17 +24,6 @@ enum class JudgementResult(
             100 -> Ok
             50 -> Meh
             else -> Miss
-        }
-
-        /**
-         * The result a replay stored with the id of a [ResultType]. Objects a replay has no result for count as
-         * [Great], as the results of autoplay.
-         */
-        fun fromResultType(id: Byte) = when (id) {
-            ResultType.MISS.id -> Miss
-            ResultType.HIT50.id -> Meh
-            ResultType.HIT100.id -> Ok
-            else -> Great
         }
     }
 }

@@ -3,7 +3,6 @@ package com.osudroid.game.rules
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import com.osudroid.scoring.ResultType
 
 class HitJudgingTest {
 
@@ -24,18 +23,9 @@ class HitJudgingTest {
     }
 
     @Test
-    fun `Results convert from scores and replay results`() {
+    fun `Results convert from scores`() {
         for (result in JudgementResult.entries) {
             assertEquals(result, JudgementResult.fromScore(result.score))
-            assertEquals(result, JudgementResult.fromResultType(result.resultType.id))
         }
-
-        // Objects a replay has no result for are autoplay's.
-        assertEquals(JudgementResult.Great, JudgementResult.fromResultType(0))
-
-        for (type in ResultType.entries) {
-            assertEquals(type, ResultType.fromId(type.id))
-        }
-        assertEquals(null, ResultType.fromId(0))
     }
 }

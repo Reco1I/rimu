@@ -9,7 +9,7 @@ import com.osudroid.game.replay.HitObjectResult
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.replay.Replay.ReplayMovement
 import com.osudroid.replay.TouchType
-import com.osudroid.scoring.ResultType
+import com.osudroid.game.rules.JudgementResult
 import kotlin.jvm.JvmField
 import kotlin.math.max
 import kotlin.math.min
@@ -86,7 +86,7 @@ class SliderCheeseChecker(
             val lateHitThreshold = mehWindow
 
             // If a miss or slider break occurs, we disregard the check for that slider.
-            if (objData.tickSet == null || objData.result == ResultType.MISS.id ||
+            if (objData.tickSet == null || objData.result == JudgementResult.Miss ||
                 -mehWindow > objData.accuracy || objData.accuracy > lateHitThreshold) {
                 continue
             }

@@ -6,7 +6,6 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
-import com.osudroid.scoring.ResultType
 
 /**
  * The objects of a replay that were missed or broke the combo, which its seek bar marks at their start: from the
@@ -63,7 +62,7 @@ class JudgementMarks(private val objects: List<HitObject>) {
             return if (result.accuracy % 4 == 0) Kind.Miss else null
         }
 
-        if (result.result == ResultType.MISS.id) {
+        if (result.result == JudgementResult.Miss) {
             return Kind.Miss
         }
 

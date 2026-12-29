@@ -13,7 +13,6 @@ import com.osudroid.utils.BitSet
 import kotlin.math.abs
 import kotlin.math.sqrt
 import com.osudroid.replay.Replay
-import com.osudroid.scoring.ResultType
 import com.osudroid.replay.TouchType
 
 /**
@@ -52,7 +51,7 @@ class ReplaySimulator(private val beatmap: IBeatmap, private val reflectsInput: 
                 is Spinner -> {
                     val (spins, result) = spin(obj, cursors)
                     results.addResult(id, (spins * 4 + resultCode(result)).toShort(), null)
-                    results.addScore(id, result.resultType)
+                    results.addScore(id, result)
                 }
 
                 else -> {
@@ -79,11 +78,11 @@ class ReplaySimulator(private val beatmap: IBeatmap, private val reflectsInput: 
 
                         val result = HitJudging.judgeSlider(hitParts, obj.nestedHitObjects.size)
                         results.addResult(id, offset.toInt().toShort(), tickSet)
-                        results.addScore(id, result.resultType)
+                        results.addScore(id, result)
                     } else {
                         val result = HitJudging.judge((offset / 1000).toFloat(), hitWindow)
                         results.addResult(id, offset.toInt().toShort(), null)
-                        results.addScore(id, result.resultType)
+                        results.addScore(id, result)
                     }
                 }
             }

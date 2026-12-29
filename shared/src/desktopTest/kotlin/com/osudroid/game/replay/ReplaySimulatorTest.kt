@@ -8,7 +8,7 @@ import com.osudroid.beatmaps.parser.BeatmapParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import com.osudroid.scoring.ResultType
+import com.osudroid.game.rules.JudgementResult
 import com.osudroid.replay.Replay
 import com.osudroid.replay.TouchType
 
@@ -33,7 +33,7 @@ class ReplaySimulatorTest {
             val obj = objects[i]
             val result = results[i]
 
-            assertEquals("Object $i (${obj::class.simpleName} at ${obj.startTime})", ResultType.HIT300.id, result.result)
+            assertEquals("Object $i (${obj::class.simpleName} at ${obj.startTime})", JudgementResult.Great, result.result)
 
             when (obj) {
                 is Spinner -> assertEquals("Object $i", 3, result.accuracy % 4)
@@ -102,8 +102,8 @@ class ReplaySimulatorTest {
 
         val results = simulate(presses(second to objects[first].startTime - 20))
 
-        assertEquals(ResultType.MISS.id, results[first].result)
-        assertEquals(ResultType.MISS.id, results[second].result)
+        assertEquals(JudgementResult.Miss, results[first].result)
+        assertEquals(JudgementResult.Miss, results[second].result)
     }
 
     @Test
@@ -114,7 +114,7 @@ class ReplaySimulatorTest {
 
         val results = simulate(presses(second to time))
 
-        assertEquals(ResultType.MISS.id, results[first].result)
+        assertEquals(JudgementResult.Miss, results[first].result)
         assertEquals((time - objects[second].startTime).toInt(), results[second].accuracy.toInt())
     }
 
@@ -125,13 +125,13 @@ class ReplaySimulatorTest {
 
         val results = simulate(presses(first to objects[first].startTime, second to objects[second].startTime))
 
-        assertEquals(ResultType.HIT300.id, results[first].result)
-        assertEquals(ResultType.HIT300.id, results[second].result)
+        assertEquals(JudgementResult.Great, results[first].result)
+        assertEquals(JudgementResult.Great, results[second].result)
     }
 
     @Test
     fun `No frames miss every object`() {
         val results = ReplaySimulator(beatmap, reflectsInput = false).simulate(com.osudroid.replay.Replay())
-        assertTrue(results.all { it.result == ResultType.MISS.id || it.result == 0.toByte() })
+        assertTrue(results.all { it.result == JudgementResult.Miss || it.result == null })
     }
 }
