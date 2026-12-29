@@ -221,7 +221,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 linearContainer {
                     orientation = Orientation.Vertical
                     width = fill()
-                    padding = Padding(10f.dip)
+                    padding = Padding(10f.dip, 8f.dip)
                     spacing = 2f.dip
 
                     linearContainer {
@@ -231,7 +231,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         artistText = text {
                             text = "Unknown"
                             fontSettings = themed { typography.caption }
-                            fontSize = themed { typography.smallCaption.size }
+                            fontSize = themed { typography.caption.size }
                             color = themed { palette.contentSecondary }
                         }
 
@@ -239,7 +239,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                             color = themed { palette.accent }
                             text = "Unknown"
                             fontSettings = themed { typography.h3 }
-                            fontSize = themed { typography.caption.size }
+                            fontSize = themed { typography.body.size }
                         }
                     }
 
