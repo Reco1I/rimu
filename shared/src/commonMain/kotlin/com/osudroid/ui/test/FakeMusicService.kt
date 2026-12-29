@@ -4,7 +4,6 @@ import com.osudroid.audio.MusicService
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
-import com.osudroid.audio.MusicStatus
 import kotlin.time.DurationUnit
 import kotlin.time.TimeSource
 
@@ -16,7 +15,8 @@ import kotlin.time.TimeSource
  */
 class FakeMusicService : MusicService() {
 
-    private var currentStatus = MusicStatus.STOPPED
+    private var isRunning = false
+    private var isPaused = false
 
     // Position in milliseconds at the last change, and the time it was taken at.
     private var basePosition = 0.0
@@ -24,7 +24,8 @@ class FakeMusicService : MusicService() {
 
 
     override fun preLoad(filePath: String?, speed: Float, adjustPitch: Boolean, isLoop: Boolean): Boolean {
-        currentStatus = MusicStatus.STOPPED
+        isRunning = false
+        isPaused = false
         this.speed = speed
         setPosition(0.0)
         return true
@@ -33,35 +34,40 @@ class FakeMusicService : MusicService() {
     override fun startStream(volume: Float) {
         this.volume = volume
         setPosition(positionPrecise)
-        currentStatus = MusicStatus.PLAYING
+        isRunning = true
+        isPaused = false
     }
 
     override fun pauseStream() {
-        if (currentStatus == MusicStatus.PLAYING) {
+        if (isRunning) {
             setPosition(positionPrecise)
-            currentStatus = MusicStatus.PAUSED
+            isRunning = false
+            isPaused = true
         }
     }
 
     override fun stopStream() {
-        currentStatus = MusicStatus.STOPPED
+        isRunning = false
+        isPaused = false
         setPosition(0.0)
     }
 
     override fun seekTo(time: Int) = setPosition(time.toDouble())
 
-    override val status: MusicStatus
+    override val isPlaying: Boolean
         get() {
             // Stops at the end, as a song would.
-            if (currentStatus == MusicStatus.PLAYING && elapsedPosition() >= SONG_LENGTH) {
-                currentStatus = MusicStatus.STOPPED
+            if (isRunning && elapsedPosition() >= SONG_LENGTH) {
+                isRunning = false
                 setPosition(SONG_LENGTH.toDouble())
             }
-            return currentStatus
+            return isRunning
         }
 
+    override val isStopped get() = !isPlaying && !isPaused
+
     override val positionPrecise: Double
-        get() = if (currentStatus == MusicStatus.PLAYING) elapsedPosition().coerceAtMost(SONG_LENGTH.toDouble()) else basePosition
+        get() = if (isRunning) elapsedPosition().coerceAtMost(SONG_LENGTH.toDouble()) else basePosition
 
     override val length get() = SONG_LENGTH
 
@@ -72,7 +78,7 @@ class FakeMusicService : MusicService() {
     // A made up loudness, pulsing twice a second.
     override val level: Float
         get() {
-            if (currentStatus != MusicStatus.PLAYING) {
+            if (!isRunning) {
                 return 0f
             }
             val time = positionPrecise / 1000.0
@@ -107,7 +113,7 @@ class FakeMusicService : MusicService() {
 
     // A made up spectrum moving with the position, louder in the bass as music usually is.
     private fun level(index: Int, count: Int): Float {
-        if (currentStatus != MusicStatus.PLAYING) {
+        if (!isRunning) {
             return 0f
         }
         val time = positionPrecise / 1000.0

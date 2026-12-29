@@ -85,7 +85,6 @@ import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
-import com.osudroid.audio.MusicStatus
 import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.ui.toast.Toasts
 import com.reco1l.verktex.ui.themed
@@ -920,7 +919,7 @@ class RoomScene(
             if (selectedBeatmap != null) {
                 val music = OsuGame.music
 
-                if (music.status == MusicStatus.STOPPED) {
+                if (music.isStopped) {
                     music.preLoad(selectedBeatmap.audioPath)
                     music.play()
                 }

@@ -61,25 +61,19 @@ open class MusicService {
         }
 
     /**
-     * The status of the song.
-     */
-    open val status: MusicStatus
-        get() = synchronized(lock) {
-            val stream = stream ?: return MusicStatus.STOPPED
-
-            when {
-                stream.isPlaying -> MusicStatus.PLAYING
-                stream.isPaused -> MusicStatus.PAUSED
-                stream.isStalled -> MusicStatus.STALLED
-                else -> MusicStatus.STOPPED
-            }
-        }
-
-    /**
      * Whether the song is playing.
      */
-    val isPlaying
-        get() = status == MusicStatus.PLAYING
+    open val isPlaying: Boolean
+        get() = synchronized(lock) { stream?.isPlaying == true }
+
+    /**
+     * Whether there's no song, it wasn't played yet or it ended: one paused, or waiting for its data, isn't stopped.
+     */
+    open val isStopped: Boolean
+        get() = synchronized(lock) {
+            val stream = stream ?: return true
+            !stream.isPlaying && !stream.isPaused && !stream.isStalled
+        }
 
     /**
      * The position of the song in milliseconds.
@@ -232,7 +226,7 @@ open class MusicService {
      * the old menu did. Called every frame by the scenes that play songs one after another.
      */
     fun update() {
-        if (isPlaybackWanted && !isGaming && previewTime == null && status == MusicStatus.STOPPED) {
+        if (isPlaybackWanted && !isGaming && previewTime == null && isStopped) {
             isPlaybackWanted = false
             next()
         }
@@ -274,7 +268,7 @@ open class MusicService {
             }
         }
 
-        onPlaybackStateChanged(status)
+        onPlaybackStateChanged()
         return loaded
     }
 
@@ -289,7 +283,7 @@ open class MusicService {
             use(VirtualAudioStream(lengthMs / 1000.0), speed, adjustPitch = false, isLoop = false)
         }
 
-        onPlaybackStateChanged(status)
+        onPlaybackStateChanged()
     }
 
     // Makes newStream the song, stopped, under the lock.
@@ -311,12 +305,12 @@ open class MusicService {
      * it's already playing.
      */
     fun play(volume: Float = OsuSettings.musicVolume) {
-        if (status != MusicStatus.PLAYING) {
+        if (!isPlaying) {
             startStream(volume)
         }
         // A song that can't be played is not waited for, see update().
-        isPlaybackWanted = status == MusicStatus.PLAYING
-        onPlaybackStateChanged(status)
+        isPlaybackWanted = isPlaying
+        onPlaybackStateChanged()
     }
 
     /**
@@ -377,7 +371,7 @@ open class MusicService {
             detached
         }
         isPlaybackWanted = false
-        onPlaybackStateChanged(status)
+        onPlaybackStateChanged()
         return detached
     }
 
@@ -391,14 +385,14 @@ open class MusicService {
             lastVolume = Float.NaN
             stream.onEnd = { onStreamEnd(stream) }
         }
-        isPlaybackWanted = status == MusicStatus.PLAYING
-        onPlaybackStateChanged(status)
+        isPlaybackWanted = isPlaying
+        onPlaybackStateChanged()
     }
 
     fun pause() {
         isPlaybackWanted = false
         pauseStream()
-        onPlaybackStateChanged(status)
+        onPlaybackStateChanged()
     }
 
     /**
@@ -407,7 +401,7 @@ open class MusicService {
     fun stop() {
         isPlaybackWanted = false
         stopStream()
-        onPlaybackStateChanged(status)
+        onPlaybackStateChanged()
     }
 
     open fun seekTo(time: Int) {
@@ -523,7 +517,7 @@ open class MusicService {
     /**
      * Called after the song was loaded, played, paused or stopped. Does nothing by default.
      */
-    protected open fun onPlaybackStateChanged(status: MusicStatus) = Unit
+    protected open fun onPlaybackStateChanged() = Unit
 
     // From the audio thread: a song with a preview time is started over by its scene. Otherwise the ended stream is
     // kept, stopped at its end: gameplay's clock runs on from there through the lead-out, as osu!lazer's past the end

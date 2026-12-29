@@ -13,7 +13,7 @@ class MusicClock(private val music: MusicService) : AdjustableClock() {
     override var rate by music::speed
 
     override val isRunning
-        get() = music.status == MusicStatus.PLAYING
+        get() = music.isPlaying
 
     override fun reset() {
         music.seekTo(0)
