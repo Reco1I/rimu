@@ -222,20 +222,25 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     orientation = Orientation.Vertical
                     width = fill()
                     padding = Padding(10f.dip)
-                    spacing = 1f.dip
+                    spacing = 2f.dip
 
-                    titleText = text {
-                        color = themed { palette.accent }
-                        text = "Unknown"
-                        fontSettings = themed { typography.h3 }
-                        fontSize = themed { typography.body.size }
-                    }
+                    linearContainer {
+                        orientation = Orientation.Vertical
+                        width = fill()
 
-                    artistText = text {
-                        text = "Unknown"
-                        fontSettings = themed { typography.caption }
-                        fontSize = themed { typography.smallCaption.size }
-                        color = themed { palette.contentSecondary }
+                        artistText = text {
+                            text = "Unknown"
+                            fontSettings = themed { typography.caption }
+                            fontSize = themed { typography.smallCaption.size }
+                            color = themed { palette.contentSecondary }
+                        }
+
+                        titleText = text {
+                            color = themed { palette.accent }
+                            text = "Unknown"
+                            fontSettings = themed { typography.h3 }
+                            fontSize = themed { typography.caption.size }
+                        }
                     }
 
                     linearContainer {
@@ -274,8 +279,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         titleText.text = data.beatmapSetInfo.beatmaps.getOrNull(0)?.titleText ?: "Unknown"
         val firstBeatmap = data.beatmapSetInfo.beatmaps.getOrNull(0)
         val artist = firstBeatmap?.artistText ?: "Unknown"
+        val creator = firstBeatmap?.creator ?: "Unknown"
 
-        artistText.text = if (data.isDifficulty && firstBeatmap != null) "$artist · ${firstBeatmap.version}" else artist
+        artistText.text = if (data.isDifficulty && firstBeatmap != null) "$artist · ${firstBeatmap.version} · ${firstBeatmap.creator}" else "$artist · $creator"
         acquireCover(data)
         acquireStatus()
 
@@ -288,7 +294,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 anchor = Anchor.CenterLeft
                 origin = Anchor.CenterLeft
                 radius = CornerRadius(2f.dip)
-                color = OsuColors.getStarRatingColor(beatmap.getStarRating().toDouble()).lighten(0.5f)
+                color = OsuColors.getStarRatingColorOnDark(beatmap.getStarRating().toDouble())
             }
         }
 

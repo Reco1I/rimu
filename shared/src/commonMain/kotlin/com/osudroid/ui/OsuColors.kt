@@ -5,6 +5,7 @@ import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.ColorInterpolation
 import kotlin.math.ceil
+import kotlin.math.pow
 
 /**
  * A collection of colors used in osu!.
@@ -55,6 +56,37 @@ object OsuColors {
 
         return starRatingColorSpectrum.get(sr)
     }
+
+    /**
+     * The color of a star rating told by text or a mark over a dark background: [getStarRatingColor]'s, lightened when it's
+     * too dark to read. Over 6 stars, where the spectrum goes to black, it's its last bright color, and once it's
+     * black ([isStarRatingBlack]) the color of the text over it.
+     */
+    fun getStarRatingColorOnDark(point: Double): Color3 {
+        val color = when {
+            isStarRatingBlack(point) -> getStarRatingTextColor(point)
+            point > 6.0 -> Color3(0x6563DE)
+            else -> getStarRatingColor(point)
+        }
+
+        // Mixed with white, which keeps the hue.
+        return (0..10).firstNotNullOf { step ->
+            val white = step / 10f
+            Color3(color.red + (1f - color.red) * white, color.green + (1f - color.green) * white, color.blue + (1f - color.blue) * white)
+                .takeIf { it.luminance >= MIN_LUMINANCE_ON_DARK }
+        }
+    }
+
+    /**
+     * Whether [getStarRatingColor] is black, the rating's color being its text's ([getStarRatingTextColor]).
+     */
+    fun isStarRatingBlack(point: Double) = ceil(point) >= 9.0
+
+    // The relative luminance contrasts are measured with, from 0 to 1.
+    private val Color3.luminance
+        get() = 0.2126f * red.pow(2.2f) + 0.7152f * green.pow(2.2f) + 0.0722f * blue.pow(2.2f)
+
+    private const val MIN_LUMINANCE_ON_DARK = 0.25f
 
     /**
      * Retrieves the text colour for a given point in the star range.

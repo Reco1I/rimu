@@ -3,20 +3,23 @@ package com.osudroid.ui.scenes.songselect
 import com.reco1l.verktex.data.fill
 import com.osudroid.data.*
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.StarRatingBadge
+import com.osudroid.ui.OsuColors
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
+import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.Shadow
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
+import com.reco1l.verktex.math.ColorInterpolation
 import com.reco1l.verktex.math.Easing
+import com.reco1l.verktex.math.toFixed
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.graphics.Renderer
-import com.reco1l.verktex.ui.Badge
+import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.InteractionState
 import com.reco1l.verktex.ui.StateHighlight
 import com.reco1l.verktex.ui.animatableColor
@@ -26,6 +29,7 @@ import com.reco1l.verktex.ui.animateColor
 import com.reco1l.verktex.ui.container.ClickableContainer
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
+import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transitionSlot
@@ -60,11 +64,18 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
 
     init {
+        val rating = beatmapInfo.getStarRating().toDouble()
+        val ratingColor = OsuColors.getStarRatingColorOnDark(rating)
+
         width = fill()
         anchor = Anchor.TopRight
         origin = Anchor.TopRight
         radius = themed { CornerRadius(radius.xl) }
-        background = Background.Color(themed { palette.surface.alpha(0.6f) })
+        background = Background.Color(themed {
+            // Black as the badge's for the highest ratings, whose color is the text's alone.
+            val color = if (OsuColors.isStarRatingBlack(rating)) Colors.Black else ColorInterpolation.colorAt(RATING_TINT, palette.surface, ratingColor, 0f, 1f)
+            color.alpha(0.6f)
+        })
         border = Border(1f.dip, themed { palette.accent.alpha(0.3f) })
 
         linearContainer {
@@ -72,10 +83,15 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
             padding = Padding(16f.dip)
             spacing = 8f.dip
 
-            +StarRatingBadge().apply {
-                rating = beatmapInfo.getStarRating().toDouble()
-                density = Badge.Density.Small
-                applyColorsInstantly()
+            text {
+                text = rating.toFixed(2)
+                leadingIcon = faSolidIcon(FAIcon.Star)
+                iconSpacing = 4f.dip
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+                fontSettings = themed { typography.h3 }
+                fontSize = themed { typography.body.size }
+                color = ratingColor
             }
 
             text {
@@ -180,6 +196,10 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
     private companion object {
         const val EXPANDED_EXTRA_WIDTH = 96f
+
+        // How much of the star rating's color the background takes, in linear light: it looks like more.
+        const val RATING_TINT = 0.05f
+
         const val GLOW_ALPHA = 0.15f
         const val GLOW_BLUR = 24f
         const val EXPANSION_DURATION = 0.25f
