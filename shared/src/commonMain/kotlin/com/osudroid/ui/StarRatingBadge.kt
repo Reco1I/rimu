@@ -15,6 +15,15 @@ import com.reco1l.verktex.ui.themed
 
 
 /**
+ * The font of the star ratings and what's shown next to them, for a badge of [density].
+ */
+fun Theme.starRatingFont(density: Badge.Density) = Theme.FontSettings(
+    size = badgeStyle[density].fontSize,
+    family = typography.h3.family,
+    weight = typography.h3.weight,
+)
+
+/**
  * A [Badge] for displaying star ratings. Automatically adjusts its styling according to the rating.
  */
 class StarRatingBadge : Badge() {
@@ -42,13 +51,7 @@ class StarRatingBadge : Badge() {
     init {
         // Sized like any badge, with a bolder font. The colors are determined by the rating, so
         // they replace the ones of the badge style.
-        fontSettings = themed {
-            Theme.FontSettings(
-                size = badgeStyle[density].fontSize,
-                family = typography.h3.family,
-                weight = typography.h3.weight,
-            )
-        }
+        fontSettings = themed { starRatingFont(density) }
         applyRating(counter.currentValue)
         text = "0.00"
         leadingIcon = faSolidIcon(FAIcon.Star)

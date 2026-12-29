@@ -231,25 +231,28 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         fontSize = themed { typography.body.size }
                     }
 
+                    artistText = text {
+                        text = "Unknown"
+                        fontSettings = themed { typography.caption }
+                        fontSize = themed { typography.smallCaption.size }
+                        color = themed { palette.contentSecondary }
+                    }
+
                     linearContainer {
                         orientation = Orientation.Horizontal
-                        spacing = 4f.dip
+                        spacing = 6f.dip
+                        padding = Padding(0f.dip, 2f.dip)
 
-                        // As tall as the artist, so the panel's height doesn't change as they show.
                         statusBadges = BeatmapSetStatusBadges(isCompact = true)
                         +statusBadges
 
-                        artistText = text {
-                            text = "Unknown"
-                            fontSettings = themed { typography.caption }
-                            fontSize = themed { typography.smallCaption.size }
-                            color = themed { palette.contentSecondary }
+                        // A line for each difficulty, from the easiest. As tall as the badges, so the panel's
+                        // height doesn't change as they show.
+                        difficultyIndicators = linearContainer {
+                            height = BeatmapSetStatusBadges.COMPACT_HEIGHT
+                            orientation = Orientation.Horizontal
+                            spacing = 2f.dip
                         }
-                    }
-
-                    difficultyIndicators = linearContainer {
-                        spacing = 2f.dip
-                        padding = Padding(2f.dip)
                     }
                 }
             }
@@ -279,9 +282,12 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         difficultyIndicators.clearChildren()
         data.beatmapSetInfo.beatmaps.sortedBy { it.getStarRating() }.forEach { beatmap ->
             difficultyIndicators += Box().apply {
-                width = 12f.dip
-                height = 2f.dip
-                radius = CornerRadius(8f.dip)
+                width = 4f.dip
+                // Shorter than the badges: as tall, they look taller.
+                height = 12f.dip
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+                radius = CornerRadius(2f.dip)
                 color = OsuColors.getStarRatingColor(beatmap.getStarRating().toDouble()).lighten(0.5f)
             }
         }

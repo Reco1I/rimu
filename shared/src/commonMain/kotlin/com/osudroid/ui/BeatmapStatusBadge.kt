@@ -4,6 +4,7 @@ import com.osudroid.online.RankedStatus
 import com.osudroid.resources.Res
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.ui.Badge
+import com.reco1l.verktex.ui.themed
 
 /**
  * A [Badge] showing the ranked status of a beatmap, in osu!'s colors.
@@ -21,6 +22,7 @@ class BeatmapStatusBadge : Badge() {
 
     init {
         density = Density.Small
+        fontSettings = themed { starRatingFont(density) }
         applyStatus()
     }
 

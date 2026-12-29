@@ -14,7 +14,7 @@ import com.reco1l.verktex.ui.themed
  * The ranked status of a beatmap or a set of the library ([BeatmapStatusBadge]), and whether it has an
  * update. Hidden while nothing is known.
  *
- * @param isCompact Whether the badges are as tall as a line of small caption text.
+ * @param isCompact Whether the badges are [COMPACT_HEIGHT] tall.
  */
 class BeatmapSetStatusBadges(isCompact: Boolean = false) : LinearContainer() {
 
@@ -23,6 +23,7 @@ class BeatmapSetStatusBadges(isCompact: Boolean = false) : LinearContainer() {
     private val updateBadge = Badge().apply {
         density = Badge.Density.Small
         variant = Badge.Variant.Solid
+        fontSettings = themed { starRatingFont(density) }
         leadingIcon = faSolidIcon(FAIcon.ArrowsRotate)
         text = Res.string.beatmap_update_badge
     }
@@ -48,13 +49,19 @@ class BeatmapSetStatusBadges(isCompact: Boolean = false) : LinearContainer() {
 
         if (isCompact) {
             for (badge in listOf(statusBadge, updateBadge)) {
-                badge.fontSettings = themed { typography.caption }
-                badge.fontSize = themed { typography.smallCaption.size }
                 badge.padding = Padding(5f.dip, 0f.dip)
+                badge.height = COMPACT_HEIGHT
             }
         }
 
         +statusBadge
         +updateBadge
+    }
+
+    companion object {
+        /**
+         * The height of the compact badges, for what's shown next to them.
+         */
+        val COMPACT_HEIGHT = 16f.dip
     }
 }
