@@ -7,6 +7,9 @@ import com.osudroid.data.IBeatmapStatusDAO
 import com.osudroid.data.StoredBeatmapStatus
 import com.osudroid.online.RankedStatus
 import com.reco1l.verktex.Logger
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
@@ -64,6 +67,9 @@ class BeatmapStatusChecker(
     // The requests waited for, by MD5, the first asked first.
     private val requests = LinkedHashMap<String, Request>()
     private var isRequesting = false
+
+    // How long to wait before the next batch, after a mirror was asked too much. Only sendRequests uses it.
+    private var pause = Duration.ZERO
 
 
     /**
@@ -125,10 +131,11 @@ class BeatmapStatusChecker(
         }
     }
 
-    // One request after another, each after the delay, until there's nothing to ask.
+    // One batch after another, each after the delay, until there's nothing to ask.
     private suspend fun sendRequests() {
         while (true) {
-            delay(requestDelay)
+            delay(maxOf(requestDelay, pause))
+            pause = Duration.ZERO
 
             val batch = synchronized(lock) {
                 val batch = requests.entries.take(BeatmapMirrorLookupModel.MAX_BEATMAPS).associate { it.key to it.value }
@@ -140,7 +147,19 @@ class BeatmapStatusChecker(
 
             var statuses = emptyMap<String, StoredBeatmapStatus>()
             try {
-                statuses = ask(batch.values.map { it.beatmap })
+                val answer = ask(batch.values.map { it.beatmap })
+
+                if (answer == null) {
+                    // Asked again after the pause, but for the ones not waited for anymore.
+                    synchronized(lock) {
+                        batch.forEach { (md5, request) ->
+                            request.isSent = false
+                            if (request.waiting == 0) requests.remove(md5)
+                        }
+                    }
+                    continue
+                }
+                statuses = answer
                 table().upsertAll(statuses.values.toList())
             } catch (e: CancellationException) {
                 throw e
@@ -156,12 +175,13 @@ class BeatmapStatusChecker(
         }
     }
 
-    // Leaves out the beatmaps no mirror knows when one of them failed: it may be the one that does.
-    private suspend fun ask(beatmaps: List<BeatmapInfo>): Map<String, StoredBeatmapStatus> {
+    // Leaves out the beatmaps no mirror knows when one of them failed: it may be the one that does. Null when the
+    // first mirror was asked too much: it's waited for, rather than asking the others for everything.
+    private suspend fun ask(beatmaps: List<BeatmapInfo>): Map<String, StoredBeatmapStatus>? {
         val found = HashMap<String, OnlineBeatmap>()
         var hasFailed = false
 
-        for (mirror in mirrors()) {
+        for ((index, mirror) in mirrors().withIndex()) {
             // The outdated ones too: this mirror may be the one that has the current version.
             val missing = beatmaps.filter { found[it.md5]?.md5 != it.md5 }
             if (missing.isEmpty()) break
@@ -178,6 +198,11 @@ class BeatmapStatusChecker(
             } catch (e: Exception) {
                 Logger.w(TAG, "Couldn't get the statuses of ${missing.size} beatmaps: ${e.message}")
                 hasFailed = true
+
+                if (e is ClientRequestException && e.response.status == HttpStatusCode.TooManyRequests) {
+                    pause = e.retryAfter
+                    if (index == 0) return null
+                }
             }
         }
 
@@ -209,6 +234,10 @@ class BeatmapStatusChecker(
         return found
     }
 
+    // How long the mirror asks to wait, when it tells it in seconds.
+    private val ClientRequestException.retryAfter: Duration
+        get() = response.headers[HttpHeaders.RetryAfter]?.toLongOrNull()?.seconds?.coerceIn(1.seconds, MAX_PAUSE) ?: DEFAULT_PAUSE
+
     private val BeatmapInfo.onlineId: OnlineBeatmapId?
         get() {
             val id = id?.takeIf { it > 0 } ?: return null
@@ -237,13 +266,18 @@ class BeatmapStatusChecker(
         private val REQUEST_DELAY = 500.milliseconds
         private val REQUEST_TIMEOUT = 10.seconds
 
+        // How long nothing is asked after a mirror was asked too much: osu.direct's limit is by the minute.
+        private val DEFAULT_PAUSE = 60.seconds
+        private val MAX_PAUSE = 300.seconds
+
         // How long a status is kept. Ranked, approved and loved beatmaps are rarely updated.
         private val MAX_AGE = 1.days
         private val FINAL_MAX_AGE = 30.days
 
-        // The selected mirror first. The UI test browsers' beatmaps are made up, nothing goes online.
+        // osu.direct first, whichever is selected to download from: it's the one that answers for many
+        // beatmaps in a request. The UI test browsers' beatmaps are made up, nothing goes online.
         private fun defaultMirrors() =
             if (OsuGame.isHeadless) emptyList()
-            else BeatmapMirror.entries.sortedByDescending { it == BeatmapMirror.selected }.map { it.lookup }
+            else listOf(BeatmapMirror.OSU_DIRECT.lookup, BeatmapMirror.CATBOY.lookup)
     }
 }

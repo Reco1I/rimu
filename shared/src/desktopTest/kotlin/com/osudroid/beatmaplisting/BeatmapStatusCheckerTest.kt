@@ -6,12 +6,22 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetStatus
 import com.osudroid.data.DatabaseManager
 import com.osudroid.online.RankedStatus
+import com.osudroid.online.configureGameClient
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.get
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import java.io.File
 import java.io.IOException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -22,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -33,6 +44,11 @@ class BeatmapStatusCheckerTest {
     private class Mirror(var beatmaps: List<OnlineBeatmap>?) : BeatmapMirrorLookupModel {
         constructor(vararg beatmaps: OnlineBeatmap) : this(beatmaps.toList())
 
+        /**
+         * How many of the next requests are answered that there were too many.
+         */
+        var rejections = 0
+
         val idRequests = mutableListOf<List<Long>>()
         val md5Requests = mutableListOf<List<String>>()
 
@@ -41,6 +57,9 @@ class BeatmapStatusCheckerTest {
 
         override suspend fun currentBeatmaps(ids: List<OnlineBeatmapId>): List<OnlineBeatmap> {
             idRequests += ids.map { it.id }
+            if (rejections-- > 0) {
+                HttpClient(MockEngine { respond("", HttpStatusCode.TooManyRequests, headersOf(HttpHeaders.RetryAfter, "1")) }) { configureGameClient() }.get("https://a.b")
+            }
             return (beatmaps ?: throw IOException("Offline")).filter { it.id in ids }
         }
 
@@ -170,6 +189,27 @@ class BeatmapStatusCheckerTest {
     fun `nothing is kept when a mirror fails and none knows the beatmap`() {
         assertEquals(emptyList<BeatmapSetStatus?>(), check(listOf(local(1, "a")), offline, Mirror()))
         assertEquals(listOf(status(RankedStatus.ranked)), check(listOf(local(1, "a")), Mirror(online(1, "a"))))
+    }
+
+    @Test
+    fun `a first mirror asked too much is waited for instead of asking the next`() {
+        val first = Mirror(online(1, "a")).apply { rejections = 1 }
+        val second = Mirror(online(1, "a"))
+        val start = TimeSource.Monotonic.markNow()
+
+        assertEquals(listOf(status(RankedStatus.ranked)), check(listOf(local(1, "a")), first, second))
+        assertTrue(start.elapsedNow() >= 1.seconds)
+        assertEquals(2, first.idRequests.size)
+        assertEquals(0, second.idRequests.size)
+    }
+
+    @Test
+    fun `what the first mirror told is kept when the next was asked too much`() {
+        val first = Mirror(online(1, "new"))
+        val second = Mirror().apply { rejections = 1 }
+
+        assertEquals(listOf(status(RankedStatus.ranked, hasUpdate = true)), check(listOf(local(1, "a")), first, second))
+        assertEquals(1, first.idRequests.size)
     }
 
     @Test
