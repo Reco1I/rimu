@@ -1,12 +1,12 @@
 package com.osudroid.beatmaps
 
+import com.osudroid.mods.implementations.ModCustomSpeed
+import com.osudroid.mods.implementations.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModReallyEasy
 import com.osudroid.GameMode
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.mods.ModCustomSpeed
-import com.osudroid.mods.ModDifficultyAdjust
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModReallyEasy
 import org.junit.Assert
 import org.junit.Test
 

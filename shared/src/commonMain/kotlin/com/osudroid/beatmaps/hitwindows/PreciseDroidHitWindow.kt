@@ -1,6 +1,6 @@
 package com.osudroid.beatmaps.hitwindows
 
-import com.osudroid.mods.ModPrecise
+import com.osudroid.mods.implementations.ModPrecise
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 

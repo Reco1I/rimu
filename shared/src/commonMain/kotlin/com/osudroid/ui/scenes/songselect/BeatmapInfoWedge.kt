@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.osudroid.mods.implementations.ModPrecise
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.*
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow.Companion.hitWindow300ToOverallDifficulty

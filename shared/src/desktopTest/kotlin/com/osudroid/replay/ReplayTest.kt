@@ -1,10 +1,10 @@
 package com.osudroid.replay
 
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.ModHidden
 import com.osudroid.scoring.ScoreInfo
 import java.io.File
 import java.util.zip.GZIPInputStream

@@ -1,5 +1,11 @@
 package com.osudroid.scoring
 
+import com.osudroid.mods.implementations.ModCustomSpeed
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModEasy
+import com.osudroid.mods.implementations.ModHalfTime
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModRateAdjust
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.*
 import org.junit.Assert

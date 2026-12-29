@@ -1,5 +1,9 @@
 package com.osudroid.game.objects
 
+import com.osudroid.mods.implementations.ModApproachDifferent
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModTraceable
+import com.osudroid.mods.implementations.ModWithVisibilityAdjustment
 import com.osudroid.mods.ModHashMap
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
@@ -7,10 +11,6 @@ import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.game.GameplayContext
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModApproachDifferent
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModTraceable
-import com.osudroid.mods.ModWithVisibilityAdjustment
 import com.reco1l.verktex.math.Easing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

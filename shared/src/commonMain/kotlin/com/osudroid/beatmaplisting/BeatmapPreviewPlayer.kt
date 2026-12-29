@@ -1,5 +1,6 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
 import com.osudroid.OsuGame
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings

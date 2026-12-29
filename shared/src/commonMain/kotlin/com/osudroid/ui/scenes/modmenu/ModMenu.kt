@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.osudroid.mods.implementations.ModDifficultyAdjust
 import com.osudroid.mods.ModHashMap
 import com.osudroid.mods.applyMods
 import com.osudroid.mods.calculateRate
@@ -18,7 +19,6 @@ import com.osudroid.difficulty.BeatmapDifficultyCalculator.calculateDroidDifficu
 import com.osudroid.difficulty.BeatmapDifficultyCalculator.calculateStandardDifficulty
 import com.osudroid.mods.hooks.IModApplicableToTrackRate
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.ScoreMultiplierCalculator
 import com.osudroid.ui.ModsIndicator
 import com.osudroid.skinning.SkinSounds

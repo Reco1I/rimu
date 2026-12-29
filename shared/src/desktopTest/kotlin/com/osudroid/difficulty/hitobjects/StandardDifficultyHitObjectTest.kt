@@ -1,0 +1,91 @@
+package com.osudroid.difficulty.hitobjects
+
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.GameMode
+import com.osudroid.beatmaps.hitobjects.HitCircle
+import com.osudroid.beatmaps.hitobjects.Slider
+import com.osudroid.beatmaps.hitobjects.SliderPath
+import com.osudroid.beatmaps.hitobjects.SliderPathType
+import com.osudroid.beatmaps.sections.BeatmapControlPoints
+import com.osudroid.beatmaps.sections.BeatmapDifficulty
+import com.osudroid.beatmaps.timings.TimingControlPoint
+import com.reco1l.verktex.data.Vec2
+import org.junit.Assert
+import org.junit.BeforeClass
+import org.junit.Test
+
+class StandardDifficultyHitObjectTest {
+    private val hidden = listOf(ModHidden())
+
+    @Test
+    fun `Test previous index`() {
+        Assert.assertNull(obj.previous(0))
+    }
+
+    @Test
+    fun `Test next index`() {
+        Assert.assertNull(obj.next(0))
+    }
+
+    @Test
+    fun `Test No Mod opacity before hit time`() {
+        Assert.assertEquals(0.0, obj.opacityAt(400.0, listOf()), 0.0)
+        Assert.assertEquals(0.5, obj.opacityAt(600.0, listOf()), 1e-2)
+        Assert.assertEquals(1.0, obj.opacityAt(800.0, listOf()), 0.0)
+        Assert.assertEquals(1.0, obj.opacityAt(1000.0, listOf()), 0.0)
+    }
+
+    @Test
+    fun `Test Hidden opacity before hit time`() {
+        Assert.assertEquals(0.0, obj.opacityAt(400.0, hidden), 0.0)
+        Assert.assertEquals(0.5, obj.opacityAt(600.0, hidden), 1e-2)
+        Assert.assertEquals(1.0, obj.opacityAt(800.0, hidden), 0.0)
+        Assert.assertEquals(0.44, obj.opacityAt(900.0, hidden), 1e-2)
+        Assert.assertEquals(0.0, obj.opacityAt(1000.0, hidden), 0.0)
+    }
+
+    @Test
+    fun `Test opacity after hit time`() {
+        Assert.assertEquals(0.0, obj.opacityAt(1100.0, listOf()), 0.0)
+        Assert.assertEquals(0.0, obj.opacityAt(1100.0, hidden), 0.0)
+    }
+
+    companion object {
+        private lateinit var obj: StandardDifficultyHitObject
+
+        @BeforeClass
+        @JvmStatic
+        fun setup() {
+            val hitObjects = listOf(
+                HitCircle(500.0, Vec2(100f), true, 0),
+                Slider(
+                    1000.0,
+                    Vec2(150f, 100f),
+                    0,
+                    SliderPath(SliderPathType.Linear, listOf(Vec2(0f), Vec2(100f, 0f)), 100.0),
+                    true,
+                    0,
+                    mutableListOf()
+                )
+            )
+
+            val controlPoints = BeatmapControlPoints().apply {
+                timing.add(TimingControlPoint(0.0, 300.0, 4))
+            }
+
+            val difficulty = BeatmapDifficulty(ar = 9f)
+
+            for (hitObject in hitObjects) {
+                hitObject.applyDefaults(controlPoints, difficulty, GameMode.Droid)
+            }
+
+            obj = StandardDifficultyHitObject(
+                hitObjects[1],
+                hitObjects[0],
+                1.0,
+                arrayOf(),
+                0
+            ).also { it.computeProperties(1.0) }
+        }
+    }
+}

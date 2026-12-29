@@ -1,6 +1,5 @@
 package com.osudroid.ui.skin.legacy
 
-import com.osudroid.skinning.SpriteFont
 import com.osudroid.ui.skin.MainCirclePiece
 import com.osudroid.skinning.skinTexture
 import com.reco1l.verktex.data.Anchor

@@ -1,6 +1,6 @@
 package com.osudroid.difficulty.evaluators
 
-import com.osudroid.difficulty.DifficultyHitObject
+import com.osudroid.difficulty.hitobjects.DifficultyHitObject
 import kotlin.math.abs
 import kotlin.math.max
 

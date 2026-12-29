@@ -5,10 +5,10 @@ import kotlinx.serialization.json.JsonArray
 
 import com.osudroid.BuildSettings
 import com.osudroid.debug.MockRoom
-import com.osudroid.multiplayer.api.data.Room
-import com.osudroid.multiplayer.api.data.RoomBeatmap
-import com.osudroid.multiplayer.api.data.LobbyRoomPayload
-import com.osudroid.multiplayer.api.data.decodeEach
+import com.osudroid.multiplayer.api.model.Room
+import com.osudroid.multiplayer.api.model.RoomBeatmap
+import com.osudroid.multiplayer.api.model.LobbyRoomPayload
+import com.osudroid.multiplayer.api.model.decodeEach
 import com.osudroid.online.httpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth

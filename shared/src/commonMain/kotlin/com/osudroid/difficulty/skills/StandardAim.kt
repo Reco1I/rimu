@@ -1,15 +1,15 @@
 package com.osudroid.difficulty.skills
 
+import com.osudroid.difficulty.hitobjects.StandardDifficultyHitObject
+import com.osudroid.mods.implementations.ModAutopilot
+import com.osudroid.mods.implementations.ModRelax
 import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.difficulty.StandardDifficultyHitObject
 import com.osudroid.difficulty.evaluators.StandardAgilityEvaluator
 import com.osudroid.difficulty.evaluators.StandardFlowAimEvaluator
 import com.osudroid.difficulty.evaluators.StandardSnapAimEvaluator
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.math.Interpolation
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModAutopilot
-import com.osudroid.mods.ModRelax
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.log10

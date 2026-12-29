@@ -1,5 +1,24 @@
 package com.osudroid.game.play
 
+import com.osudroid.game.play.components.BreakTracker
+import com.osudroid.game.play.components.ControlPointTracker
+import com.osudroid.game.play.components.CursorPresenter
+import com.osudroid.game.play.components.GameplayBackground
+import com.osudroid.game.play.components.HitObjectLifetimeController
+import com.osudroid.game.play.components.LivePerformance
+import com.osudroid.game.play.components.PlayHistory
+import com.osudroid.game.play.components.StoryboardSamplePlayer
+import com.osudroid.game.play.components.UpdateProfile
+import com.osudroid.game.play.components.VideoController
+import com.osudroid.game.replay.JudgementMarks
+import com.osudroid.game.replay.ReplayInputSource
+import com.osudroid.game.replay.ReplayRecorder
+import com.osudroid.ui.game.FailAnimationContainer
+import com.osudroid.ui.game.overlays.BreakOverlay
+import com.osudroid.ui.game.overlays.FailOverlay
+import com.osudroid.ui.game.overlays.GameplayMenuOverlay
+import com.osudroid.ui.game.overlays.PauseOverlay
+import com.osudroid.ui.game.overlays.SkipOverlay
 import com.osudroid.game.GameplayState
 import com.osudroid.mods.calculateRate
 import com.reco1l.verktex.data.fill
@@ -46,12 +65,7 @@ import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.config.OsuSkin
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.ui.game.BreakOverlay
-import com.osudroid.ui.game.FailOverlay
-import com.osudroid.ui.game.GameplayMenuOverlay
 import com.osudroid.ui.game.GameplayPlayfield
-import com.osudroid.ui.game.PauseOverlay
-import com.osudroid.ui.game.SkipOverlay
 import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.hud.elements.HUDLeaderboard

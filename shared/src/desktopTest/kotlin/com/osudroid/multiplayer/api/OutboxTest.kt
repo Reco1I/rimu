@@ -1,7 +1,7 @@
 package com.osudroid.multiplayer.api
 
-import com.osudroid.multiplayer.api.data.RecoveryPayload
-import com.osudroid.multiplayer.api.data.decodePayload
+import com.osudroid.multiplayer.api.model.RecoveryPayload
+import com.osudroid.multiplayer.api.model.decodePayload
 import kotlin.time.Duration
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject

@@ -6,8 +6,8 @@ import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.scoring.ScoreInfo
 
-import com.osudroid.multiplayer.api.data.RoomTeam
-import com.osudroid.multiplayer.api.data.WinCondition
+import com.osudroid.multiplayer.api.model.RoomTeam
+import com.osudroid.multiplayer.api.model.WinCondition
 
 
 context(multiplayer: MultiplayerClient)

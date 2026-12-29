@@ -1,9 +1,9 @@
 package com.osudroid.multiplayer.api
 
-import com.osudroid.multiplayer.api.data.PlayerStatus
-import com.osudroid.multiplayer.api.data.RoomPlayer
-import com.osudroid.multiplayer.api.data.RoomTeam
-import com.osudroid.multiplayer.api.data.RoomMods
+import com.osudroid.multiplayer.api.model.PlayerStatus
+import com.osudroid.multiplayer.api.model.RoomPlayer
+import com.osudroid.multiplayer.api.model.RoomTeam
+import com.osudroid.multiplayer.api.model.RoomMods
 
 interface IPlayerEventListener {
 

@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
 import com.osudroid.beatmaps.RankedStatus
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.container.container
@@ -7,9 +8,8 @@ import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
 import com.osudroid.beatmaplisting.BeatmapLink
 import com.osudroid.beatmaplisting.BeatmapDownloader
-import com.osudroid.beatmaplisting.BeatmapMirror
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.OrderType
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType
 import com.osudroid.beatmaplisting.BeatmapPreviewPlayer
 import com.osudroid.beatmaplisting.BeatmapSearch
 import com.osudroid.beatmaplisting.BeatmapSearchSource

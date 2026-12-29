@@ -1,12 +1,12 @@
 package com.osudroid.difficulty.evaluators
 
+import com.osudroid.difficulty.hitobjects.DroidDifficultyHitObject
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModTraceable
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.difficulty.DroidDifficultyHitObject
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModTraceable
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min

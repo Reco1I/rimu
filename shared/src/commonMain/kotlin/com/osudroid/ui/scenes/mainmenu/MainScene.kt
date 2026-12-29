@@ -91,7 +91,7 @@ import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.texture.lookupTexture
 import com.osudroid.library.LibraryManager
-import com.osudroid.ui.scenes.multi.LobbyScene
+import com.osudroid.ui.scenes.multiplayer.LobbyScene
 import kotlinx.coroutines.launch
 
 

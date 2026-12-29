@@ -1,18 +1,18 @@
 package com.osudroid.game
 
+import com.osudroid.mods.implementations.ModAutoplay
+import com.osudroid.mods.implementations.ModEasy
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModNoFail
+import com.osudroid.mods.implementations.ModPerfect
+import com.osudroid.mods.implementations.ModScoreV2
+import com.osudroid.mods.implementations.ModSuddenDeath
 import com.osudroid.mods.ModHashMap
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
 import com.osudroid.mods.hooks.IModHasFailCondition.FailBehavior
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModAutoplay
-import com.osudroid.mods.ModEasy
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.ModNoFail
-import com.osudroid.mods.ModPerfect
-import com.osudroid.mods.ModScoreV2
-import com.osudroid.mods.ModSuddenDeath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

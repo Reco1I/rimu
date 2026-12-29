@@ -2,6 +2,35 @@
 
 package com.osudroid.mods
 
+import com.osudroid.mods.implementations.ModApproachDifferent
+import com.osudroid.mods.implementations.ModAutopilot
+import com.osudroid.mods.implementations.ModAutoplay
+import com.osudroid.mods.implementations.ModCustomSpeed
+import com.osudroid.mods.implementations.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModEasy
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModFreezeFrame
+import com.osudroid.mods.implementations.ModHalfTime
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModMirror
+import com.osudroid.mods.implementations.ModMuted
+import com.osudroid.mods.implementations.ModNightCore
+import com.osudroid.mods.implementations.ModNoFail
+import com.osudroid.mods.implementations.ModPerfect
+import com.osudroid.mods.implementations.ModPrecise
+import com.osudroid.mods.implementations.ModRandom
+import com.osudroid.mods.implementations.ModReallyEasy
+import com.osudroid.mods.implementations.ModRelax
+import com.osudroid.mods.implementations.ModReplayV6
+import com.osudroid.mods.implementations.ModScoreV2
+import com.osudroid.mods.implementations.ModSmallCircle
+import com.osudroid.mods.implementations.ModSuddenDeath
+import com.osudroid.mods.implementations.ModSynesthesia
+import com.osudroid.mods.implementations.ModTraceable
+import com.osudroid.mods.implementations.ModWindDown
+import com.osudroid.mods.implementations.ModWindUp
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow

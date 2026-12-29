@@ -1,17 +1,18 @@
 package com.osudroid.ui.scenes.results
 
+import com.osudroid.mods.implementations.ModAutoplay
+import com.osudroid.mods.implementations.ModCustomSpeed
+import com.osudroid.mods.implementations.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.ui.skin.default.DefaultJudgementPiece
 import com.osudroid.online.api.ApiResult
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea
 import com.osudroid.data.BeatmapInfo
-import com.osudroid.mods.ModCustomSpeed
-import com.osudroid.mods.ModDifficultyAdjust
-import com.osudroid.mods.ModFlashlight
 import com.osudroid.audio.MusicService
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.toStoredScore
-import com.osudroid.mods.ModAutoplay
 import com.osudroid.resources.Res
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.toast.Toasts
@@ -23,7 +24,6 @@ import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.ModsIndicator
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.StarRatingBadge
-import com.osudroid.ui.skin.DefaultJudgementPiece
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform

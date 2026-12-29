@@ -1,11 +1,11 @@
 package com.osudroid.difficulty.skills
 
+import com.osudroid.difficulty.hitobjects.DroidDifficultyHitObject
+import com.osudroid.mods.implementations.ModRelax
 import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.difficulty.DroidDifficultyHitObject
 import com.osudroid.difficulty.evaluators.DroidTapEvaluator
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModRelax
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.pow

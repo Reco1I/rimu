@@ -1,5 +1,11 @@
 package com.osudroid.difficulty.calculator
 
+import com.osudroid.mods.implementations.ModAutopilot
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModNoFail
+import com.osudroid.mods.implementations.ModRelax
+import com.osudroid.mods.implementations.ModScoreV2
+import com.osudroid.mods.implementations.ModTraceable
 import kotlin.math.PI
 import com.osudroid.beatmaps.hitwindows.StandardHitWindow
 import com.osudroid.beatmaps.hitobjects.HitObject
@@ -12,12 +18,6 @@ import com.osudroid.difficulty.skills.VariableLengthStrainSkill
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.math.ErrorFunction
 import com.osudroid.math.Interpolation
-import com.osudroid.mods.ModAutopilot
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModNoFail
-import com.osudroid.mods.ModRelax
-import com.osudroid.mods.ModScoreV2
-import com.osudroid.mods.ModTraceable
 import kotlin.math.exp
 import kotlin.math.ln
 import kotlin.math.log10

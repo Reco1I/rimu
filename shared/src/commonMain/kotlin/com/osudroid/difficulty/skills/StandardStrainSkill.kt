@@ -1,6 +1,6 @@
 package com.osudroid.difficulty.skills
 
-import com.osudroid.difficulty.StandardDifficultyHitObject
+import com.osudroid.difficulty.hitobjects.StandardDifficultyHitObject
 import com.osudroid.mods.Mod
 
 /**

@@ -1,5 +1,12 @@
 package com.osudroid.mods
 
+import com.osudroid.mods.implementations.ModCustomSpeed
+import com.osudroid.mods.implementations.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModReallyEasy
+import com.osudroid.mods.implementations.ModReplayV6
 import org.junit.Assert
 import org.junit.Test
 

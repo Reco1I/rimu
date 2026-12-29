@@ -1,8 +1,10 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
+import com.osudroid.beatmaplisting.mirrors.MIRROR_USER_AGENT
 import com.osudroid.beatmaps.RankedStatus
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.OrderType
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType
 import com.osudroid.online.httpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header

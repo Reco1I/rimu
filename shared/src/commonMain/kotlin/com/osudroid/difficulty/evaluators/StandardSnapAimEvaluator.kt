@@ -1,9 +1,9 @@
 package com.osudroid.difficulty.evaluators
 
+import com.osudroid.difficulty.hitobjects.DifficultyHitObject
+import com.osudroid.difficulty.hitobjects.StandardDifficultyHitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.difficulty.DifficultyHitObject
-import com.osudroid.difficulty.StandardDifficultyHitObject
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.math.Interpolation
 import com.reco1l.verktex.math.toRadians

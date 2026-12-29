@@ -1,7 +1,7 @@
 package com.osudroid.difficulty.evaluators
 
+import com.osudroid.difficulty.hitobjects.DroidDifficultyHitObject
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.difficulty.DroidDifficultyHitObject
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.jvm.JvmStatic

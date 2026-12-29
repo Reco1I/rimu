@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.mods.implementations.ModRateAdjust
 import com.osudroid.mods.settings.*
 import kotlin.reflect.*
 import kotlinx.serialization.json.JsonObject

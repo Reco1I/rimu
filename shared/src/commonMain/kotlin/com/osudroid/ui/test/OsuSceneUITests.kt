@@ -1,7 +1,11 @@
 package com.osudroid.ui.test
 
+import com.osudroid.mods.implementations.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.ui.scenes.calibration.CalibrationScene
 import com.osudroid.mods.ModHashMap
-import com.osudroid.ui.scenes.CalibrationScene
 
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.beatmaplisting.BeatmapSearchSource
@@ -20,10 +24,7 @@ import com.osudroid.game.play.PlayerLoaderSettings
 import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.osudroid.settings.OsuSettings
 import com.osudroid.multiplayer.api.RoomAPI
-import com.osudroid.multiplayer.api.data.PlayerStatus
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModDifficultyAdjust
+import com.osudroid.multiplayer.api.model.PlayerStatus
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.data.BeatmapInfo
@@ -38,9 +39,9 @@ import com.osudroid.ui.scenes.mainmenu.PlayerButton
 import com.osudroid.ui.scenes.mainmenu.MusicPlayer
 import com.osudroid.ui.scenes.modmenu.ModMenu
 import com.osudroid.ui.scenes.beatmaplisting.BeatmapListingScene
-import com.osudroid.ui.scenes.multi.LobbyScene
+import com.osudroid.ui.scenes.multiplayer.LobbyScene
 import kotlinx.coroutines.delay
-import com.osudroid.ui.scenes.multi.RoomChat
+import com.osudroid.ui.scenes.multiplayer.RoomChat
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.settings.graphicsSection
 import com.osudroid.ui.BeatmapSetStatusBadges
@@ -61,7 +62,6 @@ import com.osudroid.ui.scenes.mainmenu.RhythmManager
 import com.reco1l.verktex.ui.text.text
 import com.osudroid.library.LibraryManager
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModHardRock
 import com.osudroid.resources.Res
 import com.osudroid.ui.notifications.NotificationCenter
 import com.osudroid.ui.scenes.beatmaplisting.BeatmapSetCard

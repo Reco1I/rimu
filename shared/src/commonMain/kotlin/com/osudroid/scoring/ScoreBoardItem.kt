@@ -3,7 +3,7 @@ package com.osudroid.scoring
 import kotlin.jvm.JvmField
 import com.osudroid.OsuGame
 
-import com.osudroid.multiplayer.api.data.WinCondition
+import com.osudroid.multiplayer.api.model.WinCondition
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive

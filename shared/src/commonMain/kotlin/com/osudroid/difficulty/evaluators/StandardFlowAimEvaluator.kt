@@ -1,9 +1,9 @@
 package com.osudroid.difficulty.evaluators
 
+import com.osudroid.difficulty.hitobjects.StandardDifficultyHitObject
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.difficulty.StandardDifficultyHitObject
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import kotlin.math.abs
 import kotlin.math.max

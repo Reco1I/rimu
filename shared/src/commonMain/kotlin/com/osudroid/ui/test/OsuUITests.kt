@@ -1,5 +1,15 @@
 package com.osudroid.ui.test
 
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModEasy
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModNoFail
+import com.osudroid.mods.implementations.ModRelax
+import com.osudroid.ui.game.overlays.SkipOverlay
+import com.osudroid.ui.skin.default.DefaultSkin
+import com.osudroid.ui.skin.legacy.SpriteFont
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.data.Colors
@@ -15,21 +25,11 @@ import com.reco1l.verktex.ui.Video
 import com.reco1l.verktex.Platform
 import com.osudroid.OsuGameHost
 import com.osudroid.settings.GameFolders
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModEasy
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModNoFail
-import com.osudroid.mods.ModRelax
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.skinning.SpriteFont
 import com.osudroid.ui.StarRatingBadge
 import com.reco1l.verktex.ui.Badge
 import com.osudroid.ui.game.CursorEntity
-import com.osudroid.ui.game.SkipOverlay
 import com.osudroid.game.HitResult
-import com.osudroid.ui.skin.DefaultSkin
 import com.osudroid.ui.skin.FollowCirclePiece
 import com.osudroid.ui.skin.SliderBallPiece
 import com.osudroid.ui.skin.GameplaySkin

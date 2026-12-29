@@ -1,13 +1,13 @@
 package com.osudroid.ui.scenes.settings
 
+import com.osudroid.ui.skin.default.DefaultCursorPiece
+import com.osudroid.ui.skin.default.DefaultMainCirclePiece
+import com.osudroid.ui.skin.default.SkinDimensions
 import com.osudroid.OsuGame
 import com.osudroid.library.store.LibraryFiles
 import com.osudroid.skinning.Skins
 import com.osudroid.skinning.config.SkinConfiguration
 import com.osudroid.skinning.config.SkinConfigurationLoader
-import com.osudroid.ui.skin.DefaultCursorPiece
-import com.osudroid.ui.skin.DefaultMainCirclePiece
-import com.osudroid.ui.skin.SkinDimensions
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor

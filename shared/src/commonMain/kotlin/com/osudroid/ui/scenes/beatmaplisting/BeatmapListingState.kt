@@ -1,7 +1,7 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
 import com.osudroid.beatmaplisting.BeatmapDownloader
-import com.osudroid.beatmaplisting.BeatmapMirror
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings

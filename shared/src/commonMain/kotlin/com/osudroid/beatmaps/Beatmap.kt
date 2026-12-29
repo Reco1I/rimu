@@ -1,5 +1,6 @@
 package com.osudroid.beatmaps
 
+import com.osudroid.mods.implementations.ModScoreV2
 import com.osudroid.mods.ModHashMap
 import com.osudroid.mods.applyMods
 import com.osudroid.GameMode
@@ -20,7 +21,6 @@ import com.osudroid.mods.hooks.IModApplicableToHitObject
 import com.osudroid.mods.hooks.IModApplicableToHitObjectWithMods
 import com.osudroid.mods.hooks.IModFacilitatesAdjustment
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModScoreV2
 import com.osudroid.scoring.ScoreMultiplierCalculator
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope

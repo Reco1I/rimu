@@ -1,5 +1,6 @@
 package com.osudroid
 
+import com.osudroid.mods.implementations.ModNightCore
 import com.osudroid.mods.ModHashMap
 import com.osudroid.mods.calculateRate
 import com.osudroid.online.OnlineServices
@@ -17,7 +18,6 @@ import com.osudroid.audio.MusicService
 import com.osudroid.multiplayer.MultiplayerClient
 import kotlin.concurrent.Volatile
 import com.osudroid.data.DatabaseManager
-import com.osudroid.mods.ModNightCore
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings

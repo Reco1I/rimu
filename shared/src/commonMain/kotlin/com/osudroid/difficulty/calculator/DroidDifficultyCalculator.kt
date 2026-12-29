@@ -1,10 +1,18 @@
 package com.osudroid.difficulty.calculator
 
+import com.osudroid.difficulty.hitobjects.DroidDifficultyHitObject
+import com.osudroid.mods.implementations.ModAutopilot
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModFreezeFrame
+import com.osudroid.mods.implementations.ModPrecise
+import com.osudroid.mods.implementations.ModRelax
+import com.osudroid.mods.implementations.ModReplayV6
+import com.osudroid.mods.implementations.ModScoreV2
+import com.osudroid.mods.implementations.ModTraceable
 import com.osudroid.mods.calculateRate
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.PlayableBeatmap
-import com.osudroid.difficulty.DroidDifficultyHitObject
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.difficulty.attributes.HighStrainSection
 import com.osudroid.difficulty.skills.DroidAim
@@ -18,14 +26,6 @@ import com.osudroid.difficulty.skills.VariableLengthStrainSkill
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.difficulty.utils.DroidScoreUtils
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModAutopilot
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModFreezeFrame
-import com.osudroid.mods.ModPrecise
-import com.osudroid.mods.ModRelax
-import com.osudroid.mods.ModReplayV6
-import com.osudroid.mods.ModScoreV2
-import com.osudroid.mods.ModTraceable
 import kotlin.math.cbrt
 import kotlin.math.ceil
 import kotlin.math.max

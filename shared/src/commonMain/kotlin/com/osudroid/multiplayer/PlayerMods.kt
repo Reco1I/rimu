@@ -1,10 +1,10 @@
 package com.osudroid.multiplayer
 
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModNightCore
+import com.osudroid.mods.implementations.ModScoreV2
 import com.osudroid.mods.ModHashMap
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModNightCore
-import com.osudroid.mods.ModScoreV2
-import com.osudroid.multiplayer.api.data.RoomMods
+import com.osudroid.multiplayer.api.model.RoomMods
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 

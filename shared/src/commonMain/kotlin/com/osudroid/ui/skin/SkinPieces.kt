@@ -1,5 +1,6 @@
 package com.osudroid.ui.skin
 
+import com.osudroid.ui.skin.default.DefaultSkin
 import com.osudroid.ui.skin.legacy.LegacySkin
 
 /**

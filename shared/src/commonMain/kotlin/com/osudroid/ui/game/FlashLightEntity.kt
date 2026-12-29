@@ -1,8 +1,8 @@
 package com.osudroid.ui.game
 
+import com.osudroid.mods.implementations.ModFlashlight
 import com.osudroid.game.GameplayOverlay
 import com.reco1l.verktex.data.Colors
-import com.osudroid.mods.ModFlashlight
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.game.Playfield
 import com.reco1l.verktex.data.Anchor

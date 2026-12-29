@@ -1,11 +1,11 @@
 package com.osudroid.difficulty.skills
 
-import com.osudroid.difficulty.StandardDifficultyHitObject
+import com.osudroid.difficulty.hitobjects.StandardDifficultyHitObject
+import com.osudroid.mods.implementations.ModAutopilot
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModRelax
 import com.osudroid.difficulty.evaluators.StandardFlashlightEvaluator
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModAutopilot
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModRelax
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow

@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.settings
 
+import com.osudroid.mods.implementations.ModAutoplay
+import com.osudroid.ui.scenes.calibration.CalibrationScene
 import com.osudroid.library.pickAndImportArchives
 import com.osudroid.library.pickAndImportReplays
 import com.osudroid.mods.ModHashMap
@@ -38,19 +40,17 @@ import kotlin.math.max
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.form.FormControl
-import com.osudroid.multiplayer.api.data.WinCondition
-import com.osudroid.multiplayer.api.data.RoomTeam
-import com.osudroid.multiplayer.api.data.TeamMode
+import com.osudroid.multiplayer.api.model.WinCondition
+import com.osudroid.multiplayer.api.model.RoomTeam
+import com.osudroid.multiplayer.api.model.TeamMode
 import com.osudroid.multiplayer.api.LobbyAPI
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.data.DatabaseManager
 import com.osudroid.resources.Res
-import com.osudroid.ui.scenes.CalibrationScene
 import com.osudroid.ui.scenes.setup.SetupGuide
 import com.osudroid.skinning.Skin
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.mods.ModAutoplay
 import com.osudroid.ui.scenes.settings.SettingsOption.Type
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.control.Select

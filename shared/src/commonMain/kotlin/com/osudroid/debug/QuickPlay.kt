@@ -1,5 +1,6 @@
 package com.osudroid.debug
 
+import com.osudroid.mods.implementations.ModAutoplay
 import com.osudroid.mods.ModHashMap
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
@@ -10,7 +11,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.loading.PlayRequest
-import com.osudroid.mods.ModAutoplay
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import kotlin.jvm.JvmOverloads

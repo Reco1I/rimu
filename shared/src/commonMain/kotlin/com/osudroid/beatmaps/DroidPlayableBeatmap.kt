@@ -1,10 +1,10 @@
 package com.osudroid.beatmaps
 
+import com.osudroid.mods.implementations.ModPrecise
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModPrecise
 import kotlin.jvm.JvmOverloads
 
 /**

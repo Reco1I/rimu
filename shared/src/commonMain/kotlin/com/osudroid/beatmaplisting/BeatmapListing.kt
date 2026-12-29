@@ -1,5 +1,6 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
 import com.osudroid.ui.scenes.beatmaplisting.BeatmapListingScene
 import com.reco1l.verktex.Verktex
 

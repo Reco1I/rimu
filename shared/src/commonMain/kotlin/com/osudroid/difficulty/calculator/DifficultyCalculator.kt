@@ -1,12 +1,13 @@
 package com.osudroid.difficulty.calculator
 
+import com.osudroid.difficulty.hitobjects.DifficultyHitObject
+import com.osudroid.mods.implementations.*
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.IBeatmap
 import com.osudroid.beatmaps.PlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.sections.BeatmapHitObjects
-import com.osudroid.difficulty.DifficultyHitObject
 import com.osudroid.difficulty.attributes.DifficultyAttributes
 import com.osudroid.difficulty.attributes.TimedDifficultyAttributes
 import com.osudroid.difficulty.skills.Skill

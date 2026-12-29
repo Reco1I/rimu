@@ -1,5 +1,7 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
+
 /**
  * An `osu://` link to a beatmap or a beatmap set, which opens it in the listing, looked up on the selected
  * [BeatmapMirror]:

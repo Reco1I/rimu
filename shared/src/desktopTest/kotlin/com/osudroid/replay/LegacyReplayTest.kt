@@ -1,14 +1,14 @@
 package com.osudroid.replay
 
+import com.osudroid.mods.implementations.ModCustomSpeed
+import com.osudroid.mods.implementations.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModHardRock
+import com.osudroid.mods.implementations.ModHidden
+import com.osudroid.mods.implementations.ModReplayV6
 import com.osudroid.mods.ModHashMap
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.mods.ModCustomSpeed
-import com.osudroid.mods.ModDifficultyAdjust
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModReplayV6
 import com.osudroid.scoring.ResultType
 import com.osudroid.utils.BitSet
 import okio.Buffer

@@ -1,6 +1,6 @@
 package com.osudroid.multiplayer.api
 
-import com.osudroid.multiplayer.api.data.RecoveryPayload
+import com.osudroid.multiplayer.api.model.RecoveryPayload
 import kotlinx.serialization.json.JsonArray
 
 /**

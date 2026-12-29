@@ -10,29 +10,22 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
-import com.osudroid.beatmaplisting.BeatmapMirrorDownloadRequestModel
-import com.osudroid.beatmaplisting.BeatmapMirrorLookupModel
-import com.osudroid.beatmaplisting.BeatmapMirrorPreviewRequestModel
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.*
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType.Ascending
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType.Descending
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.Artist
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.BPM
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.DifficultyRating
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.FavouriteCount
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.HitLength
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.LastUpdated
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.PassCount
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.PlayCount
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.RankedDate
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.SubmittedDate
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.Title
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.TotalLength
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.*
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.OrderType.Ascending
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.OrderType.Descending
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.Artist
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.BPM
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.DifficultyRating
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.FavouriteCount
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.HitLength
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.LastUpdated
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.PassCount
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.PlayCount
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.RankedDate
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.SubmittedDate
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.Title
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.TotalLength
 import com.osudroid.beatmaplisting.BeatmapSetModel
-import com.osudroid.beatmaplisting.OnlineBeatmap
-import com.osudroid.beatmaplisting.OnlineBeatmapId
 
 // API reference: https://dev.catboy.best/docs
 

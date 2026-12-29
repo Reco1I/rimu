@@ -5,17 +5,10 @@ import io.ktor.client.call.body
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.URLBuilder
 
-import com.osudroid.beatmaplisting.BeatmapMirrorDownloadRequestModel
-import com.osudroid.beatmaplisting.BeatmapMirrorLookupModel
-import com.osudroid.beatmaplisting.BeatmapMirrorPreviewRequestModel
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.*
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType.*
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.*
-import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.*
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.OrderType.*
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorSearchRequestModel.SortType.*
 import com.osudroid.beatmaplisting.BeatmapSetModel
-import com.osudroid.beatmaplisting.OnlineBeatmap
-import com.osudroid.beatmaplisting.OnlineBeatmapId
 
 
 class OsuDirectSearchRequestModel : BeatmapMirrorSearchRequestModel {

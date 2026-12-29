@@ -1,5 +1,7 @@
 package com.osudroid.ui.test
 
+import com.osudroid.game.replay.ReplayInputSource
+import com.osudroid.mods.implementations.ModAutoplay
 import com.osudroid.mods.ModHashMap
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.reco1l.verktex.time.FrameClock
@@ -19,7 +21,6 @@ import com.osudroid.game.GameplayContext
 import com.osudroid.game.Playfield
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.ui.game.GameplayPlayfield
-import com.osudroid.mods.ModAutoplay
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.data.Anchor
@@ -38,7 +39,6 @@ import kotlin.math.sin
 import com.osudroid.game.objects.GameObject
 import com.osudroid.game.objects.HitObjectLifetimeEntry
 import com.osudroid.game.objects.GameplayPools
-import com.osudroid.game.play.ReplayInputSource
 import com.osudroid.replay.Replay
 import com.osudroid.game.objects.JudgementListener
 import com.osudroid.skinning.SkinTextures

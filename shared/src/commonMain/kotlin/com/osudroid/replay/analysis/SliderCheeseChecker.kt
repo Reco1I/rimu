@@ -1,12 +1,12 @@
 package com.osudroid.replay.analysis
 
+import com.osudroid.mods.implementations.ModHardRock
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.game.replay.HitObjectResult
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.mods.ModHardRock
 import com.osudroid.replay.Replay.ReplayMovement
 import com.osudroid.replay.TouchType
 import com.osudroid.scoring.ResultType

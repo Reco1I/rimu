@@ -4,13 +4,13 @@ import kotlin.time.Duration
 import com.osudroid.OsuGame
 
 import com.osudroid.settings.OsuSettings
-import com.osudroid.multiplayer.api.data.PlayerStatus
-import com.osudroid.multiplayer.api.data.Room
-import com.osudroid.multiplayer.api.data.RoomGameplaySettings
-import com.osudroid.multiplayer.api.data.RoomMods
-import com.osudroid.multiplayer.api.data.RoomStatus
-import com.osudroid.multiplayer.api.data.TeamMode
-import com.osudroid.multiplayer.api.data.WinCondition
+import com.osudroid.multiplayer.api.model.PlayerStatus
+import com.osudroid.multiplayer.api.model.Room
+import com.osudroid.multiplayer.api.model.RoomGameplaySettings
+import com.osudroid.multiplayer.api.model.RoomMods
+import com.osudroid.multiplayer.api.model.RoomStatus
+import com.osudroid.multiplayer.api.model.TeamMode
+import com.osudroid.multiplayer.api.model.WinCondition
 import com.osudroid.multiplayer.api.RoomSocket
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement

@@ -3,11 +3,8 @@ package com.osudroid.beatmaplisting.mirrors
 import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.beatmaplisting.BeatmapModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
-import com.osudroid.beatmaplisting.OnlineBeatmap
-import com.osudroid.beatmaplisting.OnlineBeatmapId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import com.osudroid.beatmaplisting.MIRROR_USER_AGENT
 import com.osudroid.online.httpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get

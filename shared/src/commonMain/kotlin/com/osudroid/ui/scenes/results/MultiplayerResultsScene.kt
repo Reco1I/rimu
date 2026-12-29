@@ -9,7 +9,7 @@ import com.osudroid.multiplayer.isTeamStatistic
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.scenes.multi.LobbyScene
+import com.osudroid.ui.scenes.multiplayer.LobbyScene
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Dimension
 import com.reco1l.verktex.data.dip

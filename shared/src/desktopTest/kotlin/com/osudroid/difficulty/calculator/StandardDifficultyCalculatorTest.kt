@@ -1,10 +1,10 @@
 package com.osudroid.difficulty.calculator
 
+import com.osudroid.mods.implementations.ModDoubleTime
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModNoFail
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.parser.BeatmapParser
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModNoFail
 import org.junit.Assert
 import org.junit.Test
 

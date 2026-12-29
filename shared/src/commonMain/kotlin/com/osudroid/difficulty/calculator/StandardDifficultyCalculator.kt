@@ -1,9 +1,12 @@
 package com.osudroid.difficulty.calculator
 
+import com.osudroid.difficulty.hitobjects.StandardDifficultyHitObject
+import com.osudroid.mods.implementations.ModAutopilot
+import com.osudroid.mods.implementations.ModFlashlight
+import com.osudroid.mods.implementations.ModRelax
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.PlayableBeatmap
 import com.osudroid.beatmaps.StandardPlayableBeatmap
-import com.osudroid.difficulty.StandardDifficultyHitObject
 import com.osudroid.difficulty.attributes.StandardDifficultyAttributes
 import com.osudroid.difficulty.skills.HarmonicSkill
 import com.osudroid.difficulty.skills.Skill
@@ -14,9 +17,6 @@ import com.osudroid.difficulty.skills.StandardSpeed
 import com.osudroid.difficulty.skills.VariableLengthStrainSkill
 import com.osudroid.difficulty.utils.DifficultyCalculationUtils
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModAutopilot
-import com.osudroid.mods.ModFlashlight
-import com.osudroid.mods.ModRelax
 import kotlin.math.cbrt
 import kotlin.math.max
 import kotlin.math.pow

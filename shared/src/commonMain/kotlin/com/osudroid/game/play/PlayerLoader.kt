@@ -13,7 +13,7 @@ import com.osudroid.mods.hooks.IModCreatesReplay
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.scenes.multi.LobbyScene
+import com.osudroid.ui.scenes.multiplayer.LobbyScene
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
@@ -43,7 +43,7 @@ import com.reco1l.verktex.ui.text.spans
 import com.osudroid.data.*
 import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.RoomAPI
-import com.osudroid.multiplayer.api.data.PlayerStatus
+import com.osudroid.multiplayer.api.model.PlayerStatus
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip

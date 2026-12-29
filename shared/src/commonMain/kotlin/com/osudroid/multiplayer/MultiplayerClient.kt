@@ -14,8 +14,8 @@ import com.reco1l.verktex.Verktex
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.Logger
 import com.osudroid.multiplayer.api.RoomAPI
-import com.osudroid.multiplayer.api.data.Room
-import com.osudroid.multiplayer.api.data.RoomPlayer
+import com.osudroid.multiplayer.api.model.Room
+import com.osudroid.multiplayer.api.model.RoomPlayer
 import com.osudroid.ui.scenes.LoaderScene
 import com.osudroid.ui.hud.elements.HUDLeaderboard
 import com.reco1l.verktex.*
@@ -35,8 +35,8 @@ import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlin.concurrent.Volatile
-import com.osudroid.ui.scenes.multi.LobbyScene
-import com.osudroid.ui.scenes.multi.RoomScene
+import com.osudroid.ui.scenes.multiplayer.LobbyScene
+import com.osudroid.ui.scenes.multiplayer.RoomScene
 import kotlinx.coroutines.withContext
 import com.osudroid.UpdateDispatcher
 

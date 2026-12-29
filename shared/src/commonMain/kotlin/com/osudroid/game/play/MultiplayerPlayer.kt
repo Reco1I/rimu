@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.osudroid.game.play.components.MultiplayerSync
 import com.reco1l.verktex.Logger
 import com.osudroid.multiplayer.MultiplayerClient
 
@@ -13,7 +14,7 @@ import com.osudroid.game.loading.LoadedPlay
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.multiplayer.api.RoomAPI
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.scenes.multi.LobbyScene
+import com.osudroid.ui.scenes.multiplayer.LobbyScene
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlinx.coroutines.launch

@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.osudroid.ui.skin.default.DefaultSpinnerPiece
 import com.osudroid.scoring.ScoreBoardItem
 import kotlin.math.abs
 import com.osudroid.ui.hud.HUDFont
@@ -55,7 +56,6 @@ import com.osudroid.game.objects.SliderLifetimeEntry
 import com.osudroid.ui.game.FollowPointLifetimeEntry
 import com.osudroid.ui.game.FollowPointRenderer
 import com.osudroid.game.objects.GameplaySpinner
-import com.osudroid.ui.skin.DefaultSpinnerPiece
 import com.osudroid.ui.skin.SkinComponent
 import com.osudroid.ui.skin.SkinPieces
 import com.osudroid.ui.skin.SpinnerPiece

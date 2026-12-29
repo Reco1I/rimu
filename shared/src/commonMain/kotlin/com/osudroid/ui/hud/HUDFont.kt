@@ -1,10 +1,10 @@
 package com.osudroid.ui.hud
 
+import com.osudroid.ui.skin.default.DefaultNumberText
+import com.osudroid.ui.skin.default.SkinDimensions
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.skin.DefaultNumberText
 import com.osudroid.ui.skin.NumberText
 import com.osudroid.ui.skin.SkinComponent
-import com.osudroid.ui.skin.SkinDimensions
 import com.osudroid.ui.skin.SkinPieces
 import com.reco1l.verktex.BuiltIn
 import com.reco1l.verktex.fonts.FontFamily

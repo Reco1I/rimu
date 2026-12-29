@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.results
 
+import com.osudroid.mods.implementations.ModNightCore
+import com.osudroid.mods.implementations.ModOldNightCore
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.library.BeatmapCache
@@ -12,8 +14,6 @@ import com.osudroid.difficulty.attributes.DifficultyAttributes
 import com.osudroid.difficulty.attributes.DroidDifficultyAttributes
 import com.osudroid.difficulty.attributes.PerformanceAttributes
 import com.osudroid.difficulty.attributes.StandardDifficultyAttributes
-import com.osudroid.mods.ModNightCore
-import com.osudroid.mods.ModOldNightCore
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Logger

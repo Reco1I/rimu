@@ -1,5 +1,8 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorLookupModel
+import com.osudroid.beatmaplisting.mirrors.OnlineBeatmap
+import com.osudroid.beatmaplisting.mirrors.OnlineBeatmapId
 import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.parser.BeatmapParser

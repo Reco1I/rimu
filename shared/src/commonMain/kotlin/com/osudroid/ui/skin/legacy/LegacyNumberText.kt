@@ -2,7 +2,6 @@ package com.osudroid.ui.skin.legacy
 
 import com.osudroid.skinning.config.SkinFont
 import com.osudroid.skinning.SkinTextures
-import com.osudroid.skinning.SpriteFont
 import com.osudroid.ui.skin.NumberText
 import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.ui.text.TextAlign

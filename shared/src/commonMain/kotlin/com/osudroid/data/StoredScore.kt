@@ -2,6 +2,7 @@
 
 package com.osudroid.data
 
+import com.osudroid.mods.implementations.ModDifficultyAdjust
 import com.osudroid.mods.deserializeMods
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.settings.GameFolders
@@ -14,7 +15,6 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Update
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.mods.ModDifficultyAdjust
 import com.osudroid.scoring.ScoreMultiplierCalculator
 import kotlin.math.roundToLong
 import kotlin.jvm.JvmName

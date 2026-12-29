@@ -1,10 +1,10 @@
 package com.osudroid.ui.scenes.setup
 
+import com.osudroid.ui.scenes.calibration.CalibrationScene
 import com.osudroid.OsuGame
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.ui.scenes.CalibrationScene
 import com.osudroid.ui.scenes.settings.FloatPreferenceSlider
 import com.osudroid.ui.scenes.settings.IntPreferenceSlider
 import com.reco1l.verktex.data.fill

@@ -1,6 +1,6 @@
 package com.osudroid.mods.settings
 
-import com.osudroid.mods.ModDifficultyAdjust
+import com.osudroid.mods.implementations.ModDifficultyAdjust
 import kotlinx.serialization.json.*
 
 /**

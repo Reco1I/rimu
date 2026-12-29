@@ -1,9 +1,9 @@
 package com.osudroid.difficulty.skills
 
-import com.osudroid.difficulty.DroidDifficultyHitObject
+import com.osudroid.difficulty.hitobjects.DroidDifficultyHitObject
+import com.osudroid.mods.implementations.ModScoreV2
 import com.osudroid.difficulty.evaluators.DroidRhythmEvaluator
 import com.osudroid.mods.Mod
-import com.osudroid.mods.ModScoreV2
 import kotlin.math.pow
 
 /**

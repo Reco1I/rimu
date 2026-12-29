@@ -2,13 +2,13 @@ package com.osudroid.multiplayer.api
 
 
 import com.osudroid.scoring.ScoreBoardItem
-import com.osudroid.multiplayer.api.data.Room
+import com.osudroid.multiplayer.api.model.Room
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.multiplayer.api.data.RoomBeatmap
-import com.osudroid.multiplayer.api.data.RoomGameplaySettings
-import com.osudroid.multiplayer.api.data.RoomMods
-import com.osudroid.multiplayer.api.data.TeamMode
-import com.osudroid.multiplayer.api.data.WinCondition
+import com.osudroid.multiplayer.api.model.RoomBeatmap
+import com.osudroid.multiplayer.api.model.RoomGameplaySettings
+import com.osudroid.multiplayer.api.model.RoomMods
+import com.osudroid.multiplayer.api.model.TeamMode
+import com.osudroid.multiplayer.api.model.WinCondition
 
 interface IRoomEventListener {
 

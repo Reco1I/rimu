@@ -1,6 +1,6 @@
 package com.osudroid.difficulty.skills
 
-import com.osudroid.difficulty.DifficultyHitObject
+import com.osudroid.difficulty.hitobjects.DifficultyHitObject
 import com.osudroid.math.Interpolation
 import com.osudroid.mods.Mod
 import kotlin.math.ceil

@@ -1,7 +1,7 @@
 package com.osudroid.online
 
+import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
-import com.osudroid.mods.ModHidden
 import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineError
 import com.osudroid.online.api.model.LeaderboardSort

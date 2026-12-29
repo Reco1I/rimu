@@ -3,7 +3,7 @@ package com.osudroid.ui.scenes.results
 import com.osudroid.OsuGame
 
 import com.reco1l.verktex.data.Color3
-import com.osudroid.multiplayer.api.data.WinCondition
+import com.osudroid.multiplayer.api.model.WinCondition
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
