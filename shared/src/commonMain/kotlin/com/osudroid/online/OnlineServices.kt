@@ -77,8 +77,13 @@ class OnlineServices(
 
     /**
      * Logs in as [username], remembering the session and leaving offline mode. The password isn't kept.
+     * Does nothing in a game built without a server.
      */
     fun login(username: String, password: String) {
+        if (!server.isAvailable) {
+            return
+        }
+
         loginJob?.cancel(CancellationException("Login replaced"))
         forgetSession()
         Settings[OsuSettings.OnlineUsername] = username

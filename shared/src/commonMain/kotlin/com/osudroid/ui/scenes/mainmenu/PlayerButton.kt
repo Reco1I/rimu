@@ -113,7 +113,7 @@ class PlayerButton : ClickableContainer() {
             is SessionState.LoggedIn -> formatString("%,dpp · %.2f%%", state.profile.pp.roundToInt(), state.profile.accuracy * 100f)
             is SessionState.LoggingIn -> "Logging in..."
             is SessionState.Failed -> state.error.message
-            is SessionState.LoggedOut -> "Offline · Tap to log in"
+            is SessionState.LoggedOut -> if (online.server.isAvailable) "Offline · Tap to log in" else "Offline"
         }
 
         val avatarUrl = profile?.avatarUrl.orEmpty()

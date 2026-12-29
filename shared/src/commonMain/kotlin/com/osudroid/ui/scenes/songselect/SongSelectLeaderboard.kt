@@ -267,8 +267,13 @@ class SongSelectLeaderboard : LinearContainer() {
 
                     Global -> {
                         if (!OsuGame.online.isLoggedIn) {
+                            val message = if (OsuGame.online.server.isAvailable) {
+                                "You must be online to view global leaderboard."
+                            } else {
+                                "There are no global leaderboards yet: rimu! doesn't have an online server."
+                            }
                             ensureActive()
-                            withContext(UpdateDispatcher) { showMessage("You must be online to view global leaderboard.") }
+                            withContext(UpdateDispatcher) { showMessage(message) }
                             return@launch
                         }
 

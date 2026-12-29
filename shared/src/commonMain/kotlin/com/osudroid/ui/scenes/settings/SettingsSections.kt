@@ -2,6 +2,7 @@ package com.osudroid.ui.scenes.settings
 
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
+import com.osudroid.online.OnlineServer
 import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.osudroid.BeatmapSelection
 import com.osudroid.game.play.PlayerLoader
@@ -267,6 +268,9 @@ val generalSection = listOf(
                 setting = OsuSettings.OfflineMode,
                 title = "Offline mode",
                 summary = "Play without connecting to the server. Your account is kept, and scores aren't submitted.",
+                // Always on in a game built without a server, leaving the setting as it is.
+                initialValue = if (OnlineServer.current.isAvailable) null else ({ true }),
+                onAttach = { (it as FormControl<*, *>).isEnabled = OnlineServer.current.isAvailable },
                 onChange = {
                     // Headless (e.g. in the UI test browser) it never logs in.
                     if (!OsuGame.isHeadless) {

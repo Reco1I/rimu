@@ -42,7 +42,7 @@ import kotlin.math.roundToInt
 /**
  * The panel the main menu's [PlayerButton] opens below itself: the player's profile and a sign out button while
  * logged in, otherwise the login form. It follows the session while it's open, switching to the profile once a login
- * succeeds and back to the form once signed out.
+ * succeeds and back to the form once signed out. In a game built without a server it only tells that it's offline.
  */
 class PlayerPanel(trigger: PlayerButton) {
 
@@ -60,6 +60,7 @@ class PlayerPanel(trigger: PlayerButton) {
 
     private companion object {
         val FORM = Any()
+        val NO_SERVER = Any()
     }
 
 
@@ -68,7 +69,7 @@ class PlayerPanel(trigger: PlayerButton) {
         private val online = OsuGame.online
 
         // What's shown: the profile and whether its avatar was loaded, the account that isn't connected (an Offline),
-        // or FORM. Null before the first update.
+        // FORM, or NO_SERVER. Null before the first update.
         private var shown: Any? = null
 
         // The form's parts, updated as the login goes.
@@ -92,6 +93,7 @@ class PlayerPanel(trigger: PlayerButton) {
 
             // The profile is built again when it changes (a score's submission updates it) or its avatar loads.
             val toShow: Any = when {
+                !online.server.isAvailable -> NO_SERVER
                 state is SessionState.LoggedIn -> state.profile to online.isAvatarLoaded.value
                 Settings[OsuSettings.OfflineMode] && OsuSettings.hasAccount -> Offline(Settings[OsuSettings.OnlineUsername], null)
                 state is SessionState.Failed && OsuSettings.hasAccount -> Offline(Settings[OsuSettings.OnlineUsername], state.error.message)
@@ -105,6 +107,7 @@ class PlayerPanel(trigger: PlayerButton) {
                 when (toShow) {
                     is Offline -> buildOffline(toShow.username, toShow.error)
                     FORM -> buildForm()
+                    NO_SERVER -> buildNoServer()
                     else -> buildProfile((state as SessionState.LoggedIn).profile)
                 }
             }
@@ -257,6 +260,23 @@ class PlayerPanel(trigger: PlayerButton) {
             signOutButton()
         }
 
+        private fun buildNoServer() {
+            clearFormParts()
+
+            text {
+                text = "Offline"
+                fontSettings = themed { typography.h3 }
+                color = themed { palette.accent }
+            }
+
+            text {
+                width = fill()
+                text = "rimu! doesn't have an online server yet, so you can't log in. Your scores are saved on this device."
+                fontSize = themed { typography.caption.size }
+                color = themed { palette.contentSecondary }
+            }
+        }
+
         // Shown while an account is remembered, turning it off logs in again with it.
         private fun Container.offlineModeToggle() = +FormCheckbox(Settings[OsuSettings.OfflineMode]).apply {
             width = fill()
@@ -320,7 +340,6 @@ class PlayerPanel(trigger: PlayerButton) {
                 width = fill()
                 text = Res.string.opt_register_title
                 variant = Button.Variant.Ghost
-                isVisible = online.server.isAvailable
                 onActionUp = { Platform.openUrl(online.server.registerUrl) }
             }
         }

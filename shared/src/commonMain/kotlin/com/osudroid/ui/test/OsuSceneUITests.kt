@@ -661,7 +661,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         step("Press Solo") { menuButton("Solo") }
         step("Press Exit") { menuButton("Exit") }
         step("Stay") { clickButton("No") { findOverlay<ConfirmDialog>() } }
-        // Offline in the browser, it shows the login form.
+        // Offline in the browser, it shows the login form, or that there's no server in a build without one.
         step("Open the player panel") { input.click { findComponent<PlayerButton>(menu) } }
     }
 
