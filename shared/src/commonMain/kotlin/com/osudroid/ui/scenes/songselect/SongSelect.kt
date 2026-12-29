@@ -2,6 +2,8 @@ package com.osudroid.ui.scenes.songselect
 
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
+import com.osudroid.beatmaplisting.BeatmapDownloader
+import com.osudroid.beatmaplisting.BeatmapStatusChecker
 import com.osudroid.beatmaps.parser.*
 import com.osudroid.data.*
 import com.osudroid.data.BeatmapSetInfo
@@ -133,6 +135,7 @@ class SongSelect : Scene() {
     private val musicHighPass = animatableFloat({ OsuGame.music.highPassCutoff }) { OsuGame.music.highPassCutoff = it }
     private var currentBeatmapLoadingJob: Job? = null
     private var currentCalculationJob: Job? = null
+    private var currentStatusJob: Job? = null
 
     // Dims the selection's background behind the lists. The background itself stays at full
     // brightness: a crossfade under a lowered alpha shows the old texture through the new one,
@@ -352,7 +355,18 @@ class SongSelect : Scene() {
      */
     fun loadBeatmaps() {
         beatmapLoadingScope.launch {
-            beatmapSets = DatabaseManager.beatmapInfoTable.getBeatmapSetList()
+            val sets = DatabaseManager.beatmapInfoTable.getBeatmapSetList()
+            beatmapSets = sets
+
+            // An update of the set can leave the selected difficulty out.
+            withContext(UpdateDispatcher) {
+                val selected = BeatmapSelection.beatmap
+                val set = sets.find { it.directory == selected?.setDirectory }
+
+                if (selected != null && set != null && set.beatmaps.none { it.isSameFile(selected) }) {
+                    onBeatmapSelected(null)
+                }
+            }
             applyFilter()
         }
     }
@@ -460,6 +474,22 @@ class SongSelect : Scene() {
                 }
             }
 
+            val setId = beatmapSetInfo.beatmaps.firstNotNullOfOrNull { beatmap -> beatmap.setId?.takeIf { it > 0 } }
+            val statuses = BeatmapStatusChecker.shared.known(beatmapSetInfo.beatmaps)
+
+            if (setId != null && statuses.values.any { it.isOutdated }) {
+                addButton {
+                    text = Res.string.beatmap_update_button
+                    leadingIcon = faSolidIcon(FAIcon.ArrowsRotate)
+                    // There's one download at a time.
+                    isEnabled = !BeatmapDownloader.isDownloading
+                    onActionUp = {
+                        confirmUpdate(setId.toLong(), directory, title)
+                        this@dropdown.hide()
+                    }
+                }
+            }
+
             addButton {
                 text = "Delete"
                 leadingIcon = faSolidIcon(FAIcon.Trash)
@@ -476,6 +506,19 @@ class SongSelect : Scene() {
                         }
                     }.show()
                     this@dropdown.hide()
+                }
+            }
+        }.show()
+    }
+
+    private fun confirmUpdate(setId: Long, directory: String, title: String) {
+        ConfirmDialog().apply {
+            this.title = Res.string.beatmap_update_title
+            text = Res.string.beatmap_update_message.format(title)
+            onConfirm = {
+                // The UI test browsers' sets are made up, there's nothing to download.
+                if (!OsuGame.isHeadless) {
+                    BeatmapDownloader.updateBeatmapSet(setId, directory, title)
                 }
             }
         }.show()
@@ -502,6 +545,15 @@ class SongSelect : Scene() {
 
         beatmapInfoWedge.onBeatmapSelected(beatmapInfo)
         leaderboard.onBeatmapSelected(beatmapInfo)
+
+        currentStatusJob?.cancel()
+        currentStatusJob = beatmapInfo?.let(::listOf)?.let { beatmaps ->
+            beatmapLoadingScope.launch {
+                BeatmapStatusChecker.shared.statusesOf(beatmaps).collect { statuses ->
+                    withContext(UpdateDispatcher) { beatmapInfoWedge.setStatus(BeatmapSetStatus.of(beatmaps, statuses)) }
+                }
+            }
+        }
 
         currentBeatmapLoadingJob = beatmapLoadingScope.launch {
 

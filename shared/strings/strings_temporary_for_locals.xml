@@ -286,4 +286,9 @@
     <string name="gameplay_menu_max_combo">Max combo</string>
     <string name="gameplay_menu_misses">Misses</string>
     <string name="gameplay_menu_mapped_by">mapped by %s</string>
+    <string name="ranked_status_unknown">Unknown</string>
+    <string name="beatmap_update_badge">Update</string>
+    <string name="beatmap_update_button">Update beatmap set</string>
+    <string name="beatmap_update_title">Update beatmap set</string>
+    <string name="beatmap_update_message">\"%s\" isn\'t the current version. Updating downloads it and replaces yours: difficulties you edited or added are lost, and scores set on the replaced difficulties aren\'t shown anymore.</string>
 </resources>

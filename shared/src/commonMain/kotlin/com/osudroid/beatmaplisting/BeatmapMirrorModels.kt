@@ -73,7 +73,17 @@ const val MIRROR_USER_AGENT = "Chrome/Android"
 
 
 /**
- * Looks up the beatmap set a [BeatmapLink] opens. Each throws when the request fails, a
+ * The ids of a beatmap and of its set.
+ */
+data class OnlineBeatmapId(val id: Long, val setId: Long)
+
+/**
+ * What a mirror tells of the current version of a beatmap.
+ */
+data class OnlineBeatmap(val id: OnlineBeatmapId, val version: String, val md5: String, val status: RankedStatus)
+
+/**
+ * Looks up the beatmap set a [BeatmapLink] opens, and the current version of beatmaps. Each throws when the request fails, a
  * [io.ktor.client.plugins.ClientRequestException] of status 404 when the mirror doesn't have it.
  */
 interface BeatmapMirrorLookupModel {
@@ -87,4 +97,23 @@ interface BeatmapMirrorLookupModel {
      * The set of id [beatmapSetId].
      */
     suspend fun beatmapSet(beatmapSetId: Long): BeatmapSetModel
+
+    /**
+     * The current version of the beatmaps of [ids], at most [MAX_BEATMAPS] of them. The ones the mirror
+     * doesn't have are left out, and there may be others of their sets.
+     */
+    suspend fun currentBeatmaps(ids: List<OnlineBeatmapId>): List<OnlineBeatmap>
+
+    /**
+     * The beatmaps whose files have these MD5s, at most [MAX_BEATMAPS] of them. The ones the mirror doesn't
+     * have are left out.
+     */
+    suspend fun beatmapsByMD5(md5s: List<String>): List<OnlineBeatmap>
+
+    companion object {
+        /**
+         * How many beatmaps can be asked for at once.
+         */
+        const val MAX_BEATMAPS = 100
+    }
 }

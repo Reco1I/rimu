@@ -6,6 +6,7 @@ import com.osudroid.beatmaps.hitwindows.DroidHitWindow.Companion.hitWindow300ToO
 import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.data.*
 import com.osudroid.mods.*
+import com.osudroid.ui.BeatmapSetStatusBadges
 import com.osudroid.ui.StarRatingBadge
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.applyMods
@@ -49,6 +50,7 @@ class BeatmapInfoWedge(
     private lateinit var titleText: Text
     private lateinit var artistText: Text
 
+    private lateinit var statusBadges: BeatmapSetStatusBadges
     private lateinit var lengthText: Badge
     private lateinit var bpmText: Badge
 
@@ -139,6 +141,10 @@ class BeatmapInfoWedge(
 
                 lengthText = statisticBadge(FAIcon.Clock).apply { text = "00:00" }
                 bpmText = statisticBadge(FAIcon.HeartPulse).apply { text = "0" }
+
+                // Last, so that nothing moves as it shows.
+                statusBadges = BeatmapSetStatusBadges()
+                +statusBadges
             }
 
             linearContainer {
@@ -204,7 +210,15 @@ class BeatmapInfoWedge(
         slidersBadge.value = beatmapInfo?.sliderCount?.toString() ?: "0"
         spinnersBadge.value = beatmapInfo?.spinnerCount?.toString() ?: "0"
 
+        setStatus(null)
         setDifficultyStatistics(beatmapInfo)
+    }
+
+    /**
+     * Shows the ranked status of the beatmap, or none while it isn't known.
+     */
+    fun setStatus(status: BeatmapSetStatus?) {
+        statusBadges.status = status
     }
 
     /**

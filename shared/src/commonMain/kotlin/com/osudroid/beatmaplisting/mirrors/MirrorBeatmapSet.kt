@@ -2,6 +2,8 @@ package com.osudroid.beatmaplisting.mirrors
 
 import com.osudroid.beatmaplisting.BeatmapModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
+import com.osudroid.beatmaplisting.OnlineBeatmap
+import com.osudroid.beatmaplisting.OnlineBeatmapId
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.osudroid.online.RankedStatus
@@ -91,6 +93,26 @@ internal class MirrorBeatmapWithSet(val set: MirrorBeatmapSet)
  */
 @Serializable
 internal class MirrorBeatmapOfSet(@SerialName("beatmapset_id") val beatmapSetId: Long)
+
+/**
+ * A beatmap of a mirror's lookup, telling its current version.
+ */
+@Serializable
+internal class MirrorBeatmapVersion(
+    val id: Long,
+    @SerialName("beatmapset_id") val beatmapSetId: Long,
+    val version: String,
+    val checksum: String,
+    val ranked: Int
+) {
+    fun toModel() = OnlineBeatmap(OnlineBeatmapId(id, beatmapSetId), version, checksum, RankedStatus.valueOf(ranked))
+}
+
+/**
+ * The current version of the beatmaps of a set, of a mirror's lookup.
+ */
+@Serializable
+internal class MirrorBeatmapSetVersions(val beatmaps: List<MirrorBeatmapVersion>)
 
 /**
  * Requests [url] of a mirror, read as [T].

@@ -83,10 +83,20 @@ object BeatmapDownloader {
     }
 
     /**
-     * Downloads the beatmap set archive at [url] and imports it, saving it as [suggestedFilename].
-     * Nothing happens while another set is being downloaded.
+     * Downloads the current version of the beatmap set with [setId] from the selected [BeatmapMirror],
+     * replacing the library's set [directory]. It's named [title] while it downloads.
      */
-    fun download(url: String, suggestedFilename: String, beatmapSetId: Long? = null) {
+    fun updateBeatmapSet(setId: Long, directory: String, title: String) {
+        val url = BeatmapMirror.selected.download.request(setId, !Settings[OsuSettings.PreferNoVideoDownloads])
+        download(url, title, setId, directory)
+    }
+
+    /**
+     * Downloads the beatmap set archive at [url] and imports it, saving it as [suggestedFilename], or
+     * replacing the library's set [replacedDirectory] if it's given. Nothing happens while another set is
+     * being downloaded.
+     */
+    fun download(url: String, suggestedFilename: String, beatmapSetId: Long? = null, replacedDirectory: String? = null) {
 
         if (isDownloading) {
             return
@@ -120,14 +130,14 @@ object BeatmapDownloader {
                 return@launch
             }
 
-            onDownloadEnd(toast, filename, beatmapSetId, file)
+            onDownloadEnd(toast, filename, beatmapSetId, file, replacedDirectory)
         }
 
         toast.setAction(Res.string.beatmap_downloader_cancel) { download.cancel() }
     }
 
 
-    private suspend fun onDownloadEnd(toast: Notification, filename: String, beatmapSetId: Long?, file: Path) {
+    private suspend fun onDownloadEnd(toast: Notification, filename: String, beatmapSetId: Long?, file: Path, replacedDirectory: String?) {
         toast.setAction(null)
         toast.isIndeterminate = true
         toast.text = Res.string.beatmap_downloader_importing.format(filename)
@@ -137,7 +147,7 @@ object BeatmapDownloader {
         var imported = false
         try {
             // After the refresh running, if any: they'd scan the same folder.
-            if (!LibraryImport.importDownloaded(file)) {
+            if (!LibraryImport.importDownloaded(file, replacedDirectory)) {
                 return
             }
             imported = true

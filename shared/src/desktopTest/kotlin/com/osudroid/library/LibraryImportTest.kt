@@ -1,5 +1,6 @@
 package com.osudroid.library
 
+import com.osudroid.data.BeatmapOptions
 import com.osudroid.data.DatabaseManager
 import com.osudroid.library.store.FileStore
 import com.osudroid.library.store.LibraryFiles
@@ -129,6 +130,23 @@ class LibraryImportTest {
         assertEquals("1 Kenji Ninuma - DISCOPRINCE", LibraryImport.importBeatmapSet(copy.toOkioPath()))
 
         assertNull(storedFiles().getBeatmapSet("Another Name"))
+    }
+
+    @Test
+    fun testAnUpdateTakesThePlaceOfTheSet() = runBlocking {
+        val directory = "1 Kenji Ninuma - DISCOPRINCE"
+        LibraryImport.importBeatmapSet(archive(File(folder, "$directory.osz"), beatmapSet + ("Old.osu" to osu.replace("Version:Normal", "Version:Old"))).toOkioPath())
+        DatabaseManager.beatmapOptionsTable.upsert(BeatmapOptions(directory, isFavorite = true, offset = 12))
+        val old = DatabaseManager.beatmapInfoTable.getBeatmapSetList().single().beatmaps
+        assertEquals(2, old.size)
+
+        val update = archive(File(folder, "Another name.osz"), beatmapSet.mapValues { (_, content) -> content.replace("OverallDifficulty:", "OverallDifficulty: ") })
+        assertTrue(LibraryImport.importDownloaded(update.toOkioPath(), directory))
+
+        val set = DatabaseManager.beatmapInfoTable.getBeatmapSetList().single()
+        assertEquals(directory, set.directory)
+        assertFalse(set.beatmaps.single().md5 in old.map { it.md5 })
+        assertEquals(BeatmapOptions(directory, isFavorite = true, offset = 12), DatabaseManager.beatmapOptionsTable.getOptions(directory))
     }
 
     @Test

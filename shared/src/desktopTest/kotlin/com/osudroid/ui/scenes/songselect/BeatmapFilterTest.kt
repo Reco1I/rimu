@@ -101,7 +101,6 @@ class BeatmapFilterTest {
         id = null,
         audioFilename = "audio.mp3",
         backgroundFilename = null,
-        status = null,
         setDirectory = "",
         setId = null,
         title = "",

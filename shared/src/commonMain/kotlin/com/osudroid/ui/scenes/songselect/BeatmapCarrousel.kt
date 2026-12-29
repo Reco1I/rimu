@@ -115,17 +115,17 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     }
 
 
-    // The panels show covers while the carrousel is attached, and follow the covers' settings.
+    // The panels show covers and statuses while the carrousel is attached, and follow the covers' settings.
     override fun onAttached() {
         super.onAttached()
         SongSelectCovers.carrousels += this
-        boundComponents.values.forEach { it.refreshCover() }
+        boundComponents.values.forEach { it.refreshCover(); it.acquireStatus() }
     }
 
     override fun onDetached() {
         super.onDetached()
         SongSelectCovers.carrousels -= this
-        boundComponents.values.forEach { it.releaseCover() }
+        boundComponents.values.forEach { it.releaseCover(); it.releaseStatus() }
     }
 
 

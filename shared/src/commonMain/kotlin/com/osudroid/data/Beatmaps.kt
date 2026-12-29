@@ -62,14 +62,6 @@ data class BeatmapInfo(
     var backgroundFilename: String?,
 
 
-    // Online
-
-    /**
-     * The beatmap ranked status.
-     */
-    var status: Int?,
-
-
     // Parent set
 
     /**
@@ -326,7 +318,6 @@ data class BeatmapInfo(
         id = b.id
         audioFilename = b.audioFilename
         backgroundFilename = b.backgroundFilename
-        status = b.status
         setDirectory = b.setDirectory
         setId = b.setId
         title = b.title
@@ -470,9 +461,6 @@ fun BeatmapInfo(
         filename = filename,
         audioFilename = data.general.audioFilename,
         backgroundFilename = data.events.backgroundFilename,
-
-        // Online
-        status = null, // TODO: Should we cache ranking status ?
 
         // Parent set
         setDirectory = setDirectory,

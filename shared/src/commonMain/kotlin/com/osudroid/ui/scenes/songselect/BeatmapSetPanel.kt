@@ -7,7 +7,12 @@ import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.Logger
+import com.osudroid.OsuGame
+import com.osudroid.UpdateDispatcher
+import com.osudroid.beatmaplisting.BeatmapStatusChecker
 import com.osudroid.data.BeatmapInfo
+import com.osudroid.data.BeatmapSetStatus
+import com.osudroid.ui.BeatmapSetStatusBadges
 import com.osudroid.ui.OsuColors
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
@@ -43,6 +48,9 @@ import com.reco1l.verktex.ui.shape.box
 import com.reco1l.verktex.ui.sprite
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.random.*
 import com.reco1l.verktex.ui.themed
@@ -144,6 +152,8 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     private var coverPath: String? = null
     private lateinit var titleText: Text
     private lateinit var artistText: Text
+    private lateinit var statusBadges: BeatmapSetStatusBadges
+    private var statusJob: Job? = null
     private lateinit var difficultyIndicators: LinearContainer
 
 
@@ -221,11 +231,20 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         fontSize = themed { typography.body.size }
                     }
 
-                    artistText = text {
-                        text = "Unknown"
-                        fontSettings = themed { typography.caption }
-                        fontSize = themed { typography.smallCaption.size }
-                        color = themed { palette.contentSecondary }
+                    linearContainer {
+                        orientation = Orientation.Horizontal
+                        spacing = 4f.dip
+
+                        // As tall as the artist, so the panel's height doesn't change as they show.
+                        statusBadges = BeatmapSetStatusBadges(isCompact = true)
+                        +statusBadges
+
+                        artistText = text {
+                            text = "Unknown"
+                            fontSettings = themed { typography.caption }
+                            fontSize = themed { typography.smallCaption.size }
+                            color = themed { palette.contentSecondary }
+                        }
                     }
 
                     difficultyIndicators = linearContainer {
@@ -255,6 +274,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
 
         artistText.text = if (data.isDifficulty && firstBeatmap != null) "$artist · ${firstBeatmap.version}" else artist
         acquireCover(data)
+        acquireStatus()
 
         difficultyIndicators.clearChildren()
         data.beatmapSetInfo.beatmaps.sortedBy { it.getStarRating() }.forEach { beatmap ->
@@ -438,8 +458,36 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     }
 
 
+    /**
+     * Shows the ranked status of the set, once it's known.
+     */
+    fun acquireStatus() {
+        releaseStatus()
+
+        val beatmaps = boundData?.beatmapSetInfo?.beatmaps ?: return
+        val checker = BeatmapStatusChecker.shared
+        statusBadges.status = BeatmapSetStatus.of(beatmaps, checker.known(beatmaps))
+
+        statusJob = OsuGame.scope.launch {
+            checker.statusesOf(beatmaps).collect { statuses ->
+                withContext(UpdateDispatcher) { statusBadges.status = BeatmapSetStatus.of(beatmaps, statuses) }
+            }
+        }
+    }
+
+    /**
+     * Stops showing the status, nor waiting for it.
+     */
+    fun releaseStatus() {
+        statusJob?.cancel()
+        statusJob = null
+        statusBadges.status = null
+    }
+
+
     override fun onRecycle() {
         releaseCover()
+        releaseStatus()
         isExpanded = false
         selectedPanel = null
 

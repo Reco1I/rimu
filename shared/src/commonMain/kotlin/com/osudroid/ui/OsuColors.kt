@@ -1,5 +1,6 @@
 package com.osudroid.ui
 
+import com.osudroid.online.RankedStatus
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.ColorInterpolation
@@ -68,6 +69,26 @@ object OsuColors {
 
         return starRatingTextColorSpectrum.get(sr)
     }
+
+    /**
+     * The color of a beatmap's ranked status, null being a beatmap that isn't known.
+     */
+    // Source from: https://github.com/ppy/osu/blob/fbbb469a0f91864804a1bd2b1f39a03b020a8add/osu.Game/Graphics/OsuColour.cs#L192
+    fun getStatusColor(status: RankedStatus?): Color3 = when (status) {
+        RankedStatus.ranked, RankedStatus.approved -> Color3(0xB3FF66)
+        RankedStatus.loved -> Color3(0xFF66AB)
+        RankedStatus.qualified -> Color3(0x66CCFF)
+        RankedStatus.pending -> Color3(0xFFD966)
+        RankedStatus.workInProgress -> Color3(0xFF9966)
+        RankedStatus.graveyard -> Colors.Black
+        null -> Color3(0xBC8F8F)
+    }
+
+    /**
+     * The color of the text over [getStatusColor].
+     */
+    fun getStatusTextColor(status: RankedStatus?): Color3 =
+        if (status == RankedStatus.graveyard) Color3(0x4D7365) else Colors.Black
 
     val green = Color3(0x88B300)
     val red = Color3(0xED1121)

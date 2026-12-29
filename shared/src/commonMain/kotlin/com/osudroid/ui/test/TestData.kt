@@ -71,8 +71,8 @@ object TestData {
             // A folder, in the cache folder, rather than a set of the file store, see LibraryFiles.beatmapSetFile.
             val directory = (Platform.storage.cacheDirectory / "$DIRECTORY_PREFIX$index $title").toString()
 
-            BeatmapSetInfo(index, directory, VERSIONS.take(count).mapIndexed { difficulty, version ->
-                beatmap(directory, title, version, stars = difficulty * 1.3f + random.nextFloat() + 1f)
+            BeatmapSetInfo(index + 1, directory, VERSIONS.take(count).mapIndexed { difficulty, version ->
+                beatmap(directory, index + 1, title, version, stars = difficulty * 1.3f + random.nextFloat() + 1f)
             })
         }
     }
@@ -227,15 +227,14 @@ object TestData {
         return floatArrayOf(0.25f + r * 0.6f, 0.25f + g * 0.6f, 0.25f + b * 0.6f)
     }
 
-    private fun beatmap(directory: String, title: String, version: String, stars: Float) = BeatmapInfo(
+    private fun beatmap(directory: String, setId: Int, title: String, version: String, stars: Float) = BeatmapInfo(
         filename = "$version.osu",
         md5 = beatmapFile(title, version).md5().hex(),
         id = null,
         audioFilename = AUDIO_FILENAME,
         backgroundFilename = BACKGROUND_FILENAME,
-        status = null,
         setDirectory = directory,
-        setId = null,
+        setId = setId,
         title = title,
         titleUnicode = title,
         artist = ARTIST,

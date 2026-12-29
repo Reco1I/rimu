@@ -13,6 +13,8 @@ import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.OrderType.*
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.*
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
+import com.osudroid.beatmaplisting.OnlineBeatmap
+import com.osudroid.beatmaplisting.OnlineBeatmapId
 import com.osudroid.online.RankedStatus
 
 
@@ -65,6 +67,15 @@ class OsuDirectLookupModel : BeatmapMirrorLookupModel {
 
     override suspend fun beatmapSet(beatmapSetId: Long) =
         mirrorGet<MirrorBeatmapSet>("https://osu.direct/api/v2/s/$beatmapSetId").let { it.toModel(thumbnail = it.covers?.card) }
+
+    override suspend fun currentBeatmaps(ids: List<OnlineBeatmapId>) = beatmaps("ids", ids.map { it.id.toString() })
+
+    override suspend fun beatmapsByMD5(md5s: List<String>) = beatmaps("md5", md5s)
+
+    private suspend fun beatmaps(parameter: String, values: List<String>): List<OnlineBeatmap> {
+        val url = URLBuilder("https://osu.direct/api/v2/beatmaps").apply { parameters.appendAll(parameter, values) }.buildString()
+        return mirrorGet<List<MirrorBeatmapVersion>>(url).map { it.toModel() }
+    }
 }
 
 class OsuDirectDownloadRequestModel : BeatmapMirrorDownloadRequestModel {

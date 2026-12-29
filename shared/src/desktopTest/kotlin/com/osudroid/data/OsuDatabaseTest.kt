@@ -5,6 +5,11 @@ import androidx.sqlite.execSQL
 import java.io.File
 import java.nio.file.Files
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -58,6 +63,36 @@ class OsuDatabaseTest {
 
         val database = open()
         assertTrue(database.getModPresetTable().getAll().isEmpty())
+        database.close()
+    }
+
+    @Test
+    fun `a database of version 7 keeps its beatmaps once migrated`() = runBlocking {
+        val schema = Json.parseToJsonElement(File("schemas/com.osudroid.data.OsuDatabase/7.json").readText())
+            .jsonObject.getValue("database").jsonObject
+        file.parentFile.mkdirs()
+
+        BundledSQLiteDriver().open(file.path).apply {
+            for (entity in schema.getValue("entities").jsonArray.map { it.jsonObject }) {
+                val table = entity.getValue("tableName").jsonPrimitive.content
+                fun create(sql: JsonObject) = execSQL(sql.getValue("createSql").jsonPrimitive.content.replace("\${TABLE_NAME}", table))
+
+                create(entity)
+                entity["indices"]?.jsonArray?.forEach { create(it.jsonObject) }
+            }
+            schema.getValue("setupQueries").jsonArray.forEach { execSQL(it.jsonPrimitive.content) }
+
+            // A beatmap with a value in each of its columns.
+            val fields = schema.getValue("entities").jsonArray.map { it.jsonObject }
+                .first { it.getValue("tableName").jsonPrimitive.content == "BeatmapInfo" }
+                .getValue("fields").jsonArray.map { it.jsonObject.getValue("columnName").jsonPrimitive.content }
+            execSQL("INSERT INTO BeatmapInfo (${fields.joinToString { "`$it`" }}) VALUES (${fields.joinToString { if (it == "md5") "'hash'" else "1" }})")
+            execSQL("PRAGMA user_version = 7")
+        }.close()
+
+        val database = open()
+        assertEquals(listOf("hash"), database.getBeatmapInfoTable().getBeatmapSetList().flatMap { it.beatmaps }.map { it.md5 })
+        assertTrue(database.getBeatmapStatusTable().get(listOf("hash")).isEmpty())
         database.close()
     }
 

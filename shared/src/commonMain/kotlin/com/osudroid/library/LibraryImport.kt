@@ -182,10 +182,18 @@ object LibraryImport {
      * Imports a beatmap set downloaded to [file], once no refresh runs, and adds it to the
      * library.
      *
+     * @param replacedDirectory The set of the library it's a new version of, whose place it takes: what
+     * the player set for that one (favorite, collections, offset) stays. As any other set when null.
      * @return Whether it was imported.
      */
-    suspend fun importDownloaded(file: Path): Boolean = mutex.withLock {
-        importBeatmapSet(file) ?: return false
+    suspend fun importDownloaded(file: Path, replacedDirectory: String? = null): Boolean = mutex.withLock {
+        if (replacedDirectory != null) {
+            // It'd write the difficulties of the old beatmaps over the new ones. Loading the library starts it again.
+            DifficultyCalculationManager.stopCalculation()
+            importBeatmapSet(file, replacedDirectory)
+        } else {
+            importBeatmapSet(file)
+        } ?: return false
 
         LibraryManager.loadLibrary()
         notifyLibraryChanged()
@@ -320,13 +328,12 @@ object LibraryImport {
 
 
     /**
-     * Imports the beatmap set [archive] into the file store, keeping the archive.
+     * Imports the beatmap set [archive] into the file store as [name], keeping the archive.
      *
      * @return Its name in the library, `null` if it couldn't be imported.
      */
     @JvmStatic
-    suspend fun importBeatmapSet(archive: Path): String? {
-        val name = beatmapSetName(archive.name.substringBeforeLast('.'))
+    suspend fun importBeatmapSet(archive: Path, name: String = beatmapSetName(archive.name.substringBeforeLast('.'))): String? {
         return importArchive(archive) { StoreImporter.importBeatmapSet(it, name) }
     }
 

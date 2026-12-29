@@ -1,8 +1,13 @@
 package com.osudroid.beatmaplisting.mirrors
 
 import io.ktor.client.call.body
+import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.statement.HttpResponse
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.URLBuilder
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 import com.osudroid.beatmaplisting.BeatmapMirrorDownloadRequestModel
 import com.osudroid.beatmaplisting.BeatmapMirrorLookupModel
@@ -25,6 +30,8 @@ import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.Titl
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchRequestModel.SortType.TotalLength
 import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
+import com.osudroid.beatmaplisting.OnlineBeatmap
+import com.osudroid.beatmaplisting.OnlineBeatmapId
 import com.osudroid.online.RankedStatus
 
 // API reference: https://dev.catboy.best/docs
@@ -83,6 +90,28 @@ class CatboyLookupModel : BeatmapMirrorLookupModel {
 
     override suspend fun beatmapSet(beatmapSetId: Long) =
         mirrorGet<MirrorBeatmapSet>("https://catboy.best/api/v2/s/$beatmapSetId").toModel()
+
+    // It has no request for several beatmaps: a set or a beatmap each, a few at a time.
+    override suspend fun currentBeatmaps(ids: List<OnlineBeatmapId>) =
+        requestEach(ids.map { it.setId }.distinct()) { mirrorGet<MirrorBeatmapSetVersions>("https://catboy.best/api/v2/s/$it").beatmaps }
+
+    override suspend fun beatmapsByMD5(md5s: List<String>) =
+        requestEach(md5s) { listOf(mirrorGet<MirrorBeatmapVersion>("https://catboy.best/api/v2/md5/$it")) }
+
+    private suspend fun <T> requestEach(items: List<T>, request: suspend (T) -> List<MirrorBeatmapVersion>): List<OnlineBeatmap> =
+        items.chunked(PARALLEL_REQUESTS).flatMap { chunk ->
+            coroutineScope { chunk.map { async { requestOrEmpty { request(it) } } }.awaitAll() }.flatten()
+        }.map { it.toModel() }
+
+    private suspend fun <T> requestOrEmpty(request: suspend () -> List<T>): List<T> = try {
+        request()
+    } catch (e: ClientRequestException) {
+        if (e.response.status == HttpStatusCode.NotFound) emptyList() else throw e
+    }
+
+    private companion object {
+        const val PARALLEL_REQUESTS = 8
+    }
 }
 
 

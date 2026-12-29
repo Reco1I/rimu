@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 import com.osudroid.ui.scenes.multi.RoomChat
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.settings.graphicsSection
+import com.osudroid.ui.BeatmapSetStatusBadges
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.osudroid.ui.scenes.songselect.SongSelectFilterBar
 import com.osudroid.ui.scenes.songselect.BeatmapGrouping
@@ -240,6 +241,15 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 // Once the set expanded.
                 input.wait(0.5f)
                 input.click { beatmapPanel(1, -1) }
+            }
+            step("Update a set") {
+                val outdated = findComponent<BeatmapSetPanel>(songSelect) { findComponent<BeatmapSetStatusBadges>(it)?.status?.hasUpdate == true }
+                input.longPress(outdated?.button ?: return@step log("No set has an update"))
+                input.wait(0.5f)
+                input.click { findComponent<TextButton>(Verktex.overlayHost ?: songSelect) { it.text.toString() == Res.string.beatmap_update_button.toString() } }
+                input.wait(1.5f)
+                input.press(KeyboardEvent.Key.Escape)
+                input.wait(0.5f)
             }
             step("Scroll down") { input.scroll(carrousel() ?: return@step log("No beatmaps"), -6f) }
             step("Search \"blue\"") {

@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.osudroid.ui.BeatmapStatusBadge
 import com.reco1l.verktex.data.Colors
 import com.osudroid.beatmaplisting.BeatmapDownloader
 import com.osudroid.beatmaplisting.BeatmapSetModel
@@ -52,7 +53,7 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
         private set
 
     private var cover: Sprite
-    private var statusBadge: Badge
+    private var statusBadge: BeatmapStatusBadge
     private var downloadedBadge: Badge
     private lateinit var titleText: Text
     private lateinit var artistText: Text
@@ -79,12 +80,11 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
             alpha = 0.6f
         }
 
-        statusBadge = badge {
+        statusBadge = BeatmapStatusBadge().apply {
             x = 8f.dip
             y = 8f.dip
-            density = Badge.Density.Small
-            variant = Badge.Variant.Solid
         }
+        +statusBadge
 
         downloadedBadge = badge {
             anchor = Anchor.TopRight
@@ -142,7 +142,7 @@ class BeatmapSetHeader(headerHeight: Dimension.Fixed) : Container() {
 
         titleText.text = set.displayTitle
         artistText.text = set.displayArtist
-        statusBadge.text = set.status.stringId
+        statusBadge.status = set.status
 
         coverJob?.cancel()
         coverJob = null
