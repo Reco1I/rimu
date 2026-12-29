@@ -1,11 +1,11 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetStatus
 import com.osudroid.data.DatabaseManager
-import com.osudroid.online.RankedStatus
 import com.osudroid.online.configureGameClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine

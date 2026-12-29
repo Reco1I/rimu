@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.osudroid.mods.deserializeMods
 import com.reco1l.verktex.ui.themed
 import com.osudroid.OsuGame
 

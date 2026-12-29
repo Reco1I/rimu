@@ -17,7 +17,6 @@ import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.*
 import com.osudroid.multiplayer.api.data.*
 import com.osudroid.resources.Res
-import com.osudroid.utils.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.container.RecyclableComponent
 import com.reco1l.verktex.ui.container.RecyclerContainer

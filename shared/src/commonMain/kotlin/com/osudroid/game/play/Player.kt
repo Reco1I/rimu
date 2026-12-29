@@ -1,5 +1,7 @@
 package com.osudroid.game.play
 
+import com.osudroid.game.GameplayState
+import com.osudroid.mods.calculateRate
 import com.reco1l.verktex.data.fill
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.beatmaps.hitobjects.BankHitSampleInfo
@@ -50,11 +52,9 @@ import com.osudroid.ui.game.GameplayMenuOverlay
 import com.osudroid.ui.game.GameplayPlayfield
 import com.osudroid.ui.game.PauseOverlay
 import com.osudroid.ui.game.SkipOverlay
-import com.osudroid.ui.hud.GameplayState
 import com.osudroid.ui.hud.HUDOverlay
 import com.osudroid.ui.hud.editor.HUDEditorOverlay
 import com.osudroid.ui.hud.elements.HUDLeaderboard
-import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.Logger
 import com.osudroid.mods.hooks.IModReflectsInput
 import com.osudroid.game.replay.ReplaySimulator

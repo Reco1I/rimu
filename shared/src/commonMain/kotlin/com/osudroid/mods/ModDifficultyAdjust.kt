@@ -8,7 +8,6 @@ import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToDifficultyWithMods
 import com.osudroid.mods.hooks.IModApplicableToHitObjectWithMods
 import com.osudroid.mods.settings.*
-import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.math.toFixed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive

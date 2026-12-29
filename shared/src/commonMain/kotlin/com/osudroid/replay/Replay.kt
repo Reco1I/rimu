@@ -1,14 +1,14 @@
 package com.osudroid.replay
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.deserializeMods
 import com.reco1l.verktex.Logger
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.utils.MD5Calculator
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.resources.Res
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Platform
-import com.osudroid.utils.deserializeMods
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic

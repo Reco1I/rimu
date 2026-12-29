@@ -1,12 +1,12 @@
 package com.osudroid.ui.scenes.setup
 
+import com.osudroid.library.pickAndImportArchives
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
 import com.osudroid.UpdateDispatcher
 import com.osudroid.beatmaplisting.BeatmapListing
 import com.osudroid.library.LibraryManager
 import com.osudroid.library.OsuDroidImport
-import com.osudroid.ui.scenes.settings.pickAndImportArchives
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.time.FrameClock

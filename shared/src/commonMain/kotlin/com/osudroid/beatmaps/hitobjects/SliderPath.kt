@@ -2,7 +2,6 @@ package com.osudroid.beatmaps.hitobjects
 
 import com.reco1l.verktex.math.almostEquals
 import com.reco1l.verktex.data.Vec2
-import com.osudroid.utils.PathApproximation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlin.math.sqrt

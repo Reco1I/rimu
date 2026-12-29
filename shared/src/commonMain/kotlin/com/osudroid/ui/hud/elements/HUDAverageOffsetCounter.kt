@@ -1,11 +1,11 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.data.px
 
 import com.reco1l.verktex.ui.text.Text
 import com.osudroid.ui.hud.HUDElement
-import com.osudroid.ui.hud.GameplayState
 import kotlin.math.roundToInt
 
 class HUDAverageOffsetCounter : HUDElement() {

@@ -1,12 +1,12 @@
 package com.osudroid.replay
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.deserializeMods
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.LegacyModConverter
 import com.osudroid.mods.ModHardRock
 import com.osudroid.mods.ModReplayV6
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.deserializeMods
 import com.reco1l.javaserialization.JavaObject
 import com.reco1l.javaserialization.JavaObjectInputStream
 import com.reco1l.javaserialization.JavaSerialization

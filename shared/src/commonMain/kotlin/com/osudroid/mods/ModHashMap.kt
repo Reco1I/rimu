@@ -1,6 +1,5 @@
-package com.osudroid.utils
+package com.osudroid.mods
 
-import com.osudroid.mods.*
 import com.reco1l.verktex.math.toFixed
 import kotlin.collections.iterator
 import kotlin.concurrent.Volatile

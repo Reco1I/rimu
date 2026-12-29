@@ -1,12 +1,11 @@
 package com.osudroid.mods
 
+import com.osudroid.beatmaps.hitobjects.HitObjectGenerationUtils
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.mods.hooks.IModApplicableToHitObject
 import com.osudroid.mods.hooks.IModFacilitatesAdjustment
 import com.osudroid.mods.settings.*
-import com.osudroid.utils.HitObjectGenerationUtils
-import com.osudroid.utils.isInstanceOfAny
 import kotlinx.coroutines.CoroutineScope
 
 /**

@@ -1,4 +1,4 @@
-package com.osudroid.utils
+package com.osudroid.beatmaps.hitobjects
 
 import com.reco1l.verktex.math.almostEquals
 import com.reco1l.verktex.data.Vec2

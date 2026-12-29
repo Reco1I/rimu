@@ -1,12 +1,7 @@
-package com.osudroid.utils
+package com.osudroid.beatmaps.hitobjects
 
 import kotlin.math.PI
 import com.osudroid.beatmaps.Beatmap
-import com.osudroid.beatmaps.hitobjects.HitCircle
-import com.osudroid.beatmaps.hitobjects.HitObject
-import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.beatmaps.hitobjects.SliderPath
-import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderHitObject
 import com.reco1l.verktex.math.almostEquals
 import com.osudroid.math.Random

@@ -1,5 +1,6 @@
 package com.osudroid.difficulty.calculator
 
+import com.osudroid.mods.calculateRate
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.PlayableBeatmap
@@ -25,7 +26,6 @@ import com.osudroid.mods.ModRelax
 import com.osudroid.mods.ModReplayV6
 import com.osudroid.mods.ModScoreV2
 import com.osudroid.mods.ModTraceable
-import com.osudroid.utils.calculateRate
 import kotlin.math.cbrt
 import kotlin.math.ceil
 import kotlin.math.max

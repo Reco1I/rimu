@@ -1,7 +1,5 @@
 package com.osudroid.mods
 
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.createModInstance
 import com.osudroid.utils.toFloatWithCommaSeparator
 import kotlin.reflect.KClass
 

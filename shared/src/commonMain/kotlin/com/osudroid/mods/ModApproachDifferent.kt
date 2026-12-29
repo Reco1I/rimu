@@ -5,7 +5,6 @@ import com.osudroid.game.objects.ObjectAppearance
 import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToObjectAppearance
 import com.osudroid.mods.settings.*
-import com.osudroid.utils.isInstanceOfAny
 import com.reco1l.verktex.math.Easing
 
 /**

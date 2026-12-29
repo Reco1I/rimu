@@ -28,7 +28,6 @@ import com.osudroid.ui.MenuButton
 import com.osudroid.ui.scenes.LoaderScene
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.songselect.SongSelect
-import com.osudroid.utils.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.BuiltIn
 import kotlin.random.Random

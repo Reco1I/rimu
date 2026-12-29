@@ -1,5 +1,6 @@
 package com.osudroid.game
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.game.rules.HitJudging
 import com.osudroid.game.rules.JudgementResult
 import com.osudroid.game.rules.SliderPart
@@ -12,7 +13,6 @@ import com.osudroid.mods.ModNoFail
 import com.osudroid.mods.ModPerfect
 import com.osudroid.mods.ModScoreV2
 import com.osudroid.mods.ModSuddenDeath
-import com.osudroid.utils.ModHashMap
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

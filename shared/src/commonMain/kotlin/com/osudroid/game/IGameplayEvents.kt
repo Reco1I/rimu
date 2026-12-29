@@ -1,5 +1,6 @@
-package com.osudroid.ui.hud
+package com.osudroid.game
 
+import com.osudroid.ui.hud.HUDElement
 import com.osudroid.beatmaps.hitobjects.HitObject
 
 /**

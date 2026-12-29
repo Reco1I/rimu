@@ -1,11 +1,11 @@
 package com.osudroid.ui.test
 
+import com.osudroid.game.IGameplayEvents
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.game.rules.HitEvent
 import com.osudroid.game.rules.JudgementResult
-import com.osudroid.ui.hud.IGameplayEvents
 import com.reco1l.verktex.testing.UITestStage
 import kotlin.random.Random
 

@@ -1,5 +1,7 @@
 package com.osudroid.scoring
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.deserializeMods
 import com.osudroid.online.api.model.OnlineScore
 import com.osudroid.online.api.model.ScoreHits
 import com.osudroid.online.api.model.ScoreSliderHits
@@ -8,8 +10,6 @@ import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModFlashlight
 import com.osudroid.mods.ModHidden
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.deserializeMods
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject

@@ -1,7 +1,6 @@
 package com.osudroid.mods
 
 import com.osudroid.mods.settings.*
-import com.osudroid.utils.createModInstance
 import kotlin.reflect.*
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -10,7 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
  * Represents a mod.
  *
  * All [Mod]s must have a parameterless constructor or one with default parameters, and be listed in
- * [com.osudroid.utils.modFactories] so new instances of them can be created.
+ * [com.osudroid.mods.modFactories] so new instances of them can be created.
  */
 abstract class Mod {
     /**
@@ -244,7 +243,7 @@ abstract class Mod {
     fun deepCopy() = newInstance().also { it.copyFrom(this) }
 
     /**
-     * Creates a new instance of the type of this [Mod], by default from [com.osudroid.utils.modFactories].
+     * Creates a new instance of the type of this [Mod], by default from [com.osudroid.mods.modFactories].
      */
     protected open fun newInstance(): Mod = this::class.createModInstance()
 }

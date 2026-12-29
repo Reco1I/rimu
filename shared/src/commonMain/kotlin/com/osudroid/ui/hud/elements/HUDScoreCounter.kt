@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.osudroid.ui.hud.HUDNumberText
 
 import com.osudroid.ui.hud.HUDFont
@@ -10,7 +11,6 @@ import com.reco1l.verktex.time.FrameClock
 
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.utils.RollingLongCounter
-import com.osudroid.ui.hud.GameplayState
 import com.osudroid.skinning.config.OsuSkin
 import com.reco1l.verktex.localization.formatString
 

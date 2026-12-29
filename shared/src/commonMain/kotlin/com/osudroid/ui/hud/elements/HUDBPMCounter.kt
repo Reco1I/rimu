@@ -1,10 +1,10 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.reco1l.verktex.time.FrameClock
 
 import com.osudroid.utils.RollingIntCounter
 import kotlin.math.roundToInt
-import com.osudroid.ui.hud.GameplayState
 
 class HUDBPMCounter : HUDStatisticCounter("BPM") {
 

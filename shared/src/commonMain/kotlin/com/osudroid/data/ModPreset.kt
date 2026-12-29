@@ -1,7 +1,7 @@
 package com.osudroid.data
 
+import com.osudroid.mods.ModHashMap
 import androidx.room3.*
-import com.osudroid.utils.ModHashMap
 import kotlin.jvm.JvmField
 
 /**

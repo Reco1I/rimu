@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.reco1l.verktex.time.FrameClock
 import com.osudroid.game.rules.JudgementResult
@@ -29,7 +30,6 @@ import com.reco1l.verktex.testing.UITestStage
 import com.reco1l.verktex.time.ManualClock
 import com.reco1l.verktex.ui.container.Container
 import com.osudroid.utils.BitSet
-import com.osudroid.utils.ModHashMap
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max

@@ -1,4 +1,4 @@
-package com.osudroid.ui.scenes.settings
+package com.osudroid.library
 
 import com.osudroid.replay.ReplayImporter
 import com.osudroid.resources.Res
@@ -6,7 +6,6 @@ import com.reco1l.verktex.Logger
 import com.reco1l.verktex.FileFilter
 import com.reco1l.verktex.Platform
 import com.osudroid.replay.Replay
-import com.osudroid.library.LibraryImport
 import com.osudroid.notifications.Notifications
 import okio.Path
 import com.osudroid.OsuGame

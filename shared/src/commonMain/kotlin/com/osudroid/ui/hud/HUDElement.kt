@@ -1,5 +1,7 @@
 package com.osudroid.ui.hud
 
+import com.osudroid.game.GameplayState
+import com.osudroid.game.IGameplayEvents
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 

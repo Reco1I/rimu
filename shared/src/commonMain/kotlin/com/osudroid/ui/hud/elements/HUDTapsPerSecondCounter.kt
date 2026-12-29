@@ -1,6 +1,6 @@
 package com.osudroid.ui.hud.elements
 
-import com.osudroid.ui.hud.GameplayState
+import com.osudroid.game.GameplayState
 
 class HUDTapsPerSecondCounter : HUDStatisticCounter("Taps/sec") {
 

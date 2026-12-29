@@ -1,11 +1,11 @@
 package com.osudroid.multiplayer
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.mods.ModDoubleTime
 import com.osudroid.mods.ModNightCore
 import com.osudroid.mods.ModScoreV2
 import com.osudroid.multiplayer.api.data.RoomMods
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.settings.Settings
 
 /**

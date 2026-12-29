@@ -1,11 +1,11 @@
 package com.osudroid.online
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.mods.ModHidden
 import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineError
 import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.ModHashMap
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.post

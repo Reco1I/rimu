@@ -2,12 +2,12 @@
 
 package com.osudroid.multiplayer
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.scoring.ScoreInfo
 
 import com.osudroid.multiplayer.api.data.RoomTeam
 import com.osudroid.multiplayer.api.data.WinCondition
-import com.osudroid.online.ScoreBoardItem
 
 
 context(multiplayer: MultiplayerClient)

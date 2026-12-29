@@ -1,5 +1,6 @@
 package com.osudroid.beatmaplisting.mirrors
 
+import com.osudroid.beatmaps.RankedStatus
 import io.ktor.client.call.body
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.client.statement.HttpResponse
@@ -32,7 +33,6 @@ import com.osudroid.beatmaplisting.BeatmapMirrorSearchResponseModel
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.beatmaplisting.OnlineBeatmap
 import com.osudroid.beatmaplisting.OnlineBeatmapId
-import com.osudroid.online.RankedStatus
 
 // API reference: https://dev.catboy.best/docs
 

@@ -1,11 +1,11 @@
 package com.osudroid.ui.test
 
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.StoredBeatmapStatus
-import com.osudroid.online.RankedStatus
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.testing.UITestStage
 import kotlin.time.Clock

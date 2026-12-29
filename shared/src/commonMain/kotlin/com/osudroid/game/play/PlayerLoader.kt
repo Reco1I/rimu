@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.osudroid.mods.ModHashMap
 import kotlinx.coroutines.cancelChildren
 import kotlin.time.TimeSource
 import com.osudroid.OsuGame
@@ -13,7 +14,6 @@ import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.scenes.multi.LobbyScene
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex

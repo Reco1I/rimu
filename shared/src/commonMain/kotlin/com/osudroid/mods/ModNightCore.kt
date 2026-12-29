@@ -3,7 +3,6 @@ package com.osudroid.mods
 import com.osudroid.mods.hooks.IModEnablesMetronome
 import com.osudroid.mods.hooks.IModShiftsPitch
 import com.osudroid.settings.MetronomeMode
-import com.osudroid.utils.isInstanceOfAny
 
 /**
  * Represents the Night Core mod.

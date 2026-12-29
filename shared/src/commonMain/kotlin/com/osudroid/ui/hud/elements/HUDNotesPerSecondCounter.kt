@@ -1,7 +1,7 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.osudroid.beatmaps.hitobjects.HitObject
-import com.osudroid.ui.hud.GameplayState
 
 class HUDNotesPerSecondCounter : HUDStatisticCounter("Notes/sec") {
 

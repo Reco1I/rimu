@@ -1,9 +1,9 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
-import com.osudroid.ui.hud.GameplayState
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.pct

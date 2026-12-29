@@ -7,7 +7,6 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderRepeat
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.mods.hooks.IModApplicableToBeatmap
-import com.osudroid.utils.isInstanceOfAny
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 

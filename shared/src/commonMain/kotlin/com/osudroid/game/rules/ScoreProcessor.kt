@@ -1,5 +1,6 @@
 package com.osudroid.game.rules
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.beatmaps.constants.HitObjectType
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
@@ -7,7 +8,6 @@ import com.osudroid.mods.ModScoreV2
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.scoring.ScoreMultiplierCalculator
 import com.osudroid.skinning.SkinSounds
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.bindables.Bindable
 import com.reco1l.verktex.bindables.BindableDouble
 import com.reco1l.verktex.bindables.BindableFloat

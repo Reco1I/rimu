@@ -1,14 +1,5 @@
-package com.osudroid.utils
+package com.osudroid.mods
 
-import com.osudroid.mods.ModCustomSpeed
-import com.osudroid.mods.ModDifficultyAdjust
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.Mod
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModReallyEasy
-import com.osudroid.mods.ModReplayV6
-import com.osudroid.mods.ModType
 import org.junit.Assert
 import org.junit.Test
 

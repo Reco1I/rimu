@@ -1,5 +1,6 @@
 package com.osudroid.game.loading
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
@@ -13,7 +14,6 @@ import com.osudroid.difficulty.attributes.TimedDifficultyAttributes
 import com.osudroid.game.GameplaySliderPath
 import com.osudroid.storyboard.Storyboard
 import com.osudroid.storyboard.StoryboardResources
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.math.Path
 import kotlin.concurrent.Volatile
 

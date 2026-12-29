@@ -58,7 +58,7 @@ internal class ReplayStatistics(
     val maxCombo: Int,
     val playerName: String,
     /**
-     * The mods of the play, as [com.osudroid.utils.ModHashMap.serializeMods] writes them.
+     * The mods of the play, as [com.osudroid.mods.ModHashMap.serializeMods] writes them.
      */
     val mods: JsonElement,
 )

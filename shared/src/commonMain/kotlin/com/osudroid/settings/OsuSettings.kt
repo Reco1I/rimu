@@ -95,7 +95,7 @@ object OsuSettings {
 
     /**
      * The [ResolutionScale] the game last suggested lowering, see
-     * [FrameRateMonitor][com.osudroid.game.FrameRateMonitor]: it's suggested again only once the
+     * [FrameRateMonitor][com.osudroid.FrameRateMonitor]: it's suggested again only once the
      * resolution is lower than this one. Above 100 if it was never suggested.
      */
     @JvmField val LowerResolutionSuggestedAt = key("lowerResolutionSuggestedAt", 101)

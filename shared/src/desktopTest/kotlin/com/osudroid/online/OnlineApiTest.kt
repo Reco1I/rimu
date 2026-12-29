@@ -1,14 +1,14 @@
 package com.osudroid.online
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.ui.scenes.songselect.toModels
 import com.osudroid.online.api.ApiResult
 import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineError
 import com.osudroid.online.api.model.LeaderboardSort
-import com.osudroid.online.model.toModels
 import com.osudroid.mods.ModCustomSpeed
 import com.osudroid.mods.ModHidden
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.ModHashMap
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope

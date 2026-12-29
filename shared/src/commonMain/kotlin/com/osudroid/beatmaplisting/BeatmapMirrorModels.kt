@@ -1,10 +1,10 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.resources.Res
 import com.reco1l.verktex.localization.LocalizedString
 import io.ktor.client.statement.HttpResponse
 
-import com.osudroid.online.RankedStatus
 
 
 // Request

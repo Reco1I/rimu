@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.multi
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.scoring.ScoreBoardItem
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.data.fill
 import kotlin.jvm.JvmOverloads
@@ -20,8 +22,6 @@ import com.osudroid.BeatmapSelection
 import com.osudroid.beatmaplisting.BeatmapDownloader
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
-import com.osudroid.utils.*
-import com.osudroid.online.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
 
 import com.osudroid.skinning.SkinSounds

@@ -1,5 +1,9 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.applyMods
+import com.osudroid.mods.calculateRate
+import com.osudroid.mods.createModInstance
 import kotlinx.coroutines.launch
 import com.reco1l.verktex.data.Color3
 import com.osudroid.OsuGame
@@ -21,10 +25,7 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.StarRatingBadge
 import com.osudroid.multiplayer.clearPlayerMods
 import com.osudroid.ui.scenes.ScaffoldScene
-import com.osudroid.utils.ModHashMap
 import kotlin.concurrent.Volatile
-import com.osudroid.utils.applyMods
-import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -64,7 +65,6 @@ import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlin.reflect.KClass
-import com.osudroid.utils.createModInstance
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString
 import kotlinx.coroutines.withContext

@@ -1,5 +1,6 @@
 package com.osudroid.game
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.settings.MetronomeMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
@@ -25,7 +26,6 @@ import com.osudroid.mods.hooks.IModPreventsFail
 import com.osudroid.mods.hooks.IModReflectsInput
 import com.osudroid.mods.hooks.IModShiftsPitch
 import com.osudroid.ui.game.GameplayPlayfield
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.data.Color4
 
 /**

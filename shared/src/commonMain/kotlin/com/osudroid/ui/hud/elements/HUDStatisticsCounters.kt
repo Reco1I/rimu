@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.reco1l.verktex.ui.themed
 import com.osudroid.ui.hud.HUDNumberText
 
@@ -18,7 +19,6 @@ import com.reco1l.verktex.time.FrameClock
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.ui.text.Text
-import com.osudroid.ui.hud.GameplayState
 
 @Suppress("LeakingThis")
 sealed class HUDStatisticCounter(label: String) : HUDElement() {

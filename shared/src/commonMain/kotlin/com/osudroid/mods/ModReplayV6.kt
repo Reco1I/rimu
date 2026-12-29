@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.beatmaps.hitobjects.CircleSizeCalculator
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitCircle
@@ -7,7 +8,6 @@ import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.hooks.IModApplicableToBeatmap
 import com.osudroid.mods.hooks.IModFacilitatesAdjustment
-import com.osudroid.utils.CircleSizeCalculator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlin.collections.forEach

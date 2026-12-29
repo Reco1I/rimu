@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.Color3
@@ -15,7 +16,6 @@ import com.reco1l.verktex.ui.shape.Circle
 import com.reco1l.verktex.data.Color4
 import com.osudroid.ui.hud.HUDElement
 import com.reco1l.verktex.data.Anchor
-import com.osudroid.ui.hud.GameplayState
 import kotlin.math.roundToInt
 
 sealed class HUDSongProgress : HUDElement() {

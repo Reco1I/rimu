@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.osudroid.ui.hud.HUDNumberText
 
 import com.osudroid.ui.hud.HUDFont
@@ -17,7 +18,6 @@ import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.transformSequence
 
 import com.osudroid.ui.hud.HUDElement
-import com.osudroid.ui.hud.GameplayState
 import com.osudroid.skinning.config.OsuSkin
 import kotlin.math.abs
 import kotlin.math.min

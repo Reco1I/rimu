@@ -1,5 +1,8 @@
 package com.osudroid.ui.scenes.multi
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.applyMods
+import com.osudroid.mods.calculateRate
 import com.reco1l.verktex.data.fill
 import com.osudroid.GameMode
 import com.osudroid.data.*
@@ -8,9 +11,6 @@ import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.multiplayer.api.data.*
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.StarRatingBadge
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.applyMods
-import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.localization.formatString
 import kotlin.time.Duration.Companion.milliseconds
 import com.reco1l.verktex.Logger

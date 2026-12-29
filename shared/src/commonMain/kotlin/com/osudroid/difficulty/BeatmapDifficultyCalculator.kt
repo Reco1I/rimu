@@ -1,5 +1,6 @@
 package com.osudroid.difficulty
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.DroidPlayableBeatmap
@@ -13,7 +14,6 @@ import com.osudroid.replay.analysis.ThreeFingerChecker
 import com.osudroid.replay.analysis.createCursorGroups
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.utils.LRUCache
-import com.osudroid.utils.ModHashMap
 import com.osudroid.game.replay.HitObjectResult
 import kotlinx.coroutines.CoroutineScope
 import com.osudroid.replay.Replay

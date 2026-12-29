@@ -1,5 +1,7 @@
 package com.osudroid.ui.test
 
+import com.osudroid.game.GameplayState
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.game.GameplayContext
@@ -8,9 +10,7 @@ import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.reco1l.verktex.bindables.BindableDouble
-import com.osudroid.ui.hud.GameplayState
 import com.reco1l.verktex.ui.Scene
-import com.osudroid.online.ScoreBoardItem
 
 /**
  * A play that isn't playing, for HUD elements to be tried without one: [FakeGameplayDriver] makes it up.

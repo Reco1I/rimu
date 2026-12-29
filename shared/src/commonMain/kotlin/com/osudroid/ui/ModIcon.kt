@@ -4,7 +4,6 @@ import com.osudroid.mods.*
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.skinning.skinTexture
 import com.osudroid.skinning.ISkinnable
-import com.osudroid.utils.allModsInstances
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background

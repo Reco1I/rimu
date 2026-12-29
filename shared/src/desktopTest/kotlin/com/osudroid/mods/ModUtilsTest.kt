@@ -1,20 +1,7 @@
-package com.osudroid.utils
+package com.osudroid.mods
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.mods.Mod
-import com.osudroid.mods.ModAutoplay
-import com.osudroid.mods.ModCustomSpeed
-import com.osudroid.mods.ModDoubleTime
-import com.osudroid.mods.ModHardRock
-import com.osudroid.mods.ModHidden
-import com.osudroid.mods.ModNightCore
-import com.osudroid.mods.ModOldNightCore
-import com.osudroid.mods.ModPrecise
-import com.osudroid.mods.ModReplayV6
-import com.osudroid.mods.ModTimeRamp
-import com.osudroid.mods.ModWindDown
-import com.osudroid.mods.ModWindUp
 import org.junit.Assert
 import org.junit.Test
 

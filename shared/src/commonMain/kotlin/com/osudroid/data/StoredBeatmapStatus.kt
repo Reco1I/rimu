@@ -1,11 +1,11 @@
 package com.osudroid.data
 
+import com.osudroid.beatmaps.RankedStatus
 import androidx.room3.Dao
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
-import com.osudroid.online.RankedStatus
 
 /**
  * What a mirror told of a beatmap of the library, kept by its MD5 so that it outlives the beatmap being

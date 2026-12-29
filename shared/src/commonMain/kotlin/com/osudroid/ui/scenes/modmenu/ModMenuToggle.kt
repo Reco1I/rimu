@@ -4,7 +4,6 @@ import com.reco1l.verktex.ui.themed
 import kotlin.jvm.JvmOverloads
 import com.osudroid.OsuGame
 
-import com.osudroid.utils.ModHashMap
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.mods.*
 import com.osudroid.multiplayer.*

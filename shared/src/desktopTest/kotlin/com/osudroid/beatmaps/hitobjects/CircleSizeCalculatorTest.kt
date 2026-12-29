@@ -1,4 +1,4 @@
-package com.osudroid.utils
+package com.osudroid.beatmaps.hitobjects
 
 import org.junit.Assert
 import org.junit.Test

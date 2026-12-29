@@ -3,7 +3,6 @@ package com.osudroid.mods
 import com.osudroid.game.objects.ObjectAppearance
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Spinner
-import com.osudroid.utils.isInstanceOfAny
 
 /**
  * Represents the Traceable mod.

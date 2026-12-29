@@ -1,7 +1,7 @@
 package com.osudroid.multiplayer.api.data
 
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.deserializeMods
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.deserializeMods
 import kotlin.jvm.JvmOverloads
 
 class RoomMods @JvmOverloads constructor(val json: String = "") : ModHashMap(deserializeMods(json)) {

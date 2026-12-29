@@ -1,6 +1,6 @@
 package com.osudroid.ui
 
-import com.osudroid.online.RankedStatus
+import com.osudroid.beatmaps.RankedStatus
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.math.ColorInterpolation

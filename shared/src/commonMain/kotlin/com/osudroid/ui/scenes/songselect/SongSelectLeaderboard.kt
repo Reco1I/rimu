@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.online.api.ApiResult
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
@@ -9,8 +10,6 @@ import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.ui.text.spans
 import com.osudroid.data.*
-import com.osudroid.online.*
-import com.osudroid.online.model.*
 import com.osudroid.ui.scenes.songselect.LeaderboardType.*
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -37,7 +36,6 @@ import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.text
 import kotlinx.coroutines.*
-import com.osudroid.online.ScoreBoardItem
 import kotlin.coroutines.cancellation.CancellationException
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.localization.formatString

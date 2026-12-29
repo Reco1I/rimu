@@ -1,12 +1,12 @@
 package com.osudroid.game
 
+import com.osudroid.beatmaps.hitobjects.PathApproximation
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.math.Interpolation
 import com.reco1l.verktex.math.almostEquals
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.PathApproximation
 import com.reco1l.verktex.math.Path
 import com.reco1l.verktex.settings.Settings
 import kotlin.jvm.JvmField

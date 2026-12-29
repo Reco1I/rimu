@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.osudroid.mods.ModHashMap
 import com.osudroid.ui.scenes.CalibrationScene
 
 import com.osudroid.beatmaplisting.BeatmapSetModel
@@ -34,7 +35,6 @@ import com.osudroid.ui.scenes.results.ScoreSubmissionCard
 import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.osudroid.ui.scenes.setup.SetupGuide
 import com.osudroid.ui.scenes.mainmenu.PlayerButton
-import com.osudroid.utils.ModHashMap
 import com.osudroid.ui.scenes.mainmenu.MusicPlayer
 import com.osudroid.ui.scenes.modmenu.ModMenu
 import com.osudroid.ui.scenes.beatmaplisting.BeatmapListingScene

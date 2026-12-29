@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.BuildSettings
 import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.ui.scenes.results.MultiplayerResultsScene
@@ -7,9 +8,7 @@ import com.osudroid.ui.scenes.results.MultiplayerResultsScene
 import com.osudroid.library.LibraryImport
 import com.osudroid.OsuGame
 import com.osudroid.game.play.Player
-import com.osudroid.online.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
-import com.osudroid.utils.*
 
 import com.reco1l.verktex.Verktex
 import com.osudroid.ui.scenes.songselect.SongSelect

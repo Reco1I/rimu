@@ -1,4 +1,4 @@
-package com.osudroid.online
+package com.osudroid.scoring
 
 import kotlin.jvm.JvmField
 import com.osudroid.OsuGame

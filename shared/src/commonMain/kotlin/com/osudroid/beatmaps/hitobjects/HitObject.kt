@@ -9,7 +9,6 @@ import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.utils.Cached
-import com.osudroid.utils.CircleSizeCalculator
 import kotlin.math.min
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive

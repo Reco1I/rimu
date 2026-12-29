@@ -1,11 +1,11 @@
 package com.osudroid.game.loading
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
 
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.mods.ModAutoplay
-import com.osudroid.utils.ModHashMap
-import com.osudroid.online.ScoreBoardItem
 
 /**
  * What to play: a beatmap with mods, played or watched.

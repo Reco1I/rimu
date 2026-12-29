@@ -8,7 +8,6 @@ import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.mods.settings.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
-import com.osudroid.utils.isInstanceOfAny
 import kotlin.jvm.JvmName
 
 /**

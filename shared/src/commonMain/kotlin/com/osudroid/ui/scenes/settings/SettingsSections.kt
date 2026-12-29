@@ -1,5 +1,8 @@
 package com.osudroid.ui.scenes.settings
 
+import com.osudroid.library.pickAndImportArchives
+import com.osudroid.library.pickAndImportReplays
+import com.osudroid.mods.ModHashMap
 import com.osudroid.OsuGame
 import com.osudroid.OsuGameHost
 import com.osudroid.online.OnlineServer
@@ -49,7 +52,6 @@ import com.osudroid.skinning.Skin
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.mods.ModAutoplay
 import com.osudroid.ui.scenes.settings.SettingsOption.Type
-import com.osudroid.utils.ModHashMap
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.control.Select
 import kotlinx.coroutines.Job

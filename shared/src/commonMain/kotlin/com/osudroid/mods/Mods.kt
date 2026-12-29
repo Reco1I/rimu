@@ -1,13 +1,12 @@
 @file:kotlin.jvm.JvmName("ModUtils")
 
-package com.osudroid.utils
+package com.osudroid.mods
 
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitwindows.DroidHitWindow
 import com.osudroid.beatmaps.hitwindows.PreciseDroidHitWindow
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
-import com.osudroid.mods.*
 import com.osudroid.mods.hooks.IModApplicableToDifficulty
 import com.osudroid.mods.hooks.IModApplicableToDifficultyWithMods
 import com.osudroid.mods.hooks.IModApplicableToTrackRate

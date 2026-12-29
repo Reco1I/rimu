@@ -1,14 +1,13 @@
-package com.osudroid.ui.hud
+package com.osudroid.game
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.beatmaps.DroidPlayableBeatmap
 import com.osudroid.beatmaps.hitwindows.HitWindow
-import com.osudroid.game.GameplayContext
 import com.osudroid.ui.game.ReplayControls
 import com.osudroid.game.rules.HealthProcessor
 import com.osudroid.game.rules.ScoreProcessor
 import com.reco1l.verktex.bindables.BindableDouble
 import com.reco1l.verktex.ui.Scene
-import com.osudroid.online.ScoreBoardItem
 
 /**
  * What the HUD shows of a play, and the little it does to it.

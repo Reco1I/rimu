@@ -1,11 +1,11 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.OsuGame
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.IBeatmapStatusDAO
 import com.osudroid.data.StoredBeatmapStatus
-import com.osudroid.online.RankedStatus
 import com.reco1l.verktex.Logger
 import io.ktor.client.plugins.ClientRequestException
 import io.ktor.http.HttpHeaders

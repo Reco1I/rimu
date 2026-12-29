@@ -1,8 +1,8 @@
 package com.osudroid.multiplayer.api
 
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.multiplayer.api.data.Room
-import com.osudroid.online.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.multiplayer.api.data.RoomBeatmap
 import com.osudroid.multiplayer.api.data.RoomGameplaySettings

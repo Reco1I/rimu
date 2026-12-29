@@ -1,4 +1,4 @@
-package com.osudroid.game
+package com.osudroid
 
 import com.osudroid.game.play.Player
 import com.osudroid.notifications.Notifications
@@ -20,9 +20,7 @@ import com.reco1l.verktex.ui.Scene
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import com.osudroid.OsuGame
 import kotlinx.coroutines.withContext
-import com.osudroid.UpdateDispatcher
 
 /**
  * Watches the frame rate, in gameplay and in the menus, and suggests lowering the resolution in a

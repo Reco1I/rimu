@@ -1,5 +1,6 @@
 package com.osudroid.mods
 
+import com.osudroid.beatmaps.hitobjects.HitObjectGenerationUtils
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
@@ -7,7 +8,6 @@ import com.osudroid.math.Random
 import com.reco1l.verktex.math.toDecimalString
 import com.osudroid.mods.hooks.IModApplicableToBeatmap
 import com.osudroid.mods.settings.*
-import com.osudroid.utils.HitObjectGenerationUtils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlin.math.PI

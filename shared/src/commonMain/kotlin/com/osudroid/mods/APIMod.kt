@@ -1,7 +1,5 @@
 package com.osudroid.mods
 
-import com.osudroid.utils.allModsClassesByAcronym
-import com.osudroid.utils.createModInstance
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 import kotlin.jvm.JvmOverloads

@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
 import com.osudroid.beatmaplisting.BeatmapDownloader
@@ -16,14 +17,12 @@ import com.osudroid.library.LibraryManager
 import com.osudroid.mods.*
 import com.osudroid.multiplayer.*
 import com.osudroid.multiplayer.api.RoomAPI
-import com.osudroid.online.ScoreBoardItem
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.ModsIndicator
 import com.osudroid.ui.scenes.modmenu.ModMenu
-import com.osudroid.utils.*
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.AudioStream
 import com.reco1l.verktex.data.Anchor

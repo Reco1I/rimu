@@ -3,7 +3,6 @@ package com.osudroid.scoring
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.*
-import com.osudroid.utils.applyMods
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min

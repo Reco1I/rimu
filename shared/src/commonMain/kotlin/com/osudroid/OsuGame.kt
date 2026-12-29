@@ -1,5 +1,7 @@
 package com.osudroid
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.calculateRate
 import com.osudroid.online.OnlineServices
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -10,7 +12,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
-import com.osudroid.game.FrameRateMonitor
 import com.osudroid.library.LibraryImport
 import com.osudroid.audio.MusicService
 import com.osudroid.multiplayer.MultiplayerClient
@@ -20,8 +21,6 @@ import com.osudroid.mods.ModNightCore
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.settings.OsuSettings
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.calculateRate
 import com.osudroid.skinning.Skins
 import com.osudroid.library.store.LibraryFiles
 import com.osudroid.skinning.Skin

@@ -1,12 +1,11 @@
 package com.osudroid.mods
 
+import com.osudroid.beatmaps.hitobjects.CircleSizeCalculator
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.hooks.IModApplicableToDifficulty
 import com.osudroid.mods.hooks.IModApplicableToHealth
 import com.osudroid.mods.hooks.IModFacilitatesAdjustment
-import com.osudroid.utils.CircleSizeCalculator
-import com.osudroid.utils.isInstanceOfAny
 
 /**
  * Represents the Easy mod.

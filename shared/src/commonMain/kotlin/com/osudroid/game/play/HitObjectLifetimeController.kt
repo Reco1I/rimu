@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.osudroid.game.IGameplayEvents
 import com.osudroid.beatmaps.hitobjects.HitCircle
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.Slider
@@ -16,7 +17,6 @@ import com.osudroid.game.objects.PoolSizes
 import com.osudroid.game.objects.SliderLifetimeEntry
 import com.osudroid.game.objects.StartTimeOrderedHitPolicy
 import com.osudroid.ui.game.FollowPointRenderer
-import com.osudroid.ui.hud.IGameplayEvents
 import com.reco1l.verktex.ui.lifetime.ComponentPool
 import com.reco1l.verktex.ui.lifetime.LifetimeEntryManager
 import kotlin.math.max

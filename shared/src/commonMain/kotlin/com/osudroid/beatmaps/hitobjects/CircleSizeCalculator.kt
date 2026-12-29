@@ -1,8 +1,7 @@
-package com.osudroid.utils
+package com.osudroid.beatmaps.hitobjects
 
 import com.reco1l.verktex.Platform
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.hitobjects.HitObject
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.jvm.JvmOverloads

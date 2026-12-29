@@ -1,5 +1,6 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.osudroid.ui.hud.HUDNumberText
 
 import com.osudroid.ui.hud.HUDFont
@@ -12,7 +13,6 @@ import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElementSkinData
 import com.reco1l.verktex.ui.text.TextAlign
 import com.osudroid.utils.RollingFloatCounter
-import com.osudroid.ui.hud.GameplayState
 import com.reco1l.verktex.localization.formatString
 import kotlin.math.roundToInt
 

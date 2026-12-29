@@ -1,6 +1,5 @@
 package com.osudroid.mods
 
-import com.osudroid.utils.isInstanceOfAny
 
 /**
  * Represents the Half Time mod.

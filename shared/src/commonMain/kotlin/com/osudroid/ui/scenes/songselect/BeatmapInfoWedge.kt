@@ -8,9 +8,6 @@ import com.osudroid.data.*
 import com.osudroid.mods.*
 import com.osudroid.ui.BeatmapSetStatusBadges
 import com.osudroid.ui.StarRatingBadge
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.applyMods
-import com.osudroid.utils.calculateRate
 import com.reco1l.verktex.localization.formatString
 import kotlin.time.Duration.Companion.milliseconds
 import com.reco1l.verktex.data.Anchor

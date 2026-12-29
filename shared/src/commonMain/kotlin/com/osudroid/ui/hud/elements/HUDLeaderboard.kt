@@ -1,12 +1,13 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
+import com.osudroid.scoring.ScoreBoardItem
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.settings.Settings
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.data.Color3
 import com.osudroid.skinning.skinTexture
-import com.osudroid.ui.hud.GameplayState
 import com.osudroid.OsuGame
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.scenes.songselect.SongSelect
@@ -16,7 +17,6 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Sprite
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.text.Text
-import com.osudroid.online.ScoreBoardItem
 import kotlin.time.DurationUnit
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource

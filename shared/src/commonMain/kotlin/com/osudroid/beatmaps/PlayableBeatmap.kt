@@ -1,10 +1,10 @@
 package com.osudroid.beatmaps
 
+import com.osudroid.mods.ModHashMap
+import com.osudroid.mods.calculateRate
 import com.osudroid.GameMode
 import com.osudroid.beatmaps.hitwindows.HitWindow
 import com.osudroid.mods.Mod
-import com.osudroid.utils.ModHashMap
-import com.osudroid.utils.calculateRate
 import kotlin.jvm.JvmField
 import kotlin.jvm.JvmOverloads
 

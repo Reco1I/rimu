@@ -1,4 +1,4 @@
-package com.osudroid.online
+package com.osudroid.beatmaps
 
 import com.osudroid.resources.Res
 import com.reco1l.verktex.localization.LocalizedString

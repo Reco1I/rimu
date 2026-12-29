@@ -1,5 +1,6 @@
 package com.osudroid.ui.test
 
+import com.osudroid.scoring.ScoreBoardItem
 import kotlin.math.abs
 import com.osudroid.ui.hud.HUDFont
 import com.osudroid.ui.hud.editor.HUDElementMenu
@@ -60,7 +61,6 @@ import com.osudroid.ui.skin.SkinPieces
 import com.osudroid.ui.skin.SpinnerPiece
 import com.osudroid.ui.skin.legacy.LegacyClassicSpinnerPiece
 import com.osudroid.ui.skin.legacy.LegacyModernSpinnerPiece
-import com.osudroid.online.ScoreBoardItem
 import com.reco1l.verktex.testing.findComponent
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.IconButton

@@ -1,4 +1,4 @@
-package com.osudroid.online.model
+package com.osudroid.ui.scenes.songselect
 
 import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray

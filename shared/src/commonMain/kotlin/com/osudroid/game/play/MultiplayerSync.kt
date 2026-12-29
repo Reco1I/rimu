@@ -1,5 +1,6 @@
 package com.osudroid.game.play
 
+import com.osudroid.scoring.ScoreBoardItem
 import com.reco1l.verktex.Logger
 import com.osudroid.multiplayer.MultiplayerClient
 
@@ -11,7 +12,6 @@ import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.math.max
-import com.osudroid.online.ScoreBoardItem
 import com.osudroid.OsuGame
 import kotlinx.coroutines.launch
 

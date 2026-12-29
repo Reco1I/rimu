@@ -1,9 +1,9 @@
 package com.osudroid.ui.hud.elements
 
+import com.osudroid.game.GameplayState
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.skin.SkinComponent
 import com.osudroid.ui.skin.SkinPieces
-import com.osudroid.ui.hud.GameplayState
 
 /**
  * The health bar, drawn by the skin's piece.

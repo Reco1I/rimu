@@ -1,5 +1,6 @@
 package com.osudroid.replay
 
+import com.osudroid.mods.ModHashMap
 import com.reco1l.verktex.data.Vec2
 import com.osudroid.mods.ModCustomSpeed
 import com.osudroid.mods.ModDifficultyAdjust
@@ -10,7 +11,6 @@ import com.osudroid.mods.ModHidden
 import com.osudroid.mods.ModReplayV6
 import com.osudroid.scoring.ResultType
 import com.osudroid.utils.BitSet
-import com.osudroid.utils.ModHashMap
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

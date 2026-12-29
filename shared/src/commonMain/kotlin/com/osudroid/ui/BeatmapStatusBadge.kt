@@ -1,6 +1,6 @@
 package com.osudroid.ui
 
-import com.osudroid.online.RankedStatus
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.resources.Res
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.ui.Badge

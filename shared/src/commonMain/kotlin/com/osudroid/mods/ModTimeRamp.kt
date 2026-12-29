@@ -4,7 +4,6 @@ import com.osudroid.beatmaps.Beatmap
 import com.osudroid.math.Interpolation
 import com.osudroid.mods.hooks.IModApplicableToBeatmap
 import com.osudroid.mods.hooks.IModApplicableToTrackRate
-import com.osudroid.utils.isInstanceOfAny
 import com.reco1l.verktex.math.toFixed
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.max

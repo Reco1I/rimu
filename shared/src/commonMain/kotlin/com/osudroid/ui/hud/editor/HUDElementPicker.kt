@@ -1,12 +1,12 @@
 package com.osudroid.ui.hud.editor
 
+import com.osudroid.game.GameplayState
+import com.osudroid.game.IGameplayEvents
 import com.reco1l.verktex.ui.themed
 import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.hud.GameplayState
 import com.osudroid.ui.hud.HUDElement
 import com.osudroid.ui.hud.HUDElements
-import com.osudroid.ui.hud.IGameplayEvents
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.ClipMode

@@ -1,9 +1,6 @@
-package com.osudroid.utils
+package com.osudroid.beatmaps.hitobjects
 
 import com.osudroid.GameMode
-import com.osudroid.beatmaps.hitobjects.Slider
-import com.osudroid.beatmaps.hitobjects.SliderPath
-import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.beatmaps.sections.BeatmapControlPoints
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.reco1l.verktex.data.Vec2

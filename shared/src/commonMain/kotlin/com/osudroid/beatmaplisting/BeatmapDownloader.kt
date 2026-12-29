@@ -1,12 +1,12 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.OsuGame
 
 import com.osudroid.library.LibraryImport
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.online.DownloadProgress
-import com.osudroid.online.RankedStatus
 import com.osudroid.online.downloadTo
 import com.osudroid.online.httpClient
 import com.osudroid.resources.Res

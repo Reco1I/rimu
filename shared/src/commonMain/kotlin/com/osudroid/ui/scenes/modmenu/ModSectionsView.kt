@@ -1,8 +1,8 @@
 package com.osudroid.ui.scenes.modmenu
 
+import com.osudroid.mods.allModsInstances
 import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModType
-import com.osudroid.utils.allModsInstances
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill

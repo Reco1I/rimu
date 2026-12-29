@@ -1,10 +1,10 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.beatmaps.RankedStatus
 import com.osudroid.beatmaplisting.mirrors.MirrorBeatmapOfSet
 import com.osudroid.beatmaplisting.mirrors.MirrorBeatmapSet
 import com.osudroid.beatmaplisting.mirrors.MirrorBeatmapWithSet
 import com.osudroid.online.NetworkJson
-import com.osudroid.online.RankedStatus
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

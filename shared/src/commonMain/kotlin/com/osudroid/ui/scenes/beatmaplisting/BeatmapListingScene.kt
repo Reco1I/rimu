@@ -1,5 +1,6 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.osudroid.beatmaps.RankedStatus
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.data.extendIntoSafeArea
@@ -45,7 +46,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import com.osudroid.online.RankedStatus
 import kotlinx.coroutines.withContext
 import com.osudroid.UpdateDispatcher
 
