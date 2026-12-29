@@ -1,5 +1,8 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.DownloadProgress
+import com.osudroid.downloadTo
+import com.osudroid.httpClient
 import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
 import com.osudroid.beatmaplisting.mirrors.MIRROR_USER_AGENT
 import com.osudroid.beatmaps.RankedStatus
@@ -8,9 +11,6 @@ import com.osudroid.OsuGame
 import com.osudroid.library.LibraryImport
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
-import com.osudroid.online.DownloadProgress
-import com.osudroid.online.downloadTo
-import com.osudroid.online.httpClient
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Platform

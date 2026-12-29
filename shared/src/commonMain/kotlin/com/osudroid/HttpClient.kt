@@ -1,4 +1,4 @@
-package com.osudroid.online
+package com.osudroid
 
 import com.osudroid.utils.LenientJson
 import com.reco1l.verktex.Platform

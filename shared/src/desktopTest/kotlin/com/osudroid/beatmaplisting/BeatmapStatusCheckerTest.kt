@@ -1,5 +1,6 @@
 package com.osudroid.beatmaplisting
 
+import com.osudroid.configureGameClient
 import com.osudroid.beatmaplisting.mirrors.BeatmapMirrorLookupModel
 import com.osudroid.beatmaplisting.mirrors.OnlineBeatmap
 import com.osudroid.beatmaplisting.mirrors.OnlineBeatmapId
@@ -9,7 +10,6 @@ import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.BeatmapSetStatus
 import com.osudroid.data.DatabaseManager
-import com.osudroid.online.configureGameClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond

@@ -1,4 +1,4 @@
-package com.osudroid.online
+package com.osudroid
 
 import com.osudroid.beatmaplisting.mirrors.MirrorBeatmapSet
 import io.ktor.client.HttpClient

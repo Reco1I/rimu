@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.beatmaplisting
 
+import com.osudroid.downloadTo
+import com.osudroid.httpClient
 import com.osudroid.beatmaplisting.mirrors.BeatmapMirror
 import com.osudroid.beatmaplisting.BeatmapDownloader
 import com.osudroid.beatmaplisting.BeatmapSetModel
@@ -13,8 +15,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import okio.Path.Companion.toPath
 import com.osudroid.utils.MD5Calculator
-import com.osudroid.online.downloadTo
-import com.osudroid.online.httpClient
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.texture.TextureReference
 import kotlin.coroutines.cancellation.CancellationException

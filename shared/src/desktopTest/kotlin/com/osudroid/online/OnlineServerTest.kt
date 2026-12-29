@@ -1,5 +1,6 @@
 package com.osudroid.online
 
+import com.osudroid.configureGameClient
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.osudroid.online.api.OnlineApi

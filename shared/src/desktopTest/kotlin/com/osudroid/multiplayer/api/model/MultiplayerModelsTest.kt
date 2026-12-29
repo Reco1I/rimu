@@ -1,6 +1,6 @@
 package com.osudroid.multiplayer.api.model
 
-import com.osudroid.online.NetworkJson
+import com.osudroid.NetworkJson
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import org.junit.Assert.assertEquals

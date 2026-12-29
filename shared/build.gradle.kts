@@ -414,7 +414,7 @@ kotlin {
             api("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.1")
             api("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
 
-            // Response bodies read as @Serializable classes, see com.osudroid.online.httpClient.
+            // Response bodies read as @Serializable classes, see com.osudroid.httpClient.
             implementation("io.ktor:ktor-client-content-negotiation:3.1.3")
             implementation("io.ktor:ktor-serialization-kotlinx-json:3.1.3")
 

@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer.api
 
+import com.osudroid.NetworkJson
 import kotlin.uuid.Uuid
 import com.osudroid.multiplayer.api.model.RecoveryPayload
 import kotlin.jvm.JvmOverloads
@@ -22,7 +23,6 @@ import com.osudroid.multiplayer.api.model.PlayerStatus
 import com.osudroid.multiplayer.api.model.RoomStatePayload
 import com.osudroid.multiplayer.api.model.decodeEach
 import com.osudroid.multiplayer.api.model.decodePayload
-import com.osudroid.online.NetworkJson
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.encodeToJsonElement
 import com.osudroid.multiplayer.api.model.Room

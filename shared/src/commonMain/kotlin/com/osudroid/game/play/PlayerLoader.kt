@@ -1,5 +1,7 @@
 package com.osudroid.game.play
 
+import com.osudroid.downloadTo
+import com.osudroid.httpClient
 import com.osudroid.mods.ModHashMap
 import kotlinx.coroutines.cancelChildren
 import kotlin.time.TimeSource
@@ -30,9 +32,7 @@ import kotlinx.coroutines.Job
 import com.osudroid.game.objects.GameplayPools
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
-import com.osudroid.online.downloadTo
 import com.osudroid.replay.Replay
-import com.osudroid.online.httpClient
 import okio.Path.Companion.toPath
 import com.osudroid.ui.scenes.results.ResultsScene
 import com.osudroid.scoring.ScoreInfo

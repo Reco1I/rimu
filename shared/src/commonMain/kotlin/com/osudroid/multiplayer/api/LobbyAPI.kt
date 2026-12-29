@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer.api
 
+import com.osudroid.httpClient
 import com.osudroid.OsuGame
 import kotlinx.serialization.json.JsonArray
 
@@ -9,7 +10,6 @@ import com.osudroid.multiplayer.api.model.Room
 import com.osudroid.multiplayer.api.model.RoomBeatmap
 import com.osudroid.multiplayer.api.model.LobbyRoomPayload
 import com.osudroid.multiplayer.api.model.decodeEach
-import com.osudroid.online.httpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get

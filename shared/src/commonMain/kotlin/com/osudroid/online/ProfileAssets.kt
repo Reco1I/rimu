@@ -1,5 +1,7 @@
 package com.osudroid.online
 
+import com.osudroid.downloadTo
+import com.osudroid.httpClient
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.CachedTextures
 import com.reco1l.verktex.Logger

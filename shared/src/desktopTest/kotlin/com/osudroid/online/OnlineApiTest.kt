@@ -1,5 +1,7 @@
 package com.osudroid.online
 
+import com.osudroid.NetworkJson
+import com.osudroid.configureGameClient
 import com.osudroid.mods.implementations.ModCustomSpeed
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap

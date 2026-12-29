@@ -1,6 +1,7 @@
 package com.osudroid.online.api
 
-import com.osudroid.online.NetworkJson
+import com.osudroid.NetworkJson
+import com.osudroid.httpClient
 import com.osudroid.online.OnlineServer
 import com.osudroid.online.api.exceptions.InvalidResponseException
 import com.osudroid.online.api.exceptions.OnlineException
@@ -19,7 +20,6 @@ import com.osudroid.online.api.model.OnlineProfile
 import com.osudroid.online.api.model.OnlineScore
 import com.osudroid.online.api.model.ScoreSubmission
 import com.osudroid.online.api.model.SubmittedScore
-import com.osudroid.online.httpClient
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import io.ktor.client.HttpClient

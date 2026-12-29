@@ -1,8 +1,8 @@
 package com.osudroid.multiplayer.api.model
 
+import com.osudroid.NetworkJson
 import com.osudroid.mods.deserializeMods
 import com.osudroid.scoring.ScoreBoardItem
-import com.osudroid.online.NetworkJson
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.Logger
 import kotlinx.serialization.Serializable
