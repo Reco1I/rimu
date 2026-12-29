@@ -27,7 +27,7 @@ class MirrorLookupTest {
         val model = NetworkJson.decodeFromString<MirrorBeatmapSet>(set).toModel(null)
 
         assertEquals(listOf(4L, 2L), model.beatmaps.map { it.id })
-        assertEquals(mapOf("md5-4" to RankedStatus.ranked, "md5-2" to RankedStatus.ranked), model.statusesByMD5)
+        assertEquals(mapOf("md5-4" to RankedStatus.Ranked, "md5-2" to RankedStatus.Ranked), model.statusesByMD5)
     }
 
     @Test

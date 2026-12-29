@@ -263,7 +263,7 @@ class BeatmapStatusChecker(
 
     private fun StoredBeatmapStatus.isExpired(): Boolean {
         val isFinal = when (rankedStatus) {
-            RankedStatus.ranked, RankedStatus.approved, RankedStatus.loved -> !isOutdated
+            RankedStatus.Ranked, RankedStatus.Approved, RankedStatus.Loved -> !isOutdated
             else -> false
         }
         return (now() - checkedAt).milliseconds >= if (isFinal) FINAL_MAX_AGE else MAX_AGE

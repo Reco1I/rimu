@@ -107,12 +107,12 @@ object OsuColors {
      */
     // Source from: https://github.com/ppy/osu/blob/fbbb469a0f91864804a1bd2b1f39a03b020a8add/osu.Game/Graphics/OsuColour.cs#L192
     fun getStatusColor(status: RankedStatus?): Color3 = when (status) {
-        RankedStatus.ranked, RankedStatus.approved -> Color3(0xB3FF66)
-        RankedStatus.loved -> Color3(0xFF66AB)
-        RankedStatus.qualified -> Color3(0x66CCFF)
-        RankedStatus.pending -> Color3(0xFFD966)
-        RankedStatus.workInProgress -> Color3(0xFF9966)
-        RankedStatus.graveyard -> Colors.Black
+        RankedStatus.Ranked, RankedStatus.Approved -> Color3(0xB3FF66)
+        RankedStatus.Loved -> Color3(0xFF66AB)
+        RankedStatus.Qualified -> Color3(0x66CCFF)
+        RankedStatus.Pending -> Color3(0xFFD966)
+        RankedStatus.WorkInProgress -> Color3(0xFF9966)
+        RankedStatus.Graveyard -> Colors.Black
         null -> Color3(0xBC8F8F)
     }
 
@@ -120,7 +120,7 @@ object OsuColors {
      * The color of the text over [getStatusColor].
      */
     fun getStatusTextColor(status: RankedStatus?): Color3 =
-        if (status == RankedStatus.graveyard) Color3(0x4D7365) else Colors.Black
+        if (status == RankedStatus.Graveyard) Color3(0x4D7365) else Colors.Black
 
     val green = Color3(0x88B300)
     val red = Color3(0xED1121)

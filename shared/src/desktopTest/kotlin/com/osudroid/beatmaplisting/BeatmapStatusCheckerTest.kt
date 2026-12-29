@@ -76,7 +76,7 @@ class BeatmapStatusCheckerTest {
     private fun local(id: Long, md5: String, version: String = "v$id", setId: Int = 7) =
         BeatmapInfo(data, "set", "$md5.osu", 0, false).copy(md5 = md5, id = id, setId = setId, version = version)
 
-    private fun online(id: Long, md5: String, status: RankedStatus = RankedStatus.ranked, setId: Long = 7) =
+    private fun online(id: Long, md5: String, status: RankedStatus = RankedStatus.Ranked, setId: Long = 7) =
         OnlineBeatmap(OnlineBeatmapId(id, setId), "v$id", md5, status)
 
     private val offline
@@ -105,7 +105,7 @@ class BeatmapStatusCheckerTest {
     fun `a current set has its status`() {
         val mirror = Mirror(online(1, "a"), online(2, "b"))
 
-        assertEquals(listOf(status(RankedStatus.ranked)), check(listOf(local(1, "a"), local(2, "b")), mirror))
+        assertEquals(listOf(status(RankedStatus.Ranked)), check(listOf(local(1, "a"), local(2, "b")), mirror))
         assertEquals(emptyList<List<String>>(), mirror.md5Requests)
     }
 
@@ -113,14 +113,14 @@ class BeatmapStatusCheckerTest {
     fun `a set with another version of a difficulty has its status and an update`() {
         val mirror = Mirror(online(1, "new"), online(2, "b"))
 
-        assertEquals(listOf(status(RankedStatus.ranked, hasUpdate = true)), check(listOf(local(1, "a"), local(2, "b")), mirror))
+        assertEquals(listOf(status(RankedStatus.Ranked, hasUpdate = true)), check(listOf(local(1, "a"), local(2, "b")), mirror))
     }
 
     @Test
     fun `a difficulty added to a set, or copied from one of it, isn't an update`() {
         val beatmaps = listOf(local(1, "copy", version = "v1 x1.2"), local(0, "added"), local(1, "a"))
 
-        assertEquals(listOf(status(RankedStatus.ranked)), check(beatmaps, Mirror(online(1, "a"))))
+        assertEquals(listOf(status(RankedStatus.Ranked)), check(beatmaps, Mirror(online(1, "a"))))
     }
 
     @Test
@@ -130,17 +130,17 @@ class BeatmapStatusCheckerTest {
 
     @Test
     fun `a beatmap without ids is found by its MD5`() {
-        assertEquals(listOf(status(RankedStatus.loved)), check(listOf(local(-1, "a", setId = -1)), Mirror(online(1, "a", RankedStatus.loved))))
+        assertEquals(listOf(status(RankedStatus.Loved)), check(listOf(local(-1, "a", setId = -1)), Mirror(online(1, "a", RankedStatus.Loved))))
     }
 
     @Test
     fun `an old version on a mirror isn't an update when another mirror has the library's`() {
-        assertEquals(listOf(status(RankedStatus.ranked)), check(listOf(local(1, "a")), Mirror(online(1, "old", RankedStatus.pending)), Mirror(online(1, "a"))))
+        assertEquals(listOf(status(RankedStatus.Ranked)), check(listOf(local(1, "a")), Mirror(online(1, "old", RankedStatus.Pending)), Mirror(online(1, "a"))))
     }
 
     @Test
     fun `an update is told although the other mirror fails`() {
-        assertEquals(listOf(status(RankedStatus.ranked, hasUpdate = true)), check(listOf(local(1, "a")), Mirror(online(1, "new")), offline))
+        assertEquals(listOf(status(RankedStatus.Ranked, hasUpdate = true)), check(listOf(local(1, "a")), Mirror(online(1, "new")), offline))
     }
 
     @Test
@@ -151,29 +151,29 @@ class BeatmapStatusCheckerTest {
 
         mirror.beatmaps = listOf(online(1, "new"))
         time += 29.days.inWholeMilliseconds
-        assertEquals(listOf(status(RankedStatus.ranked)), check(beatmaps, mirror))
+        assertEquals(listOf(status(RankedStatus.Ranked)), check(beatmaps, mirror))
 
         time += 1.days.inWholeMilliseconds
-        assertEquals(listOf(status(RankedStatus.ranked), status(RankedStatus.ranked, hasUpdate = true)), check(beatmaps, mirror))
+        assertEquals(listOf(status(RankedStatus.Ranked), status(RankedStatus.Ranked, hasUpdate = true)), check(beatmaps, mirror))
     }
 
     @Test
     fun `a status that may change soon is checked again after a day`() {
-        val mirror = Mirror(online(1, "a", RankedStatus.qualified))
+        val mirror = Mirror(online(1, "a", RankedStatus.Qualified))
         val beatmaps = listOf(local(1, "a"))
         check(beatmaps, mirror)
 
         mirror.beatmaps = listOf(online(1, "a"))
         time += 23.hours.inWholeMilliseconds
-        assertEquals(listOf(status(RankedStatus.qualified)), check(beatmaps, mirror))
+        assertEquals(listOf(status(RankedStatus.Qualified)), check(beatmaps, mirror))
 
         time += 1.hours.inWholeMilliseconds
-        assertEquals(listOf(status(RankedStatus.qualified), status(RankedStatus.ranked)), check(beatmaps, mirror))
+        assertEquals(listOf(status(RankedStatus.Qualified), status(RankedStatus.Ranked)), check(beatmaps, mirror))
     }
 
     @Test
     fun `the next mirror is asked when one fails or doesn't know the beatmap`() {
-        assertEquals(listOf(status(RankedStatus.loved)), check(listOf(local(1, "a")), offline, Mirror(), Mirror(online(1, "a", RankedStatus.loved))))
+        assertEquals(listOf(status(RankedStatus.Loved)), check(listOf(local(1, "a")), offline, Mirror(), Mirror(online(1, "a", RankedStatus.Loved))))
     }
 
     @Test
@@ -188,7 +188,7 @@ class BeatmapStatusCheckerTest {
     @Test
     fun `nothing is kept when a mirror fails and none knows the beatmap`() {
         assertEquals(emptyList<BeatmapSetStatus?>(), check(listOf(local(1, "a")), offline, Mirror()))
-        assertEquals(listOf(status(RankedStatus.ranked)), check(listOf(local(1, "a")), Mirror(online(1, "a"))))
+        assertEquals(listOf(status(RankedStatus.Ranked)), check(listOf(local(1, "a")), Mirror(online(1, "a"))))
     }
 
     @Test
@@ -197,7 +197,7 @@ class BeatmapStatusCheckerTest {
         val second = Mirror(online(1, "a"))
         val start = TimeSource.Monotonic.markNow()
 
-        assertEquals(listOf(status(RankedStatus.ranked)), check(listOf(local(1, "a")), first, second))
+        assertEquals(listOf(status(RankedStatus.Ranked)), check(listOf(local(1, "a")), first, second))
         assertTrue(start.elapsedNow() >= 1.seconds)
         assertEquals(2, first.idRequests.size)
         assertEquals(0, second.idRequests.size)
@@ -208,7 +208,7 @@ class BeatmapStatusCheckerTest {
         val first = Mirror(online(1, "new"))
         val second = Mirror().apply { rejections = 1 }
 
-        assertEquals(listOf(status(RankedStatus.ranked, hasUpdate = true)), check(listOf(local(1, "a")), first, second))
+        assertEquals(listOf(status(RankedStatus.Ranked, hasUpdate = true)), check(listOf(local(1, "a")), first, second))
         assertEquals(1, first.idRequests.size)
     }
 
@@ -218,10 +218,10 @@ class BeatmapStatusCheckerTest {
         val mirror = Mirror(online(1, "new"))
         check(beatmaps.take(1), mirror)
 
-        runBlocking { checker(emptyList()).keep(mapOf("a" to RankedStatus.loved, "b" to RankedStatus.loved)) }
+        runBlocking { checker(emptyList()).keep(mapOf("a" to RankedStatus.Loved, "b" to RankedStatus.Loved)) }
 
-        assertEquals(listOf(status(RankedStatus.ranked, hasUpdate = true)), check(beatmaps.take(1), mirror))
-        assertEquals(listOf(status(RankedStatus.loved)), check(beatmaps.drop(1), mirror))
+        assertEquals(listOf(status(RankedStatus.Ranked, hasUpdate = true)), check(beatmaps.take(1), mirror))
+        assertEquals(listOf(status(RankedStatus.Loved)), check(beatmaps.drop(1), mirror))
         assertEquals(listOf(listOf(1L)), mirror.idRequests)
     }
 

@@ -12,23 +12,23 @@ enum class RankedStatus(
     val stringId: LocalizedString
 ) {
 
-    ranked(Res.string.ranked_status_ranked),
-    approved(Res.string.ranked_status_approved),
-    qualified(Res.string.ranked_status_qualified),
-    loved(Res.string.ranked_status_loved),
-    pending(Res.string.ranked_status_pending),
-    workInProgress(Res.string.ranked_status_wip),
-    graveyard(Res.string.ranked_status_graveyard);
+    Ranked(Res.string.ranked_status_ranked),
+    Approved(Res.string.ranked_status_approved),
+    Qualified(Res.string.ranked_status_qualified),
+    Loved(Res.string.ranked_status_loved),
+    Pending(Res.string.ranked_status_pending),
+    WorkInProgress(Res.string.ranked_status_wip),
+    Graveyard(Res.string.ranked_status_graveyard);
 
     val value: Int
         get() = when (this) {
-            ranked -> 1
-            approved -> 2
-            qualified -> 3
-            loved -> 4
-            pending -> 0
-            workInProgress -> -1
-            graveyard -> -2
+            Ranked -> 1
+            Approved -> 2
+            Qualified -> 3
+            Loved -> 4
+            Pending -> 0
+            WorkInProgress -> -1
+            Graveyard -> -2
         }
 
 
@@ -36,13 +36,13 @@ enum class RankedStatus(
         @JvmStatic
         fun valueOf(value: Int): RankedStatus {
             return when (value) {
-                1 -> ranked
-                2 -> approved
-                3 -> qualified
-                4 -> loved
-                0 -> pending
-                -1 -> workInProgress
-                -2 -> graveyard
+                1 -> Ranked
+                2 -> Approved
+                3 -> Qualified
+                4 -> Loved
+                0 -> Pending
+                -1 -> WorkInProgress
+                -2 -> Graveyard
                 else -> throw IllegalArgumentException("Invalid value: $value")
             }
         }
