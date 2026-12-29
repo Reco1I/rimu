@@ -52,7 +52,10 @@ last used. The game resumes it as it starts with `users/me`, and forgets it once
 
 ## Submitting a score
 
-A `multipart/form-data` form, with the replay's file as `replay` (at most 5 MB) and as `score` the JSON:
+The request's body is the replay's file (at most 5 MB), which the server stores as it comes. The rest goes in headers:
+
+- `Content-Digest: sha-256=:<base64>:`, the SHA-256 of the replay: a file that isn't the one of the digest is refused.
+- `Rimu-Score`, the base64 of this JSON (UTF-8):
 
 ```json
 {

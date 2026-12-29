@@ -22,18 +22,16 @@ import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.delete
-import io.ktor.client.request.forms.formData
-import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
+import io.ktor.client.request.header
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
-import io.ktor.http.Headers
-import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerializationException
 import okio.Path
@@ -62,16 +60,15 @@ class HttpOnlineApi(private val server: OnlineServer, private val client: HttpCl
     }
 
     override suspend fun submitScore(token: String, score: ScoreSubmission, replay: Path) = request("score submission") {
-        val bytes = Platform.fileSystem.read(replay) { readByteArray() }
+        val bytes = Platform.fileSystem.read(replay) { readByteString() }
 
-        client.submitFormWithBinaryData(server.api + "scores", formData {
-            append("score", NetworkJson.encodeToString(score))
-            append("replay", bytes, Headers.build {
-                append(HttpHeaders.ContentType, "application/octet-stream")
-                append(HttpHeaders.ContentDisposition, "filename=\"${replay.name}\"")
-            })
-        }) {
+        // The replay alone is the body, which the server stores as it comes, checking its digest.
+        client.post(server.api + "scores") {
             bearerAuth(token)
+            header("Rimu-Score", Base64.encode(NetworkJson.encodeToString(score).encodeToByteArray()))
+            header("Content-Digest", "sha-256=:${bytes.sha256().base64()}:")
+            contentType(ContentType.Application.OctetStream)
+            setBody(bytes.toByteArray())
             timeout { requestTimeoutMillis = SUBMISSION_TIMEOUT_MILLIS }
         }.decode<SubmittedScore>()
     }

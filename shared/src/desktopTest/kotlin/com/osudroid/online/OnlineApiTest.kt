@@ -21,9 +21,11 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import java.io.IOException
 import java.nio.file.Files
+import kotlin.io.encoding.Base64
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import okio.ByteString.Companion.encodeUtf8
 import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -112,7 +114,7 @@ class OnlineApiTest {
     @Test
     fun `a score is submitted once with its replay, and its answer read`() = runBlocking {
         val replay = Files.createTempFile("replay", ".rmr").apply { toFile().writeText("the replay") }
-        val submission = ScoreInfo().toSubmission("md5", "name", 8f)
+        val submission = ScoreInfo().toSubmission("md5", "Ártist - Title", 8f)
         val result = api { respond("""{ "score": ${score(5, 1)}, "beatmapRank": 1, "user": $user }""") }.submitScore("abc", submission, replay.toOkioPath())
 
         assertEquals(1060000L, result.getOrNull()!!.user.rankedScore)
@@ -121,7 +123,12 @@ class OnlineApiTest {
         val (request, body) = requests.single()
         assertEquals(HttpMethod.Post, request.method)
         assertEquals("Bearer abc", request.headers[HttpHeaders.Authorization])
-        assertTrue("the replay" in body && "name=score" in body && "name=replay" in body)
+        assertEquals("the replay", body)
+        assertEquals("sha-256=:${"the replay".encodeUtf8().sha256().base64()}:", request.headers["Content-Digest"])
+
+        val sent = Base64.decode(request.headers["Rimu-Score"]!!).decodeToString()
+        assertEquals(NetworkJson.encodeToString(submission), sent)
+        assertTrue("Ártist" in sent)
     }
 
     // The server's tests read the same file.
