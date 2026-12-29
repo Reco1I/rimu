@@ -5,7 +5,10 @@ import com.osudroid.data.BeatmapInfo
 import com.osudroid.notifications.Notifications
 import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineApi
-import com.osudroid.online.api.OnlineException
+import com.osudroid.online.api.exceptions.OnlineException
+import com.osudroid.online.api.exceptions.ServerTimeoutException
+import com.osudroid.online.api.exceptions.ServerUnreachableException
+import com.osudroid.online.api.exceptions.UnauthorizedException
 import com.osudroid.online.api.model.Banner
 import com.osudroid.online.api.model.Leaderboard
 import com.osudroid.online.api.model.LeaderboardSort
@@ -104,9 +107,10 @@ class OnlineServices(
                     isAvatarLoaded.value = ProfileAssets.load(state.profile.avatarUrl, refresh = true)
                 }
 
-                is SessionState.Failed -> when {
-                    state.error.isUnauthorized -> Settings[OsuSettings.OnlineToken] = ""
-                    state.error is OnlineException.Network || state.error is OnlineException.Timeout -> showConnectionFailure()
+                is SessionState.Failed -> when (state.error) {
+                    is UnauthorizedException -> Settings[OsuSettings.OnlineToken] = ""
+                    is ServerUnreachableException, is ServerTimeoutException -> showConnectionFailure()
+                    else -> Unit
                 }
 
                 else -> Unit
@@ -177,8 +181,8 @@ class OnlineServices(
     // Once the session ended, it isn't resumed the next time.
     private suspend fun <T> forgettingEndedSession(request: suspend () -> T): T = try {
         request()
-    } catch (e: OnlineException) {
-        if (e.isUnauthorized && session.current == null) {
+    } catch (e: UnauthorizedException) {
+        if (session.current == null) {
             Settings[OsuSettings.OnlineToken] = ""
         }
         throw e

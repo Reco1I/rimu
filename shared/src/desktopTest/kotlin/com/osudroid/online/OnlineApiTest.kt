@@ -5,7 +5,11 @@ import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.osudroid.ui.scenes.songselect.toModels
 import com.osudroid.online.api.HttpOnlineApi
-import com.osudroid.online.api.OnlineException
+import com.osudroid.online.api.exceptions.InvalidResponseException
+import com.osudroid.online.api.exceptions.OnlineException
+import com.osudroid.online.api.exceptions.RequestRefusedException
+import com.osudroid.online.api.exceptions.ServerUnreachableException
+import com.osudroid.online.api.exceptions.UnauthorizedException
 import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.scoring.ScoreInfo
 import io.ktor.client.HttpClient
@@ -102,31 +106,32 @@ class OnlineApiTest {
 
         isOver = true
         val failure = failureOf { session.request { token -> api { refuse(HttpStatusCode.Unauthorized, "unauthorized") }.profile(token) } }
-        assertTrue(failure.isUnauthorized)
+        assertTrue(failure is UnauthorizedException)
         assertNull(session.current)
-        assertTrue((session.resume("abc") as SessionState.Failed).error.isUnauthorized)
+        assertTrue((session.resume("abc") as SessionState.Failed).error is UnauthorizedException)
     }
 
     @Test
     fun `failures tell apart a refusal, an unreachable server and an unreadable answer`() = runBlocking {
         suspend fun error(handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) = failureOf { api(handler = handler).login("a", "b") }
 
-        val refusal = error { refuse(HttpStatusCode.Unauthorized, "wrong_credentials") } as OnlineException.Refused
+        val refusal = error { refuse(HttpStatusCode.Unauthorized, "wrong_credentials") } as RequestRefusedException
         assertEquals("wrong_credentials", refusal.code)
         assertEquals("Told to the player", refusal.message)
+        assertTrue("A wrong password isn't a session that ended", refusal !is UnauthorizedException)
 
-        assertEquals(503, (error { respond("<html>", HttpStatusCode.ServiceUnavailable) } as OnlineException.Network).status)
+        assertEquals(503, (error { respond("<html>", HttpStatusCode.ServiceUnavailable) } as ServerUnreachableException).status)
         val unreachable = error { throw IOException("down") }
-        assertTrue(unreachable is OnlineException.Network)
+        assertTrue(unreachable is ServerUnreachableException)
         assertEquals("down", unreachable.cause?.message)
-        assertTrue(error { respond("<html>") } is OnlineException.InvalidResponse)
+        assertTrue(error { respond("<html>") } is InvalidResponseException)
     }
 
     @Test
     fun `a game built without a server requests nothing`() = runBlocking {
         val server = OnlineServer.at(" ")
         assertTrue(!server.isAvailable)
-        assertTrue(failureOf { api(server) { respond("") }.banners() } is OnlineException.Refused)
+        assertTrue(failureOf { api(server) { respond("") }.banners() } is RequestRefusedException)
         assertTrue(requests.isEmpty())
     }
 
@@ -154,7 +159,7 @@ class OnlineApiTest {
     fun `a request without a session is refused before it's sent`() = runBlocking {
         val session = OnlineSession { api { respond(user) } }
 
-        assertTrue(failureOf { session.request { fail("It was sent") } } is OnlineException.Refused)
+        assertTrue(failureOf { session.request { fail("It was sent") } } is RequestRefusedException)
     }
 
     @Test

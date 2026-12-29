@@ -1,11 +1,11 @@
 package com.osudroid.ui.scenes.results
 
+import com.osudroid.online.api.exceptions.OnlineException
 import com.osudroid.mods.implementations.ModAutoplay
 import com.osudroid.mods.implementations.ModCustomSpeed
 import com.osudroid.mods.implementations.ModDifficultyAdjust
 import com.osudroid.mods.implementations.ModFlashlight
 import com.osudroid.ui.skin.default.DefaultJudgementPiece
-import com.osudroid.online.api.OnlineException
 import com.reco1l.verktex.data.Color3
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.extendIntoSafeArea

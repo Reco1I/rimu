@@ -3,7 +3,8 @@ package com.osudroid.online
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.osudroid.online.api.HttpOnlineApi
-import com.osudroid.online.api.OnlineException
+import com.osudroid.online.api.exceptions.RequestRefusedException
+import com.osudroid.online.api.exceptions.UnauthorizedException
 import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.scoring.ScoreInfo
 import io.ktor.client.HttpClient
@@ -47,7 +48,7 @@ class OnlineServerTest {
         client.post(server.api + "users") { setBody("""{ "username": "$name", "password": "password" }""") }
 
         val refused = session.login(name, "wrong password") as SessionState.Failed
-        assertEquals("wrong_credentials", (refused.error as OnlineException.Refused).code)
+        assertEquals("wrong_credentials", (refused.error as RequestRefusedException).code)
 
         val logged = session.login(name.uppercase(), "password") as SessionState.LoggedIn
         assertEquals(name, logged.profile.username)
@@ -61,7 +62,7 @@ class OnlineServerTest {
         assertEquals(1, submitted.beatmapRank)
         assertEquals(score.rank, submitted.score.mark)
         assertEquals(score.accuracy, submitted.score.accuracy, 1e-5f)
-        assertEquals("already_submitted", (failureOf { session.request { api.submitScore(it, submission, replay) } } as OnlineException.Refused).code)
+        assertEquals("already_submitted", (failureOf { session.request { api.submitScore(it, submission, replay) } } as RequestRefusedException).code)
 
         val leaderboard = session.request { api.leaderboard(it, md5, LeaderboardSort.Score) }
         assertEquals(submitted.score.id, leaderboard.scores.single().id)
@@ -77,7 +78,7 @@ class OnlineServerTest {
 
         assertTrue(OnlineSession { api }.resume(logged.token) is SessionState.LoggedIn)
         api.logout(logged.token)
-        assertTrue(failureOf { session.request { api.profile(it) } }.isUnauthorized)
+        assertTrue(failureOf { session.request { api.profile(it) } } is UnauthorizedException)
     }
 
 }

@@ -1,7 +1,7 @@
 package com.osudroid.ui.scenes.songselect
 
+import com.osudroid.online.api.exceptions.OnlineException
 import com.osudroid.scoring.ScoreBoardItem
-import com.osudroid.online.api.OnlineException
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
 import com.osudroid.skinning.skinTexture

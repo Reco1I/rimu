@@ -1,7 +1,9 @@
 package com.osudroid.online
 
 import com.osudroid.online.api.OnlineApi
-import com.osudroid.online.api.OnlineException
+import com.osudroid.online.api.exceptions.OnlineException
+import com.osudroid.online.api.exceptions.RequestRefusedException
+import com.osudroid.online.api.exceptions.UnauthorizedException
 import com.osudroid.online.api.model.OnlineProfile
 import com.reco1l.verktex.Logger
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,13 +77,13 @@ class OnlineSession(private val api: () -> OnlineApi) {
      * @throws OnlineException If the request fails.
      */
     suspend fun <T> request(block: suspend (token: String) -> T): T {
-        val session = current ?: throw OnlineException.Refused("You must be logged in")
+        val session = current ?: throw RequestRefusedException("You must be logged in")
 
         try {
             return block(session.token)
-        } catch (e: OnlineException) {
+        } catch (e: UnauthorizedException) {
             // Another session may have started meanwhile.
-            if (e.isUnauthorized && current?.token == session.token) {
+            if (current?.token == session.token) {
                 _state.value = SessionState.Failed(e)
             }
             throw e

@@ -1,5 +1,11 @@
 package com.osudroid.online.api
 
+import com.osudroid.online.api.exceptions.InvalidResponseException
+import com.osudroid.online.api.exceptions.OnlineException
+import com.osudroid.online.api.exceptions.RequestRefusedException
+import com.osudroid.online.api.exceptions.ServerTimeoutException
+import com.osudroid.online.api.exceptions.ServerUnreachableException
+import com.osudroid.online.api.exceptions.UnauthorizedException
 import com.osudroid.online.NetworkJson
 import com.osudroid.online.OnlineServer
 import com.osudroid.online.api.model.BannersResponse
@@ -95,7 +101,7 @@ class HttpOnlineApi(private val server: OnlineServer, private val client: HttpCl
      */
     private suspend fun <T> request(name: String, block: suspend () -> T): T {
         if (!server.isAvailable) {
-            throw OnlineException.Refused("This version of the game has no server")
+            throw RequestRefusedException("This version of the game has no server")
         }
 
         try {
@@ -104,28 +110,31 @@ class HttpOnlineApi(private val server: OnlineServer, private val client: HttpCl
             throw e
         } catch (e: HttpRequestTimeoutException) {
             Logger.w(TAG, "$name timed out")
-            throw OnlineException.Timeout(e)
+            throw ServerTimeoutException(e)
         } catch (e: ConnectTimeoutException) {
-            throw OnlineException.Network("Cannot connect to server", cause = e)
+            throw ServerUnreachableException("Cannot connect to server", cause = e)
         } catch (e: ResponseException) {
             throw readError(e).also { Logger.w(TAG, "$name answered ${e.response.status}: ${it.message}") }
         } catch (e: SerializationException) {
             Logger.e(TAG, "$name answered something unreadable", e)
-            throw OnlineException.InvalidResponse("Invalid server response", e)
+            throw InvalidResponseException("Invalid server response", e)
         } catch (e: Exception) {
             Logger.e(TAG, "$name failed", e)
-            throw OnlineException.Network("Cannot connect to server", cause = e)
+            throw ServerUnreachableException("Cannot connect to server", cause = e)
         }
     }
 
     // An unsuccessful answer without the API's JSON isn't the server's own, e.g. its host's while it's down.
     private suspend fun readError(e: ResponseException): OnlineException = try {
         val error = e.response.decode<ErrorResponse>().error
-        OnlineException.Refused(error.message, error.code, e)
+        when (error.code) {
+            UnauthorizedException.CODE -> UnauthorizedException(error.message, e)
+            else -> RequestRefusedException(error.message, error.code, e)
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        OnlineException.Network("The server answered ${e.response.status.value}", e.response.status.value, e)
+        ServerUnreachableException("The server answered ${e.response.status.value}", e.response.status.value, e)
     }
 
     companion object {

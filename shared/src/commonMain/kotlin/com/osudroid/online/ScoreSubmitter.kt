@@ -2,7 +2,8 @@ package com.osudroid.online
 
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.online.api.OnlineApi
-import com.osudroid.online.api.OnlineException
+import com.osudroid.online.api.exceptions.OnlineException
+import com.osudroid.online.api.exceptions.RequestRefusedException
 import com.osudroid.online.api.model.SubmittedScore
 import com.osudroid.scoring.ScoreInfo
 import com.reco1l.verktex.Logger
@@ -21,12 +22,12 @@ class ScoreSubmitter(private val session: OnlineSession, private val api: () -> 
     suspend fun submit(beatmap: BeatmapInfo, score: ScoreInfo, replayPath: String): SubmittedScore {
         if (!score.isValid) {
             Logger.e(TAG, "The score was changed outside of its processor, it isn't submitted")
-            throw OnlineException.Refused("Invalid record data")
+            throw RequestRefusedException("Invalid record data")
         }
 
         val replay = replayPath.toPath()
         if (!Platform.fileSystem.exists(replay)) {
-            throw OnlineException.Refused("Replay file not found")
+            throw RequestRefusedException("Replay file not found")
         }
 
         val submission = score.toSubmission(beatmap.md5, beatmap.fullBeatmapName.trim(), beatmap.overallDifficulty)
