@@ -2,7 +2,7 @@ package com.osudroid.online
 
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
-import com.osudroid.online.api.HttpOnlineApi
+import com.osudroid.online.api.OnlineApi
 import com.osudroid.online.api.exceptions.RequestRefusedException
 import com.osudroid.online.api.exceptions.UnauthorizedException
 import com.osudroid.online.api.model.LeaderboardSort
@@ -39,7 +39,7 @@ class OnlineServerTest {
 
         val server = OnlineServer.at(address!!)
         val client = HttpClient { configureGameClient() }
-        val api = HttpOnlineApi(server, client)
+        val api = OnlineApi(server, client)
         val session = OnlineSession { api }
 
         // Each run has its own player and beatmap.

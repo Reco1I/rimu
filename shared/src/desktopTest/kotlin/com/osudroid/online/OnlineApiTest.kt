@@ -4,7 +4,7 @@ import com.osudroid.mods.implementations.ModCustomSpeed
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.mods.ModHashMap
 import com.osudroid.ui.scenes.songselect.toModels
-import com.osudroid.online.api.HttpOnlineApi
+import com.osudroid.online.api.OnlineApi
 import com.osudroid.online.api.exceptions.InvalidResponseException
 import com.osudroid.online.api.exceptions.OnlineException
 import com.osudroid.online.api.exceptions.RequestRefusedException
@@ -62,7 +62,7 @@ class OnlineApiTest {
     private val requests = mutableListOf<Pair<HttpRequestData, String>>()
 
     private fun api(server: OnlineServer = OnlineServer.at("http://server/"), handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData) =
-        HttpOnlineApi(server, HttpClient(MockEngine { request ->
+        OnlineApi(server, HttpClient(MockEngine { request ->
             requests += request to request.body.toByteArray().decodeToString()
             handler(request)
         }) { configureGameClient() })
@@ -153,6 +153,14 @@ class OnlineApiTest {
         val sent = Base64.decode(request.headers["Rimu-Score"]!!).decodeToString()
         assertEquals(NetworkJson.encodeToString(submission), sent)
         assertTrue("Ártist" in sent)
+    }
+
+    @Test
+    fun `a replay that can't be read is a failure too, and nothing is sent`() = runBlocking {
+        val missing = Files.createTempDirectory("replays").resolve("missing.rmr").toOkioPath()
+
+        failureOf { api { respond("") }.submitScore("abc", ScoreInfo().toSubmission("md5", "Title", 8f), missing) }
+        assertTrue(requests.isEmpty())
     }
 
     @Test

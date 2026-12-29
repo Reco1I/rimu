@@ -3,7 +3,6 @@ package com.osudroid.online
 import com.osudroid.OsuGame
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.notifications.Notifications
-import com.osudroid.online.api.HttpOnlineApi
 import com.osudroid.online.api.OnlineApi
 import com.osudroid.online.api.exceptions.OnlineException
 import com.osudroid.online.api.exceptions.ServerTimeoutException
@@ -30,17 +29,15 @@ import kotlinx.coroutines.launch
  * leaderboards and the profile's images, on the server the game was built for ([OnlineServer.current]). Its requests
  * throw an [OnlineException] when they fail, as [OnlineApi]'s.
  */
-class OnlineServices(
-    private val serverProvider: () -> OnlineServer = { OnlineServer.current },
-    private val apiFactory: (OnlineServer) -> OnlineApi = ::HttpOnlineApi,
-) {
+class OnlineServices {
 
-    private val api: OnlineApi get() = apiFactory(server)
+    // Made with the first request, as the HTTP client is.
+    private val api by lazy { OnlineApi(server) }
 
     private var loginJob: Job? = null
 
 
-    val server: OnlineServer get() = serverProvider()
+    val server = OnlineServer.current
 
     val session = OnlineSession { api }
 
