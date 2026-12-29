@@ -2,7 +2,8 @@ package com.osudroid.online.model
 
 import com.osudroid.utils.*
 import kotlinx.serialization.json.JsonArray
-import com.osudroid.online.api.model.LeaderboardEntry
+import com.osudroid.online.api.model.Leaderboard
+import com.osudroid.online.api.model.OnlineScore
 
 import com.osudroid.data.*
 
@@ -10,6 +11,7 @@ import com.osudroid.data.*
  * A score of a beatmap's leaderboard, as song select lists it.
  *
  * @param accuracy From 0 to 1.
+ * @param pp Null when it isn't known: the server hasn't calculated it yet, or the score is a local one.
  */
 data class BeatmapScoreModel(
     val scoreId: Long,
@@ -18,27 +20,31 @@ data class BeatmapScoreModel(
     val playerName: String,
     val mods: JsonArray,
     val score: Long,
-    val pp: Float,
+    val pp: Float?,
     val maxCombo: Int,
     val accuracy: Float,
     val avatarUrl: String? = null,
 )
 
 /**
- * A score of a beatmap's global leaderboard, at its [position] in the list from 1. The player's own best score
- * outside the scores listed has its rank on the beatmap instead.
+ * The scores song select lists of a global leaderboard: the best ones, then the player's own when it's further down.
  */
-fun LeaderboardEntry.toModel(position: Int) = BeatmapScoreModel(
-    scoreId = scoreId,
-    rank = beatmapRank ?: position,
+fun Leaderboard.toModels(): List<BeatmapScoreModel> {
+    val own = own?.takeIf { own -> scores.none { it.id == own.id } }
+    return (scores + listOfNotNull(own)).map { it.toModel() }
+}
+
+private fun OnlineScore.toModel() = BeatmapScoreModel(
+    scoreId = id,
+    rank = position ?: 0,
     mark = mark,
-    playerName = username,
-    mods = runCatching { LenientJson.parseToJsonElement(mods) as JsonArray }.getOrDefault(JsonArray(emptyList())),
+    playerName = user.username,
+    mods = mods,
     score = score,
     pp = pp,
-    maxCombo = combo,
+    maxCombo = maxCombo,
     accuracy = accuracy,
-    avatarUrl = avatarUrl.takeIf { it.isNotBlank() },
+    avatarUrl = user.avatarUrl,
 )
 
 fun BeatmapScore(info: StoredScore): BeatmapScoreModel {
@@ -49,7 +55,7 @@ fun BeatmapScore(info: StoredScore): BeatmapScoreModel {
         playerName = info.playerName,
         mods = LenientJson.parseToJsonElement(info.mods) as JsonArray,
         score = info.score,
-        pp = 0f,
+        pp = null,
         maxCombo = info.maxCombo,
         accuracy = info.accuracy
     )

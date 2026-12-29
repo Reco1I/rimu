@@ -52,7 +52,7 @@ object BannerManager {
 
                 try {
                     val bannerFile = bannersFolder / "${i}.png"
-                    val bytes = httpClient.get(banner.imageLink).body<ByteArray>()
+                    val bytes = httpClient.get(banner.imageUrl).body<ByteArray>()
                     Platform.fileSystem.write(bannerFile) { write(bytes) }
 
                     banners.add(Banner(banner.url, Textures.load("banner@${i}", bannerFile.toString(), isInternal = false)))

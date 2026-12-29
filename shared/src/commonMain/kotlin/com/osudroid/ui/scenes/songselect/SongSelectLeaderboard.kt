@@ -1,6 +1,5 @@
 package com.osudroid.ui.scenes.songselect
 
-import com.osudroid.online.model.toModel
 import com.osudroid.online.api.ApiResult
 import com.osudroid.ui.scenes.results.ReplayResultsScene
 
@@ -275,7 +274,7 @@ class SongSelectLeaderboard : LinearContainer() {
 
                         ensureActive()
                         when (val result = OsuGame.online.leaderboard(beatmapInfo.md5)) {
-                            is ApiResult.Success -> itemModels = result.value.mapIndexed { i, entry -> entry.toModel(i + 1) }
+                            is ApiResult.Success -> itemModels = result.value.toModels()
                             is ApiResult.Failure -> {
                                 ensureActive()
                                 withContext(UpdateDispatcher) { showMessage(result.error.message) }
@@ -342,8 +341,7 @@ class SongSelectLeaderboard : LinearContainer() {
                         withContext(UpdateDispatcher) { Toasts.show(Res.string.online_loadrecord) }
 
                         val online = OsuGame.online
-                        val type = online.leaderboardType
-                        val details = online.scoreDetails(score.scoreId, type).getOrNull()
+                        val details = online.score(score.scoreId).getOrNull()
 
                         if (details == null) {
                             withContext(UpdateDispatcher) { Toasts.show("Could not load score") }
@@ -351,8 +349,8 @@ class SongSelectLeaderboard : LinearContainer() {
                         }
 
                         // Its score already has the mods' multiplier.
-                        stat = ScoreInfo.fromOnline(details, score.playerName, beatmap.getBeatmapDifficulty()).copy(beatmapMD5 = beatmap.md5)
-                        replay = if (details.hasReplay) online.server.replayUrl(score.scoreId, type) else null
+                        stat = ScoreInfo.fromOnline(details, beatmap.getBeatmapDifficulty()).copy(beatmapMD5 = beatmap.md5)
+                        replay = online.server.replayUrl(score.scoreId)
                     }
                 }
             } catch (e: Exception) {

@@ -297,12 +297,14 @@ abstract class ResultsScene(
             return
         }
 
-        val card = ScoreSubmissionCard(profile.rank, profile.score, profile.accuracy, profile.pp)
+        val card = ScoreSubmissionCard(profile.rank, profile.rankedScore, profile.accuracy, profile.pp)
         showSubmission(card)
 
         OsuGame.scope.launch {
-            when (val result = OsuGame.online.submitter.submit(beatmap, score, replayPath)) {
-                is ApiResult.Success -> with(result.value) { card.show(beatmapRank.toLong(), rank, this.score, accuracy, pp) }
+            when (val result = OsuGame.online.submit(beatmap, score, replayPath)) {
+                is ApiResult.Success -> with(result.value) {
+                    card.show(beatmapRank.toLong(), user.rank, user.rankedScore, user.accuracy, user.pp, isPPPending = this.score.pp == null)
+                }
                 is ApiResult.Failure -> {
                     Toasts.showLong(result.error.message)
                     card.setFail()

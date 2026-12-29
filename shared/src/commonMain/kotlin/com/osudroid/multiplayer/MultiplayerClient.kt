@@ -1,5 +1,6 @@
 package com.osudroid.multiplayer
 
+import com.osudroid.BuildSettings
 import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.ui.scenes.results.MultiplayerResultsScene
 
@@ -337,6 +338,12 @@ class MultiplayerClient {
     }
 
     companion object {
+
+        /**
+         * Whether multiplayer can be entered: the game's server doesn't have it yet, so only where it's made up.
+         */
+        val isAvailable: Boolean
+            get() = BuildSettings.MOCK_MULTIPLAYER
 
         /**
          * Enters multiplayer, with the client of the game when it's already in multiplayer.

@@ -313,8 +313,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                     }
 
                     +menuButton(FAIcon.UserGroup, "Multi") action@{
-                        if (!OsuGame.online.isLoggedIn && !BuildSettings.MOCK_MULTIPLAYER) {
-                            Toasts.showLong(Res.string.multiplayer_not_online.format())
+                        if (!MultiplayerClient.isAvailable) {
+                            Toasts.showLong("Multiplayer isn't available yet.")
                             return@action
                         }
 

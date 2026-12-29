@@ -1,40 +1,25 @@
 package com.osudroid.multiplayer.api
 
 import com.osudroid.OsuGame
-import com.osudroid.online.SessionState
 import com.osudroid.settings.OsuSettings
 
 /**
- * Who the player is to the multiplayer server: the online session's player, or a guest without one (mock
- * multiplayer, the UI tests), whose requests aren't signed.
+ * Who the player is to the multiplayer server: the online session's player, or a guest without one (made up
+ * multiplayer, the UI tests).
+ *
+ * @param token The session's token, null for a guest.
  */
-class MultiplayerIdentity private constructor(
-    val userId: Long,
-    val sessionId: String,
-    val username: String,
-    private val session: SessionState.LoggedIn?,
-) {
-
-    /**
-     * The signature of [payload] with the session's key, null for a guest.
-     */
-    suspend fun sign(payload: String): String? = session?.sign(payload)
+class MultiplayerIdentity private constructor(val userId: Long, val username: String, val token: String?) {
 
     companion object {
 
-        private fun of(session: SessionState.LoggedIn?) =
-            if (session != null) MultiplayerIdentity(session.userId, session.sessionId, session.profile.username, session)
-            else MultiplayerIdentity(-1, "", OsuSettings.onlineUsername, null)
-
         /**
-         * The player now, to tell its own player in a room.
+         * The player now.
          */
         val current: MultiplayerIdentity
-            get() = of(OsuGame.online.session.current)
-
-        /**
-         * The player to sign a request as, with a key renewed if it expired.
-         */
-        suspend fun authorized(): MultiplayerIdentity = of(OsuGame.online.session.authorized())
+            get() {
+                val session = OsuGame.online.session.current ?: return MultiplayerIdentity(-1, OsuSettings.onlineUsername, null)
+                return MultiplayerIdentity(session.profile.id, session.profile.username, session.token)
+            }
     }
 }

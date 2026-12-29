@@ -12,7 +12,6 @@ import kotlin.jvm.JvmStatic
 import kotlin.uuid.Uuid
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.serializer
-import com.osudroid.BuildType
 import com.osudroid.difficulty.DifficultyAlgorithm
 import com.osudroid.scoring.BeatmapLeaderboardScoringMode
 
@@ -138,8 +137,11 @@ object OsuSettings {
     //region Online and multiplayer
 
     @JvmField val OnlineUsername = key("onlineUsername", "", isSensitive = true)
-    @JvmField val OnlinePassword = key("onlinePassword", "", isSensitive = true)
-    /** Plays without connecting, keeping the account: unlike signing out, it remembers the password. */
+    /** What the session is resumed with, empty when logged out. */
+    @JvmField val OnlineToken = key("onlineToken", "", isSensitive = true)
+    // The password of the game's old server: only forgotten, see forgetPassword.
+    private val LegacyOnlinePassword = key("onlinePassword", "", isSensitive = true)
+    /** Plays without connecting, keeping the account, unlike signing out. */
     @JvmField val OfflineMode = key("offlineMode", false)
     @JvmField val DifficultyAlgorithmSetting = key("difficultyAlgorithm", "0")
     @JvmField val BeatmapLeaderboardScoringModeSetting = key("beatmapLeaderboardScoringMode", "0")
@@ -236,21 +238,20 @@ object OsuSettings {
         get() = MetronomeMode.parse(Settings[MetronomeSwitch])
 
     /**
-     * Whether to be logged in: an account is remembered and offline mode is off, only possible in builds with online
-     * access.
+     * Whether to be logged in: an account is remembered and offline mode is off, only possible in a game built
+     * for a server.
      */
     @JvmStatic
     val isOnline: Boolean
-        // Builds other than release only go online when built for another server than osu!droid's, such as the mock.
-        get() = hasAccount && !Settings[OfflineMode] && (BuildType.hasOnlineAccess() || !OnlineServer.current.isOfficial)
+        get() = hasAccount && !Settings[OfflineMode] && OnlineServer.current.isAvailable
 
     /**
-     * Whether an account is remembered: logged in once and not signed out since, which forgets the password. Offline
+     * Whether an account is remembered: logged in once and not signed out since. Offline
      * mode keeps it without connecting.
      */
     @JvmStatic
     val hasAccount: Boolean
-        get() = Settings[OnlineUsername].isNotBlank() && Settings[OnlinePassword].isNotEmpty()
+        get() = Settings[OnlineToken].isNotEmpty()
 
     /**
      * The name of the account, or "Guest" without one.
@@ -293,6 +294,7 @@ object OsuSettings {
     fun load() {
         installId
         migrateBackgroundDim()
+        forgetPassword()
 
         Languages.apply(Settings[Language])
     }
@@ -305,6 +307,11 @@ object OsuSettings {
             }
             Settings.remove(LegacyBackgroundBrightness)
         }
+    }
+
+    // The game kept the password of its account on osu!droid's server.
+    internal fun forgetPassword() {
+        Settings.remove(LegacyOnlinePassword)
     }
 
     /**

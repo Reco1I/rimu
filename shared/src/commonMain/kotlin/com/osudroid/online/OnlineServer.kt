@@ -1,69 +1,43 @@
 package com.osudroid.online
 
 import com.osudroid.BuildConfig
-import com.osudroid.online.api.model.LeaderboardType
 
 /**
- * The servers the game is online with: the game API, the web side (pages and images) and multiplayer, see
- * docs/online-api.md. They're osu!droid's unless the game was built for another, such as the mock server, which
- * serves the three from one address: `./gradlew … -PonlineServer=http://localhost:3000` (or the `ONLINE_SERVER`
- * environment variable, or in local.properties), see [BuildConfig].
- *
- * @param api The game API's address, ending with `/`.
- * @param web The website's address, ending with `/`.
- * @param multiplayer The multiplayer server's address, without a trailing `/`.
+ * The server the game is online with (rimu-server, see docs/online-api.md), at [address] without a trailing `/`:
+ * `./gradlew … -PonlineServerUrl=http://localhost:3000`, or `ONLINE_SERVER_URL` as an environment variable or in
+ * local.properties, see [BuildConfig]. A game built without one is always offline.
  */
-class OnlineServer(val api: String, val web: String, val multiplayer: String) {
+class OnlineServer private constructor(val address: String) {
 
     /**
-     * Whether this is osu!droid's own server.
+     * Whether the game was built for a server.
      */
-    val isOfficial
-        get() = api == Official.api
-
-
-    fun avatarUrl(userId: Long) = "${web}user/avatar/$userId.png"
-
-    fun profileBannerUrl(userId: Long) = "${web}user/banner/$userId.png"
+    val isAvailable get() = address.isNotEmpty()
 
     /**
-     * The profile page of [userId], opened with [PROFILE_USER_AGENT].
+     * The API's address, ending with `/`.
      */
-    fun profileUrl(userId: Long) = "${web}game/profile.php?uid=$userId"
+    val api get() = "$address/api/v1/"
 
-    val registerUrl get() = "${web}user/?action=register"
+    fun avatarUrl(userId: Long) = "${api}users/$userId/avatar"
+
+    fun replayUrl(scoreId: Long) = "${api}scores/$scoreId/replay"
 
     /**
-     * The replay of the score [scoreId] of a leaderboard ranked by [type].
+     * The profile page of [userId].
      */
-    fun replayUrl(scoreId: Long, type: LeaderboardType) =
-        "${api}${if (type == LeaderboardType.Pp) "bestpp" else "upload"}/$scoreId.odr"
+    fun profileUrl(userId: Long) = "$address/users/$userId"
+
+    val registerUrl get() = "$address/register"
 
 
     companion object {
 
-        /**
-         * The user agent the profile pages are opened with, which shows them in the game's layout.
-         */
-        const val PROFILE_USER_AGENT = "osudroid"
-
-        val Official = OnlineServer(
-            api = "https://osudroid.moe/api/",
-            web = "https://osudroid.moe/",
-            multiplayer = "https://multi.osudroid.moe",
-        )
+        fun at(address: String) = OnlineServer(address.trim().trimEnd('/'))
 
         /**
-         * A server serving everything from [baseUrl], as the mock does.
+         * The server the game was built for.
          */
-        fun at(baseUrl: String): OnlineServer {
-            val base = baseUrl.trim().trimEnd('/')
-            return OnlineServer(api = "$base/api/", web = "$base/", multiplayer = base)
-        }
-
-        /**
-         * The server the game was built for: osu!droid's unless another was given.
-         */
-        val current: OnlineServer = BuildConfig.ONLINE_SERVER_URL.takeIf { it.isNotBlank() }?.let(::at) ?: Official
+        val current: OnlineServer = at(BuildConfig.ONLINE_SERVER_URL)
     }
 }

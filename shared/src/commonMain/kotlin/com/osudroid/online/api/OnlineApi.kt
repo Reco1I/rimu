@@ -1,36 +1,37 @@
 package com.osudroid.online.api
 
-import com.osudroid.online.api.model.AttestationChallenge
 import com.osudroid.online.api.model.Banner
-import com.osudroid.online.api.model.LeaderboardEntry
-import com.osudroid.online.api.model.LeaderboardRequest
-import com.osudroid.online.api.model.LoginRequest
+import com.osudroid.online.api.model.Leaderboard
+import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.online.api.model.LoginResponse
-import com.osudroid.online.api.model.ScoreDetails
-import com.osudroid.online.api.model.ScoreDetailsRequest
-import com.osudroid.online.api.model.SubmitRequest
-import com.osudroid.online.api.model.SubmitResponse
+import com.osudroid.online.api.model.OnlineProfile
+import com.osudroid.online.api.model.OnlineScore
+import com.osudroid.online.api.model.ScoreSubmission
+import com.osudroid.online.api.model.SubmittedScore
 import okio.Path
 
 /**
- * Why a request of the game API failed.
+ * Why a request to the server failed.
  */
 sealed interface OnlineError {
 
     /** What to show the player. */
     val message: String
 
-    /** The server couldn't be reached, or answered with an HTTP error ([status], when it answered). */
+    /** The server couldn't be reached, or answered an HTTP error of its host ([status]) rather than of its own. */
     class Network(override val message: String, val status: Int? = null) : OnlineError
 
     /** The server didn't answer in time. */
     class Timeout(override val message: String = "Timed out waiting for a response") : OnlineError
 
-    /** The server refused the request, with a [hint] of what to do next when it has one. */
-    class Server(override val message: String, val hint: String?) : OnlineError
+    /** The request was refused, by the server with a [code] or by the game itself before sending it. */
+    class Refused(override val message: String, val code: String? = null) : OnlineError
 
     /** The server's answer can't be read. */
     class InvalidResponse(override val message: String) : OnlineError
+
+    /** Whether the session isn't valid anymore, so the player has to log in again. */
+    val isUnauthorized get() = (this as? Refused)?.code == "unauthorized"
 }
 
 /**
@@ -48,29 +49,28 @@ sealed interface ApiResult<out T> {
 }
 
 /**
- * osu!droid's game API, see docs/online-api.md. Requests are made once: retrying is for whoever calls them.
+ * The server's API, see docs/online-api.md. Requests are made once: retrying is for whoever calls them. The ones made
+ * as a player take the token of their session.
  */
 interface OnlineApi {
 
-    suspend fun attestationChallenge(): ApiResult<AttestationChallenge>
+    suspend fun login(username: String, password: String): ApiResult<LoginResponse>
 
-    suspend fun login(request: LoginRequest): ApiResult<LoginResponse>
+    suspend fun logout(token: String): ApiResult<Unit>
 
     /**
-     * Submits a score with its [replay] and its [sign]ature.
+     * The player of the session.
      */
-    suspend fun submitScore(request: SubmitRequest, sign: String, replay: Path): ApiResult<SubmitResponse>
+    suspend fun profile(token: String): ApiResult<OnlineProfile>
 
-    suspend fun leaderboard(request: LeaderboardRequest, sign: String): ApiResult<List<LeaderboardEntry>>
+    suspend fun submitScore(token: String, score: ScoreSubmission, replay: Path): ApiResult<SubmittedScore>
 
-    suspend fun scoreDetails(request: ScoreDetailsRequest, sign: String): ApiResult<ScoreDetails>
+    /**
+     * The leaderboard of the beatmap of [md5].
+     */
+    suspend fun leaderboard(token: String, md5: String, sort: LeaderboardSort): ApiResult<Leaderboard>
+
+    suspend fun score(id: Long): ApiResult<OnlineScore>
 
     suspend fun banners(): ApiResult<List<Banner>>
-
-    companion object {
-        /**
-         * The version of the game API the client speaks, sent with the login and each score.
-         */
-        const val GAME_VERSION = "69"
-    }
 }

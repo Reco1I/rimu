@@ -61,11 +61,16 @@ class ScoreSubmissionCard(
     }
 
 
-    fun show(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float) {
-        Verktex.scheduleOnUpdate { showRanking(newMapRank, newOverallRank, newScore, newAccuracy, newPP) }
+    /**
+     * Shows the ranking after the score.
+     *
+     * @param isPPPending Whether the server hasn't calculated the score's pp yet, so [newPP] is without it.
+     */
+    fun show(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float, isPPPending: Boolean = false) {
+        Verktex.scheduleOnUpdate { showRanking(newMapRank, newOverallRank, newScore, newAccuracy, newPP, isPPPending) }
     }
 
-    private fun showRanking(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float) {
+    private fun showRanking(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float, isPPPending: Boolean) {
         status.isVisible = false
         tiles.isVisible = true
         tiles.clearChildren()
@@ -105,9 +110,14 @@ class ScoreSubmissionCard(
         tiles += tile(
             string.results_performance,
             formatString("%.0fpp", round(newPP)),
-            if (round(newPP) - round(pp) < 1) null else formatString("+%.0fpp", round(newPP) - round(pp)),
+            when {
+                isPPPending -> "Pending"
+                round(newPP) - round(pp) < 1 -> null
+                else -> formatString("+%.0fpp", round(newPP) - round(pp))
+            },
             null,
-            isGain = true
+            isGain = !isPPPending,
+            isNeutral = isPPPending
         )
     }
 
@@ -123,7 +133,7 @@ class ScoreSubmissionCard(
         statusText.color = Color3("#ED1121")
     }
 
-    private fun tile(label: CharSequence, value: String, change: String?, valueColor: Color3?, isGain: Boolean = false) =
+    private fun tile(label: CharSequence, value: String, change: String?, valueColor: Color3?, isGain: Boolean = false, isNeutral: Boolean = false) =
         ResultsTile(label, value).apply {
             valueText.fontSettings = themed { typography.h3 }
 
@@ -135,7 +145,11 @@ class ScoreSubmissionCard(
                 +Text().apply {
                     text = change
                     fontSettings = themed { typography.smallCaption }
-                    color = if (isGain) Color3("#88DA20") else Color3("#ED1121")
+                    if (isNeutral) {
+                        color = themed { palette.contentSecondary }
+                    } else {
+                        color = if (isGain) Color3("#88DA20") else Color3("#ED1121")
+                    }
                 }
             }
         }

@@ -1,153 +1,91 @@
 # The online API
 
-What rimu! speaks to its servers: osu!droid's API as upstream osu!droid (`osudroid/osu-droid`) speaks it, which the
-game's client implements and the mock server (a separate Node.js project) serves. Samples of each response and payload
-are in `shared/src/desktopTest/resources/online/`, which the game's tests decode and the mock's tests (a copy in its
-`test/fixtures/`) produce: a change to the API changes them on both sides.
+What rimu! speaks to its server, [rimu-server](https://github.com/Reco1I/rimu-server), whose address the game is built with
+(`OnlineServer`: `-PonlineServerUrl=http://localhost:3000`, or `ONLINE_SERVER_URL` in the environment or in local.properties). A
+game built without one is always offline. It isn't osu!droid's API, and the game doesn't connect to osu!droid's server.
 
-There are three servers, given by the game's `OnlineServer`:
-
-| | Official | Local mock |
-|---|---|---|
-| game API (`api`) | `https://osudroid.moe/api/` | `http://localhost:3000/api/` |
-| web pages and images (`web`) | `https://osudroid.moe/` | `http://localhost:3000/` |
-| multiplayer (`multiplayer`) | `https://multi.osudroid.moe` | `http://localhost:3000` |
+`shared/src/desktopTest/resources/online/submission.json` is a submission the game's tests write and the server's tests read (a copy
+in its `test/fixtures/`): a change to it changes them on both sides. `OnlineServerTest` plays a session against a running server.
 
 ## Conventions
 
-- **Requests** to the game API are `POST`s with a form body (`application/x-www-form-urlencoded`, or `multipart/form-data` for a
-  score's submission), with the fields in the order listed below.
-- **Responses** of the game API are lines (`\n`, a last `\r\n` or `\n` ignored), the *line format*:
-  - line 0 is `SUCCESS` or `FAIL`;
-  - on `SUCCESS`, the lines after it are the payload: each line is a *record*, its fields separated by whitespace in the
-    order listed, the last ones optional where noted (a record shorter than that is malformed). A response with several
-    records has one per line, and possibly none.
-  - on `FAIL`, line 1 is the message shown to the player and line 2, when present, a hint (see Login).
-  - A response that's empty or starts with anything else is malformed, as is a failed HTTP status.
-- In records, numbers are written as Java writes them (`98.5`, `0.98765`, `1234567`), booleans as `1`/`0`, mods as a JSON array
-  without spaces (the game's `serializeMods()`, e.g. `[{"acronym":"HD"},{"acronym":"DT","settings":{"rateMultiplier":1.5}}]`, `[]`
-  for none), and only the last field of a record may contain spaces (a player's name in a score's `data`).
-- **JSON** responses (the challenge, the banners, the multiplayer HTTP endpoints) may come with any content type, and
-  unknown fields are ignored.
-- **`version`**: the game API's is `69`, the multiplayer's `10`.
+- Everything is under `/api/v1/`, as JSON, and answers `200`, `201` for what it creates or `204` for nothing. Unknown fields are ignored.
+- A refused request answers a `4xx` or `5xx` status with `{"error": {"code": "wrong_credentials", "message": "Wrong name or password"}}`:
+  the code is for the game, the message is shown to the player.
+- Requests marked **token** are made as a player, with `Authorization: Bearer <token>`. Without a valid one they answer `401`
+  `unauthorized`, and the player has to log in again.
+- Accuracies go from 0 to 1, times are milliseconds since the epoch, and mods are as the game's `serializeMods()` writes them:
+  `[{"acronym": "HD"}, {"acronym": "CS", "settings": {"rateMultiplier": 1.25}}]`.
 
-## Signatures
+## Requests
 
-The game logs in with a session key, an ECDSA key on the P-256 curve (secp256r1), and signs the requests after it with it: `sign`
-is the base64 of the DER-encoded `SHA256withECDSA` signature of the request's *sign payload*, the values below joined with `|`,
-each written as text (an absent optional value as the empty string).
-
-| Request | Sign payload |
+| Request | Answer |
 |---|---|
-| `submit.php` | `userID\|ssid\|filename\|hash\|data\|version\|cs\|ar\|od\|hp\|replayFileChecksum` |
-| `getrank.php` | `uid\|ssid\|hash` |
-| `gettop.php` | `uid\|ssid\|playID` |
-| `GET /getrooms` | `query\|uid\|sessionId\|10\|getrooms` |
-| `POST /createroom` | `hostUid\|name\|maxPlayers\|beatmapMd5\|password\|sessionId\|10\|createroom` |
-| room connection | `roomId\|uid\|gameSessionID\|multiplayerSessionID\|password\|10\|connect` |
+| `POST users` `{username, password}` | registers and logs in: `{token, user}` (`409` `username_taken`) |
+| `POST sessions` `{username, password}` | logs in: `{token, user}` (`401` `wrong_credentials`) |
+| `DELETE sessions/current` **token** | logs out |
+| `GET users/me` **token**, `GET users/<id>` | the *user* |
+| `GET users/<id>/scores` | `{scores}`: the player's best *score* on each ranked beatmap, at most 100, the highest pp first |
+| `GET users/<id>/avatar` | the avatar's image, answering `If-Modified-Since` |
+| `GET beatmaps/<md5>/scores?sort=score\|pp` **token** | `{scores, own}`: the best *score* of each player, at most 50, and the player's own wherever it is, or `null` |
+| `POST scores` **token** | submits a score, see below: `{score, beatmapRank, user}` |
+| `GET scores/<id>` | the *score* |
+| `GET scores/<id>/replay` | its replay |
+| `GET banners` | `{banners: [{url, imageUrl}]}`: the main menu's banners |
 
-A blank password is the empty string, and isn't sent. `sign_payloads.json` has examples.
+Outside of the API, `/users/<id>` is a player's profile page and `/register` the registration, which the game opens.
 
-On Android the key is made in the Android Keystore, attested with the server's challenge: the login sends its certificate chain,
-whose leaf certificate holds the public key. Where it can't be attested (no hardware keystore, a failed attestation, desktop,
-the web), the login sends the reason and the public key itself, and the server decides whether it accepts that (`FALLBACK_ALLOWED`).
-A key lives at most 15 minutes, after which the next login makes a new one with a new challenge.
+A **user** is `{id, username, avatarUrl, rank, pp, rankedScore, accuracy}`.
 
-## Game API
+A **score** is `{id, position?, user: {id, username, avatarUrl}, beatmap: {md5, name}, mods, score, maxCombo, mark, hits: {great, ok, meh,
+miss, geki, katu}, sliderHits: {heads, ticks, repeats, ends}, accuracy, pp, playedAt}`:
 
-### `GET attestation_challenge.php`
+- `position` is its rank, in a leaderboard alone;
+- `great` counts the gekis too, `ok` the katus, and the slider hits are `-1` when unknown;
+- `score` has the mods' multiplier;
+- `pp` is `null` until the server calculates it, as it's calculated apart from the submission.
+
+## Sessions
+
+The token of a login is what the game keeps (`OsuSettings.OnlineToken`), never the password. A session lasts 90 days since it was
+last used. The game resumes it as it starts with `users/me`, and forgets it once the server answers `unauthorized`.
+
+## Submitting a score
+
+A `multipart/form-data` form, with the replay's file as `replay` (at most 5 MB) and as `score` the JSON:
 
 ```json
-{"challenge": "<base64 bytes>", "token": "<opaque>"}
+{
+  "beatmap": {"md5": "0123456789abcdef0123456789abcdef", "name": "Artist - Title (Mapper) [Hard]", "od": 8},
+  "mods": [{"acronym": "HD"}],
+  "rawScore": 12345678,
+  "maxCombo": 812,
+  "hits": {"great": 640, "ok": 34, "meh": 2, "miss": 1, "geki": 301, "katu": 12},
+  "sliderHits": {"heads": 410, "ticks": 255, "repeats": 38, "ends": 406},
+  "playedAt": 1765280000000
+}
 ```
 
-The challenge the key is attested with, and the token that names it at the login. Asked again once on a 429 or 5xx.
-
-### `POST login.php`
-
-| Field | |
-|---|---|
-| `username` | |
-| `password` | MD5 (lowercase hex) of the password, trimmed, followed by `taikotaiko` |
-| `version` | `69` |
-| `deviceManufacturer`, `deviceModel`, `androidSdk` | the device (desktop and web: the platform's name, its OS and `0`) |
-| `keygenMs` | optional: how long making the key took |
-| `attestationAttempt` | the number of this login attempt, from 1 |
-| `attestationChain` + `attestationToken` | an attested key: its certificate chain (PEM, the leaf first) and the challenge's token |
-| `attestationError` + `sessionPublicKey` | otherwise: why it isn't attested (at most 255 characters) and the public key (PEM `PUBLIC KEY`) |
-
-`SUCCESS`, then the record `userId sessionId rank score pp accuracy username [avatarUrl]` (`login_success.txt`).
-
-`FAIL`'s line 2 is the hint of what to do next, its action then `key=seconds` options:
-
-- `RETRY [after=<s>] [deadline=<s>]`: log in again after `after` seconds (at least one second after the last attempt), unless
-  `deadline` (or 30 seconds) passed since the first one.
-- `FALLBACK_ALLOWED [after=<s>] [deadline=<s>]`: log in again as `RETRY` does, with an unattested key.
-- No hint and the message `CHALLENGE_EXPIRED`: retry once with a new challenge.
-
-### `POST submit.php` (multipart)
-
-| Field | |
-|---|---|
-| `userID`, `ssid` | the session |
-| `filename` | the beatmap's full name (`Artist - Title (Creator) [Version]`), trimmed |
-| `hash` | the beatmap's MD5 |
-| `data` | the score (below) |
-| `version` | `69` |
-| `cs`, `ar`, `od`, `hp` | the beatmap's original difficulty |
-| `replayFile` | the replay (`application/octet-stream`, its file name) |
-| `replayFileChecksum` | SHA-256 (lowercase hex) of the replay file |
-| `sign` | |
-
-`data` is the record `mods score maxCombo rank geki 300 katu 100 50 misses sliderHeadHits sliderTickHits sliderRepeatHits
-sliderEndHits accuracy time perfect playerName` (`score_data.txt`): `rank` is the grade (`XH`, `X`, `SH`, `S`, `A`, `B`, `C`, `D`),
-`accuracy` from 0 to 1, `time` the epoch milliseconds the play ended, `perfect` `1` for a full combo.
-
-`SUCCESS`, then the record `rank score accuracy beatmapRank pp` (`submit_success.txt`): the player's global rank, total score,
-accuracy and pp after this score, and its rank on the beatmap. A submission is sent once: a failed one isn't sent again by
-itself, as the server may have stored it.
-
-### `POST getrank.php`
-
-Fields `hash uid ssid type sign`, `type` being `pp` or `score` (how the leaderboard is ranked).
-
-`SUCCESS`, then one record per score, best first (`getrank_success.txt`, `getrank_empty.txt`):
-`scoreId username score pp combo mark mods accuracy avatarUrl [beatmapRank]`. A record with `beatmapRank` is the player's own
-best score when it's outside the scores listed; otherwise a score's rank is its position.
-
-### `POST gettop.php`
-
-Fields `playID uid ssid type sign`.
-
-`SUCCESS`, then the record `mods score maxCombo mark geki 300 katu 100 50 misses hasReplay [time [sliderHeadHits [sliderTickHits
-[sliderRepeatHits [sliderEndHits]]]]]` (`gettop_success.txt`, and `gettop_old.txt` for a score older than these fields).
-
-### Replays, banners and images
-
-- `GET upload/<scoreId>.odr` (score leaderboard) and `GET bestpp/<scoreId>.odr` (pp leaderboard): a score's replay.
-- `GET game/banner.php`: `[{"Url": "<page>", "ImageLink": "<image>"}]` (`banners.json`), the main menu's banners.
-- `GET <web>user/avatar/<userId>.png`, `GET <web>user/banner/<userId>.png`: images, answering `If-Modified-Since`;
-  `user/avatar/0.png` is the default avatar.
-- `<web>game/profile.php?uid=<userId>` (opened with the user agent `osudroid`) and `<web>user/?action=register`: web pages.
+The server works out the accuracy, the mark and the score with the mods' multiplier. The `od` is for the beatmaps it doesn't know. It
+refuses mods that aren't ranked (`422` `unranked_mods`) and a replay it already has (`409` `already_submitted`). The game sends a
+score once: a failed submission isn't sent again by itself.
 
 ## Multiplayer
 
-### `GET /getrooms`
+**The server doesn't have it yet**, so the game doesn't let it be entered (`MultiplayerClient.isAvailable`) but in the UI tests. What
+follows is what the client speaks, for the server to come. Its requests carry the session's token as the others do.
 
-Query parameters `[query] uid sessionId version sign` (`query` only when searching). The rooms, as JSON (`getrooms.json`):
-`id name isLocked maxPlayers mods gameplaySettings{isRemoveSliderLock,isFreeMod} teamMode winCondition playerCount playerNames status`.
-
-### `POST /createroom`
-
-A JSON body `{hostUid, name, maxPlayers, beatmap?{md5,title,artist,creator,version}, password?, version, sessionId, sign}`,
-answered with `{"id": "<roomId>"}` (a number, possibly as a string).
+- `GET /getrooms?[query]&version`: the rooms (`getrooms.json`): `id name isLocked maxPlayers mods
+  gameplaySettings{isRemoveSliderLock,isFreeMod} teamMode winCondition playerCount playerNames status`.
+- `POST /createroom` `{name, maxPlayers, beatmap?{md5,title,artist,creator,version}, password?, version}`, answered with
+  `{"id": "<roomId>"}` (a number, possibly as a string).
 
 ### Room connection
 
-Socket.IO 4 (Engine.IO 4, over a WebSocket alone) to the namespace `/<roomId>` of the multiplayer server, with the `auth`
-`{uid, gameSessionID, version, sign, multiplayerSessionID?, password?, lastChatId?}` (`multiplayerSessionID` when reconnecting,
-`lastChatId` the last chat message received, which isn't signed). A refused connection is a `connect_error` with the reason.
-The client doesn't reconnect by itself: it connects again with the room's `multiplayerSessionID`.
+Socket.IO 4 (Engine.IO 4, over a WebSocket alone) to the namespace `/<roomId>`, with the `auth`
+`{uid, token, version, multiplayerSessionID?, password?, lastChatId?}` (`multiplayerSessionID` when reconnecting, `lastChatId` the
+last chat message received). A refused connection is a `connect_error` with the reason. The client doesn't reconnect by itself: it
+connects again with the room's `multiplayerSessionID`. The `version` is `10`.
 
 Values: ids are numbers sent as strings; `teamMode` is `HeadToHead` or `TeamVS`, `winCondition` `ScoreV1`, `Accuracy`,
 `MaxCombo` or `ScoreV2`, a player's `status` `NotReady`, `Ready`, `MissingBeatmap` or `Playing`, a room's `status` `Idle`,

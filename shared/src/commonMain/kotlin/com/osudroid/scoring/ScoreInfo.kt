@@ -1,15 +1,19 @@
 package com.osudroid.scoring
 
-import com.osudroid.online.api.model.ScoreDetails
-import com.osudroid.online.api.model.ScoreLine
+import com.osudroid.online.api.model.OnlineScore
+import com.osudroid.online.api.model.ScoreHits
+import com.osudroid.online.api.model.ScoreSliderHits
+import com.osudroid.online.api.model.ScoreSubmission
 import com.osudroid.beatmaps.sections.BeatmapDifficulty
 import com.osudroid.mods.hooks.IMigratableMod
 import com.osudroid.mods.ModFlashlight
 import com.osudroid.mods.ModHidden
 import com.osudroid.utils.ModHashMap
 import com.osudroid.utils.deserializeMods
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.put
 import kotlin.math.roundToLong
 
@@ -118,27 +122,16 @@ data class ScoreInfo(
     }
 
     /**
-     * The score as the server of osu!droid reads it when it's submitted (its `data`).
+     * The score as it's submitted, on the beatmap of [md5], [name] and overall difficulty [od].
      */
-    fun toScoreLine() = ScoreLine(
-        mods = mods.serializeMods(false),
-        score = rawScore,
+    fun toSubmission(md5: String, name: String, od: Float) = ScoreSubmission(
+        beatmap = ScoreSubmission.Beatmap(md5, name, od),
+        mods = Json.parseToJsonElement(mods.serializeMods(includeNonUserPlayable = false)).jsonArray,
+        rawScore = rawScore,
         maxCombo = maxCombo,
-        mark = rank,
-        geki = hit300k,
-        perfect = hit300,
-        katu = hit100k,
-        good = hit100,
-        bad = hit50,
-        misses = misses,
-        sliderHeadHits = sliderHeadHits,
-        sliderTickHits = sliderTickHits,
-        sliderRepeatHits = sliderRepeatHits,
-        sliderEndHits = sliderEndHits,
-        accuracy = accuracy,
-        time = time,
-        isPerfect = isPerfect,
-        playerName = playerName,
+        hits = ScoreHits(great = hit300, ok = hit100, meh = hit50, miss = misses, geki = hit300k, katu = hit100k),
+        sliderHits = ScoreSliderHits(sliderHeadHits, sliderTickHits, sliderRepeatHits, sliderEndHits),
+        playedAt = time,
     )
 
     /**
@@ -208,28 +201,28 @@ data class ScoreInfo(
         }
 
         /**
-         * A score of an online leaderboard, as the server details it, by [playerName]. Its score is final: the
-         * server applied its mods' multiplier. The [originalDifficulty] of the beatmap migrates its mods.
+         * A [score] of the server. It's final: the server applied its mods' multiplier. The [originalDifficulty] of the
+         * beatmap migrates its mods.
          */
-        fun fromOnline(details: ScoreDetails, playerName: String, originalDifficulty: BeatmapDifficulty? = null): ScoreInfo {
+        fun fromOnline(score: OnlineScore, originalDifficulty: BeatmapDifficulty? = null): ScoreInfo {
             val info = ScoreInfo(
-                playerName = playerName,
-                mods = deserializeMods(details.mods),
-                rawScore = details.score,
-                totalScore = details.score,
-                maxCombo = details.maxCombo,
-                rank = details.mark,
-                hit300k = details.geki,
-                hit300 = details.perfect,
-                hit100k = details.katu,
-                hit100 = details.good,
-                hit50 = details.bad,
-                misses = details.misses,
-                time = details.time,
-                sliderHeadHits = details.sliderHeadHits,
-                sliderTickHits = details.sliderTickHits,
-                sliderRepeatHits = details.sliderRepeatHits,
-                sliderEndHits = details.sliderEndHits,
+                playerName = score.user.username,
+                mods = deserializeMods(score.mods.toString()),
+                rawScore = score.score,
+                totalScore = score.score,
+                maxCombo = score.maxCombo,
+                rank = score.mark,
+                hit300k = score.hits.geki,
+                hit300 = score.hits.great,
+                hit100k = score.hits.katu,
+                hit100 = score.hits.ok,
+                hit50 = score.hits.meh,
+                misses = score.hits.miss,
+                time = score.playedAt,
+                sliderHeadHits = score.sliderHits.heads,
+                sliderTickHits = score.sliderHits.ticks,
+                sliderRepeatHits = score.sliderHits.repeats,
+                sliderEndHits = score.sliderHits.ends,
                 hasFinalScore = true
             )
 

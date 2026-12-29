@@ -356,9 +356,6 @@ val roomVersion = "3.0.3"
 // web a worker running SQLite WASM (web/sqlite-worker/).
 val sqliteVersion = "2.7.1"
 
-// cryptography-kotlin: its core, the JDK's provider on Android and desktop, WebCrypto's on the web.
-val cryptographyVersion = "0.6.0"
-
 kotlin {
     android {
         // The namespace of the resources (R). The application has its own, and its id.
@@ -432,9 +429,6 @@ kotlin {
             // Files, streams and hashing.
             api("com.squareup.okio:okio:3.16.4")
 
-            // The online session's ECDSA key, see com.osudroid.online.auth. Each platform adds its provider.
-            implementation("dev.whyoleg.cryptography:cryptography-core:$cryptographyVersion")
-
             // Multiplatform locks and atomics.
             api("org.jetbrains.kotlinx:atomicfu:0.33.0")
 
@@ -448,8 +442,6 @@ kotlin {
         }
 
         androidMain.dependencies {
-            implementation("dev.whyoleg.cryptography:cryptography-provider-jdk:$cryptographyVersion")
-
             // Its lint check of opt-ins (UnsafeOptInUsageError), before 1.5.1, reports every @Serializable
             // class as using InternalSerializationApi, through the serializer the plugin generates.
             implementation("androidx.annotation:annotation-experimental:1.5.1")
@@ -465,15 +457,11 @@ kotlin {
         }
 
         getByName("desktopMain").dependencies {
-            implementation("dev.whyoleg.cryptography:cryptography-provider-jdk:$cryptographyVersion")
-
             // The database's driver, see osuDatabaseDriver().
             implementation("androidx.sqlite:sqlite-bundled:$sqliteVersion")
         }
 
         getByName("wasmJsMain").dependencies {
-            implementation("dev.whyoleg.cryptography:cryptography-provider-webcrypto:$cryptographyVersion")
-
             // The database's driver, over the worker of web/sqlite-worker/, see osuDatabaseDriver().
             implementation("androidx.sqlite:sqlite-web:$sqliteVersion")
             implementation(npm("rimu-sqlite-worker", layout.projectDirectory.dir("web/sqlite-worker").asFile))
@@ -494,10 +482,10 @@ kotlin {
 
 // KtorRoomSocketTest connects to the Socket.IO server at this URL, and is skipped without one:
 // ./gradlew :shared:desktopTest -PsocketIoTestUrl=http://localhost:3000
-// OnlineServerTest plays a session against the mock server (rimu-mock-server) at mockServerUrl, likewise.
+// OnlineServerTest plays a session against the game's server (rimu-server) at onlineTestUrl, likewise.
 tasks.withType<Test>().configureEach {
     providers.gradleProperty("socketIoTestUrl").orNull?.let { systemProperty("socketIoTestUrl", it) }
-    providers.gradleProperty("mockServerUrl").orNull?.let { systemProperty("mockServerUrl", it) }
+    providers.gradleProperty("onlineTestUrl").orNull?.let { systemProperty("onlineTestUrl", it) }
 }
 
 // Verktex's :shared builds a shared-desktop.jar too: the desktop distribution's lib/ would have two.

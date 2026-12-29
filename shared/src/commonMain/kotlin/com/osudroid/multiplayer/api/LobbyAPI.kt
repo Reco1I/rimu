@@ -1,6 +1,6 @@
 package com.osudroid.multiplayer.api
 
-import com.osudroid.online.api.SignPayloads
+import com.osudroid.OsuGame
 import kotlinx.serialization.json.JsonArray
 
 import com.osudroid.BuildSettings
@@ -11,6 +11,7 @@ import com.osudroid.multiplayer.api.data.LobbyRoomPayload
 import com.osudroid.multiplayer.api.data.decodeEach
 import com.osudroid.online.httpClient
 import io.ktor.client.call.body
+import io.ktor.client.request.bearerAuth
 import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -21,9 +22,10 @@ import kotlinx.serialization.Serializable
 object LobbyAPI {
 
     /**
-     * The hostname.
+     * The multiplayer server's address: the game's server, which has no multiplayer yet, see
+     * [com.osudroid.multiplayer.MultiplayerClient.isAvailable].
      */
-    const val HOST = "https://multi.osudroid.moe"
+    val HOST get() = OsuGame.online.server.address
 
     /**
      * The invite link host.
@@ -55,19 +57,16 @@ object LobbyAPI {
             )
         }
 
-        val identity = MultiplayerIdentity.authorized()
+        val identity = MultiplayerIdentity.current
         val query = query?.takeUnless { it.isBlank() }
-        val sign = identity.sign(SignPayloads.getRooms(query, identity.userId, identity.sessionId))
 
         // Read room by room, so that a malformed one is the only one left out.
         val rooms = httpClient.get("$HOST$GET_ROOMS") {
             url {
                 if (query != null) parameters.append("query", query)
-                parameters.append("uid", identity.userId.toString())
-                parameters.append("sessionId", identity.sessionId)
                 parameters.append("version", RoomAPI.API_VERSION.toString())
-                if (sign != null) parameters.append("sign", sign)
             }
+            identity.token?.let(::bearerAuth)
         }.body<JsonArray>()
 
         return rooms.decodeEach<LobbyRoomPayload>().map { it.toRoom() }
@@ -82,21 +81,19 @@ object LobbyAPI {
             return 1
         }
 
-        val identity = MultiplayerIdentity.authorized()
+        val identity = MultiplayerIdentity.current
         val password = password?.takeUnless { it.isBlank() }
 
         val request = CreateRoomRequest(
-            hostUid = identity.userId,
             name = name,
             maxPlayers = maxPlayers,
             beatmap = beatmap?.let { CreateRoomRequest.Beatmap(it.md5, it.title, it.artist, it.creator, it.version) },
             password = password,
             version = RoomAPI.API_VERSION,
-            sessionId = identity.sessionId,
-            sign = identity.sign(SignPayloads.createRoom(identity.userId, name, maxPlayers, beatmap?.md5, password, identity.sessionId)),
         )
 
         return httpClient.post("$HOST$CREATE_ROOM") {
+            identity.token?.let(::bearerAuth)
             contentType(ContentType.Application.Json)
             setBody(request)
         }.body<CreateRoomResponse>().id.toLong()
@@ -108,14 +105,11 @@ object LobbyAPI {
      */
     @Serializable
     private class CreateRoomRequest(
-        val hostUid: Long,
         val name: String,
         val maxPlayers: Int,
         val beatmap: Beatmap?,
         val password: String?,
         val version: Int,
-        val sessionId: String,
-        val sign: String?,
     ) {
         @Serializable
         class Beatmap(val md5: String?, val title: String?, val artist: String?, val creator: String?, val version: String?)

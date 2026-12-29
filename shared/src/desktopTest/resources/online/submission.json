@@ -1,0 +1,9 @@
+{
+  "beatmap": { "md5": "0123456789abcdef0123456789abcdef", "name": "Artist - Title (Mapper) [Hard]", "od": 8 },
+  "mods": [{ "acronym": "HD" }, { "acronym": "CS", "settings": { "rateMultiplier": 1.25 } }],
+  "rawScore": 12345678,
+  "maxCombo": 812,
+  "hits": { "great": 640, "ok": 34, "meh": 2, "miss": 1, "geki": 301, "katu": 12 },
+  "sliderHits": { "heads": 410, "ticks": 255, "repeats": 38, "ends": 406 },
+  "playedAt": 1765280000000
+}

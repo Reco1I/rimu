@@ -31,6 +31,7 @@ import com.osudroid.game.objects.GameplayPools
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.utils.MD5Calculator
 import com.osudroid.online.downloadTo
+import com.osudroid.replay.Replay
 import com.osudroid.online.httpClient
 import okio.Path.Companion.toPath
 import com.osudroid.ui.scenes.results.ResultsScene
@@ -454,7 +455,7 @@ class PlayerLoader : Scene() {
      * couldn't be downloaded.
      */
     private suspend fun downloadReplay(url: String): String? {
-        val path = GameFolders.cachePath.toPath() / (MD5Calculator.getStringMD5(url) + ".odr")
+        val path = GameFolders.cachePath.toPath() / (MD5Calculator.getStringMD5(url) + Replay.FILE_EXTENSION)
 
         if (!Platform.fileSystem.exists(path)) {
             try {

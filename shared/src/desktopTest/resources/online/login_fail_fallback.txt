@@ -1,3 +1,0 @@
-FAIL
-Cannot verify this device
-FALLBACK_ALLOWED after=2 deadline=20

@@ -3,8 +3,6 @@ package com.osudroid.android
 import com.osudroid.beatmaplisting.BeatmapLink
 import com.osudroid.beatmaplisting.BeatmapListing
 import android.os.Build
-import com.osudroid.online.auth.SessionKey
-import com.osudroid.DeviceInfo
 import android.content.ComponentName
 import android.content.ContentResolver
 import android.content.Intent
@@ -238,6 +236,10 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         }
 
         if (inviteLink != null) {
+            if (!MultiplayerClient.isAvailable) {
+                Toasts.showLong("Multiplayer isn't available yet.")
+                return
+            }
             Verktex.scheduleOnUpdate {
                 // Gameplay is left first, its state would linger in the lobby.
                 (Verktex.scene as? Player)?.loader?.quit()
@@ -352,14 +354,6 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         get() = super.platformApplication.copy(buildType = buildType)
 
     override fun verifyFileIntegrity() = AndroidAssetIntegrity.verify(this)
-
-    override val deviceInfo: DeviceInfo
-        get() = DeviceInfo(Build.MANUFACTURER, Build.MODEL, Build.VERSION.SDK_INT)
-
-    override val canAttestSessionKeys: Boolean
-        get() = true
-
-    override suspend fun createAttestedSessionKey(challenge: ByteArray): SessionKey = AndroidSessionKey.generate(challenge)
 
     override val canRestart: Boolean
         get() = true

@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.multi
 
 import com.reco1l.verktex.data.wrap
 import com.osudroid.online.ProfileAssets
-import com.osudroid.online.OnlineServer
 import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.multiplayer.MultiplayerClient
 
@@ -287,7 +286,7 @@ class RoomPlayerCard(private val client: MultiplayerClient) : LinearContainer() 
                     addButton {
                         text = Res.string.multiplayer_room_player_menu_view_profile
                         onActionUp = {
-                            Platform.openWebPage(OsuGame.online.server.profileUrl(player.id), OnlineServer.PROFILE_USER_AGENT)
+                            Platform.openWebPage(OsuGame.online.server.profileUrl(player.id))
                             this@dropdown.hide()
                         }
                     }

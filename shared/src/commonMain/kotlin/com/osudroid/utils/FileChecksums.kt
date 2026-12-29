@@ -20,12 +20,6 @@ private const val TAG = "FileChecksums"
  */
 fun md5Checksum(path: String): String = checksum(path) { HashingSink.md5(it) }
 
-/**
- * Computes the SHA-256 checksum of the file at [path], as lowercase hexadecimal digits, or an empty string
- * if it can't be read.
- */
-fun sha256Checksum(path: String): String = checksum(path) { HashingSink.sha256(it) }
-
 private fun checksum(path: String, createSink: (okio.Sink) -> HashingSink): String {
     return try {
         val hashingSink = createSink(blackholeSink())

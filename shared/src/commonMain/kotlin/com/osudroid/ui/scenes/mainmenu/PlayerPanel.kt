@@ -1,9 +1,8 @@
 package com.osudroid.ui.scenes.mainmenu
 
 import com.osudroid.OsuGame
-import com.osudroid.online.OnlineProfile
-import com.osudroid.online.OnlineServer
 import com.osudroid.online.SessionState
+import com.osudroid.online.api.model.OnlineProfile
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.CachedTextures
@@ -56,7 +55,8 @@ class PlayerPanel(trigger: PlayerButton) {
 
     fun show() = dropdown.show()
 
-    private data class Offline(val username: String)
+    // An account that isn't connected: in offline mode, or because of [error].
+    private data class Offline(val username: String, val error: String?)
 
     private companion object {
         val FORM = Any()
@@ -67,7 +67,7 @@ class PlayerPanel(trigger: PlayerButton) {
 
         private val online = OsuGame.online
 
-        // What's shown: the profile and whether its avatar was loaded, the account offline mode keeps (an Offline),
+        // What's shown: the profile and whether its avatar was loaded, the account that isn't connected (an Offline),
         // or FORM. Null before the first update.
         private var shown: Any? = null
 
@@ -93,7 +93,8 @@ class PlayerPanel(trigger: PlayerButton) {
             // The profile is built again when it changes (a score's submission updates it) or its avatar loads.
             val toShow: Any = when {
                 state is SessionState.LoggedIn -> state.profile to online.isAvatarLoaded.value
-                Settings[OsuSettings.OfflineMode] && OsuSettings.hasAccount -> Offline(Settings[OsuSettings.OnlineUsername])
+                Settings[OsuSettings.OfflineMode] && OsuSettings.hasAccount -> Offline(Settings[OsuSettings.OnlineUsername], null)
+                state is SessionState.Failed && OsuSettings.hasAccount -> Offline(Settings[OsuSettings.OnlineUsername], state.error.message)
                 else -> FORM
             }
 
@@ -102,7 +103,7 @@ class PlayerPanel(trigger: PlayerButton) {
                 clearChildren()
 
                 when (toShow) {
-                    is Offline -> buildOffline(toShow.username)
+                    is Offline -> buildOffline(toShow.username, toShow.error)
                     FORM -> buildForm()
                     else -> buildProfile((state as SessionState.LoggedIn).profile)
                 }
@@ -179,7 +180,7 @@ class PlayerPanel(trigger: PlayerButton) {
                 statistic("Global rank", formatString("#%,d", profile.rank))
                 statistic("Performance", formatString("%,dpp", profile.pp.roundToInt()))
                 statistic("Accuracy", formatString("%.2f%%", profile.accuracy * 100f))
-                statistic("Ranked score", formatString("%,d", profile.score))
+                statistic("Ranked score", formatString("%,d", profile.rankedScore))
             }
 
             textButton {
@@ -188,7 +189,7 @@ class PlayerPanel(trigger: PlayerButton) {
                 leadingIcon = faSolidIcon(FAIcon.User)
                 variant = Button.Variant.Soft
                 onActionUp = {
-                    Platform.openWebPage(online.server.profileUrl(profile.userId), OnlineServer.PROFILE_USER_AGENT)
+                    Platform.openWebPage(online.server.profileUrl(profile.id))
                 }
             }
 
@@ -220,7 +221,7 @@ class PlayerPanel(trigger: PlayerButton) {
 
         //region Offline mode
 
-        private fun buildOffline(username: String) {
+        private fun buildOffline(username: String, error: String?) {
             clearFormParts()
 
             text {
@@ -234,6 +235,22 @@ class PlayerPanel(trigger: PlayerButton) {
                 text = "You're playing offline: scores are saved on this device but aren't submitted."
                 fontSize = themed { typography.caption.size }
                 color = themed { palette.contentSecondary }
+            }
+
+            if (error != null) {
+                text {
+                    width = fill()
+                    text = error
+                    fontSize = themed { typography.caption.size }
+                    color = OsuColors.redLight
+                }
+
+                textButton {
+                    width = fill()
+                    text = "Try again"
+                    variant = Button.Variant.Solid
+                    onActionUp = { online.loginFromSettings() }
+                }
             }
 
             offlineModeToggle()
@@ -303,6 +320,7 @@ class PlayerPanel(trigger: PlayerButton) {
                 width = fill()
                 text = Res.string.opt_register_title
                 variant = Button.Variant.Ghost
+                isVisible = online.server.isAvailable
                 onActionUp = { Platform.openUrl(online.server.registerUrl) }
             }
         }

@@ -32,7 +32,7 @@ class OsuSettingsTest {
 
     @Test
     fun `backups leave out sensitive settings and keep numbers in range`() {
-        Settings[OsuSettings.OnlinePassword] = "secret"
+        Settings[OsuSettings.OnlineToken] = "secret"
         Settings[OsuSettings.CursorSize] = 80
         val backup = folder.resolve("rimu.cfg")
         assertTrue(SettingsBackup.export(backup.toOkioPath()))
@@ -40,12 +40,12 @@ class OsuSettingsTest {
         assertFalse("secret" in backup.readText())
 
         // A backup of the old preferences, with a value out of range and one of the wrong type.
-        backup.writeText("""{ "cursorSize": 1000, "playfieldSize": "big", "onlinePassword": "other", "bgmvolume": 30 }""")
+        backup.writeText("""{ "cursorSize": 1000, "playfieldSize": "big", "onlineToken": "other", "bgmvolume": 30 }""")
         assertTrue(SettingsBackup.import(backup.toOkioPath()))
 
         assertEquals(300, Settings[OsuSettings.CursorSize])
         assertEquals(100, Settings[OsuSettings.PlayfieldSize])
-        assertEquals("secret", Settings[OsuSettings.OnlinePassword])
+        assertEquals("secret", Settings[OsuSettings.OnlineToken])
         assertEquals(30f, Settings[OsuSettings.MusicVolume])
     }
 

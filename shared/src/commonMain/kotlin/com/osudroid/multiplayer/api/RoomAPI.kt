@@ -2,7 +2,6 @@ package com.osudroid.multiplayer.api
 
 import kotlin.uuid.Uuid
 import com.osudroid.multiplayer.api.data.RecoveryPayload
-import com.osudroid.online.api.SignPayloads
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
 import com.osudroid.OsuGame
@@ -536,11 +535,9 @@ object RoomAPI {
             outbox.clear()
         }
 
-        val identity = MultiplayerIdentity.authorized()
+        val identity = MultiplayerIdentity.current
         val userId = identity.userId
-        val gameSessionId = identity.sessionId
         val password = roomPassword?.takeUnless { it.isBlank() }
-        val sign = identity.sign(SignPayloads.connect(roomId, userId, gameSessionId, multiplayerSessionID, password))
 
         val oldSocket = socket
         socket = null
@@ -551,22 +548,21 @@ object RoomAPI {
         val url = "${LobbyAPI.HOST}/$roomId"
         val auth = mutableMapOf<String, String>()
         auth["uid"] = userId.toString()
-        auth["gameSessionID"] = gameSessionId
         auth["version"] = API_VERSION.toString()
 
         if (multiplayerSessionID != null) {
             auth["multiplayerSessionID"] = multiplayerSessionID
         }
 
-        if (sign != null) {
-            auth["sign"] = sign
+        if (identity.token != null) {
+            auth["token"] = identity.token
         }
 
         if (password != null) {
             auth["password"] = password
         }
 
-        // Not signed: the server sends the chat messages after it.
+        // The server sends the chat messages after it.
         val lastChatId = match.latestChatId
         if (multiplayerSessionID != null && lastChatId != null) {
             auth["lastChatId"] = lastChatId.toString()

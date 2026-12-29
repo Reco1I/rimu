@@ -2,20 +2,16 @@ package com.osudroid.online.api
 
 import com.osudroid.online.NetworkJson
 import com.osudroid.online.OnlineServer
-import com.osudroid.online.api.model.AttestationChallenge
-import com.osudroid.online.api.model.Banner
-import com.osudroid.online.api.model.LeaderboardEntry
-import com.osudroid.online.api.model.LeaderboardRequest
-import com.osudroid.online.api.model.LoginRequest
+import com.osudroid.online.api.model.BannersResponse
+import com.osudroid.online.api.model.Credentials
+import com.osudroid.online.api.model.ErrorResponse
+import com.osudroid.online.api.model.Leaderboard
+import com.osudroid.online.api.model.LeaderboardSort
 import com.osudroid.online.api.model.LoginResponse
-import com.osudroid.online.api.model.ScoreDetails
-import com.osudroid.online.api.model.ScoreDetailsRequest
-import com.osudroid.online.api.model.SubmitRequest
-import com.osudroid.online.api.model.SubmitResponse
-import com.osudroid.online.format.FormFormat
-import com.osudroid.online.format.LineResponseFormat
-import com.osudroid.online.format.ResponseFormat
-import com.osudroid.online.format.ServerResponse
+import com.osudroid.online.api.model.OnlineProfile
+import com.osudroid.online.api.model.OnlineScore
+import com.osudroid.online.api.model.ScoreSubmission
+import com.osudroid.online.api.model.SubmittedScore
 import com.osudroid.online.httpClient
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
@@ -24,111 +20,109 @@ import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.ResponseException
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.bearerAuth
+import io.ktor.client.request.delete
 import io.ktor.client.request.forms.formData
-import io.ktor.client.request.forms.submitForm
 import io.ktor.client.request.forms.submitFormWithBinaryData
 import io.ktor.client.request.get
+import io.ktor.client.request.parameter
+import io.ktor.client.request.post
+import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
+import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
-import io.ktor.http.parameters
+import io.ktor.http.contentType
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.builtins.ListSerializer
 import okio.Path
 
 private const val TAG = "HttpOnlineApi"
 
 /**
- * The game API over HTTP: requests posted as forms (see [FormFormat]) to [server] and their answers read with [format].
+ * The API of [server] over HTTP.
  */
-class HttpOnlineApi(
-    private val server: OnlineServer,
-    private val client: HttpClient = httpClient,
-    private val format: ResponseFormat = LineResponseFormat,
-) : OnlineApi {
+class HttpOnlineApi(private val server: OnlineServer, private val client: HttpClient = httpClient) : OnlineApi {
 
-    override suspend fun attestationChallenge(): ApiResult<AttestationChallenge> {
-        // Asked a second time when the server is briefly unavailable.
-        var result: ApiResult<AttestationChallenge> = ApiResult.Failure(OnlineError.Network("Cannot obtain attestation challenge"))
-        repeat(2) {
-            result = request("attestation_challenge.php") {
-                NetworkJson.decodeFromString(AttestationChallenge.serializer(), client.get(server.api + "attestation_challenge.php").bodyAsText())
-            }
-            val error = result.errorOrNull() as? OnlineError.Network
-            if (error?.status == null || (error.status != 429 && error.status !in 500..599)) return result
-        }
-        return result
+    override suspend fun login(username: String, password: String) = request("login") {
+        client.post(server.api + "sessions") {
+            contentType(ContentType.Application.Json)
+            setBody(NetworkJson.encodeToString(Credentials(username, password)))
+        }.decode<LoginResponse>()
     }
 
-    override suspend fun login(request: LoginRequest) =
-        post("login.php", FormFormat.encode(request), LoginResponse.serializer())
+    override suspend fun logout(token: String) = request("logout") {
+        client.delete(server.api + "sessions/current") { bearerAuth(token) }
+        Unit
+    }
 
-    override suspend fun submitScore(request: SubmitRequest, sign: String, replay: Path) = request("submit.php") {
-        val fields = FormFormat.encode(request) + ("sign" to sign)
+    override suspend fun profile(token: String) = request("profile") {
+        client.get(server.api + "users/me") { bearerAuth(token) }.decode<OnlineProfile>()
+    }
+
+    override suspend fun submitScore(token: String, score: ScoreSubmission, replay: Path) = request("score submission") {
         val bytes = Platform.fileSystem.read(replay) { readByteArray() }
 
-        val response = client.submitFormWithBinaryData(server.api + "submit.php", formData {
-            fields.forEach { (name, value) -> append(name, value) }
-            append("replayFile", bytes, Headers.build {
+        client.submitFormWithBinaryData(server.api + "scores", formData {
+            append("score", NetworkJson.encodeToString(score))
+            append("replay", bytes, Headers.build {
                 append(HttpHeaders.ContentType, "application/octet-stream")
                 append(HttpHeaders.ContentDisposition, "filename=\"${replay.name}\"")
             })
         }) {
+            bearerAuth(token)
             timeout { requestTimeoutMillis = SUBMISSION_TIMEOUT_MILLIS }
-        }
-        decode(response, SubmitResponse.serializer())
-    }.flatten()
-
-    override suspend fun leaderboard(request: LeaderboardRequest, sign: String) =
-        post("getrank.php", FormFormat.encode(request) + ("sign" to sign), ListSerializer(LeaderboardEntry.serializer()))
-
-    override suspend fun scoreDetails(request: ScoreDetailsRequest, sign: String) =
-        post("gettop.php", FormFormat.encode(request) + ("sign" to sign), ScoreDetails.serializer())
-
-    override suspend fun banners() = request("game/banner.php") {
-        NetworkJson.decodeFromString(ListSerializer(Banner.serializer()), client.get(server.api + "game/banner.php").bodyAsText())
+        }.decode<SubmittedScore>()
     }
 
-    private suspend fun <T> post(endpoint: String, fields: List<Pair<String, String>>, deserializer: DeserializationStrategy<T>) =
-        request(endpoint) {
-            decode(client.submitForm(server.api + endpoint, parameters { fields.forEach { (name, value) -> append(name, value) } }), deserializer)
-        }.flatten()
+    override suspend fun leaderboard(token: String, md5: String, sort: LeaderboardSort) = request("leaderboard") {
+        client.get(server.api + "beatmaps/$md5/scores") {
+            bearerAuth(token)
+            parameter("sort", sort.parameter)
+        }.decode<Leaderboard>()
+    }
 
-    private suspend fun <T> decode(response: HttpResponse, deserializer: DeserializationStrategy<T>): ApiResult<T> =
-        when (val answer = format.decode(deserializer, response.bodyAsText())) {
-            is ServerResponse.Success -> ApiResult.Success(answer.value)
-            is ServerResponse.Failure -> ApiResult.Failure(OnlineError.Server(answer.message, answer.hint))
-        }
+    override suspend fun score(id: Long) = request("score") {
+        client.get(server.api + "scores/$id").decode<OnlineScore>()
+    }
+
+    override suspend fun banners() = request("banners") {
+        client.get(server.api + "banners").decode<BannersResponse>().banners
+    }
+
+    private suspend inline fun <reified T> HttpResponse.decode(): T = NetworkJson.decodeFromString<T>(bodyAsText())
 
     /**
-     * Runs a request to [endpoint], turning its exceptions into failures.
+     * Runs the request [name], turning its exceptions into failures.
      */
-    private suspend fun <T> request(endpoint: String, block: suspend () -> T): ApiResult<T> = try {
-        ApiResult.Success(block())
+    private suspend fun <T> request(name: String, block: suspend () -> T): ApiResult<T> = try {
+        if (server.isAvailable) ApiResult.Success(block()) else ApiResult.Failure(OnlineError.Refused("This version of the game has no server"))
     } catch (e: CancellationException) {
         throw e
     } catch (e: HttpRequestTimeoutException) {
-        Logger.w(TAG, "$endpoint timed out")
+        Logger.w(TAG, "$name timed out")
         ApiResult.Failure(OnlineError.Timeout())
     } catch (e: ConnectTimeoutException) {
         ApiResult.Failure(OnlineError.Network("Cannot connect to server"))
     } catch (e: ResponseException) {
-        Logger.w(TAG, "$endpoint answered ${e.response.status}")
-        ApiResult.Failure(OnlineError.Network("The server answered ${e.response.status.value}", e.response.status.value))
+        ApiResult.Failure(readError(e.response).also { Logger.w(TAG, "$name answered ${e.response.status}: ${it.message}") })
     } catch (e: SerializationException) {
-        Logger.e(TAG, "$endpoint answered something unreadable", e)
+        Logger.e(TAG, "$name answered something unreadable", e)
         ApiResult.Failure(OnlineError.InvalidResponse("Invalid server response"))
     } catch (e: Exception) {
-        Logger.e(TAG, "$endpoint failed", e)
+        Logger.e(TAG, "$name failed", e)
         ApiResult.Failure(OnlineError.Network("Cannot connect to server"))
     }
 
-    private fun <T> ApiResult<ApiResult<T>>.flatten(): ApiResult<T> = when (this) {
-        is ApiResult.Success -> value
-        is ApiResult.Failure -> this
+    // An unsuccessful answer without the API's JSON isn't the server's own, e.g. its host's while it's down.
+    private suspend fun readError(response: HttpResponse): OnlineError = try {
+        val error = response.decode<ErrorResponse>().error
+        OnlineError.Refused(error.message, error.code)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        OnlineError.Network("The server answered ${response.status.value}", response.status.value)
     }
 
     companion object {
