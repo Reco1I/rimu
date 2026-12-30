@@ -93,6 +93,7 @@ import com.osudroid.editor.document.HitSounds
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.container.RecyclerContainer
+import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.control.SeekBar
 import com.reco1l.verktex.ui.control.TextInput
@@ -278,6 +279,41 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                     true
                 }
             }
+        }
+
+        test("Song select carrousel") {
+            useGameContext()
+            val songSelect = scene(SongSelect().apply { loadBeatmaps() })
+
+            fun carrousel() = findComponent<BeatmapCarrousel>(songSelect)
+            // The panel of the first set with several difficulties.
+            fun setPanel() = carrousel()?.let { c -> c.data.firstOrNull { it.beatmapSetInfo.count > 3 }?.let(c.boundComponents::get) }
+
+            step("Expand a set") {
+                input.waitUntil { setPanel() != null }
+                input.click { setPanel()?.button }
+                input.wait(1f)
+            }
+            step("Select one of its difficulties") {
+                input.click { setPanel()?.let { findComponents<BeatmapPanel>(it).getOrNull(2) } }
+                input.wait(1f)
+            }
+            step("Check only collapsed sets overlap") {
+                val panel = setPanel() ?: return@step log("Input failed: no set is shown")
+                val list = carrousel() ?: return@step log("Input failed: no beatmaps")
+                fun gaps(components: List<Component>) = components.zipWithNext { a, b -> b.bounds.y - a.bounds.w }
+
+                val difficulties = gaps(findComponents<BeatmapPanel>(panel))
+                // The buttons, in the list: the expanded set has a margin around its own.
+                val sets = list.componentWrapper.map { it as BeatmapSetPanel }
+                val setGaps = sets.zipWithNext { a, b -> b.bounds.y + b.button.parent!!.bounds.y - (a.bounds.y + a.bounds.height - a.layoutPadding.w) }
+                val isRight = difficulties.all { it > 0f } && setGaps.withIndex().all { (i, gap) ->
+                    if (sets[i].isExpanded || sets[i + 1].isExpanded) gap > 0f else gap < 0f
+                }
+                log(if (isRight) "OK: $difficulties, sets $setGaps" else "Input failed: the gaps are $difficulties, the sets' $setGaps")
+            }
+            step("Scroll down") { input.scroll(carrousel() ?: return@step log("No beatmaps"), -6f) }
+            step("Scroll back") { input.scroll(carrousel() ?: return@step log("No beatmaps"), 6f) }
         }
 
         test("Song select") {

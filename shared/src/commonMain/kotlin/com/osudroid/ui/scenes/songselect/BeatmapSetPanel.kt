@@ -2,6 +2,7 @@ package com.osudroid.ui.scenes.songselect
 
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.Color3
+import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.ScaleType
@@ -18,17 +19,17 @@ import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Shadow
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.data.wrap
+import com.reco1l.verktex.graphics.BlendMode
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.texture.TextureReference
-import com.reco1l.verktex.ui.animatableColor
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.animate
-import com.reco1l.verktex.ui.animateColor
 import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
@@ -41,7 +42,6 @@ import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.ClickableContainer
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
-import com.reco1l.verktex.ui.container.clickableContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.shape.Box
 import com.reco1l.verktex.ui.shape.box
@@ -51,7 +51,7 @@ import com.reco1l.verktex.ui.text.text
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.random.*
 import com.reco1l.verktex.ui.themed
 
@@ -76,6 +76,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         set(value) {
             if (field != value) {
                 field = value
+                panelsContainer.frontChild = value
 
                 if (beatmapCarrousel.selectedPanel == this) {
                     beatmapCarrousel.onBeatmapSelected?.invoke(value?.beatmapInfo)
@@ -141,6 +142,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     private var buttonGlow = 0f
     private var panelsExpansion = 0f
 
+    private lateinit var content: LinearContainer
     private lateinit var cover: Sprite
 
     // What the cover hides once it's opaque, see setCoverOpaque.
@@ -163,25 +165,24 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         linearContainer {
             orientation = Orientation.Vertical
             width = fill()
-            spacing = 2f.dip
 
-            button = clickableContainer {
+            button = SetButton().apply {
                 width = fill()
                 anchor = Anchor.TopRight
                 origin = Anchor.TopRight
                 onActionLongPress = { beatmapCarrousel.onBeatmapSetLongPress?.invoke(this@BeatmapSetPanel) }
                 onActionUp = { select() }
-                border = Border(1f.dip, themed { palette.accent.alpha(BORDER_ALPHA) })
-                radius = themed { CornerRadius(radius.xl) }
+                radius = CornerRadius(CORNER_RADIUS.dip)
+                shadow = panelShadow(0f)
 
                 // The cover is the button's background, laid out to its size: as a child, the texture's size would
-                // count in the button's own. The surface shows without a cover, and under one fading in.
+                // count in the button's own. The surface shows without a cover, and under one fading in: it's opaque,
+                // the panel covers the edge of the one above.
                 background = Background.Component(Container().apply {
                     coverSurface = box {
                         width = fill()
                         height = fill()
                         color = themed { palette.surfaceRaised }
-                        alpha = 0.5f
                     }
 
                     cover = sprite {
@@ -189,15 +190,14 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         height = fill()
                         scaleType = ScaleType.Crop
                     }
-                })
 
-                coverDim = box {
-                    width = fill()
-                    height = fill()
-                    color = Colors.Black
-                    alpha = COVER_DIM
-                    radius = themed { CornerRadius(radius.xl) }
-                }
+                    coverDim = box {
+                        width = fill()
+                        height = fill()
+                        color = Colors.Black
+                        alpha = COVER_DIM
+                    }
+                })
 
                 // The highlight of a button, over the cover, which hides the button's own background.
                 val highlight = box {
@@ -205,7 +205,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     height = fill()
                     color = themed { palette.accent }
                     alpha = 0f
-                    radius = themed { CornerRadius(radius.xl) }
+                    radius = CornerRadius(CORNER_RADIUS.dip)
                 }
 
                 interaction.onStateChange = { state ->
@@ -218,10 +218,10 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     highlight.fadeTo(target, style.duration, Easing.OutQuint)
                 }
 
-                linearContainer {
+                content = linearContainer {
                     orientation = Orientation.Vertical
                     width = fill()
-                    padding = Padding(10f.dip, 8f.dip)
+                    padding = contentPadding(0f)
                     spacing = 2f.dip
 
                     linearContainer {
@@ -261,15 +261,16 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     }
                 }
             }
+            +button
 
             panelsContainer = linearContainer {
                 orientation = Orientation.Vertical
                 width = fill()
                 height = wrap(0f)
                 alpha = 0f
-                spacing = 2f.dip
-                // The gap below the last difficulty, as the button has below it: it grows with the expansion.
-                padding = Padding(bottom = 2f.dip)
+                spacing = DIFFICULTY_SPACING.dip
+                // The gap below the button, which grows with the expansion.
+                padding = Padding(top = DIFFICULTY_SPACING.dip)
             }
         }
     }
@@ -335,13 +336,17 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         updateTranslation()
     })
 
+    // The border and the shadow of the button, light added over what's behind, and the space that keeps it apart from
+    // its neighbors.
     private val buttonGlowProperty = animatableFloat({ buttonGlow }, {
         buttonGlow = it
-        val accent = Verktex.theme.palette.accent
-        button.shadow = if (it > 0f) Shadow(accent.alpha(GLOW_ALPHA * it), blur = GLOW_BLUR.dip, cutout = true) else Shadow.None
-    })
+        button.border = glowBorder(it)
+        button.shadow = panelShadow(it)
+        content.padding = contentPadding(it)
 
-    private val buttonBorderColorProperty by lazy { animatableColor({ button.border.color }, { button.border = button.border.withColor(it) }) }
+        val margin = (it * (OVERLAP + EXPANDED_GAP)).dip
+        padding = Padding(top = margin, bottom = margin)
+    })
 
     // A fraction of the height of the content, measuring it with a fixed height would limit the panels to that height.
     private val panelsExpansionProperty = animatableFloat({ panelsExpansion }, {
@@ -352,7 +357,6 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
     private val panelsAlphaProperty = animatableFloat({ panelsContainer.alpha }, { panelsContainer.alpha = it })
 
     private fun animateExpansion(expanded: Boolean) {
-        val accent = Verktex.theme.palette.accent
         val target = if (expanded) 1f else 0f
 
         isTransitioning = true
@@ -360,7 +364,6 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         expansion.run {
             animate(buttonExtraWidthProperty, if (expanded) EXPANDED_EXTRA_WIDTH.dip.toPixels() else 0f, EXPANSION_DURATION, Easing.OutQuint)
             animate(buttonGlowProperty, target, EXPANSION_DURATION, Easing.OutQuint)
-            animateColor(buttonBorderColorProperty, accent.alpha(if (expanded) 1f else BORDER_ALPHA), EXPANSION_DURATION, Easing.OutQuint)
             animate(panelsAlphaProperty, target, EXPANSION_DURATION, Easing.OutQuint)
             animate(panelsExpansionProperty, target, EXPANSION_DURATION, Easing.OutQuint).after {
                 isTransitioning = false
@@ -511,11 +514,18 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         panelsExpansionProperty.value = 0f
         buttonExtraWidthProperty.value = 0f
         buttonGlowProperty.value = 0f
-        buttonBorderColorProperty.value = Verktex.theme.palette.accent.alpha(BORDER_ALPHA)
 
         beatmapCarrousel.entrance.onRecycle(this)
     }
 
+
+    // Whole pixels tall, so the panels below it are at whole pixels and their borders are sharp.
+    private class SetButton : ClickableContainer() {
+        override fun onMeasure(parentConstraints: LayoutConstraints, contentConstraints: LayoutConstraints): Vec2 {
+            val size = super.onMeasure(parentConstraints, contentConstraints)
+            return Vec2(size.x, ceil(size.y))
+        }
+    }
 
     companion object {
 
@@ -525,15 +535,65 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
          */
         const val OVERFLOW = 128f
 
+        /**
+         * The radius of the corners of the panels, of the sets and of their difficulties, in dip.
+         */
+        const val CORNER_RADIUS = 14f
+
+        /**
+         * How much the panel of each set covers the one above it, in dip.
+         */
+        const val OVERLAP = 10f
+
+        /**
+         * The space between the expanded set, which overlaps none, and its neighbors, in dip.
+         */
+        const val EXPANDED_GAP = 6f
+
+        // The space between the difficulties of a set, which don't overlap, and above the first one.
+        private const val DIFFICULTY_SPACING = 2f
+
+        // The next panel covers the bottom of a collapsed one, whose content stays out of it.
+        private fun contentPadding(progress: Float) =
+            Padding(left = 10f.dip, top = 8f.dip, right = 10f.dip, bottom = (8f + COVERED_PADDING * (1f - progress)).dip)
+
+        private const val COVERED_PADDING = 6f
+
+        /**
+         * The border of an expanded panel, shown as much as [progress].
+         */
+        fun glowBorder(progress: Float) =
+            if (progress > 0f) Border(1f.dip, Verktex.theme.palette.accent.alpha(progress), BlendMode.Additive) else Border.None
+
+        /**
+         * The shadow of an expanded panel, shown as much as [progress].
+         */
+        fun glowShadow(progress: Float) =
+            if (progress > 0f) Shadow(Verktex.theme.palette.accent.alpha(GLOW_ALPHA * progress), blur = GLOW_BLUR.dip, cutout = true, blendMode = BlendMode.Additive) else Shadow.None
+
+        // The shadow of a set: while collapsed, a small dark one over the panel above, which tells them apart where they
+        // overlap. It fades out before the glow fades in.
+        private fun panelShadow(progress: Float): Shadow {
+            if (progress >= GLOW_START) {
+                return glowShadow((progress - GLOW_START) / (1f - GLOW_START))
+            }
+            val alpha = OVERLAP_SHADOW_ALPHA * (1f - progress / GLOW_START)
+            return Shadow(Color4.Black.alpha(alpha), blur = OVERLAP_SHADOW_BLUR.dip, cutout = true)
+        }
+
         private const val EXPANDED_EXTRA_WIDTH = 48f
-        private const val GLOW_ALPHA = 0.15f
+        private const val GLOW_ALPHA = 0.25f
         private const val GLOW_BLUR = 24f
+        private const val OVERLAP_SHADOW_ALPHA = 0.12f
+        private const val OVERLAP_SHADOW_BLUR = 8f
+
+        // How expanded a panel is when its dark shadow gives its place to the glow.
+        private const val GLOW_START = 0.2f
         private const val EXPANSION_DURATION = 0.25f
         private const val COVER_FADE_DURATION = 0.2f
 
         // How much the black box over the cover darkens it, and the color an opaque cover takes instead.
         private const val COVER_DIM = 0.6f
-        private const val BORDER_ALPHA = 0.3f
         private val COVER_TINT = Color3(1f - COVER_DIM, 1f - COVER_DIM, 1f - COVER_DIM)
 
         /**
