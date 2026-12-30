@@ -460,6 +460,33 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.click { findComponents<IconButton>(editor).getOrNull(1) }
                 expect("it can be redone") { state.editor.canRedo }
             }
+            step("Drag the timeline from an object, then the object") {
+                var before = document()
+                var time = 0.0
+                input.waitUntil {
+                    state.editor.edit { withoutHitObjects(hitObjects.mapTo(HashSet()) { it.id }).addHitObject(20_000.0, Vec2(128f, 128f), EditorHitObject.Circle) }
+                    state.editor.clearSelection()
+                    state.clock.seek(20_000.0)
+                    before = document()
+                    true
+                }
+                timeline()?.let { input.drag(it, Vec2(0.5f, 0.5f), Vec2(0.5f, 0.3f)) }
+                input.wait(0.2f)
+                expect("it went through the beatmap, leaving the object") {
+                    state.clock.time > 20_000.0 && document() === before && state.editor.selection.isEmpty()
+                }
+                input.waitUntil { state.clock.seek(20_000.0); time = document().hitObjects.single().time; true }
+                input.wait(0.2f)
+                timeline()?.let { input.click(it, Vec2(0.5f, 0.5f)) }
+                input.wait(0.2f)
+                expect("a tap selects it") { state.editor.selection.size == 1 && document() === before && state.clock.time == 20_000.0 }
+                // Slow enough for it to be held before the first move.
+                timeline()?.let { input.drag(it, Vec2(0.5f, 0.5f), Vec2(0.5f, 0.7f), 5f) }
+                input.wait(0.2f)
+                expect("held, it's moved") { document().hitObjects.single().time > time && state.clock.time == 20_000.0 }
+                input.waitUntil { state.editor.undo(); state.editor.undo(); true }
+                input.wait(0.2f)
+            }
             step("Select a range on the timeline") {
                 state.isMultiSelecting = true
                 timeline()?.let { input.drag(it, Vec2(0.95f, 0.45f), Vec2(0.95f, 0.8f)) }

@@ -5,6 +5,7 @@ import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.editor.forEachSnap
 import com.osudroid.editor.moveInTime
 import com.osudroid.editor.snapTime
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.dip
@@ -24,8 +25,9 @@ import kotlin.math.round
  * The hit objects around the editor's time, which is at its center, over the ticks of the beats: later below, as a list
  * goes. It's vertical, at a side of the playfield, as what a phone has to spare is width.
  *
- * Dragging it goes through the beatmap, and dragging an object moves those selected in time, or changes how many times a
- * slider repeats or how long a spinner is from their end. A range of objects is selected by dragging while several are
+ * Dragging it goes through the beatmap, from an object too: a dense beatmap leaves no room between them. Holding an object
+ * for a moment picks it up, and dragging it then moves those selected in time, or changes how many times a slider repeats
+ * or how long a spinner is from their end. A range of objects is selected by dragging while several are
  * being selected, with Shift held, or with the right button.
  */
 class EditorTimeline(private val state: EditorState) : Canvas() {
@@ -35,8 +37,11 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         /** Going through the beatmap, from the time [from]. */
         class Scroll(val from: Double) : Drag
 
-        /** Moving the objects selected by the one pressed, [id], starting at [from]. */
-        class Move(val id: Int, val from: Double, val wasSelected: Boolean) : Drag
+        /** The object [id] is pressed, or its end, and isn't picked up yet: see [HOLD_DURATION]. */
+        class Press(val id: Int, val isEnd: Boolean) : Drag
+
+        /** Moving the objects selected by the one held, [id], starting at [from]. */
+        class Move(val id: Int, val from: Double) : Drag
 
         /** Moving the end of the object [id]. */
         class End(val id: Int) : Drag
@@ -51,6 +56,9 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
     private var pointerY = 0f
     private var pressedTime = 0.0
     private var hasMoved = false
+
+    // Seconds since it was pressed.
+    private var heldTime = 0f
 
     private val document: BeatmapDocument
         get() = state.editor.document
@@ -95,6 +103,7 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
                 pointerY = y
                 pressedTime = timeAt(y)
                 hasMoved = false
+                heldTime = 0f
                 dragPointerId = event.pointerId
                 drag = startDrag(y, event.button == PointerEvent.Button.Right)
             }
@@ -111,7 +120,9 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
                 pointerY = y
                 hasMoved = hasMoved || abs(y - pressedY) > pixels(MOVE_THRESHOLD)
                 if (hasMoved) {
-                    continueDrag(drag)
+                    // Moved before it was picked up: it's the timeline that's dragged.
+                    val moved = if (drag is Drag.Press) dragTimeline().also { this.drag = it } else drag
+                    continueDrag(moved)
                 }
                 true
             }
@@ -138,8 +149,7 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         if (!isSecondary && resizable != null) {
             val end = yOf(document.endTimeOf(resizable))
             if (y - end in 0f..pixels(OBJECT_RADIUS + END_HANDLE_WIDTH)) {
-                editor.beginGesture()
-                return Drag.End(resizable.id)
+                return Drag.Press(resizable.id, isEnd = true)
             }
         }
 
@@ -147,27 +157,39 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
             return Drag.Range(pressedTime, if (state.addsToSelection) editor.selection else emptySet())
         }
 
-        val pressed = objectAt(y)
-        if (pressed != null) {
-            val wasSelected = pressed.id in editor.selection
-            if (!wasSelected) {
-                editor.select(if (state.addsToSelection) editor.selection + pressed.id else setOf(pressed.id))
-            }
-            state.selectedAnchor = null
-            editor.beginGesture()
-            return Drag.Move(pressed.id, pressed.time, wasSelected)
-        }
+        return objectAt(y)?.let { Drag.Press(it.id, isEnd = false) } ?: dragTimeline()
+    }
 
-        if (state.addsToSelection) {
-            return Drag.Range(pressedTime, editor.selection)
+    private fun dragTimeline() =
+        if (state.addsToSelection) Drag.Range(pressedTime, state.editor.selection) else Drag.Scroll(state.clock.time)
+
+    // What was held is dragged from where it is now: the beatmap may be playing.
+    private fun pickUp(press: Drag.Press): Drag? {
+        val editor = state.editor
+        val hitObject = document.hitObject(press.id) ?: return null
+
+        pressedY = pointerY
+        pressedTime = timeAt(pointerY)
+        Platform.haptics?.vibrate(PICK_UP_VIBRATION)
+
+        if (press.isEnd) {
+            editor.beginGesture()
+            return Drag.End(press.id)
         }
-        return Drag.Scroll(state.clock.time)
+        if (press.id !in editor.selection) {
+            editor.select(if (state.addsToSelection) editor.selection + press.id else setOf(press.id))
+        }
+        state.selectedAnchor = null
+        editor.beginGesture()
+        return Drag.Move(press.id, hitObject.time)
     }
 
     private fun continueDrag(drag: Drag) {
         val editor = state.editor
 
         when (drag) {
+            is Drag.Press -> Unit
+
             is Drag.Scroll -> state.clock.seek(drag.from - (pointerY - pressedY) / pixelsPerMillisecond)
 
             is Drag.Move -> {
@@ -191,14 +213,13 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
             // A press without dragging goes there.
             is Drag.Scroll -> if (!hasMoved) state.clock.seek(document.snapTime(pressedTime, state.divisor))
 
-            is Drag.Move -> {
-                editor.endGesture()
-                if (!hasMoved && drag.wasSelected) {
-                    if (state.addsToSelection) editor.toggleSelected(drag.id) else editor.select(setOf(drag.id))
-                }
+            // A tap selects it.
+            is Drag.Press -> if (!drag.isEnd) {
+                state.selectedAnchor = null
+                if (state.addsToSelection) editor.toggleSelected(drag.id) else editor.select(setOf(drag.id))
             }
 
-            is Drag.End -> editor.endGesture()
+            is Drag.Move, is Drag.End -> editor.endGesture()
 
             is Drag.Range -> Unit
         }
@@ -238,8 +259,16 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
     override fun onUpdate(clock: FrameClock) {
         super.onUpdate(clock)
 
-        // What's dragged to an edge goes on past it.
         val drag = drag ?: return
+        if (drag is Drag.Press) {
+            heldTime += clock.elapsedFrameTime
+            if (heldTime >= HOLD_DURATION) {
+                this.drag = pickUp(drag)
+            }
+            return
+        }
+
+        // What's dragged to an edge goes on past it.
         if (!hasMoved || drag is Drag.Scroll) {
             return
         }
@@ -275,6 +304,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         for (i in shown.indices.reversed()) {
             drawObject(renderer, shown[i])
         }
+        // Over the others and bigger while it's held, as the finger covers it.
+        (drag as? Drag.Move)?.let { document.hitObject(it.id) }?.let { drawObject(renderer, it, PICKED_UP_SCALE) }
 
         val center = bounds.height / 2
         renderer.drawRect(0f, center - pixels(1f), bounds.width, pixels(2f), theme.resolved.palette.accent)
@@ -337,8 +368,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         }
     }
 
-    private fun drawObject(renderer: Renderer, hitObject: EditorHitObject) {
-        val radius = pixels(OBJECT_RADIUS)
+    private fun drawObject(renderer: Renderer, hitObject: EditorHitObject, scale: Float = 1f) {
+        val radius = pixels(OBJECT_RADIUS) * scale
         val centerX = bounds.width / 2
         val color = state.objects[hitObject.id]?.comboColor ?: Color4.White
         val isSelected = hitObject.id in state.editor.selection
@@ -384,6 +415,12 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         private const val OBJECT_RADIUS = 13f
         private const val END_HANDLE_WIDTH = 14f
         private const val MOVE_THRESHOLD = 5f
+
+        // How long an object is held to pick it up, in seconds: long enough to tell a drag through the beatmap from it.
+        private const val HOLD_DURATION = 0.25f
+        private const val PICK_UP_VIBRATION = 15L
+        private const val PICKED_UP_SCALE = 1.35f
+
         private const val MIN_TICK_DISTANCE = 5f
 
         private const val EDGE_WIDTH = 40f

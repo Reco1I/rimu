@@ -63,7 +63,7 @@ saving it, a score or a replay, and comes back to the same time once it ends or 
 |---|---|
 | Playfield | Drag an object to move it, an empty place to select a box, an anchor or the dot between two to change a slider. The right button deletes, or ends the slider being drawn. |
 | Slider tool | Each tap adds a point; the last one again, Enter or Done ends it. |
-| Timeline | Drag to go through the beatmap, tap to go there, drag an object to move the selection in time, or the end of the one selected to repeat it or make it longer. The select toggle, Shift or the right button select a range. |
+| Timeline | Drag to go through the beatmap, also from an object, tap to go there or to select an object. Hold an object for a moment, then drag it, to move the selection in time, or the end of the one selected to repeat it or make it longer. The select toggle, Shift or the right button select a range. |
 | Wheel | Steps through the beat's parts; with Ctrl on the timeline, zooms. |
 | Space, arrows, Home, End | Play or pause, step, start, end. |
 | 1 to 4 | Select, circle, slider, spinner. |
