@@ -7,11 +7,11 @@ import com.osudroid.ui.OsuColors
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
-import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
-import com.reco1l.verktex.data.Shadow
+import com.reco1l.verktex.data.LayoutConstraints
+import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.math.ColorInterpolation
@@ -22,10 +22,8 @@ import com.reco1l.verktex.graphics.Renderer
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.InteractionState
 import com.reco1l.verktex.ui.StateHighlight
-import com.reco1l.verktex.ui.animatableColor
 import com.reco1l.verktex.ui.animatableFloat
 import com.reco1l.verktex.ui.animate
-import com.reco1l.verktex.ui.animateColor
 import com.reco1l.verktex.ui.container.ClickableContainer
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
@@ -34,6 +32,7 @@ import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transitionSlot
 import com.reco1l.verktex.ui.transformSequence
+import kotlin.math.ceil
 
 @Suppress("LeakingThis")
 open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: BeatmapInfo) : ClickableContainer() {
@@ -70,13 +69,12 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         width = fill()
         anchor = Anchor.TopRight
         origin = Anchor.TopRight
-        radius = themed { CornerRadius(radius.xl) }
+        radius = CornerRadius(BeatmapSetPanel.CORNER_RADIUS.dip)
         background = Background.Color(themed {
             // Black as the badge's for the highest ratings, whose color is the text's alone.
             val color = if (OsuColors.isStarRatingBlack(rating)) Colors.Black else ColorInterpolation.colorAt(RATING_TINT, palette.surface, ratingColor, 0f, 1f)
             color.alpha(0.6f)
         })
-        border = Border(1f.dip, themed { palette.accent.alpha(0.3f) })
 
         linearContainer {
             orientation = LinearContainer.Orientation.Horizontal
@@ -145,8 +143,8 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
     private val glowProperty = animatableFloat({ glow }, {
         glow = it
-        val accent = Verktex.theme.palette.accent
-        shadow = if (it > 0f) Shadow(accent.alpha(GLOW_ALPHA * it), blur = GLOW_BLUR.dip, cutout = true) else Shadow.None
+        border = BeatmapSetPanel.glowBorder(it)
+        shadow = BeatmapSetPanel.glowShadow(it)
     })
 
     private val entranceOffsetProperty = animatableFloat({ entranceOffset }, {
@@ -154,16 +152,18 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         updateTranslation()
     })
 
-    private val borderColorProperty = animatableColor({ border.color }, { border = border.withColor(it) })
-
     private fun animateExpansion(expanded: Boolean) {
-        val accent = Verktex.theme.palette.accent
-
         expansion.run {
-            animateColor(borderColorProperty, accent.alpha(if (expanded) 1f else 0.3f), EXPANSION_DURATION, Easing.OutQuint)
             animate(extraWidthProperty, if (expanded) EXPANDED_EXTRA_WIDTH.dip.toPixels() else 0f, EXPANSION_DURATION, Easing.OutQuint)
             animate(glowProperty, if (expanded) 1f else 0f, EXPANSION_DURATION, Easing.OutQuint)
         }
+    }
+
+
+    // Whole pixels tall, as the button of the set, so the border of an expanded panel is sharp.
+    override fun onMeasure(parentConstraints: LayoutConstraints, contentConstraints: LayoutConstraints): Vec2 {
+        val size = super.onMeasure(parentConstraints, contentConstraints)
+        return Vec2(size.x, ceil(size.y))
     }
 
 
@@ -201,8 +201,6 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         // How much of the star rating's color the background takes, in linear light: it looks like more.
         const val RATING_TINT = 0.05f
 
-        const val GLOW_ALPHA = 0.15f
-        const val GLOW_BLUR = 24f
         const val EXPANSION_DURATION = 0.25f
         const val ENTRANCE_DISTANCE = 96f
         const val ENTRANCE_FADE_DURATION = 0.2f

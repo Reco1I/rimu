@@ -10,6 +10,7 @@ import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.math.Spring
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Component
@@ -38,6 +39,7 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         set(value) {
             if (field != value) {
                 field = value
+                componentWrapper.frontChild = value
 
                 boundComponents.values.forEach { panel ->
                     if (panel != value) {
@@ -75,13 +77,7 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     // Where the selected panel is centered, from the last layout: NaN until it was laid out.
     private var autoScrollTarget = Float.NaN
 
-    // The auto scroll is a critically damped spring, it speeds up and slows down smoothly instead
-    // of jumping at the start.
-    private var autoScrollVelocity = 0f
-
-    // The scroll position is whole pixels, the spring keeps the fractions or the rounding would make
-    // it oscillate around the target.
-    private var autoScrollPosition = 0f
+    private val autoScrollSpring = Spring(AUTO_SCROLL_STIFFNESS)
 
     /**
      * How far the panels are moved past the right edge of the carrousel, covering the safe area on
@@ -102,17 +98,13 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     private var anchorItem: BeatmapSetModel? = null
     private var anchorPosition = 0f
 
-    // The scroll position is whole pixels, the rest is applied in the next frames.
-    private var anchorRemainder = 0f
-
-
     init {
         scrollAxes = Axis.Y
         width = fill()
         height = fill()
         anchor = Anchor.TopRight
         origin = Anchor.TopRight
-        spacing = (-2f).px
+        spacing = (-BeatmapSetPanel.OVERLAP).dip
 
         componentWrapper.padding = Padding(0f.px, 200f.px)
 
@@ -171,8 +163,7 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
      */
     fun scrollToSelectedPanel(instant: Boolean) {
         if (autoScroll == AutoScroll.None) {
-            autoScrollVelocity = 0f
-            autoScrollPosition = scrollY
+            autoScrollSpring.velocity = 0f
         }
         autoScroll = if (instant) AutoScroll.Instant else AutoScroll.Animated
         autoScrollTarget = Float.NaN
@@ -209,13 +200,14 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         }
 
         // Laid out just now: the content's size and the panels' places are current.
-        autoScrollTarget = (scrollY + centerYOf(target) - bounds.height / 2f).coerceIn(0f, maxScrollY)
+        // A whole pixel, where borders and text are sharp: the half ones centering gives always go down, so the target
+        // doesn't flicker between two.
+        autoScrollTarget = floor(scrollY + centerYOf(target) - bounds.height / 2f + 0.25f).coerceIn(0f, maxScrollY)
 
         if (autoScroll == AutoScroll.Instant) {
             val previous = scrollY
             scrollY = autoScrollTarget
-            autoScrollPosition = scrollY
-            autoScrollVelocity = 0f
+            autoScrollSpring.velocity = 0f
 
             // Placed at the new scroll position in this frame, not the next.
             if (scrollY != previous) {
@@ -238,13 +230,7 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         }
 
         if (item === anchorItem) {
-            autoScrollPosition += position - anchorPosition
-
-            val target = scrollY + position - anchorPosition + anchorRemainder
-            scrollY = target
-            anchorRemainder = target - scrollY
-        } else {
-            anchorRemainder = 0f
+            scrollY += position - anchorPosition
         }
 
         anchorItem = item
@@ -258,21 +244,14 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
         val targetY = autoScrollTarget
 
         if (autoScroll == AutoScroll.Animated && panel != null && !targetY.isNaN()) {
-            val difference = targetY - autoScrollPosition
+            autoScrollSpring.position = scrollY
+            autoScrollSpring.advance(targetY, clock.elapsedFrameTime)
 
-            // Long frames would make the spring overshoot.
-            val deltaTime = clock.elapsedFrameTime.coerceAtMost(1f / 30f)
-
-            if (abs(difference) > 0.5f || abs(autoScrollVelocity) > 5f) {
-                val acceleration = AUTO_SCROLL_STIFFNESS * AUTO_SCROLL_STIFFNESS * difference - 2f * AUTO_SCROLL_STIFFNESS * autoScrollVelocity
-                autoScrollVelocity += acceleration * deltaTime
-                autoScrollPosition += autoScrollVelocity * deltaTime
-
-                scrollY = autoScrollPosition
+            if (!autoScrollSpring.isAtRest(targetY, distance = 0.25f, speed = 5f)) {
+                scrollY = autoScrollSpring.position
             } else {
                 scrollY = targetY
-                autoScrollPosition = targetY
-                autoScrollVelocity = 0f
+                autoScrollSpring.velocity = 0f
 
                 // The difficulties of a set expanding still move the target.
                 if (!panel.isExpanding) {
