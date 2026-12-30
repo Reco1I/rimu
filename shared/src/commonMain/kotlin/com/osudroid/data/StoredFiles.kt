@@ -133,6 +133,12 @@ abstract class IStoredFilesDAO {
     @Query("DELETE FROM BeatmapInfo WHERE setDirectory = :directory")
     abstract suspend fun deleteBeatmaps(directory: String)
 
+    @Query("DELETE FROM BeatmapSetFile WHERE setDirectory = :directory AND filenameLower = :filenameLower")
+    abstract suspend fun deleteBeatmapSetFile(directory: String, filenameLower: String)
+
+    @Query("DELETE FROM BeatmapInfo WHERE setDirectory = :directory AND filename = :filename")
+    abstract suspend fun deleteBeatmapRow(directory: String, filename: String)
+
     /**
      * Adds a beatmap set with its files and beatmaps, replacing the one of the same directory.
      */
@@ -152,6 +158,17 @@ abstract class IStoredFilesDAO {
         insertBeatmapSet(set)
         insertBeatmapSetFiles(listOf(file))
         insertBeatmaps(listOf(beatmap))
+    }
+
+    /**
+     * Deletes a beatmap of a set and its [file], `null` if the set doesn't have it: [set] has the hash of its contents
+     * without it, `null` if it isn't stored.
+     */
+    @Transaction
+    open suspend fun deleteBeatmap(set: StoredBeatmapSet?, file: BeatmapSetFile?, beatmap: BeatmapInfo) {
+        set?.let { insertBeatmapSet(it) }
+        file?.let { deleteBeatmapSetFile(it.setDirectory, it.filenameLower) }
+        deleteBeatmapRow(beatmap.setDirectory, beatmap.filename)
     }
 
     /**

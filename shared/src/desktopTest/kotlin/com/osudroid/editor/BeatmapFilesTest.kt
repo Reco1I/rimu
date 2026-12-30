@@ -107,6 +107,36 @@ class BeatmapFilesTest {
     }
 
     @Test
+    fun `Deleting a difficulty leaves the rest of its set, and deleting the last one deletes the set`() = runBlocking {
+        val original = import()
+        val copy = BeatmapFiles.saveCopy(BeatmapFiles.load(original).asCopy("Mine"), original)
+        val originalFile = File(original.path)
+
+        LibraryManager.deleteBeatmap(original)
+
+        assertEquals(listOf(copy), beatmaps())
+        assertEquals("", original.path)
+        assertFalse(originalFile.exists())
+        assertEquals("audio", File(copy.audioPath).readText())
+        assertTrue(BeatmapFiles.load(copy).isMadeByEditor)
+
+        // The database and its files too.
+        LibraryManager.loadFromDatabase()
+        LibraryFiles.load()
+        assertEquals(listOf(copy), beatmaps())
+        assertEquals("", original.path)
+
+        // Importing the set again brings it back.
+        import()
+        assertEquals(setOf("normal.osu", copy.filename), beatmaps().map { it.filename }.toSet())
+
+        val audio = File(copy.audioPath)
+        beatmaps().toList().forEach { LibraryManager.deleteBeatmap(it) }
+        assertTrue(LibraryManager.getLibrary().isEmpty())
+        assertFalse(audio.exists())
+    }
+
+    @Test
     fun `Breaks are cut around the objects placed in them`() {
         fun breaks(vararg times: Double): List<String> {
             var document = BeatmapDocument.decode("osu file format v14\n\n[Events]\n0,0,\"bg.jpg\"\n2,1000,5000\n\n[TimingPoints]\n0,500\n\n[HitObjects]\n0,0,500,1,0\n")

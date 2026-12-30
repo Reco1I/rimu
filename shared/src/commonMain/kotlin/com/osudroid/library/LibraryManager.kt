@@ -95,6 +95,19 @@ object LibraryManager : MusicService.Playlist {
         LibraryImport.cleanUpStore()
     }
 
+    /**
+     * Deletes a beatmap from its set, or the whole set when it's its only one. Its scores are kept, as a deleted
+     * set's are.
+     */
+    suspend fun deleteBeatmap(beatmap: BeatmapInfo) {
+        if (!StoreImporter.removeBeatmap(beatmap)) {
+            library.find { it.directory == beatmap.setDirectory }?.let { deleteBeatmapSet(it) }
+            return
+        }
+        BeatmapCache.invalidate(beatmap)
+        LibraryImport.cleanUpStore()
+    }
+
 
     @JvmStatic
     fun getLibrary(): List<BeatmapSetInfo> {

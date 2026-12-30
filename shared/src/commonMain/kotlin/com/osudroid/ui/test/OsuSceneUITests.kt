@@ -305,6 +305,35 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.wait(1f)
                 input.press(KeyboardEvent.Key.Escape)
             }
+            // The first set with several difficulties.
+            var set = -1
+            var beatmapCount = 0
+            // The hardest one left, known before: the ratings of the selected ones are calculated again.
+            var closest: BeatmapInfo? = null
+            step("Select the hardest difficulty of a set with several") {
+                set = carrousel()?.data?.indexOfFirst { it.beatmapSetInfo.count > 2 } ?: -1
+                beatmapCount = carrousel()?.data?.getOrNull(set)?.beatmapSetInfo?.count ?: 0
+                closest = carrousel()?.data?.getOrNull(set)?.beatmapSetInfo?.beatmaps?.sortedByDescending { it.getStarRating() }?.getOrNull(1)
+                input.click { setPanel(set)?.button }
+                input.wait(1f)
+                input.click { beatmapPanel(set, -1) }
+            }
+            step("Delete it") {
+                input.longPress(beatmapPanel(set, -1) ?: return@step log("The set isn't expanded"))
+                input.wait(0.5f)
+                input.click { findComponent<TextButton>(Verktex.overlayHost ?: songSelect) { it.text.toString() == Res.string.beatmap_delete_difficulty.toString() } }
+                input.wait(1f)
+                input.click { findComponent<ConfirmDialog>(Verktex.overlayHost ?: songSelect)?.let { dialog -> findComponent<TextButton>(dialog) { it.text.toString() == "Yes" } } }
+                input.wait(1f)
+            }
+            step("Check the hardest one left is selected") {
+                val left = carrousel()?.data?.getOrNull(set)?.beatmapSetInfo
+                val isRight = left?.count == beatmapCount - 1 && closest?.let { BeatmapSelection.beatmap?.isSameFile(it) } == true
+                log(if (isRight) "OK: it's gone, the closest one is selected" else "Input failed: ${left?.count} of $beatmapCount, ${BeatmapSelection.beatmap?.version} selected")
+                // Back to the sets the next steps use.
+                carrousel()?.let { input.scroll(it, 30f) }
+                input.wait(1f)
+            }
             step("Update a set") {
                 val outdated = findComponent<BeatmapSetPanel>(songSelect) { findComponent<BeatmapSetStatusBadges>(it)?.status?.hasUpdate == true }
                 input.longPress(outdated?.button ?: return@step log("No set has an update"))
@@ -360,7 +389,10 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.wait(0.3f)
                 input.click { findComponent<TextInput>(songSelect) }
             }
-            step("Select the first set") { input.click { setPanel(0)?.button } }
+            step("Select the first set") {
+                // Its center can be past the edge of the screen, at the ends of the curve.
+                input.click(Vec2(0.2f, 0.5f)) { setPanel(0)?.button }
+            }
             step("Play its first beatmap") {
                 // Pressing the beatmap selected confirms it.
                 input.click { beatmapPanel(0, 0) }

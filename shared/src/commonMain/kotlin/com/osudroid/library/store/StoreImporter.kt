@@ -198,6 +198,35 @@ object StoreImporter {
         }
     }
 
+    /**
+     * Takes [beatmap] out of its beatmap set, in the database and the library. Its file stays in the store until it's
+     * cleaned up, and what the set's other beatmaps may use stays in the set.
+     *
+     * @return Whether it was, false if it's the only beatmap of its set, which is left as it is.
+     */
+    internal suspend fun removeBeatmap(beatmap: BeatmapInfo): Boolean = recordMutex.withLock {
+        val table = DatabaseManager.storedFilesTable
+        val directory = beatmap.setDirectory
+
+        val current = LibraryManager.getLibrary().find { it.directory == directory } ?: return@withLock false
+        val beatmaps = current.beatmaps.filter { !it.isSameFile(beatmap) }
+        if (beatmaps.isEmpty()) {
+            return@withLock false
+        }
+
+        // The UI test browsers' sets have no files in the store.
+        val set = table.getBeatmapSet(directory)
+        val (removed, files) = table.getBeatmapSetFiles(directory)
+            .partition { it.filenameLower == StoryboardFiles.normalize(beatmap.filename) }
+
+        table.deleteBeatmap(set?.copy(contentHash = contentHash(files)), removed.firstOrNull(), beatmap)
+        if (set != null) {
+            LibraryFiles.setBeatmapSetFiles(directory, files)
+        }
+        LibraryManager.addBeatmapSet(current.copy(beatmaps = beatmaps))
+        true
+    }
+
     // The .osu files of a set that the game's editor made, see BeatmapDocument.isMadeByEditor.
     private suspend fun editedBeatmaps(directory: String): List<BeatmapSetFile> =
         DatabaseManager.storedFilesTable.getBeatmapSetFiles(directory).filter { file ->

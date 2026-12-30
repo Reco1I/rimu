@@ -65,6 +65,7 @@ import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.transformSequence
 import com.reco1l.verktex.ui.transitionSlot
+import kotlin.math.abs
 import kotlinx.coroutines.*
 import okio.IOException
 import kotlin.coroutines.cancellation.CancellationException
@@ -599,8 +600,38 @@ class SongSelect : Scene() {
                     EditorScene.open(panel.beatmapInfo) { hasSaved -> if (hasSaved) loadBeatmaps() }
                 }
             }
+
+            addButton {
+                text = Res.string.beatmap_delete_difficulty
+                leadingIcon = faSolidIcon(FAIcon.Trash)
+                color = Color3("#FFBFBF")
+                onActionUp = {
+                    confirmDeletion(panel.beatmapInfo)
+                    this@dropdown.hide()
+                }
+            }
             show()
         }
+    }
+
+    private fun confirmDeletion(beatmap: BeatmapInfo) {
+        // The filter may hide the others, the library has them all.
+        val beatmaps = LibraryManager.getLibrary().find { it.directory == beatmap.setDirectory }?.beatmaps.orEmpty()
+        val isLast = beatmaps.size == 1
+        // As the ones it's compared with have it: the selected beatmap's is calculated again, see onBeatmapSelected.
+        val starRating = (beatmaps.find { it.isSameFile(beatmap) } ?: beatmap).getStarRating()
+        val message = if (isLast) Res.string.beatmap_delete_last_difficulty_message else Res.string.beatmap_delete_difficulty_message
+
+        ConfirmDialog().apply {
+            title = Res.string.beatmap_delete_difficulty
+            text = message.format(beatmap.version, beatmap.titleText)
+            onConfirm = {
+                OsuGame.scope.launch {
+                    LibraryManager.deleteBeatmap(beatmap)
+                    withContext(UpdateDispatcher) { onBeatmapDeleted(beatmap, starRating) }
+                }
+            }
+        }.show()
     }
 
     private fun confirmUpdate(setId: Long, directory: String, title: String) {
@@ -624,6 +655,24 @@ class SongSelect : Scene() {
 
         if (BeatmapSelection.beatmap?.setDirectory == directory) {
             onBeatmapSelected(null)
+        }
+        applyFilter()
+    }
+
+    /**
+     * Removes a difficulty from its set in the list after it was deleted. If it was selected, the one closest to it in
+     * difficulty is instead.
+     */
+    private fun onBeatmapDeleted(beatmap: BeatmapInfo, starRating: Float) {
+        val set = LibraryManager.getLibrary().find { it.directory == beatmap.setDirectory }
+        if (set == null) {
+            onBeatmapSetDeleted(beatmap.setDirectory)
+            return
+        }
+        beatmapSets = beatmapSets.map { if (it.directory == set.directory) set else it }
+
+        if (BeatmapSelection.beatmap?.isSameFile(beatmap) == true) {
+            onBeatmapSelected(set.beatmaps.minByOrNull { abs(it.getStarRating() - starRating) })
         }
         applyFilter()
     }
