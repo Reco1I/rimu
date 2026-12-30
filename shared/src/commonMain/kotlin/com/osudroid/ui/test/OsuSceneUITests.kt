@@ -355,6 +355,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 val card = ScoreSubmissionCard(1234, 98_000_000, 0.97f, 4321f)
                 results { it.showSubmission(card) }
                 step("Submitted") { card.show(52, 1201, 98_845_210, 0.9712f, 4352f) }
+                step("Submitted, long values") { card.show(12_345, 123_456, 12_398_845_210, 0.9412f, 4321f, isPPPending = true) }
             }
 
             subsection("Multiplayer") {

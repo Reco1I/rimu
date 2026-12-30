@@ -7,7 +7,9 @@ import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.ui.FAIcon
+import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
+import com.reco1l.verktex.ui.container.container
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.loadingIndicator
 import com.reco1l.verktex.ui.text.Text
@@ -31,7 +33,7 @@ class ScoreSubmissionCard(
 
     private var status: LinearContainer
     private lateinit var statusText: Text
-    private var tiles: LinearContainer
+    private var ranking: LinearContainer
 
     init {
         status = linearContainer {
@@ -53,9 +55,10 @@ class ScoreSubmissionCard(
             }
         }
 
-        tiles = linearContainer {
+        ranking = linearContainer {
+            orientation = Orientation.Vertical
             width = fill()
-            spacing = 8f.dip
+            spacing = 12f.dip
             isVisible = false
         }
     }
@@ -72,53 +75,70 @@ class ScoreSubmissionCard(
 
     private fun showRanking(newMapRank: Long, newOverallRank: Long, newScore: Long, newAccuracy: Float, newPP: Float, isPPPending: Boolean) {
         status.isVisible = false
-        tiles.isVisible = true
-        tiles.clearChildren()
+        ranking.isVisible = true
+        ranking.clearChildren()
 
-        // The map rank is gold when the score beats the player's best on the beatmap.
-        tiles += tile(string.results_map_rank, "#${formatString("%,d", newMapRank)}", null, if (newScore > score) Color3("#FFCC22") else null)
+        ranking.linearContainer {
+            width = fill()
+            spacing = 8f.dip
 
-        tiles += tile(
-            string.results_overall_rank,
-            "#${formatString("%,d", newOverallRank)}",
-            when {
-                newOverallRank < overallRank -> "+${formatString("%,d", overallRank - newOverallRank)}"
-                newOverallRank > overallRank -> "-${formatString("%,d", newOverallRank - overallRank)}"
-                else -> null
-            },
-            null,
-            isGain = newOverallRank < overallRank
-        )
+            resultsTile(string.results_map_rank, "#${formatString("%,d", newMapRank)}") {
+                // As tall as the other, which may show a change.
+                height = fill()
 
-        tiles += tile(
-            string.results_accuracy,
-            formatString("%.2f%%", newAccuracy * 100f),
-            if (abs(newAccuracy - accuracy) < 0.0001f) null else formatString("%+.2f%%", (newAccuracy - accuracy) * 100f),
-            null,
-            isGain = newAccuracy > accuracy
-        )
+                // Gold when the score beats the player's best on the beatmap.
+                if (newScore > score) {
+                    valueText.color = Color3("#FFCC22")
+                }
+            }
 
-        tiles += tile(
-            string.results_ranked_score,
-            formatString("%,d", newScore),
-            if (newScore == score) null else (if (newScore > score) "+" else "-") + formatString("%,d", abs(newScore - score)),
-            null,
-            isGain = newScore > score
-        )
+            resultsTile(string.results_overall_rank, "#${formatString("%,d", newOverallRank)}") {
+                height = fill()
 
-        // Only significant changes of pp are shown.
-        tiles += tile(
-            string.results_performance,
-            formatString("%.0fpp", round(newPP)),
-            when {
-                isPPPending -> "Pending"
-                round(newPP) - round(pp) < 1 -> null
-                else -> formatString("+%.0fpp", round(newPP) - round(pp))
-            },
-            null,
-            isGain = !isPPPending,
-            isNeutral = isPPPending
-        )
+                if (newOverallRank != overallRank) {
+                    val isGain = newOverallRank < overallRank
+
+                    text {
+                        text = (if (isGain) "+" else "-") + formatString("%,d", abs(newOverallRank - overallRank))
+                        fontSettings = themed { typography.smallCaption }
+                        color = if (isGain) GAIN else LOSS
+                    }
+                }
+            }
+        }
+
+        // In rows of the whole width, as the values are too long for tiles side by side on a phone.
+        ranking.linearContainer {
+            orientation = Orientation.Vertical
+            width = fill()
+            spacing = 6f.dip
+
+            rankingRow(
+                string.results_ranked_score,
+                formatString("%,d", newScore),
+                if (newScore == score) null else (if (newScore > score) "+" else "-") + formatString("%,d", abs(newScore - score)),
+                if (newScore > score) GAIN else LOSS
+            )
+
+            rankingRow(
+                string.results_accuracy,
+                formatString("%.2f%%", newAccuracy * 100f),
+                if (abs(newAccuracy - accuracy) < 0.0001f) null else formatString("%+.2f%%", (newAccuracy - accuracy) * 100f),
+                if (newAccuracy > accuracy) GAIN else LOSS
+            )
+
+            // Only significant changes of pp are shown.
+            rankingRow(
+                string.results_performance,
+                formatString("%.0fpp", round(newPP)),
+                when {
+                    isPPPending -> "Pending"
+                    round(newPP) - round(pp) < 1 -> null
+                    else -> formatString("+%.0fpp", round(newPP) - round(pp))
+                },
+                if (isPPPending) null else GAIN
+            )
+        }
     }
 
     fun setFail() {
@@ -127,30 +147,60 @@ class ScoreSubmissionCard(
 
     private fun showFailure() {
         status.isVisible = true
-        tiles.isVisible = false
+        ranking.isVisible = false
         status.forEach { if (it !is Text) it.isVisible = false }
         statusText.text = string.results_submission_failed
-        statusText.color = Color3("#ED1121")
+        statusText.color = LOSS
     }
 
-    private fun tile(label: CharSequence, value: String, change: String?, valueColor: Color3?, isGain: Boolean = false, isNeutral: Boolean = false) =
-        ResultsTile(label, value).apply {
-            valueText.fontSettings = themed { typography.h3 }
+    /**
+     * A row with a [label] at its left and, at its right, the [value] with its [change] before it, in
+     * [changeColor] or the theme's secondary color.
+     */
+    private fun Container.rankingRow(label: CharSequence, value: String, change: String?, changeColor: Color3?) = linearContainer {
+        width = fill()
+        spacing = 8f.dip
 
-            if (valueColor != null) {
-                valueText.color = valueColor
-            }
+        text {
+            anchor = Anchor.CenterLeft
+            origin = Anchor.CenterLeft
+            text = label
+            fontSettings = themed { typography.smallCaption }
+            color = themed { palette.accent }
+            alpha = 0.65f
+        }
 
-            if (change != null) {
-                +Text().apply {
-                    text = change
-                    fontSettings = themed { typography.smallCaption }
-                    if (isNeutral) {
-                        color = themed { palette.contentSecondary }
-                    } else {
-                        color = if (isGain) Color3("#88DA20") else Color3("#ED1121")
-                    }
+        // Pushes the values to the right.
+        container { width = fill() }
+
+        if (change != null) {
+            text {
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+                text = change
+                fontSettings = themed { typography.smallCaption }
+                wrapText = false
+
+                if (changeColor != null) {
+                    color = changeColor
+                } else {
+                    color = themed { palette.contentSecondary }
                 }
             }
         }
+
+        text {
+            anchor = Anchor.CenterLeft
+            origin = Anchor.CenterLeft
+            text = value
+            fontSettings = themed { typography.body }
+            color = themed { palette.accent }
+            wrapText = false
+        }
+    }
+
+    private companion object {
+        val GAIN = Color3("#88DA20")
+        val LOSS = Color3("#ED1121")
+    }
 }
