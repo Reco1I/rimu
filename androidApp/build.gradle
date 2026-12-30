@@ -1,17 +1,19 @@
-def getReleaseVersionCode() {
-    def versionCode = (int) (new Date().getTime() / 1000)
-    println('versionCode: ' + versionCode)
-    return versionCode
+import org.gradle.api.provider.ValueSource
+import org.gradle.api.provider.ValueSourceParameters
+
+// The version is the time of the build. It's read as the build runs (see androidComponents below), never while
+// configuring: the configuration cache would keep it for the next builds, and Android refuses to install an APK
+// with a lower version code than the installed one's.
+abstract class BuildTime implements ValueSource<Long, ValueSourceParameters.None> {
+    @Override
+    Long obtain() {
+        return System.currentTimeMillis()
+    }
 }
 
-def getReleaseVersionName() {
-    def subVersion = '0'
-    def versionName = new Date().format('yyyy.Mdd') + '.' + subVersion
-    println('versionName: ' + versionName)
-    return versionName
-}
-
-def releaseVersionName = getReleaseVersionName()
+def buildTime = providers.of(BuildTime) {}
+def releaseVersionCode = buildTime.map { (int) (it / 1000) }
+def releaseVersionName = buildTime.map { new Date(it).format('yyyy.Mdd') + '.0' }
 
 def localProperties = new Properties()
 def localPropertiesFile = new File(rootDir.getAbsolutePath(), 'local.properties')
@@ -38,8 +40,6 @@ android {
         manifestPlaceholders = [uiTestsEnabled: "false", profileable: "false", cleartext: "false"]
         minSdk = 24
         targetSdk = 29
-        versionCode = getReleaseVersionCode()
-        versionName = releaseVersionName
         multiDexEnabled = true
         ndk {
             abiFilters += ['x86', 'x86_64', 'armeabi-v7a', 'arm64-v8a']
@@ -122,12 +122,15 @@ kotlin {
     }
 }
 
-// The APKs are named rimu-<version>-<build type>.apk. The variant API has no public way to
+// The version of every variant, and its APK's name. The APKs are named rimu-<version>-<build type>.apk. The variant API has no public way to
 // name them: outputFileName is a property of its implementation (VariantOutputImpl).
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.outputs.each { output ->
-            output.outputFileName.set("rimu-${releaseVersionName}-${variant.buildType}.apk")
+            def buildType = variant.buildType
+            output.versionCode.set(releaseVersionCode)
+            output.versionName.set(releaseVersionName)
+            output.outputFileName.set(releaseVersionName.map { "rimu-${it}-${buildType}.apk".toString() })
         }
     }
 }
