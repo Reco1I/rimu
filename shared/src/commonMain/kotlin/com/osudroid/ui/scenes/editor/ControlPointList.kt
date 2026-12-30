@@ -5,6 +5,7 @@ import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.EditorTimingPoint
 import com.osudroid.resources.Res.string
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
@@ -37,6 +38,8 @@ class ControlPointList(private val state: EditorState) : LinearContainer() {
         width = fill()
         height = fill()
         spacing = 4f.dip
+        // Rows scrolled past stay a while before they're recycled, over the buttons above.
+        clipping = ClipMode.Bounds
         onCreateComponent = { Row() }
     }
 
