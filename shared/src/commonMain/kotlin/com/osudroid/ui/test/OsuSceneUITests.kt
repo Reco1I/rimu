@@ -61,6 +61,8 @@ import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.osudroid.ui.scenes.mainmenu.RhythmManager
 import com.reco1l.verktex.ui.text.text
+import com.osudroid.ui.game.GameplayPlayfield
+import com.osudroid.editor.addHitObject
 import com.osudroid.editor.BeatmapFiles
 import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.ui.scenes.editor.BeatmapDetailsDialog
@@ -379,6 +381,13 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             fun playfield() = findComponent<EditorPlayfield>(editor)
             fun timeline() = findComponent<EditorTimeline>(editor)
             fun tool(index: Int) = findComponent<EditorToolPanel>(editor)?.let { findComponents<Button>(it).getOrNull(index) }
+            // Where in the editor's playfield a point of the osu!pixels is.
+            fun inPlayfield(point: Vec2): Vec2 {
+                val shown = playfield()!!
+                val scene = findComponent<GameplayPlayfield>(shown)!!.toScene(point.x, point.y)
+                val local = shown.toLocalSpaceFromScene(scene.x, scene.y)
+                return Vec2(local.x / shown.bounds.width, local.y / shown.bounds.height)
+            }
             // The checks of the steps, which show in the log.
             fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
 
@@ -465,6 +474,31 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                     true
                 }
                 expect("they were added") { document().hitObjects.size == count + state.editor.selection.size }
+            }
+            step("Stack two circles") {
+                var ids = emptyList<Int>()
+                input.waitUntil {
+                    state.editor.edit { withoutHitObjects(hitObjects.mapTo(HashSet()) { it.id }) }
+                    val first = document().nextId
+                    state.editor.edit { addHitObject(20_000.0, Vec2(128f, 128f), EditorHitObject.Circle).addHitObject(20_300.0, Vec2(128f, 128f), EditorHitObject.Circle) }
+                    ids = listOf(first, first + 1)
+                    state.editor.clearSelection()
+                    state.clock.seek(19_900.0)
+                    true
+                }
+                input.wait(1f)
+                expect("the first is shown away from its position, which stays on the grid") {
+                    val hitObject = document().hitObject(ids[0])!!
+                    state.stackOffsetOf(ids[0]).length > 0f && hitObject.position == Vec2(128f, 128f) && state.stackOffsetOf(ids[1]).length == 0f
+                }
+                playfield()?.let { input.drag(it, inPlayfield(Vec2(128f, 128f)), inPlayfield(Vec2(256f, 192f))) }
+                input.wait(1f)
+                expect("it moved on the grid, and neither is stacked") {
+                    document().hitObject(ids[0])?.position == Vec2(256f, 192f) && ids.all { state.stackOffsetOf(it).length == 0f }
+                }
+                input.waitUntil { state.editor.undo(); true }
+                input.wait(1f)
+                expect("they're stacked again") { state.stackOffsetOf(ids[0]).length > 0f }
             }
             step("Play") { state.clock.play() }
             step("Pause") { state.clock.pause() }

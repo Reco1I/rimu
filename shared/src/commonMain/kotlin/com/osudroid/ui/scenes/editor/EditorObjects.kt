@@ -29,6 +29,11 @@ class EditorObject(val id: Int, val hitObject: HitObject, val comboColor: Color4
     val radius = hitObject.gameplayRadius.toFloat()
 
     /**
+     * How far from its position in the file gameplay shows it, for the objects stacked on it, or it on others, to be seen.
+     */
+    val stackOffset: Vec2 = hitObject.gameplayStackOffset
+
+    /**
      * The path of a slider, relative to its head, and the one its body is drawn along.
      */
     val path: GameplaySliderPath? = (hitObject as? Slider)?.let { convertSliderPath(it, scope) }
@@ -95,8 +100,11 @@ class EditorHitSound(val time: Double, val samples: List<HitSampleInfo>)
 
 /**
  * The hit objects of a beatmap as the game has them, in the order they start.
+ *
+ * @property document The beatmap they were read from, `null` for none.
  */
 class EditorObjects private constructor(
+    val document: BeatmapDocument?,
     val objects: List<EditorObject>,
     val hitSounds: List<EditorHitSound>,
     val sliderBorderColor: Color4
@@ -108,7 +116,7 @@ class EditorObjects private constructor(
 
     companion object {
 
-        val Empty = EditorObjects(emptyList(), emptyList(), Color4.White)
+        val Empty = EditorObjects(null, emptyList(), emptyList(), Color4.White)
 
         /**
          * The objects of [document], whose file is at [path]. It reads the whole beatmap: it's called in the background.
@@ -132,7 +140,7 @@ class EditorObjects private constructor(
                 else listOf(EditorHitSound(hitObject.endTime, hitObject.samples))
             }.sortedBy { it.time }
 
-            return EditorObjects(objects, hitSounds, beatmap.colors.resolveSliderBorderColor())
+            return EditorObjects(document, objects, hitSounds, beatmap.colors.resolveSliderBorderColor())
         }
     }
 }

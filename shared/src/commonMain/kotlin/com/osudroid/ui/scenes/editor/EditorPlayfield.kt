@@ -114,7 +114,8 @@ class EditorPlayfield(private val state: EditorState) : Container() {
         }
 
         objectClock.time = (time / 1000).toFloat()
-        renderer.update(time, state.editor.document)
+        state.updateStacking()
+        renderer.update(time, state.editor.document, state::shownPositionOf)
 
         playHitSounds(time)
         super.onUpdate(clock)
@@ -296,7 +297,7 @@ class EditorPlayfield(private val state: EditorState) : Container() {
 
     private inline fun moveAnchor(id: Int, point: Vec2, crossinline change: (anchors: List<Vec2>, at: Vec2) -> List<Vec2>) {
         val head = state.editor.gestureDocument.hitObject(id)?.position ?: return
-        val at = state.grid.snap(point) - head
+        val at = state.grid.snap(point - state.stackOffsetOf(id)) - head
         state.changeAnchors(id, state.editor.gestureDocument) { change(it, at) }
     }
 
@@ -357,7 +358,7 @@ class EditorPlayfield(private val state: EditorState) : Container() {
         val time = state.clock.time
 
         return renderer.visible.filter { item ->
-            val position = document.hitObject(item.id)?.position
+            val position = document.hitObject(item.id)?.let(state::shownPositionOf)
             position != null && item.distanceTo(point, position) == 0f
         }.minByOrNull { item ->
             if (time in item.startTime..item.endTime) 0.0 else min(abs(item.startTime - time), abs(item.endTime - time))
@@ -370,7 +371,10 @@ class EditorPlayfield(private val state: EditorState) : Container() {
         val ys = min(a.y, b.y)..max(a.y, b.y)
 
         return renderer.visible.mapNotNull { document.hitObject(it.id) }
-            .filter { it.shape !is EditorHitObject.Spinner && it.position.x in xs && it.position.y in ys }
+            .filter { hitObject ->
+                val position = state.shownPositionOf(hitObject)
+                hitObject.shape !is EditorHitObject.Spinner && position.x in xs && position.y in ys
+            }
             .mapTo(LinkedHashSet()) { it.id }
     }
 

@@ -4,6 +4,7 @@ import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.beatmaps.hitobjects.sliderobject.SliderTick
 import com.osudroid.editor.document.BeatmapDocument
+import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.game.Playfield
 import com.osudroid.game.objects.PiecePool
 import com.osudroid.skinning.config.OsuSkin
@@ -64,10 +65,10 @@ class EditorObjectRenderer(private val playfield: GameplayPlayfield) {
     }
 
     /**
-     * Shows the objects as they are at [time], where [document] has them now: they're moved before their changes were
+     * Shows the objects as they are at [time], where [positionOf] has them now: they're moved before their changes were
      * read again.
      */
-    fun update(time: Double, document: BeatmapDocument) {
+    fun update(time: Double, document: BeatmapDocument, positionOf: (EditorHitObject) -> Vec2) {
         val now = objects.objects.filter { it.isShownAt(time) && document.hitObject(it.id) != null }
 
         if (now != visible) {
@@ -94,7 +95,7 @@ class EditorObjectRenderer(private val playfield: GameplayPlayfield) {
 
         for (item in now) {
             val component = shown.getValue(item.id)
-            component.place(document.hitObject(item.id)!!.position)
+            component.place(positionOf(document.hitObject(item.id)!!))
             component.showAt(time)
         }
     }

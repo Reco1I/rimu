@@ -123,6 +123,31 @@ class EditorState(document: BeatmapDocument) {
      */
     var objects = EditorObjects.Empty
 
+    // The objects whose stacking is shown.
+    private var stackedObjects = EditorObjects.Empty
+
+    /**
+     * Shows the stacking of the beatmap as it is now, once it was read. What's dragged keeps the one it had until it's
+     * let go: the beatmap is read a moment after it changes, so the object would jump under the finger as it goes past
+     * others.
+     */
+    fun updateStacking() {
+        if (stackedObjects !== objects && !editor.isInGesture && objects.document === editor.document) {
+            stackedObjects = objects
+        }
+    }
+
+    /**
+     * How far the object [id] is shown from its position, see [EditorObject.stackOffset]. It's only shown: objects are
+     * placed and saved without it.
+     */
+    fun stackOffsetOf(id: Int): Vec2 = stackedObjects[id]?.stackOffset ?: Vec2.Zero
+
+    /**
+     * Where [hitObject] is shown, stacked as in gameplay.
+     */
+    fun shownPositionOf(hitObject: EditorHitObject): Vec2 = hitObject.position + stackOffsetOf(hitObject.id)
+
     /**
      * The time an object placed now is at.
      */

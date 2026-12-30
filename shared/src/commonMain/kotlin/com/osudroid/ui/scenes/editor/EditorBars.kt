@@ -11,6 +11,8 @@ import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
+import com.reco1l.verktex.data.horizontalPadding
+import com.reco1l.verktex.data.verticalPadding
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
@@ -161,13 +163,15 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
     init {
         scrollAxes = Axis.Y
         height = fill()
+        // The bar's own rather than its content's, for its background to reach the edge of the window.
+        padding = horizontalPadding(8f.dip).extendIntoSafeArea()
         background = Background.Color(themed { palette.inset.alpha(0.5f) })
         border = Border(1f.dip, right = themed { palette.accent.alpha(0.15f) })
 
         val panel = linearContainer {
             orientation = LinearContainer.Orientation.Vertical
             spacing = themed { gap.xs }
-            padding = Padding(8f.dip).extendIntoSafeArea()
+            padding = verticalPadding(8f.dip)
         }
 
         // Named, and drawn as the hit objects are: what each adds has to be clear at first sight.

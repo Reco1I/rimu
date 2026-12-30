@@ -117,7 +117,7 @@ class PlayfieldOverlay(
         val slider = editedSlider ?: return null
         val anchors = (slider.shape as EditorHitObject.Slider).anchors
 
-        val index = closest(point, anchors.map { slider.position + it }) ?: return null
+        val index = closest(point, state.shownPositionOf(slider).let { head -> anchors.map { head + it } }) ?: return null
         return slider.id to index
     }
 
@@ -139,10 +139,11 @@ class PlayfieldOverlay(
     // Between each two anchors far enough for both and what's between them to be told apart.
     private fun midpoints(slider: EditorHitObject): List<Vec2> {
         val anchors = (slider.shape as EditorHitObject.Slider).anchors
+        val head = state.shownPositionOf(slider)
 
         return anchors.indices.map { i ->
             val previous = if (i == 0) Vec2.Zero else anchors[i - 1]
-            if (previous.distance(anchors[i]) < dips(MIN_MIDPOINT_DISTANCE)) FarAway else slider.position + (previous + anchors[i]) / 2f
+            if (previous.distance(anchors[i]) < dips(MIN_MIDPOINT_DISTANCE)) FarAway else head + (previous + anchors[i]) / 2f
         }
     }
 
@@ -190,22 +191,24 @@ class PlayfieldOverlay(
             return
         }
 
-        renderer.drawRing(hitObject.position, item.radius, line, color)
+        val position = state.shownPositionOf(hitObject)
+        renderer.drawRing(position, item.radius, line, color)
 
         val path = item.path ?: return
         for (i in 1 until path.anchorCount) {
             renderer.drawLine(
-                hitObject.position.x + path.getX(i - 1), hitObject.position.y + path.getY(i - 1),
-                hitObject.position.x + path.getX(i), hitObject.position.y + path.getY(i), dips(1f), color.alpha(0.6f)
+                position.x + path.getX(i - 1), position.y + path.getY(i - 1),
+                position.x + path.getX(i), position.y + path.getY(i), dips(1f), color.alpha(0.6f)
             )
         }
-        renderer.drawRing(hitObject.position + path.positionAt(1f), item.radius, line, color)
+        renderer.drawRing(position + path.positionAt(1f), item.radius, line, color)
     }
 
     private fun drawAnchors(renderer: Renderer, slider: EditorHitObject, line: Float) {
-        val points = (slider.shape as EditorHitObject.Slider).anchors.map { slider.position + it }
+        val head = state.shownPositionOf(slider)
+        val points = (slider.shape as EditorHitObject.Slider).anchors.map { head + it }
 
-        drawPolygon(renderer, listOf(slider.position) + points)
+        drawPolygon(renderer, listOf(head) + points)
 
         for (midpoint in midpoints(slider)) {
             if (midpoint !== FarAway) {

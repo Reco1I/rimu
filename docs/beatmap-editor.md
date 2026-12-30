@@ -26,8 +26,9 @@ value being written, the details' dialog) every change is undone at once. Drags 
 started from, so that they don't add up what they round.
 
 The game reads the document again in the background as it changes (`EditorObjects`), so that the playfield shows what
-gameplay would: `EditorObjectRenderer` draws it with the skin's pieces. Stacking is ignored: objects are where the file
-has them.
+gameplay would: `EditorObjectRenderer` draws it with the skin's pieces. Objects are
+shown stacked as in gameplay (`EditorState.shownPositionOf`), and pressed where they're shown, but the stacking is never
+part of their position in the document. What's dragged keeps the offset it had until it's let go.
 
 ## Placing
 

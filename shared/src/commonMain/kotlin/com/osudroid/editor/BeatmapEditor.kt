@@ -93,6 +93,12 @@ class BeatmapEditor(document: BeatmapDocument) {
     }
 
     /**
+     * Whether something is being dragged or written, see [beginGesture].
+     */
+    val isInGesture: Boolean
+        get() = gestureStart != null
+
+    /**
      * The beatmap as it was before the gesture under way: a drag changes it from there each time, so that it doesn't
      * add up what it rounds.
      */
