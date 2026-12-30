@@ -124,6 +124,13 @@ class SongSelect : Scene() {
     private var beatmapSets = listOf<BeatmapSetInfo>()
     private var filterJob: Job? = null
 
+    // Adds the sets imported since the list loaded, see addImportedBeatmaps.
+    private var additionsJob: Job? = null
+
+    // The library whose sets are all in beatmapSets, null when it's yet to be compared.
+    private var comparedLibrary: List<BeatmapSetInfo>? = null
+    private var hasLoadedBeatmaps = false
+
     private var currentSongPath: String? = null
 
     // The preview's fade in, and the filters a cancelled play left on the song opening.
@@ -355,10 +362,13 @@ class SongSelect : Scene() {
     fun loadBeatmaps() {
         beatmapLoadingScope.launch {
             val sets = DatabaseManager.beatmapInfoTable.getBeatmapSetList()
-            beatmapSets = sets
 
-            // An update of the set can leave the selected difficulty out.
             withContext(UpdateDispatcher) {
+                beatmapSets = sets
+                comparedLibrary = null
+                hasLoadedBeatmaps = true
+
+                // An update of the set can leave the selected difficulty out.
                 val selected = BeatmapSelection.beatmap
                 val set = sets.find { it.directory == selected?.setDirectory }
 
@@ -379,19 +389,9 @@ class SongSelect : Scene() {
         val beatmapSets = beatmapSets
 
         filterJob?.cancel()
+        additionsJob?.cancel()
         filterJob = beatmapLoadingScope.launch {
-
-            val favorites = if (filter.favoritesOnly) {
-                DatabaseManager.beatmapOptionsTable.getFavoriteDirectories().toSet()
-            } else emptySet()
-
-            val collection = filter.collection?.let { DatabaseManager.beatmapCollectionsTable.getBeatmaps(it).toSet() }
-
-            ensureActive()
-            val models = filter.apply(beatmapSets, OsuSettings.difficultyAlgorithm, favorites, collection).map {
-                BeatmapSetModel(it, isDifficulty = filter.grouping == BeatmapGrouping.Difficulty)
-            }
-
+            val models = filteredModels(beatmapSets, filter)
             val beatmapCount = models.sumOf { it.beatmapSetInfo.beatmaps.size }
 
             ensureActive()
@@ -403,6 +403,64 @@ class SongSelect : Scene() {
                 filterBar.setShownBeatmapCount(beatmapCount)
                 BeatmapSelection.beatmap?.let(::showBeatmap)
             }
+        }
+    }
+
+    // The models of the sets passing the filter, in its order.
+    private suspend fun filteredModels(beatmapSets: List<BeatmapSetInfo>, filter: BeatmapFilter): List<BeatmapSetModel> {
+        val favorites = if (filter.favoritesOnly) {
+            DatabaseManager.beatmapOptionsTable.getFavoriteDirectories().toSet()
+        } else emptySet()
+
+        val collection = filter.collection?.let { DatabaseManager.beatmapCollectionsTable.getBeatmaps(it).toSet() }
+
+        currentCoroutineContext().ensureActive()
+        return filter.apply(beatmapSets, OsuSettings.difficultyAlgorithm, favorites, collection).map {
+            BeatmapSetModel(it, isDifficulty = filter.grouping == BeatmapGrouping.Difficulty)
+        }
+    }
+
+    /**
+     * Adds the sets imported since the list loaded at its end, so that they can be played while the import goes on
+     * without the list moving under the player. They take their place once it's filtered or loaded again, as the
+     * import's end does.
+     */
+    private fun addImportedBeatmaps() {
+        val library = LibraryManager.getLibrary()
+
+        // The list being filtered replaces the one they'd be added to.
+        if (library === comparedLibrary || !hasLoadedBeatmaps || filterJob?.isActive == true || additionsJob?.isActive == true) {
+            return
+        }
+        comparedLibrary = library
+
+        val known = beatmapSets.mapTo(HashSet()) { it.directory }
+        val added = library.filter { it.directory !in known }
+        if (added.isEmpty()) {
+            return
+        }
+
+        beatmapSets = beatmapSets + added
+
+        val filter = filterBar.filter
+        additionsJob = beatmapLoadingScope.launch {
+            val models = filteredModels(added, filter)
+
+            withContext(UpdateDispatcher) {
+                beatmapCarrousel.addData(models)
+                filterBar.setShownBeatmapCount(beatmapCarrousel.data.sumOf { it.beatmapSetInfo.beatmaps.size })
+            }
+        }
+    }
+
+    /**
+     * Selects the given beatmap, showing its panel if the filter lets it.
+     */
+    private fun select(beatmapInfo: BeatmapInfo) {
+        if (beatmapCarrousel.data.any { model -> model.beatmapSetInfo.beatmaps.any { it.isSameFile(beatmapInfo) } }) {
+            showBeatmap(beatmapInfo)
+        } else {
+            onBeatmapSelected(beatmapInfo)
         }
     }
 
@@ -648,6 +706,8 @@ class SongSelect : Scene() {
             modsIndicator.mods = mods.values.toList()
         }
 
+        addImportedBeatmaps()
+
         super.onUpdate(clock)
     }
 
@@ -737,18 +797,48 @@ class SongSelect : Scene() {
         BeatmapBackground.setBrightness(BeatmapBackground.brightness * (1f - backgroundDim.alpha))
     }
 
-    private companion object {
-        const val BACKGROUND_BRIGHTNESS = 0.4f
+    companion object {
+
+        /**
+         * Shows song select on the easiest beatmap of the library's set [directory], selecting it in the one shown if
+         * there's one. Nothing happens while the game is played or in multiplayer, where song select chooses the
+         * room's beatmap, nor if the set was deleted.
+         */
+        fun open(directory: String) {
+            OsuGame.scope.launch {
+                val beatmap = LibraryManager.getLibrary().find { it.directory == directory }?.beatmaps?.minByOrNull { it.getStarRating() }
+
+                if (beatmap == null || OsuGame.isPlaying || OsuGame.multiplayer != null) {
+                    return@launch
+                }
+
+                val current = Verktex.scene
+                if (current is SongSelect) {
+                    withContext(UpdateDispatcher) { current.select(beatmap) }
+                    return@launch
+                }
+
+                // Which selects it too: song select opens on the song playing.
+                OsuGame.music.play(beatmap)
+
+                val songSelect = SongSelect()
+                songSelect.loadBeatmaps()
+                songSelect.show()
+                OsuGame.music.isGaming = true
+            }
+        }
+
+        private const val BACKGROUND_BRIGHTNESS = 0.4f
 
         // How long a preview fades in, and the filters of a cancelled play open, in seconds.
-        const val PREVIEW_FADE_IN = 0.3f
-        const val MUSIC_FILTER_DURATION = 0.3f
+        private const val PREVIEW_FADE_IN = 0.3f
+        private const val MUSIC_FILTER_DURATION = 0.3f
 
         // The entrance: how far the wedges are swung up, in degrees, and how long they take to fall in
         // place, in seconds; the buttons' slide, in dip, and the delay between them.
-        const val WEDGE_ANGLE = 25f
-        const val WEDGE_SWING_DURATION = 0.6f
-        const val BUTTON_SLIDE_DISTANCE = 48f
-        const val BUTTON_STAGGER = 0.04f
+        private const val WEDGE_ANGLE = 25f
+        private const val WEDGE_SWING_DURATION = 0.6f
+        private const val BUTTON_SLIDE_DISTANCE = 48f
+        private const val BUTTON_STAGGER = 0.04f
     }
 }

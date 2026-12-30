@@ -13,6 +13,7 @@ import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
+import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.settings.Settings
@@ -120,49 +121,49 @@ object BeatmapDownloader {
 
         val file = downloadsFolder / "$filename.osz"
 
-        val toast = Notifications.startTask(filename, Res.string.beatmap_downloader_connecting, isIndeterminate = true)
+        val notification = Notifications.startTask(filename, Res.string.beatmap_downloader_connecting, isIndeterminate = true)
 
         val download = OsuGame.scope.launch {
-            toast.text = Res.string.beatmap_downloader_downloading.format(filename)
+            notification.text = Res.string.beatmap_downloader_downloading.format(filename)
 
             try {
                 Platform.fileSystem.createDirectories(downloadsFolder)
 
                 httpClient.downloadTo(url, file, configure = {
                     header(HttpHeaders.UserAgent, MIRROR_USER_AGENT)
-                }, onProgress = { onDownloadUpdate(toast, filename, beatmapSetId, it) })
+                }, onProgress = { onDownloadUpdate(notification, filename, beatmapSetId, it) })
             } catch (e: CancellationException) {
-                toast.fail(Res.string.notification_download_canceled)
+                notification.fail(Res.string.notification_download_canceled)
                 currentDownload.value = null
                 throw e
             } catch (e: Exception) {
-                toast.fail(Res.string.notification_download_failed.format(e.message ?: e::class.simpleName))
+                notification.fail(Res.string.notification_download_failed.format(e.message ?: e::class.simpleName))
                 currentDownload.value = null
                 return@launch
             }
 
-            onDownloadEnd(toast, filename, beatmapSetId, file, replacedDirectory, statuses)
+            onDownloadEnd(notification, filename, beatmapSetId, file, replacedDirectory, statuses)
         }
 
-        toast.setAction(Res.string.beatmap_downloader_cancel) { download.cancel() }
+        notification.setAction(Res.string.beatmap_downloader_cancel) { download.cancel() }
     }
 
 
     private suspend fun onDownloadEnd(
-        toast: Notification,
+        notification: Notification,
         filename: String,
         beatmapSetId: Long?,
         file: Path,
         replacedDirectory: String?,
         statuses: Map<String, RankedStatus>
     ) {
-        toast.setAction(null)
-        toast.isIndeterminate = true
-        toast.text = Res.string.beatmap_downloader_importing.format(filename)
+        notification.setAction(null)
+        notification.isIndeterminate = true
+        notification.text = Res.string.beatmap_downloader_importing.format(filename)
 
         currentDownload.value = Download(beatmapSetId, Phase.Importing)
 
-        var imported = false
+        var directory: String? = null
         try {
             // Before song select shows the set.
             if (statuses.isNotEmpty()) {
@@ -170,10 +171,7 @@ object BeatmapDownloader {
             }
 
             // After the refresh running, if any: they'd scan the same folder.
-            if (!LibraryImport.importDownloaded(file, replacedDirectory)) {
-                return
-            }
-            imported = true
+            directory = LibraryImport.importDownloaded(file, replacedDirectory) ?: return
 
             if (beatmapSetId != null) {
                 importedSets.emit(beatmapSetId)
@@ -183,10 +181,11 @@ object BeatmapDownloader {
             // There's one download at a time, so nothing else is in the folder.
             Platform.fileSystem.deleteRecursively(downloadsFolder, mustExist = false)
 
-            if (imported) {
-                toast.complete(Res.string.notification_download_done)
+            val imported = directory
+            if (imported != null) {
+                notification.complete(Res.string.notification_download_done, onTap = { SongSelect.open(imported) })
             } else {
-                toast.fail(Res.string.notification_download_import_failed)
+                notification.fail(Res.string.notification_download_import_failed)
             }
 
             if (OsuGame.multiplayer?.isConnected == true) {
@@ -197,13 +196,13 @@ object BeatmapDownloader {
         }
     }
 
-    private fun onDownloadUpdate(toast: Notification, filename: String, beatmapSetId: Long?, download: DownloadProgress) {
+    private fun onDownloadUpdate(notification: Notification, filename: String, beatmapSetId: Long?, download: DownloadProgress) {
         val progress = download.percentage.toInt()
         val info = formatString("\n%.3f mb/s (%d%%)", download.speedKbps / 1024, progress.coerceAtLeast(0))
 
-        toast.text = Res.string.beatmap_downloader_downloading.format(filename).toString() + info
-        toast.isIndeterminate = progress < 0
-        toast.progress = progress.coerceAtLeast(0) / 100f
+        notification.text = Res.string.beatmap_downloader_downloading.format(filename).toString() + info
+        notification.isIndeterminate = progress < 0
+        notification.progress = progress.coerceAtLeast(0) / 100f
 
         currentDownload.value = Download(beatmapSetId, Phase.Downloading, if (progress < 0) null else progress / 100f)
     }

@@ -21,6 +21,8 @@ import com.reco1l.verktex.ui.FAIcon
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
 import com.osudroid.ui.notifications.NotificationCenter
+import com.osudroid.ui.notifications.NotificationPreviews
+import com.osudroid.ui.notifications.NotificationRow
 import kotlin.math.sin
 import kotlin.math.cos
 import com.reco1l.verktex.ui.Video
@@ -557,6 +559,57 @@ object OsuUITests : UITestSuite("osu!") {
             step("Cancel the download") { clickButton("Cancel") { center } }
             step("Open it again") { if (!center.isShown) input.click(bell) }
             step("Clear the finished") { clickButton(Res.string.notifications_clear) { center } }
+        }
+
+        test("Notification previews") {
+            Notifications.reset()
+
+            // The bell of the main menu, which the previews show below.
+            lateinit var center: NotificationCenter
+            val bell = iconButton {
+                anchor = Anchor.TopRight
+                origin = Anchor.TopRight
+                x = (-16f).dip
+                y = 16f.dip
+                icon = FAIcon.Bell
+                onActionUp = { center.show() }
+            }
+            center = NotificationCenter(bell)
+            NotificationPreviews.center = center
+
+            onDispose {
+                NotificationPreviews.center = null
+                NotificationPreviews.clear()
+                Notifications.reset()
+            }
+
+            fun preview() = findOverlay<NotificationRow> { row -> generateSequence(row.parent) { it.parent }.none { it is NotificationCenter } }
+            var task: Notification? = null
+
+            // One shows as the test opens, its button left to the center.
+            Notifications.startTask("Calculating beatmap difficulties", "42% of the beatmaps calculated.", isIndeterminate = false).apply {
+                progress = 0.42f
+                setAction("Cancel") { log("Canceled") }
+            }
+
+            stepLabel("The game")
+            step("Start a download") {
+                task = Notifications.startTask("123 Artist - Title", "Downloading...", isIndeterminate = false).apply {
+                    progress = 0.4f
+                    setAction("Cancel") { log("Canceled") }
+                }
+            }
+            step("End it") { task?.complete("Added to the library.", onTap = { log("Opened the beatmap set") }) }
+
+            stepLabel("The player")
+            step("Tap the preview") { input.click { preview() } }
+            step("Tap the notification") { input.click { findComponent<NotificationRow>(center) } }
+            step("Remove the bell") {
+                NotificationPreviews.center = null
+                bell.isVisible = false
+            }
+            step("Post without a bell") { Notifications.post("Import failed", "broken.osz isn't a valid archive.", isError = true) }
+            step("Tap it") { input.click { preview() } }
         }
 
         test("Triangles") {

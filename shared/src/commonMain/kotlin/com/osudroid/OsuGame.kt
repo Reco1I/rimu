@@ -39,6 +39,8 @@ import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.jvm.JvmStatic
 import okio.IOException
 import okio.Path.Companion.toPath
+import com.osudroid.game.play.Player
+import com.osudroid.game.play.PlayerLoader
 import com.osudroid.library.LibraryManager
 
 /**
@@ -91,6 +93,12 @@ object OsuGame {
      */
     fun createScope() = CoroutineScope(scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]))
 
+
+    /**
+     * Whether the game is being played, or a play loads: what runs in the background waits for it to end.
+     */
+    val isPlaying: Boolean
+        get() = Verktex.isInitialized && Verktex.scene.let { it is Player || it is PlayerLoader }
 
     /**
      * Plays [music] at the speed and pitch of [mods].

@@ -1,16 +1,26 @@
 package com.osudroid.library.store
 
 import com.osudroid.ui.scenes.songselect.SongSelectCovers
+import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.data.BeatmapInfo
+import com.osudroid.data.BeatmapSetInfo
 import com.osudroid.data.BeatmapSetFile
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.SkinFile
 import com.osudroid.data.StoredBeatmapSet
 import com.osudroid.data.StoredSkin
+import com.osudroid.library.DifficultyCalculationManager
+import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
 import okio.IOException
 import okio.Path
@@ -83,16 +93,22 @@ class ImportSource private constructor(
 
 /**
  * Imports beatmap sets and skins into the file store: their files that the game reads
- * ([ImportFilter]) are stored, and the database records which files make them up.
+ * ([ImportFilter]) are stored, and the database records which files make them up. Several can be
+ * imported at a time.
  */
 object StoreImporter {
 
     private const val TAG = "StoreImporter"
 
+    // Sets and skins are recorded one at a time, so two with the same files imported at once are one.
+    private val recordMutex = Mutex()
+
 
     /**
      * Imports the beatmap set of [source] as [directory], replacing the one of that name. A set
-     * with the same files as one already imported isn't imported again.
+     * with the same files as one already imported isn't imported again. The difficulty of its beatmaps
+     * is calculated too, so it's ready to be played once it's in the library, which it's added to
+     * right away ([LibraryManager.addBeatmapSet]).
      *
      * @return The name of the set imported, or of the one it's the same as, `null` if none of its
      * beatmaps can be played.
@@ -112,8 +128,12 @@ object StoreImporter {
         table.findBeatmapSetByContent(contentHash)?.let { return it }
 
         val dateImported = Clock.System.now().toEpochMilliseconds()
-        val beatmaps = hashes.filterKeys { it.endsWith(".osu", ignoreCase = true) }.mapNotNull { (filename, hash) ->
-            parseBeatmap(store.pathOf(hash).toString(), directory, filename, dateImported)
+        val beatmaps = coroutineScope {
+            hashes.filterKeys { it.endsWith(".osu", ignoreCase = true) }.map { (filename, hash) ->
+                async(DifficultyCalculationManager.dispatcher) {
+                    parseBeatmap(store.pathOf(hash).toString(), directory, filename, dateImported, difficultyScope = this)
+                }
+            }.awaitAll().filterNotNull()
         }
 
         if (beatmaps.isEmpty()) {
@@ -121,10 +141,16 @@ object StoreImporter {
         }
 
         val files = hashes.map { (filename, hash) -> BeatmapSetFile(directory, filename, StoryboardFiles.normalize(filename), hash) }
-        table.putBeatmapSet(StoredBeatmapSet(directory, contentHash, dateImported), files, beatmaps)
-        LibraryFiles.setBeatmapSetFiles(directory, files)
 
-        return directory
+        return recordMutex.withLock {
+            table.findBeatmapSetByContent(contentHash)?.let { return@withLock it }
+
+            table.putBeatmapSet(StoredBeatmapSet(directory, contentHash, dateImported), files, beatmaps)
+            LibraryFiles.setBeatmapSetFiles(directory, files)
+            LibraryManager.addBeatmapSet(BeatmapSetInfo(beatmaps[0].setId, directory, beatmaps))
+
+            directory
+        }
     }
 
     /**
@@ -148,15 +174,20 @@ object StoreImporter {
         table.findSkinByContent(contentHash)?.let { return it }
 
         val files = hashes.map { (filename, hash) -> SkinFile(name, filename, StoryboardFiles.normalize(filename), hash) }
-        table.putSkin(StoredSkin(name, contentHash, Clock.System.now().toEpochMilliseconds()), files)
-        LibraryFiles.setSkinFiles(name, files)
 
-        return name
+        return recordMutex.withLock {
+            table.findSkinByContent(contentHash)?.let { return@withLock it }
+
+            table.putSkin(StoredSkin(name, contentHash, Clock.System.now().toEpochMilliseconds()), files)
+            LibraryFiles.setSkinFiles(name, files)
+
+            name
+        }
     }
 
     /**
      * Parses the beatmaps of every beatmap set of the store again, replacing those the database
-     * has, e.g. once they were cleared.
+     * has, e.g. once they were cleared. Their difficulty is left to [DifficultyCalculationManager.calculateDifficulties].
      */
     suspend fun rescanBeatmapSets() {
         val store = LibraryFiles.store
@@ -189,13 +220,35 @@ object StoreImporter {
         return LibraryFiles.store.cleanup { it in used }
     }
 
-    // The beatmap of a stored .osu file, null if it can't be played (another mode, or it doesn't parse).
-    private fun parseBeatmap(path: String, directory: String, filename: String, dateImported: Long): BeatmapInfo? = try {
-        BeatmapInfo(BeatmapParser(path).parse(false), directory, filename, dateImported, false)
+    // The beatmap of a stored .osu file, null if it can't be played (another mode, or it doesn't parse). With a
+    // difficultyScope, its hit objects are read and its difficulty calculated, until the scope is cancelled.
+    private fun parseBeatmap(
+        path: String,
+        directory: String,
+        filename: String,
+        dateImported: Long,
+        difficultyScope: CoroutineScope? = null
+    ): BeatmapInfo? = try {
+        val beatmap = BeatmapParser(path, difficultyScope).parse(difficultyScope != null)
+
+        BeatmapInfo(beatmap, directory, filename, dateImported, false, difficultyScope).also {
+            if (difficultyScope != null) {
+                calculateDifficulty(it, beatmap, difficultyScope)
+            }
+        }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
         Logger.e(TAG, "$directory/$filename can't be played", e)
         null
+    }
+
+    // One that can't be calculated is imported without its star ratings, and tried again with the library's.
+    private fun calculateDifficulty(beatmapInfo: BeatmapInfo, beatmap: Beatmap, scope: CoroutineScope) = try {
+        DifficultyCalculationManager.calculateStarRatings(beatmapInfo, beatmap, scope)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.e(TAG, "Failed to calculate the difficulty of ${beatmapInfo.setDirectory}/${beatmapInfo.filename}", e)
     }
 }

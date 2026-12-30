@@ -11,6 +11,8 @@ import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.songselect.SongSelect
 
 import com.reco1l.verktex.Logger
+import com.osudroid.beatmaps.Beatmap
+import com.osudroid.data.BeatmapInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.difficulty.calculator.DroidDifficultyCalculator
@@ -20,6 +22,7 @@ import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.jvm.JvmStatic
 import kotlin.time.TimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -29,7 +32,26 @@ import kotlin.math.ceil
 import kotlin.math.max
 import com.osudroid.OsuGame
 
+/**
+ * Calculates the star ratings the library keeps. A beatmap's are calculated as it's imported
+ * ([calculateStarRatings], from [com.osudroid.library.store.StoreImporter]); [calculateDifficulties] calculates in the
+ * background those the library lacks, e.g. once a new version of the calculators reset them.
+ */
 object DifficultyCalculationManager {
+
+    /**
+     * How many beatmaps are calculated, and beatmap sets imported, at a time: half of the processors, the rest is the
+     * game's.
+     */
+    internal val parallelism = ceil(Platform.processorCount / 2f).toInt().coerceAtLeast(1)
+
+    /**
+     * What imports and calculates beatmaps in the background, on [parallelism] threads in all.
+     */
+    internal val dispatcher = Dispatchers.Default.limitedParallelism(parallelism)
+
+    private val droidCalculator = DroidDifficultyCalculator()
+    private val standardCalculator = StandardDifficultyCalculator()
 
 
     private var job: Job? = null
@@ -59,6 +81,22 @@ object DifficultyCalculationManager {
     }
 
 
+    /**
+     * Calculates the star ratings [beatmapInfo] lacks from its [beatmap], parsed with its hit objects.
+     */
+    internal fun calculateStarRatings(beatmapInfo: BeatmapInfo, beatmap: Beatmap, scope: CoroutineScope) {
+        if (beatmapInfo.droidStarRating == null) {
+            beatmapInfo.droidStarRating = droidCalculator.calculate(beatmap, scope = scope).starRating.toFloat()
+        }
+
+        if (beatmapInfo.standardStarRating == null) {
+            beatmapInfo.standardStarRating = standardCalculator.calculate(beatmap, scope = scope).starRating.toFloat()
+        }
+    }
+
+    /**
+     * Calculates the star ratings the library lacks in the background, unless they already are being calculated.
+     */
     @JvmStatic
     fun calculateDifficulties() {
         if (job?.isActive == true) {
@@ -77,19 +115,14 @@ object DifficultyCalculationManager {
             text = Res.string.notification_difficulty_text,
             isIndeterminate = true,
             // Only listed while it runs, the menu's bell spinning.
-            showToast = false
+            showPreview = false
         )
 
         job = OsuGame.scope.launch {
-            val threadCount = ceil(Platform.processorCount / 2f).toInt()
-            val dispatcher = Dispatchers.Default.limitedParallelism(threadCount)
-            val droidCalculator = DroidDifficultyCalculator()
-            val standardCalculator = StandardDifficultyCalculator()
-
             val calculated = AtomicInt(totalBeatmaps - pendingBeatmaps.size)
 
             // Each chunk is a child of this job, so stopping the job stops them.
-            pendingBeatmaps.chunked(max(pendingBeatmaps.size / threadCount, 1)).map { chunk ->
+            pendingBeatmaps.chunked(max(pendingBeatmaps.size / parallelism, 1)).map { chunk ->
                 ensureActive()
 
                 launch(dispatcher) {
@@ -109,15 +142,7 @@ object DifficultyCalculationManager {
 
                                 beatmapInfo.apply(beatmap, this)
 
-                                if (beatmapInfo.droidStarRating == null) {
-                                    val attributes = droidCalculator.calculate(beatmap, scope = this)
-                                    beatmapInfo.droidStarRating = attributes.starRating.toFloat()
-                                }
-
-                                if (beatmapInfo.standardStarRating == null) {
-                                    val attributes = standardCalculator.calculate(beatmap, scope = this)
-                                    beatmapInfo.standardStarRating = attributes.starRating.toFloat()
-                                }
+                                calculateStarRatings(beatmapInfo, beatmap, this)
 
                                 DatabaseManager.beatmapInfoTable.update(beatmapInfo)
 

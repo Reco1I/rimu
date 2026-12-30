@@ -57,6 +57,7 @@ import com.reco1l.verktex.ui.badge
 import com.reco1l.verktex.ui.iconButton
 import com.osudroid.notifications.Notifications
 import com.osudroid.ui.notifications.NotificationCenter
+import com.osudroid.ui.notifications.NotificationPreviews
 import com.reco1l.verktex.ui.GradientBox
 import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.Scene
@@ -284,15 +285,14 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                     padding = Padding(0f.dip, 128f.dip)
 
                     +menuButton(FAIcon.User, "Solo") {
-                        // Archives added since are imported in the background, song select shows
-                        // them once they are.
+                        // What's imported in the background is shown by song select as it is.
                         LibraryImport.refresh()
 
                         OsuGame.scope.launch {
-                            // With nothing to show yet, what's being imported is waited for.
+                            // With nothing to show yet, the first set being imported is waited for.
                             if (LibraryManager.getLibrary().isEmpty() && LibraryImport.isRefreshing) {
                                 LoaderScene().show()
-                                LibraryImport.awaitIdle()
+                                LibraryImport.awaitBeatmaps()
                                 Verktex.withTreeLock { Verktex.popScene() }
                             }
 
@@ -488,6 +488,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         OsuGame.music.isGaming = false
 
         BeatmapSelection.addListener(this) { updateMusicButton() }
+        NotificationPreviews.center = notificationCenter
 
         // The background follows the selection on its own, slower in the menu.
         BeatmapBackground.crossfadeDuration = BACKGROUND_FADE_DURATION
@@ -631,6 +632,9 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     override fun onLeave() {
         super.onLeave()
         BeatmapSelection.removeListener(this)
+        if (NotificationPreviews.center === notificationCenter) {
+            NotificationPreviews.center = null
+        }
         BeatmapBackground.crossfadeDuration = BeatmapBackground.CROSSFADE_DURATION
     }
 

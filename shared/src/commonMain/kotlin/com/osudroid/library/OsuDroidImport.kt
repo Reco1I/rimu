@@ -129,14 +129,13 @@ object OsuDroidImport {
         }
 
         val task = Notifications.startTask(title, Res.string.notification_osudroid_importing.format(0, pending.size), isIndeterminate = false)
-        val sets = ArrayList<String>()
-        val skins = ArrayList<String>()
 
-        try {
-            for ((i, item) in pending.withIndex()) {
-                task.text = Res.string.notification_osudroid_importing.format(i, pending.size)
-                task.progress = i.toFloat() / pending.size
-
+        // Each beatmap set can be played as soon as it's imported, without waiting for the rest.
+        val names = try {
+            LibraryImport.importEach(pending, onProgress = { done ->
+                task.text = Res.string.notification_osudroid_importing.format(done, pending.size)
+                task.progress = done.toFloat() / pending.size
+            }) { item ->
                 val name = try {
                     import(item)
                 } catch (e: CancellationException) {
@@ -148,16 +147,15 @@ object OsuDroidImport {
 
                 // Remembered even when it couldn't be imported, it'd fail again until it changes.
                 DatabaseManager.storedFilesTable.insertOsuDroidImport(OsuDroidImportRecord(item.path.toString(), item.lastModified))
-
-                if (name != null) {
-                    if (item.isSkin) skins += name else sets += name
-                }
+                name
             }
         } finally {
             task.dismiss()
         }
 
-        LibraryImport.onImported(sets, skins)
+        val (skins, sets) = pending.zip(names).filter { (_, name) -> name != null }.partition { (item, _) -> item.isSkin }
+
+        LibraryImport.onImported(sets.mapNotNull { it.second }, skins.mapNotNull { it.second })
     }
 
     // Imports an item, returning its name in the library, null if it couldn't be.

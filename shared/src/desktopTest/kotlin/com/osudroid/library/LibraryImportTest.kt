@@ -115,6 +115,38 @@ class LibraryImportTest {
     }
 
     @Test
+    fun testASetIsReadyToBePlayedAsItsImported() = runBlocking {
+        LibraryImport.importBeatmapSet(archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE.osz"), beatmapSet).toOkioPath())
+
+        // In the library without loading it again, with its difficulty calculated.
+        val beatmap = LibraryManager.getLibrary().single().beatmaps.single()
+        assertFalse(beatmap.needsDifficultyCalculation)
+        assertTrue(beatmap.droidStarRating!! > 0f && beatmap.standardStarRating!! > 0f)
+        assertTrue(beatmap.totalHitObjectCount > 0)
+
+        // As the database has it.
+        assertEquals(beatmap, DatabaseManager.beatmapInfoTable.getBeatmapSetList().single().beatmaps.single())
+    }
+
+    @Test
+    fun testSetsAreImportedSeveralAtATime() = runBlocking {
+        val archives = List(12) { i ->
+            archive(File(folder, "Set $i.osz"), beatmapSet + ("20.mp3" to "audio $i"))
+        } + archive(File(folder, "Copy.osz"), beatmapSet + ("20.mp3" to "audio 0"))
+
+        withTimeout(60_000) { LibraryImport.importFiles(archives.map { it.toOkioPath() }).join() }
+
+        // The two with the same files are one, whichever was first.
+        val sets = LibraryManager.getLibrary()
+        assertEquals(12, sets.size)
+        assertEquals(sets.map { it.directory }.toSet(), DatabaseManager.beatmapInfoTable.getBeatmapSetPaths().toSet())
+        assertTrue(sets.all { set -> set.beatmaps.none { it.needsDifficultyCalculation } })
+
+        // Nothing opens a set when several were imported.
+        assertNull(Notifications.entries.single().onTap)
+    }
+
+    @Test
     fun testANoVideoSetIsTheSetWithIt() = runBlocking {
         val osz = archive(File(folder, "1 Kenji Ninuma - DISCOPRINCE [no video].osz"), beatmapSet)
 
@@ -141,7 +173,7 @@ class LibraryImportTest {
         assertEquals(2, old.size)
 
         val update = archive(File(folder, "Another name.osz"), beatmapSet.mapValues { (_, content) -> content.replace("OverallDifficulty:", "OverallDifficulty: ") })
-        assertTrue(LibraryImport.importDownloaded(update.toOkioPath(), directory))
+        assertEquals(directory, LibraryImport.importDownloaded(update.toOkioPath(), directory))
 
         val set = DatabaseManager.beatmapInfoTable.getBeatmapSetList().single()
         assertEquals(directory, set.directory)
@@ -258,5 +290,7 @@ class LibraryImportTest {
         val messages = Notifications.entries.filter { it.state != Notification.State.Active }
         assertEquals(1, messages.size)
         assertEquals(Notification.State.Info, messages[0].state)
+        // Tapping it opens the set.
+        assertNotNull(messages[0].onTap)
     }
 }

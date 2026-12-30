@@ -28,11 +28,12 @@ import com.reco1l.verktex.ui.themed
 import kotlin.time.Clock
 
 /**
- * The list of [Notifications], below the button that opens it ([trigger]): the tasks running, with
- * their progress, and the messages and tasks that ended, until they're cleared, closed or swiped
- * away.
+ * The list of [Notifications], below the button that opens it ([trigger]), or at the top right corner
+ * without one: the tasks running, with their progress, and the messages and tasks that ended, until
+ * they're cleared, closed or swiped away. Tapping one hides the center and does what it's for
+ * ([Notification.onTap]).
  */
-class NotificationCenter(private val trigger: Button) : Modal() {
+class NotificationCenter(internal val trigger: Button? = null) : Modal() {
 
     private lateinit var list: LinearContainer
     private lateinit var emptyText: Text
@@ -112,21 +113,35 @@ class NotificationCenter(private val trigger: Button) : Modal() {
     }
 
     override fun onShow() {
-        placeBelowTrigger()
+        // It lists what the previews show.
+        shown = this
+        NotificationPreviews.clear()
+
+        place()
         Notifications.markAllRead()
         updateRows()
         super.onShow()
     }
 
-    // Below the button that opens this modal, right edges aligned, as the music player.
-    private fun placeBelowTrigger() {
-        val (sceneX, sceneY) = trigger.toSceneSpace(trigger.bounds.width, trigger.bounds.height)
+    private fun place() {
+        val trigger = trigger
+        val cardX: Float
+        val cardY: Float
 
-        // The card is laid out over the whole modal, as the trigger is placed.
-        val (x, y) = toLocalSpaceFromScene(sceneX, sceneY)
+        if (trigger != null) {
+            // Below the button that opens this modal, right edges aligned, as the music player.
+            val (sceneX, sceneY) = trigger.toSceneSpace(trigger.bounds.width, trigger.bounds.height)
 
-        val cardY = y + 12f.dip.toPixels()
-        card.x = x.px
+            // The card is laid out over the whole modal, as the trigger is placed.
+            val (x, y) = toLocalSpaceFromScene(sceneX, sceneY)
+            cardX = x
+            cardY = y + 12f.dip.toPixels()
+        } else {
+            cardX = bounds.width - safeArea.z - 16f.dip.toPixels()
+            cardY = safeArea.y + 16f.dip.toPixels()
+        }
+
+        card.x = cardX.px
         card.y = cardY.px
 
         // The list scrolls within what's left of the window below it, the header and the margins.
@@ -136,7 +151,7 @@ class NotificationCenter(private val trigger: Button) : Modal() {
 
     override fun onUpdate(clock: FrameClock) {
         if (isShown) {
-            placeBelowTrigger()
+            place()
 
             ageUpdateTime += clock.elapsedFrameTime
 
@@ -176,18 +191,19 @@ class NotificationCenter(private val trigger: Button) : Modal() {
         }
 
         for ((notification, row) in rows) {
-            row.title = titleOf(notification, now)
-            row.text = notification.text
-            row.progress = notification.progress
-            row.isIndeterminate = notification.isIndeterminate
+            row.show(notification, now)
             // The action may open a scene, which the center would cover.
             row.setAction(notification.actionLabel) {
                 hide()
                 notification.onAction()
             }
 
-            // Running tasks stay until they end, the others can be closed or swiped away.
-            row.isDismissible = notification.state != Notification.State.Active
+            row.onTap = notification.onTap?.let { onTap ->
+                {
+                    hide()
+                    onTap()
+                }
+            }
             row.onDismiss = { notification.dismiss() }
         }
 
@@ -201,6 +217,15 @@ class NotificationCenter(private val trigger: Button) : Modal() {
     }
 
     companion object {
+
+        // The one shown last.
+        private var shown: NotificationCenter? = null
+
+        /**
+         * Whether a notification center is open.
+         */
+        val isOpen: Boolean
+            get() = shown?.let { it.isShown && it.parent != null } == true
 
         /**
          * The title of a notification, with how long ago it ended for those that did.

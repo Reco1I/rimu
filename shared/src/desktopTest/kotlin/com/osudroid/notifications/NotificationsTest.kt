@@ -22,6 +22,21 @@ class NotificationsTest {
 
 
     @Test
+    fun testATaskCanBeTappedOnceItEnds() {
+        var taps = 0
+        val task = Notifications.startTask("Task", "Running")
+        assertNull(task.onTap)
+
+        task.complete("Done", onTap = { taps++ })
+        task.onTap?.invoke()
+        assertEquals(1, taps)
+
+        val failed = Notifications.startTask("Task", "Running")
+        failed.fail("Failed")
+        assertNull(failed.onTap)
+    }
+
+    @Test
     fun testMessagesAreListedNewestFirstAndUnread() {
         Notifications.post("First", "a")
         val second = Notifications.post("Second", "b", isError = true)

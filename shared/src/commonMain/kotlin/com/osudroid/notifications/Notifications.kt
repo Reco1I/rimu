@@ -1,6 +1,6 @@
 package com.osudroid.notifications
 
-import com.reco1l.verktex.ui.toast.Toasts
+import com.osudroid.ui.notifications.NotificationPreviews
 import kotlin.concurrent.Volatile
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.incrementAndFetch
@@ -12,10 +12,10 @@ import kotlin.time.Clock
  * What the game tells the player outside of a scene: messages and the progress of the tasks that
  * run in the background (imports, difficulty calculation, downloads).
  *
- * Each message pops up as a [toast][Toasts], and so does a task when it starts and when it ends,
- * its progress showing in the
- * [notification center][com.osudroid.ui.notifications.NotificationCenter], which lists them all
- * until they're cleared. It can be posted and changed from any thread, and works without the engine (e.g.
+ * Each message shows a [preview][NotificationPreviews] by the notification center's button for a few
+ * seconds, and so does a task when it starts and when it ends. The
+ * [notification center][com.osudroid.ui.notifications.NotificationCenter] lists them all until
+ * they're cleared. It can be posted and changed from any thread, and works without the engine (e.g.
  * in tests), where nothing is shown.
  */
 object Notifications {
@@ -65,20 +65,23 @@ object Notifications {
      * @param isError Whether it tells of something that failed.
      * @param action The label of a button of the notification center's row, which calls
      * [onAction], none if null.
+     * @param onTap What tapping it in the notification center does, see [Notification.onTap].
      */
     fun post(
         title: CharSequence,
         text: CharSequence,
         isError: Boolean = false,
         action: CharSequence? = null,
+        onTap: (() -> Unit)? = null,
         onAction: () -> Unit = {}
     ): Notification {
         val notification = Notification(title, text, if (isError) Notification.State.Failed else Notification.State.Info)
         if (action != null) {
             notification.setAction(action, onAction)
         }
+        notification.onTap = onTap
         add(notification)
-        notification.showToast()
+        NotificationPreviews.show(notification)
         return notification
     }
 
@@ -86,22 +89,22 @@ object Notifications {
      * Posts a task, which runs until [Notification.complete] or [Notification.fail] are called, or
      * until it's [dismissed][Notification.dismiss] without telling anything.
      *
-     * @param showToast Whether it pops up as it starts, otherwise it's only listed in the
+     * @param showPreview Whether its preview shows as it starts, otherwise it's only listed in the
      * notification center while it runs.
      */
     fun startTask(
         title: CharSequence,
         text: CharSequence,
         isIndeterminate: Boolean = true,
-        showToast: Boolean = true
+        showPreview: Boolean = true
     ): Notification {
         val notification = Notification(title, text, Notification.State.Active)
         notification.isIndeterminate = isIndeterminate
         // Seen while it runs, it's unread again once it ends.
-        notification.isRead = !showToast
+        notification.isRead = !showPreview
         add(notification)
-        if (showToast) {
-            notification.showToast()
+        if (showPreview) {
+            NotificationPreviews.show(notification)
         }
         return notification
     }
@@ -244,6 +247,17 @@ class Notification internal constructor(title: CharSequence, text: CharSequence,
     var onAction: () -> Unit = {}
         private set
 
+    /**
+     * What tapping it in the notification center does, besides closing the center, e.g. showing what
+     * it tells of. Null for nothing.
+     */
+    @Volatile
+    var onTap: (() -> Unit)? = null
+        internal set(value) {
+            field = value
+            Notifications.changed()
+        }
+
 
     /**
      * Shows a button labeled [label] in the notification center, which calls [onClick], or
@@ -256,14 +270,14 @@ class Notification internal constructor(title: CharSequence, text: CharSequence,
     }
 
     /**
-     * Ends the task, telling [text].
+     * Ends the task, telling [text]. Tapping it calls [onTap] from then on.
      */
-    fun complete(text: CharSequence = this.text) = finish(State.Completed, text)
+    fun complete(text: CharSequence = this.text, onTap: (() -> Unit)? = null) = finish(State.Completed, text, onTap)
 
     /**
      * Ends the task as failed, telling [text].
      */
-    fun fail(text: CharSequence = this.text) = finish(State.Failed, text)
+    fun fail(text: CharSequence = this.text) = finish(State.Failed, text, null)
 
     /**
      * Forgets it, ending a task without telling anything, e.g. one that had nothing to do.
@@ -275,7 +289,7 @@ class Notification internal constructor(title: CharSequence, text: CharSequence,
         Notifications.remove(this)
     }
 
-    private fun finish(state: State, text: CharSequence) {
+    private fun finish(state: State, text: CharSequence, onTap: (() -> Unit)?) {
         if (this.state != State.Active) {
             return
         }
@@ -284,14 +298,12 @@ class Notification internal constructor(title: CharSequence, text: CharSequence,
         time = Clock.System.now().toEpochMilliseconds()
         actionLabel = null
         onAction = {}
+        this.onTap = onTap
         progress = null
         isIndeterminate = false
         isRead = false
         this.text = text
 
-        showToast()
+        NotificationPreviews.show(this)
     }
-
-    // Pops up as a toast, after those shown before it.
-    internal fun showToast() = Toasts.show(text, Toasts.Long, title)
 }

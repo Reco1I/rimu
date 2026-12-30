@@ -23,12 +23,19 @@ import kotlin.concurrent.Volatile
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmOverloads
 import kotlin.jvm.JvmStatic
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.atomicfu.locks.SynchronizedObject
 import kotlinx.atomicfu.locks.synchronized
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import okio.FileSystem
 import okio.IOException
@@ -48,7 +55,9 @@ import kotlinx.coroutines.launch
  * to import to `<name>.bad<extension>`, so they aren't tried again.
  *
  * The library is kept up to date in the background ([refresh]), one refresh or import at a time,
- * telling its progress through [Notifications].
+ * telling its progress through [Notifications]. An import takes several files at once ([importEach]),
+ * calculating the difficulty of each beatmap, and each beatmap set can be played as soon as it's
+ * imported. It pauses while the game is played.
  */
 object LibraryImport {
 
@@ -173,6 +182,32 @@ object LibraryImport {
     }
 
     /**
+     * Waits for the library to have a beatmap to play, or for the refreshes running to end without any.
+     */
+    suspend fun awaitBeatmaps() {
+        while (LibraryManager.getLibrary().isEmpty() && isRefreshing) {
+            delay(50.milliseconds)
+        }
+    }
+
+    /**
+     * Deletes the files of the store nothing uses anymore, once no import runs: the files of a set being
+     * imported aren't used by any yet. It returns at once if one does.
+     */
+    internal suspend fun cleanUpStore() {
+        if (!mutex.tryLock()) {
+            runExclusively { StoreImporter.cleanup() }
+            return
+        }
+
+        try {
+            StoreImporter.cleanup()
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    /**
      * Whether a refresh runs or waits to run.
      */
     val isRefreshing: Boolean
@@ -184,20 +219,20 @@ object LibraryImport {
      *
      * @param replacedDirectory The set of the library it's a new version of, whose place it takes: what
      * the player set for that one (favorite, collections, offset) stays. As any other set when null.
-     * @return Whether it was imported.
+     * @return Its name in the library, `null` if it couldn't be imported.
      */
-    suspend fun importDownloaded(file: Path, replacedDirectory: String? = null): Boolean = mutex.withLock {
-        if (replacedDirectory != null) {
+    suspend fun importDownloaded(file: Path, replacedDirectory: String? = null): String? = mutex.withLock {
+        val directory = if (replacedDirectory != null) {
             // It'd write the difficulties of the old beatmaps over the new ones. Loading the library starts it again.
             DifficultyCalculationManager.stopCalculation()
             importBeatmapSet(file, replacedDirectory)
         } else {
             importBeatmapSet(file)
-        } ?: return false
+        } ?: return null
 
         LibraryManager.loadLibrary()
         notifyLibraryChanged()
-        true
+        directory
     }
 
 
@@ -212,7 +247,7 @@ object LibraryImport {
             val current = notification
 
             if (current == null) {
-                notification = Notifications.startTask(Res.string.notification_library_title, text, isIndeterminate = false, showToast = false).also {
+                notification = Notifications.startTask(Res.string.notification_library_title, text, isIndeterminate = false, showPreview = false).also {
                     it.progress = progress
                 }
             } else {
@@ -225,6 +260,12 @@ object LibraryImport {
         val importedSets = ArrayList<String>()
 
         try {
+            // Before anything is imported, whose star ratings are up to date.
+            if (!hasCheckedStarRatings) {
+                hasCheckedStarRatings = true
+                DifficultyCalculationManager.checkForOutdatedStarRatings()
+            }
+
             importArchives(files.filter { it.extension == "osk" },
                 onProgress = { done, total -> report(Res.string.notification_importing_skins.format(done, total), done, total) },
                 import = { importSkin(it) }
@@ -237,11 +278,6 @@ object LibraryImport {
 
             notification?.dismiss()
             notification = null
-
-            if (!hasCheckedStarRatings) {
-                hasCheckedStarRatings = true
-                DifficultyCalculationManager.checkForOutdatedStarRatings()
-            }
 
             onImported(importedSets, importedSkins)
 
@@ -284,21 +320,42 @@ object LibraryImport {
             return emptyList()
         }
 
-        val imported = archives.withIndex().mapNotNull { (i, archive) ->
-            onProgress(i, archives.size)
-            import(archive)
-        }
-        onProgress(archives.size, archives.size)
-        return imported
+        return importEach(archives, { onProgress(it, archives.size) }, import).filterNotNull()
     }
 
-    // One notification for what a refresh imported, naming it if it's a single beatmap set or skin.
+    /**
+     * Calls [import] with each of [items], several at a time, telling how many are done. None starts while the
+     * game is played, which it would slow down.
+     *
+     * @return What each one returned, in the order of [items].
+     */
+    internal suspend fun <T, R> importEach(items: List<T>, onProgress: (done: Int) -> Unit, import: suspend (T) -> R): List<R> = coroutineScope {
+        val permits = Semaphore(DifficultyCalculationManager.parallelism)
+        val progressMutex = Mutex()
+        var done = 0
+
+        onProgress(0)
+
+        items.map { item ->
+            async(DifficultyCalculationManager.dispatcher) {
+                permits.withPermit {
+                    while (OsuGame.isPlaying) {
+                        delay(500.milliseconds)
+                    }
+                    import(item).also { progressMutex.withLock { onProgress(++done) } }
+                }
+            }
+        }.awaitAll()
+    }
+
+    // One notification for what a refresh imported, naming it if it's a single beatmap set or skin. Tapping a single
+    // set's opens it in song select.
     private fun notifyImported(sets: List<String>, skins: List<String>) {
         val title = Res.string.notification_library_title
 
         when {
             sets.isEmpty() && skins.isEmpty() -> return
-            sets.size == 1 && skins.isEmpty() -> Notifications.post(Res.string.notification_beatmap_set_imported, sets[0])
+            sets.size == 1 && skins.isEmpty() -> Notifications.post(Res.string.notification_beatmap_set_imported, sets[0], onTap = { SongSelect.open(sets[0]) })
             sets.isEmpty() && skins.size == 1 -> Notifications.post(Res.string.notification_skin_imported, skins[0])
             skins.isEmpty() -> Notifications.post(title, Res.string.notification_beatmap_sets_imported.format(sets.size))
             sets.isEmpty() -> Notifications.post(title, Res.string.notification_skins_imported.format(skins.size))

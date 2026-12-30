@@ -8,12 +8,22 @@ import com.osudroid.data.BeatmapSetInfo
 import com.osudroid.data.DatabaseManager
 import com.osudroid.library.store.LibraryFiles
 import com.osudroid.library.store.StoreImporter
+import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.reco1l.verktex.Verktex
+import kotlin.concurrent.Volatile
 import kotlin.jvm.JvmStatic
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 object LibraryManager : MusicService.Playlist {
 
 
-    private var library: MutableList<BeatmapSetInfo> = ArrayList()
+    // Replaced, never changed: it's read from any thread while imports add to it.
+    @Volatile
+    private var library: List<BeatmapSetInfo> = emptyList()
+
+    // Held while the library is replaced, so that a set added as it loads isn't lost.
+    private val libraryMutex = Mutex()
 
     private var currentIndex = 0
 
@@ -34,12 +44,32 @@ object LibraryManager : MusicService.Playlist {
      * @return Whether its difficulties are to be calculated, false headless.
      */
     suspend fun loadFromDatabase(): Boolean {
-        currentIndex = 0
-        library = DatabaseManager.beatmapInfoTable.getBeatmapSetList().toMutableList()
+        libraryMutex.withLock {
+            currentIndex = 0
+            library = DatabaseManager.beatmapInfoTable.getBeatmapSetList()
+        }
 
         // Without the main activity the library is whatever is in the (in-memory) database, there
         // are no difficulties to calculate.
         return !OsuGame.isHeadless
+    }
+
+    /**
+     * Adds [beatmapSet], just imported, replacing the one of its directory: it can be played from then on, while
+     * the import it's part of goes on. Song select shows it on its own, and the menu plays it if it's the first.
+     */
+    internal suspend fun addBeatmapSet(beatmapSet: BeatmapSetInfo) {
+        val isFirst = libraryMutex.withLock {
+            val current = library
+            val index = current.indexOfFirst { it.directory == beatmapSet.directory }
+
+            library = if (index < 0) current + beatmapSet else current.toMutableList().also { it[index] = beatmapSet }
+            current.isEmpty()
+        }
+
+        if (isFirst && Verktex.isInitialized) {
+            Verktex.scheduleOnUpdate { (Verktex.scene as? MainScene)?.onLibraryChanged() }
+        }
     }
 
     /**
@@ -62,7 +92,7 @@ object LibraryManager : MusicService.Playlist {
         LibraryFiles.setBeatmapSetFiles(beatmapSet.directory, null)
         BeatmapCache.invalidate(beatmapSet)
         loadLibrary()
-        StoreImporter.cleanup()
+        LibraryImport.cleanUpStore()
     }
 
 
@@ -73,7 +103,7 @@ object LibraryManager : MusicService.Playlist {
 
     @JvmStatic
     fun shuffleLibrary() {
-        library.shuffle()
+        library = library.shuffled()
         currentIndex = 0
     }
 

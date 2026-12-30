@@ -28,6 +28,7 @@ import com.osudroid.multiplayer.api.model.PlayerStatus
 import com.osudroid.scoring.ScoreInfo
 import com.osudroid.game.rules.ScoreProcessor
 import com.osudroid.data.BeatmapInfo
+import com.osudroid.data.BeatmapSetInfo
 import com.osudroid.ui.scenes.ScaffoldScene
 import com.osudroid.ui.scenes.results.RankText
 import com.osudroid.ui.scenes.results.ResultsLeaderboard
@@ -220,6 +221,48 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.erase()
             }
             step("Go back") { input.press(KeyboardEvent.Key.Escape) }
+        }
+
+        test("Song select during an import") {
+            useGameContext()
+            onDispose { OsuGame.scope.launch { LibraryManager.loadFromDatabase() } }
+
+            val songSelect = scene(SongSelect().apply { loadBeatmaps() })
+            fun carrousel() = findComponent<BeatmapCarrousel>(songSelect)
+
+            // Copies of the first set, which only the library has.
+            val imported = mutableListOf<BeatmapSetInfo>()
+
+            stepLabel("The game")
+            step("Import a beatmap set") {
+                val index = imported.size + 1
+                val directory = "Imported $index"
+                val set = TestData.beatmapSets().first().let { set ->
+                    set.copy(directory = directory, beatmaps = set.beatmaps.map { it.copy(setDirectory = directory, title = "A set imported $index", titleUnicode = "") })
+                }
+                val list = carrousel()
+                val size = list?.data?.size ?: 0
+                val scroll = list?.scrollY
+
+                imported += set
+                OsuGame.scope.launch { LibraryManager.addBeatmapSet(set) }
+                input.waitUntil {
+                    if ((list?.data?.size ?: 0) <= size) return@waitUntil false
+                    log("From $size to ${list?.data?.size} sets, the last one ${list?.data?.lastOrNull()}, ${if (list?.scrollY == scroll) "without scrolling" else "scrolled"}")
+                    true
+                }
+            }
+
+            stepLabel("The player")
+            step("Open it from its notification") {
+                val directory = imported.lastOrNull()?.directory ?: return@step log("Nothing was imported")
+                SongSelect.open(directory)
+                input.waitUntil {
+                    if (BeatmapSelection.beatmap?.setDirectory != directory) return@waitUntil false
+                    log("Selected $directory")
+                    true
+                }
+            }
         }
 
         test("Song select") {
