@@ -1,7 +1,13 @@
 # Beatmap editor
 
-A light editor for the beatmaps of the library, opened from the menu of a beatmap set in song select (a long press or a
-right click on it). It edits hit objects, control points and metadata. It doesn't create beatmap sets.
+A light editor for the beatmaps of the library, opened from the menu of a difficulty in song select (a long press on its
+panel, once its set is expanded). It edits hit objects, control points and metadata. It doesn't create beatmap sets.
+
+## The layout
+
+Phones come first, which in landscape have width to spare and little height: only the top bar takes height from the
+playfield. The tools are at its left, and the timeline, vertical with later times below, the overview of the whole beatmap
+and the playback are at its right (`EditorTimelinePanel`).
 
 ## The document
 
@@ -47,7 +53,7 @@ saving it, a score or a replay, and comes back to the same time once it ends or 
 | Slider tool | Each tap adds a point; the last one again, Enter or Done ends it. |
 | Timeline | Drag to go through the beatmap, tap to go there, drag an object to move the selection in time, or the end of the one selected to repeat it or make it longer. The select toggle, Shift or the right button select a range. |
 | Wheel | Steps through the beat's parts; with Ctrl on the timeline, zooms. |
-| Space, Left, Right, Home, End | Play or pause, step, start, end. |
+| Space, arrows, Home, End | Play or pause, step, start, end. |
 | 1 to 4 | Select, circle, slider, spinner. |
 | Q, W, E, R | New combo, whistle, finish, clap. |
 | Ctrl + Z, Y, C, X, V, A, S | Undo, redo, copy, cut, paste, select all, save. |

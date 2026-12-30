@@ -20,7 +20,7 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.ScaffoldScene
-import com.osudroid.ui.scenes.editor.EditorMenus.Companion.addForm
+import com.osudroid.ui.scenes.editor.EditorMenus.Companion.addToggle
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
@@ -43,7 +43,6 @@ import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.reco1l.verktex.ui.dialog.PromptDialog
-import com.reco1l.verktex.ui.form.FormCheckbox
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.themed
@@ -131,12 +130,8 @@ class EditorScene(
                     +playfield
                     +controlPoints
                 }
+                +EditorTimelinePanel(state)
             }
-        }
-
-        bottomBar {
-            padding = Padding(BAR_PADDING.dip, 6f.dip).extendIntoSafeArea()
-            +EditorBottomBar(state)
         }
     }
 
@@ -332,8 +327,8 @@ class EditorScene(
 
         when (key) {
             KeyboardEvent.Key.Space -> if (state.clock.isPlaying) state.clock.pause() else state.clock.play()
-            KeyboardEvent.Key.Left -> state.step(forward = false)
-            KeyboardEvent.Key.Right -> state.step(forward = true)
+            KeyboardEvent.Key.Left, KeyboardEvent.Key.Up -> state.step(forward = false)
+            KeyboardEvent.Key.Right, KeyboardEvent.Key.Down -> state.step(forward = true)
             KeyboardEvent.Key.Home -> state.clock.seek(0.0)
             KeyboardEvent.Key.End -> state.clock.seek(state.clock.length)
             KeyboardEvent.Key.Delete, KeyboardEvent.Key.Backspace -> state.delete()
@@ -367,6 +362,7 @@ class EditorScene(
 
             fun item(name: CharSequence, icon: Int, onSelect: () -> Unit) = addButton {
                 text = name
+                fixedWidthIcons = true
                 leadingIcon = faSolidIcon(icon)
                 onActionUp = {
                     this@menu.hide()
@@ -383,16 +379,12 @@ class EditorScene(
             item(string.editor_test, FAIcon.Play) { test() }
             addSeparator()
             item(string.editor_details, FAIcon.PenToSquare) { BeatmapDetailsDialog(state).show() }
-            addForm(FormCheckbox(Settings[OsuSettings.EditorPlaysHitSounds]).apply {
-                label = string.editor_play_hit_sounds
-                defaultValue = true
-                onValueChanged = { Settings[OsuSettings.EditorPlaysHitSounds] = it }
-            })
-            addForm(FormCheckbox(Settings[OsuSettings.EditorAdvancesAfterPlacing]).apply {
-                label = string.editor_advance
-                defaultValue = true
-                onValueChanged = { Settings[OsuSettings.EditorAdvancesAfterPlacing] = it }
-            })
+            addToggle(string.editor_play_hit_sounds, FAIcon.VolumeHigh, Settings[OsuSettings.EditorPlaysHitSounds]) {
+                Settings[OsuSettings.EditorPlaysHitSounds] = it
+            }
+            addToggle(string.editor_advance, FAIcon.ForwardStep, Settings[OsuSettings.EditorAdvancesAfterPlacing]) {
+                Settings[OsuSettings.EditorAdvancesAfterPlacing] = it
+            }
             addSeparator()
             item(string.editor_exit, FAIcon.ArrowLeft) { back() }
         })

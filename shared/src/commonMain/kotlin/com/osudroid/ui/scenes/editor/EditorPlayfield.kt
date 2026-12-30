@@ -6,8 +6,10 @@ import com.osudroid.editor.moveInPlayfield
 import com.osudroid.game.samples.GameplayHitSampleInfo
 import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.game.GameplayPlayfield
+import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.data.fill
+import com.reco1l.verktex.data.px
 import com.reco1l.verktex.input.HoverEvent
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
@@ -59,6 +61,10 @@ class EditorPlayfield(private val state: EditorState) : Container() {
     private var pressedAt = Vec2.Zero
     private var hasMoved = false
 
+    // What the playfield fills, as high as it can be without cutting its sides.
+    private val playfieldSpace = Container()
+    private var playfieldHeight = 0f
+
     private var shownObjects = EditorObjects.Empty
 
     private var lastTime = 0.0
@@ -72,7 +78,13 @@ class EditorPlayfield(private val state: EditorState) : Container() {
         playfield.timing.source = objectClock
         playfield.spinners += PlayfieldGrid(state, playfield)
         playfield.cursors += overlay
-        +playfield
+        +playfieldSpace.apply {
+            width = fill()
+            height = fill()
+            anchor = Anchor.CenterLeft
+            origin = Anchor.CenterLeft
+            +playfield
+        }
     }
 
     /**
@@ -88,6 +100,13 @@ class EditorPlayfield(private val state: EditorState) : Container() {
 
     override fun onUpdate(clock: FrameClock) {
         val time = state.clock.time
+
+        // It scales by its height: a window that isn't wide, as a tablet's, would cut its sides.
+        val height = min(bounds.height, bounds.width / SPACE_ASPECT_RATIO)
+        if (height > 0f && height != playfieldHeight) {
+            playfieldHeight = height
+            playfieldSpace.height = height.px
+        }
 
         if (shownObjects !== state.objects) {
             shownObjects = state.objects
@@ -359,5 +378,8 @@ class EditorPlayfield(private val state: EditorState) : Container() {
 
     private companion object {
         const val MOVE_THRESHOLD = 6f
+
+        // Of the playfield with room around for the objects at its edges.
+        const val SPACE_ASPECT_RATIO = 4f / 3f
     }
 }

@@ -155,7 +155,7 @@ class ControlPointList(private val state: EditorState) : LinearContainer() {
 
         override fun onBind(data: EditorTimingPoint) {
             mark.color = (if (data.isTimingChange) EditorTimeline.TIMING_COLOR else EditorTimeline.VELOCITY_COLOR).rgb
-            time.text = EditorBottomBar.formatTime(data.time)
+            time.text = EditorTimelinePanel.formatTime(data.time)
             value.text =
                 if (data.isTimingChange) formatString("%.2f BPM · %d/4", data.bpm, data.meter)
                 else formatString("%.2fx", data.sliderVelocity)

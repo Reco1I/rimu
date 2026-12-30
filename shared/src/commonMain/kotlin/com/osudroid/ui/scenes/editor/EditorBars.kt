@@ -259,10 +259,12 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
 }
 
 /**
- * The bottom bar of the beatmap editor: the playback, the timeline with the whole beatmap under it, and how the
- * timeline snaps, zooms and selects.
+ * The panel at the right of the playfield: the timeline, the whole beatmap beside it, and at the edge, under the thumb,
+ * the playback and how the timeline snaps, zooms and selects.
+ *
+ * It takes width rather than height, which the playfield needs all of on a phone.
  */
-class EditorBottomBar(private val state: EditorState) : LinearContainer() {
+class EditorTimelinePanel(private val state: EditorState) : LinearContainer() {
 
     private lateinit var playButton: IconButton
     private lateinit var speedButton: TextButton
@@ -271,52 +273,48 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
     private lateinit var timeText: Text
 
     init {
-        width = fill()
-        spacing = themed { gap.sm }
+        height = fill()
+        spacing = themed { gap.xs }
+        padding = Padding(8f.dip).extendIntoSafeArea()
+        background = Background.Color(themed { palette.inset.alpha(0.5f) })
+        border = Border(1f.dip, left = themed { palette.accent.alpha(0.15f) })
 
-        column {
+        +EditorTimeline(state)
+        +EditorOverview(state)
+
+        linearContainer {
+            orientation = Orientation.Vertical
+            spacing = 4f.dip
+            anchor = Anchor.CenterLeft
+            origin = Anchor.CenterLeft
+
+            timeText = text {
+                width = CONTROLS_WIDTH.dip
+                alignment = Anchor.Center
+                fontSettings = themed { typography.smallCaption }
+                color = themed { palette.accent }
+            }
+            playButton = action(FAIcon.Play) { if (state.clock.isPlaying) state.clock.pause() else state.clock.play() }.apply {
+                variant = Button.Variant.Soft
+                width = CONTROLS_WIDTH.dip
+            }
             row {
                 action(FAIcon.BackwardStep) { state.step(forward = false) }
-                playButton = action(FAIcon.Play) { if (state.clock.isPlaying) state.clock.pause() else state.clock.play() }
                 action(FAIcon.ForwardStep) { state.step(forward = true) }
             }
             row {
-                width = fill()
-                timeText = text {
-                    width = fill()
-                    anchor = Anchor.CenterLeft
-                    origin = Anchor.CenterLeft
-                    fontSettings = themed { typography.smallCaption }
-                    color = themed { palette.accent }
-                }
                 speedButton = option {
                     choices(SPEEDS, { state.clock.speed }, ::percentage) { state.clock.speed = it }
                 }
-            }
-        }
-
-        linearContainer {
-            width = fill()
-            orientation = Orientation.Vertical
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            spacing = 4f.dip
-
-            +EditorTimeline(state)
-            +EditorOverview(state)
-        }
-
-        column {
-            row {
-                action(FAIcon.MagnifyingGlassMinus) { state.zoomTimeline(closer = false) }
-                action(FAIcon.MagnifyingGlassPlus) { state.zoomTimeline(closer = true) }
-            }
-            row {
-                multiSelectButton = action(FAIcon.ObjectGroup) { state.isMultiSelecting = !state.isMultiSelecting }.apply { height = OPTION_HEIGHT.dip }
                 divisorButton = option {
                     choices(BEAT_DIVISORS.toList(), { state.divisor }, { "1/$it" }) { state.divisor = it }
                 }
             }
+            row {
+                action(FAIcon.MagnifyingGlassMinus) { state.zoomTimeline(closer = false) }
+                action(FAIcon.MagnifyingGlassPlus) { state.zoomTimeline(closer = true) }
+            }
+            multiSelectButton = action(FAIcon.ObjectGroup) { state.isMultiSelecting = !state.isMultiSelecting }.apply { width = CONTROLS_WIDTH.dip }
         }
     }
 
@@ -338,12 +336,6 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
         if (text != value) text = value
     }
 
-    private fun column(content: LinearContainer.() -> Unit) = linearContainer {
-        orientation = Orientation.Vertical
-        spacing = 4f.dip
-        content()
-    }
-
     private fun LinearContainer.row(content: LinearContainer.() -> Unit) = linearContainer {
         spacing = 4f.dip
         content()
@@ -352,7 +344,7 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
     private fun Container.action(code: Int, onAction: () -> Unit) = iconButton {
         variant = Button.Variant.Ghost
         density = Button.Density.Small
-        width = EditorSelectionBar.BUTTON_SIZE.dip
+        width = OPTION_WIDTH.dip
         height = EditorSelectionBar.BUTTON_SIZE.dip
         icon = code
         onActionUp = onAction
@@ -362,8 +354,9 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
     private fun Container.option(menu: Dropdown.() -> Unit) = textButton {
         variant = Button.Variant.Soft
         density = Button.Density.Small
+        width = OPTION_WIDTH.dip
         height = OPTION_HEIGHT.dip
-        padding = Padding(8f.dip, 0f.dip)
+        padding = Padding.Zero
         onActionUp = {
             state.showMenu(Dropdown(this).apply {
                 matchesTriggerWidth = false
@@ -375,7 +368,9 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
     private fun percentage(speed: Float) = formatString("%d%%", (speed * 100).toInt())
 
     companion object {
+        private const val OPTION_WIDTH = 42f
         private const val OPTION_HEIGHT = 28f
+        private const val CONTROLS_WIDTH = OPTION_WIDTH * 2 + 4f
         private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f)
 
         /**

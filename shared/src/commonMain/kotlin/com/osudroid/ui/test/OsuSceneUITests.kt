@@ -295,6 +295,11 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.wait(0.5f)
                 input.click { beatmapPanel(1, -1) }
             }
+            step("The options of a difficulty that isn't selected") {
+                input.longPress(beatmapPanel(1, 0) ?: return@step log("The set isn't expanded"))
+                input.wait(1f)
+                input.press(KeyboardEvent.Key.Escape)
+            }
             step("Update a set") {
                 val outdated = findComponent<BeatmapSetPanel>(songSelect) { findComponent<BeatmapSetStatusBadges>(it)?.status?.hasUpdate == true }
                 input.longPress(outdated?.button ?: return@step log("No set has an update"))
@@ -430,7 +435,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             }
             step("Select a range on the timeline") {
                 state.isMultiSelecting = true
-                timeline()?.let { input.drag(it, Vec2(0.45f, 0.95f), Vec2(0.8f, 0.95f)) }
+                timeline()?.let { input.drag(it, Vec2(0.95f, 0.45f), Vec2(0.95f, 0.8f)) }
                 input.waitUntil { state.isMultiSelecting = false; true }
                 expect("several objects are selected") { state.editor.selection.size > 1 }
             }

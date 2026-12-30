@@ -60,9 +60,14 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     var onBeatmapConfirmed: ((BeatmapInfo) -> Unit)? = null
 
     /**
-     * Called when a beatmap set or one of its difficulties is long pressed.
+     * Called when the panel of a beatmap set is long pressed.
      */
     var onBeatmapSetLongPress: ((BeatmapSetPanel) -> Unit)? = null
+
+    /**
+     * Called when the panel of a difficulty is long pressed.
+     */
+    var onBeatmapLongPress: ((BeatmapPanel) -> Unit)? = null
 
     // How the carrousel follows the selected panel, see scrollToSelectedPanel.
     private var autoScroll = AutoScroll.None

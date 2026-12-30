@@ -113,6 +113,7 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
 
             beatmapSetPanel.selectedPanel = this
         }
+        onActionLongPress = { beatmapSetPanel.beatmapCarrousel.onBeatmapLongPress?.invoke(this) }
     }
 
     // Pressing highlights the panel as it does a button.

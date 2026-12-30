@@ -83,11 +83,16 @@ class SongSelect : Scene() {
         }
 
         if (event is KeyboardEvent && event.isBackPress) {
-            back()
+            // A panel's menu closes first.
+            val menu = panelMenu?.takeIf { it.isExpanded }
+            if (menu != null) menu.hide() else back()
             return true
         }
         return false
     }
+
+    // The options of a set or of a difficulty, shown last.
+    private var panelMenu: Dropdown? = null
 
     /**
      * Whether the leaderboard is showing online scores.
@@ -164,6 +169,7 @@ class SongSelect : Scene() {
             onBeatmapSelected = { onBeatmapSelected(it) }
             onBeatmapConfirmed = { onBeatmapConfirmed(it) }
             onBeatmapSetLongPress = { showBeatmapSetOptions(it) }
+            onBeatmapLongPress = { showBeatmapOptions(it) }
         }
 
         linearContainer {
@@ -493,7 +499,7 @@ class SongSelect : Scene() {
         val directory = beatmapSetInfo.directory
         val title = beatmapSetInfo.beatmaps.firstOrNull()?.titleText ?: directory
 
-        Dropdown(panel.button).apply dropdown@{
+        panelMenu = Dropdown(panel.button).apply dropdown@{
             maxWidth = 320f.dip
             // The button is as wide as the carrousel: the menu only takes its options' width.
             matchesTriggerWidth = false
@@ -532,21 +538,6 @@ class SongSelect : Scene() {
                 }
             }
 
-            // The difficulty selected, or the first of another set. A room's beatmap is only chosen here.
-            val edited = beatmapSetInfo.beatmaps.find { beatmap -> BeatmapSelection.beatmap?.isSameFile(beatmap) == true } ?: beatmapSetInfo.beatmaps.firstOrNull()
-
-            if (edited != null && OsuGame.multiplayer == null) {
-                addButton {
-                    text = Res.string.editor_edit_beatmap
-                    leadingIcon = faSolidIcon(FAIcon.PenRuler)
-                    onActionUp = {
-                        this@dropdown.hide()
-                        BeatmapSelection.beatmap = edited
-                        EditorScene.open(edited) { hasSaved -> if (hasSaved) loadBeatmaps() }
-                    }
-                }
-            }
-
             val setId = beatmapSetInfo.beatmaps.firstNotNullOfOrNull { beatmap -> beatmap.setId?.takeIf { it > 0 } }
             val statuses = BeatmapStatusChecker.shared.known(beatmapSetInfo.beatmaps)
 
@@ -581,7 +572,35 @@ class SongSelect : Scene() {
                     this@dropdown.hide()
                 }
             }
-        }.show()
+            show()
+        }
+    }
+
+    /**
+     * Shows the options of a difficulty, whichever is selected.
+     */
+    private fun showBeatmapOptions(panel: BeatmapPanel) {
+        // A room's beatmap is only chosen here.
+        if (OsuGame.multiplayer != null) {
+            return
+        }
+
+        panelMenu = Dropdown(panel).apply dropdown@{
+            maxWidth = 320f.dip
+            matchesTriggerWidth = false
+
+            addButton {
+                text = Res.string.editor_edit_beatmap
+                leadingIcon = faSolidIcon(FAIcon.PenRuler)
+                onActionUp = {
+                    this@dropdown.hide()
+                    // It's the one selected when the editor is left.
+                    panel.beatmapSetPanel.selectedPanel = panel
+                    EditorScene.open(panel.beatmapInfo) { hasSaved -> if (hasSaved) loadBeatmaps() }
+                }
+            }
+            show()
+        }
     }
 
     private fun confirmUpdate(setId: Long, directory: String, title: String) {

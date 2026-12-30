@@ -21,7 +21,8 @@ import kotlin.math.min
 import kotlin.math.round
 
 /**
- * The hit objects around the editor's time, which is at its center, over the ticks of the beats.
+ * The hit objects around the editor's time, which is at its center, over the ticks of the beats: later below, as a list
+ * goes. It's vertical, at a side of the playfield, as what a phone has to spare is width.
  *
  * Dragging it goes through the beatmap, and dragging an object moves those selected in time, or changes how many times a
  * slider repeats or how long a spinner is from their end. A range of objects is selected by dragging while several are
@@ -46,8 +47,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
 
     private var drag: Drag? = null
     private var dragPointerId = -1
-    private var pressedX = 0f
-    private var pointerX = 0f
+    private var pressedY = 0f
+    private var pointerY = 0f
     private var pressedTime = 0.0
     private var hasMoved = false
 
@@ -55,8 +56,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         get() = state.editor.document
 
     init {
-        width = fill()
-        height = HEIGHT.dip
+        width = WIDTH.dip
+        height = fill()
         clipping = ClipMode.Bounds
     }
 
@@ -68,9 +69,9 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
     private val pixelsPerMillisecond
         get() = pixels(state.timelineScale) / 1000
 
-    private fun xOf(time: Double) = bounds.width / 2 + ((time - state.clock.time) * pixelsPerMillisecond).toFloat()
+    private fun yOf(time: Double) = bounds.height / 2 + ((time - state.clock.time) * pixelsPerMillisecond).toFloat()
 
-    private fun timeAt(x: Float) = state.clock.time + (x - bounds.width / 2) / pixelsPerMillisecond
+    private fun timeAt(y: Float) = state.clock.time + (y - bounds.height / 2) / pixelsPerMillisecond
 
     //endregion
 
@@ -86,16 +87,16 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
             return super.onInputEvent(event)
         }
 
-        val x = toLocalSpaceFromScene(event.x, event.y).x
+        val y = toLocalSpaceFromScene(event.x, event.y).y
 
         if (event.action == PointerEvent.Action.Down) {
             if (drag == null) {
-                pressedX = x
-                pointerX = x
-                pressedTime = timeAt(x)
+                pressedY = y
+                pointerY = y
+                pressedTime = timeAt(y)
                 hasMoved = false
                 dragPointerId = event.pointerId
-                drag = startDrag(x, event.button == PointerEvent.Button.Right)
+                drag = startDrag(y, event.button == PointerEvent.Button.Right)
             }
             return true
         }
@@ -107,8 +108,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
 
         return when (event.action) {
             PointerEvent.Action.Move -> {
-                pointerX = x
-                hasMoved = hasMoved || abs(x - pressedX) > pixels(MOVE_THRESHOLD)
+                pointerY = y
+                hasMoved = hasMoved || abs(y - pressedY) > pixels(MOVE_THRESHOLD)
                 if (hasMoved) {
                     continueDrag(drag)
                 }
@@ -129,14 +130,14 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         }
     }
 
-    private fun startDrag(x: Float, isSecondary: Boolean): Drag {
+    private fun startDrag(y: Float, isSecondary: Boolean): Drag {
         val editor = state.editor
 
         // The end of what's selected, just past it so that it doesn't cover short objects.
         val resizable = state.selectedObject?.takeIf { it.shape !is EditorHitObject.Circle }
         if (!isSecondary && resizable != null) {
-            val end = xOf(document.endTimeOf(resizable))
-            if (x - end in 0f..pixels(OBJECT_RADIUS + END_HANDLE_WIDTH)) {
+            val end = yOf(document.endTimeOf(resizable))
+            if (y - end in 0f..pixels(OBJECT_RADIUS + END_HANDLE_WIDTH)) {
                 editor.beginGesture()
                 return Drag.End(resizable.id)
             }
@@ -146,7 +147,7 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
             return Drag.Range(pressedTime, if (state.addsToSelection) editor.selection else emptySet())
         }
 
-        val pressed = objectAt(x)
+        val pressed = objectAt(y)
         if (pressed != null) {
             val wasSelected = pressed.id in editor.selection
             if (!wasSelected) {
@@ -167,17 +168,17 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         val editor = state.editor
 
         when (drag) {
-            is Drag.Scroll -> state.clock.seek(drag.from - (pointerX - pressedX) / pixelsPerMillisecond)
+            is Drag.Scroll -> state.clock.seek(drag.from - (pointerY - pressedY) / pixelsPerMillisecond)
 
             is Drag.Move -> {
-                val target = document.snapTime(drag.from + timeAt(pointerX) - pressedTime, state.divisor)
+                val target = document.snapTime(drag.from + timeAt(pointerY) - pressedTime, state.divisor)
                 editor.edit { editor.gestureDocument.moveInTime(editor.selection, target - drag.from) }
             }
 
-            is Drag.End -> moveEnd(drag.id, timeAt(pointerX - pixels(OBJECT_RADIUS)))
+            is Drag.End -> moveEnd(drag.id, timeAt(pointerY - pixels(OBJECT_RADIUS)))
 
             is Drag.Range -> {
-                val times = min(drag.from, timeAt(pointerX))..max(drag.from, timeAt(pointerX))
+                val times = min(drag.from, timeAt(pointerY))..max(drag.from, timeAt(pointerY))
                 editor.select(drag.selected + document.hitObjects.filter { it.time <= times.endInclusive && document.endTimeOf(it) >= times.start }.map { it.id })
             }
         }
@@ -224,12 +225,12 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         state.editor.edit { document.withHitObjects(listOf(hitObject.copy(shape = shape))) }
     }
 
-    // The object at x, the closest of several.
-    private fun objectAt(x: Float): EditorHitObject? {
+    // The object at y, the closest of several.
+    private fun objectAt(y: Float): EditorHitObject? {
         val radius = pixels(OBJECT_RADIUS)
 
-        return document.hitObjects.filter { x >= xOf(it.time) - radius && x <= xOf(document.endTimeOf(it)) + radius }
-            .minByOrNull { if (x > xOf(it.time)) (x - xOf(document.endTimeOf(it))).coerceAtLeast(0f) else xOf(it.time) - x }
+        return document.hitObjects.filter { y >= yOf(it.time) - radius && y <= yOf(document.endTimeOf(it)) + radius }
+            .minByOrNull { if (y > yOf(it.time)) (y - yOf(document.endTimeOf(it))).coerceAtLeast(0f) else yOf(it.time) - y }
     }
 
     //endregion
@@ -244,8 +245,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         }
         val edge = pixels(EDGE_WIDTH)
         val past = when {
-            pointerX < edge -> pointerX - edge
-            pointerX > bounds.width - edge -> pointerX - (bounds.width - edge)
+            pointerY < edge -> pointerY - edge
+            pointerY > bounds.height - edge -> pointerY - (bounds.height - edge)
             else -> return
         }
         state.clock.pause()
@@ -257,15 +258,15 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
 
     override fun onDraw(renderer: Renderer) {
         val from = timeAt(0f)
-        val to = timeAt(bounds.width)
+        val to = timeAt(bounds.height)
 
         drawKiai(renderer, from, to)
         drawTicks(renderer, from, to)
         drawTimingPoints(renderer, from, to)
 
         (drag as? Drag.Range)?.takeIf { hasMoved }?.let { range ->
-            val start = xOf(range.from)
-            renderer.drawRect(min(start, pointerX), 0f, abs(pointerX - start), bounds.height, EditorState.SelectionColor.alpha(0.2f))
+            val start = yOf(range.from)
+            renderer.drawRect(0f, min(start, pointerY), bounds.width, abs(pointerY - start), EditorState.SelectionColor.alpha(0.2f))
         }
 
         // The earliest above, as in the playfield.
@@ -275,8 +276,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
             drawObject(renderer, shown[i])
         }
 
-        val center = bounds.width / 2
-        renderer.drawRect(center - pixels(1f), 0f, pixels(2f), bounds.height, theme.resolved.palette.accent)
+        val center = bounds.height / 2
+        renderer.drawRect(0f, center - pixels(1f), bounds.width, pixels(2f), theme.resolved.palette.accent)
     }
 
     private fun drawKiai(renderer: Renderer, from: Double, to: Double) {
@@ -284,8 +285,8 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         for (i in points.indices) {
             val end = points.getOrNull(i + 1)?.time ?: state.clock.length
             if (points[i].isKiai && end > from && points[i].time < to) {
-                val start = xOf(max(from, points[i].time))
-                renderer.drawRect(start, 0f, xOf(min(to, end)) - start, bounds.height, KIAI_COLOR.alpha(0.15f))
+                val start = yOf(max(from, points[i].time))
+                renderer.drawRect(0f, start, bounds.width, yOf(min(to, end)) - start, KIAI_COLOR.alpha(0.15f))
             }
         }
     }
@@ -296,16 +297,16 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
 
         document.forEachSnap(max(0.0, from), min(to, state.clock.length), divisor) { time, index, meter ->
             val beat = index.mod(divisor)
-            val beatWidth = document.beatLengthAt(time) * pixelsPerMillisecond
+            val beatLength = document.beatLengthAt(time) * pixelsPerMillisecond
 
             // Too close to be told apart, only the beats are drawn, then only the measures.
             val isMeasure = index.mod(divisor * meter) == 0
-            if (beat != 0 && beatWidth / divisor < line * MIN_TICK_DISTANCE || !isMeasure && beatWidth < line * MIN_TICK_DISTANCE) {
+            if (beat != 0 && beatLength / divisor < line * MIN_TICK_DISTANCE || !isMeasure && beatLength < line * MIN_TICK_DISTANCE) {
                 return@forEachSnap
             }
 
-            val height = bounds.height * if (isMeasure) 0.7f else if (beat == 0) 0.45f else 0.25f
-            renderer.drawRect(xOf(time) - line / 2, bounds.height - height, line, height, tickColor(beat, divisor))
+            val width = bounds.width * if (isMeasure) 0.7f else if (beat == 0) 0.45f else 0.25f
+            renderer.drawRect(bounds.width - width, yOf(time) - line / 2, width, line, tickColor(beat, divisor))
         }
     }
 
@@ -331,50 +332,50 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         for (point in document.timingPoints) {
             if (point.time in from..to) {
                 val color = if (point.isTimingChange) TIMING_COLOR else VELOCITY_COLOR
-                renderer.drawRect(xOf(point.time) - pixels(1f), 0f, pixels(2f), bounds.height, color.alpha(0.7f))
+                renderer.drawRect(0f, yOf(point.time) - pixels(1f), bounds.width, pixels(2f), color.alpha(0.7f))
             }
         }
     }
 
     private fun drawObject(renderer: Renderer, hitObject: EditorHitObject) {
         val radius = pixels(OBJECT_RADIUS)
-        val centerY = bounds.height / 2
+        val centerX = bounds.width / 2
         val color = state.objects[hitObject.id]?.comboColor ?: Color4.White
         val isSelected = hitObject.id in state.editor.selection
         val border = if (isSelected) EditorState.SelectionColor else Color4.White
         val borderWidth = pixels(if (isSelected) 3f else 1.5f)
 
-        val start = xOf(hitObject.time)
-        val end = xOf(document.endTimeOf(hitObject))
+        val start = yOf(hitObject.time)
+        val end = yOf(document.endTimeOf(hitObject))
 
         if (hitObject.shape !is EditorHitObject.Circle) {
-            renderer.drawRect(start - radius, centerY - radius, end - start + radius * 2, radius * 2, color.scale(0.55f).alpha(0.85f), borderWidth, border, radius)
+            renderer.drawRect(centerX - radius, start - radius, radius * 2, end - start + radius * 2, color.scale(0.55f).alpha(0.85f), borderWidth, border, radius)
         }
-        renderer.drawRect(start - radius, centerY - radius, radius * 2, radius * 2, color.alpha(0.95f), borderWidth, border, radius)
+        renderer.drawRect(centerX - radius, start - radius, radius * 2, radius * 2, color.alpha(0.95f), borderWidth, border, radius)
 
         // Where a combo starts.
         if (hitObject.isNewCombo) {
-            renderer.drawRect(start - pixels(3f), centerY - pixels(3f), pixels(6f), pixels(6f), Color4.White, radius = pixels(3f))
+            renderer.drawRect(centerX - pixels(3f), start - pixels(3f), pixels(6f), pixels(6f), Color4.White, radius = pixels(3f))
         }
 
         val shape = hitObject.shape
         if (shape is EditorHitObject.Slider) {
             val dot = pixels(3f)
             for (i in 1 until shape.slides) {
-                val x = start + (end - start) * i / shape.slides
-                renderer.drawRect(x - dot, centerY - dot, dot * 2, dot * 2, Color4.White, radius = dot)
+                val y = start + (end - start) * i / shape.slides
+                renderer.drawRect(centerX - dot, y - dot, dot * 2, dot * 2, Color4.White, radius = dot)
             }
         }
 
         if (hitObject.shape !is EditorHitObject.Circle && state.selectedObject === hitObject) {
-            renderer.drawRect(end + radius + pixels(3f), centerY - radius / 2, pixels(4f), radius, EditorState.SelectionColor, radius = pixels(2f))
+            renderer.drawRect(centerX - radius / 2, end + radius + pixels(3f), radius, pixels(4f), EditorState.SelectionColor, radius = pixels(2f))
         }
     }
 
     //endregion
 
     companion object {
-        const val HEIGHT = 48f
+        const val WIDTH = 52f
 
         val KIAI_COLOR = Color4(1f, 0.6f, 0.1f)
         val TIMING_COLOR = Color4(1f, 0.3f, 0.3f)
@@ -401,8 +402,8 @@ class EditorOverview(private val state: EditorState) : Canvas() {
     private var dragPointerId = -1
 
     init {
-        width = fill()
-        height = HEIGHT.dip
+        width = WIDTH.dip
+        height = fill()
         clipping = ClipMode.Bounds
     }
 
@@ -421,8 +422,8 @@ class EditorOverview(private val state: EditorState) : Canvas() {
             }
         }
 
-        val x = toLocalSpaceFromScene(event.x, event.y).x
-        val time = (x / bounds.width).coerceIn(0f, 1f) * state.clock.length
+        val y = toLocalSpaceFromScene(event.x, event.y).y
+        val time = (y / bounds.height).coerceIn(0f, 1f) * state.clock.length
         state.clock.seek(state.editor.document.snapTime(time, state.divisor))
         return true
     }
@@ -430,41 +431,41 @@ class EditorOverview(private val state: EditorState) : Canvas() {
     override fun onDraw(renderer: Renderer) {
         val document = state.editor.document
         val length = state.clock.length
-        fun xOf(time: Double) = (time / length).toFloat().coerceIn(0f, 1f) * bounds.width
+        fun yOf(time: Double) = (time / length).toFloat().coerceIn(0f, 1f) * bounds.height
 
         val line = 1f.dip.toPixels()
-        val barHeight = bounds.height / 2
-        val barY = bounds.height / 4
-        renderer.drawRect(0f, barY, bounds.width, barHeight, Color4.White.alpha(0.12f), radius = barHeight / 2)
+        val barWidth = bounds.width / 2
+        val barX = bounds.width / 4
+        renderer.drawRect(barX, 0f, barWidth, bounds.height, Color4.White.alpha(0.12f), radius = barWidth / 2)
 
         val points = document.timingPoints
         for (i in points.indices) {
             if (points[i].isKiai) {
-                val start = xOf(points[i].time)
-                renderer.drawRect(start, barY, xOf(points.getOrNull(i + 1)?.time ?: length) - start, barHeight, EditorTimeline.KIAI_COLOR.alpha(0.5f))
+                val start = yOf(points[i].time)
+                renderer.drawRect(barX, start, barWidth, yOf(points.getOrNull(i + 1)?.time ?: length) - start, EditorTimeline.KIAI_COLOR.alpha(0.5f))
             }
         }
 
         // One mark for the objects at the same place.
-        var last = -line
+        var last = -line * 2
         for (hitObject in document.hitObjects) {
-            val x = xOf(hitObject.time)
-            if (x - last >= line * 2) {
-                last = x
-                renderer.drawRect(x, barY + barHeight / 4, line, barHeight / 2, Color4.White.alpha(0.35f))
+            val y = yOf(hitObject.time)
+            if (y - last >= line * 2) {
+                last = y
+                renderer.drawRect(barX + barWidth / 4, y, barWidth / 2, line, Color4.White.alpha(0.35f))
             }
         }
         for (point in points) {
             if (point.isTimingChange) {
-                renderer.drawRect(xOf(point.time), 0f, line, bounds.height, EditorTimeline.TIMING_COLOR)
+                renderer.drawRect(0f, yOf(point.time), bounds.width, line, EditorTimeline.TIMING_COLOR)
             }
         }
 
-        val x = xOf(state.clock.time)
-        renderer.drawRect(x - line * 1.5f, 0f, line * 3, bounds.height, theme.resolved.palette.accent, line * 1.5f)
+        val y = yOf(state.clock.time)
+        renderer.drawRect(0f, y - line * 1.5f, bounds.width, line * 3, theme.resolved.palette.accent, radius = line * 1.5f)
     }
 
     private companion object {
-        const val HEIGHT = 16f
+        const val WIDTH = 16f
     }
 }
