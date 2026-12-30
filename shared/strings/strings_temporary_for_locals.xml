@@ -296,6 +296,10 @@
     <string name="editor_edit_beatmap">Edit beatmap</string>
     <string name="editor_tab_playfield">Playfield</string>
     <string name="editor_tab_control_points">Control points</string>
+    <string name="editor_tab_beatmap">Beatmap</string>
+    <string name="editor_metadata">Metadata</string>
+    <string name="editor_difficulty">Difficulty</string>
+    <string name="editor_preview_time">Preview time</string>
     <string name="editor_save">Save</string>
     <string name="editor_save_as">Save as another difficulty</string>
     <string name="editor_overwrite">Overwrite the original</string>
@@ -308,7 +312,6 @@
     <string name="editor_open_failed">The beatmap couldn\'t be read</string>
     <string name="editor_test">Test from here</string>
     <string name="editor_no_objects">There\'s nothing to play yet</string>
-    <string name="editor_details">Beatmap details</string>
     <string name="editor_play_hit_sounds">Play hit sounds</string>
     <string name="editor_advance">Advance after placing</string>
     <string name="editor_exit">Exit</string>
@@ -368,5 +371,5 @@
     <string name="editor_hp_drain">HP drain</string>
     <string name="editor_slider_multiplier">Base slider velocity</string>
     <string name="editor_tick_rate">Slider tick rate</string>
-    <string name="editor_set_preview_time">Preview from here</string>
+    <string name="editor_set_preview_time">Set to now</string>
 </resources>

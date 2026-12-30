@@ -3,7 +3,6 @@ package com.osudroid.ui.scenes.editor
 import com.osudroid.beatmaps.constants.SampleBank
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.editor.availablePathTypes
-import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.editor.document.EditorTimingPoint
 import com.osudroid.editor.document.HitSounds
@@ -11,9 +10,6 @@ import com.osudroid.editor.snapLengthStep
 import com.osudroid.editor.updateHitObjects
 import com.osudroid.editor.withAnchors
 import com.osudroid.resources.Res.string
-import com.reco1l.verktex.Verktex
-import com.reco1l.verktex.data.Anchor
-import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Border
 import com.reco1l.verktex.data.Padding
@@ -24,16 +20,10 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.container.LinearContainer
-import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.Dropdown
-import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.form.FloatFormInput
 import com.reco1l.verktex.ui.form.FormCheckbox
-import com.reco1l.verktex.ui.form.FormControl
-import com.reco1l.verktex.ui.form.FormInput
-import com.reco1l.verktex.ui.form.FormSeekBar
-import com.reco1l.verktex.ui.form.IntegerFormInput
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
@@ -46,33 +36,16 @@ import kotlin.math.max
  *
  * It's there with nothing selected too, so that the playfield doesn't move under the finger as an object is.
  */
-class EditorPropertiesPanel(private val state: EditorState) : ScrollableContainer() {
+class EditorPropertiesPanel(state: EditorState) : EditorForm(state) {
 
     // What the controls depend on: they're made again when it changes, and otherwise only show the new values.
     private data class Target(val objects: Set<Int>, val timingPoint: Int?, val isTimingChange: Boolean, val showsControlPoints: Boolean)
 
-    private val editor
-        get() = state.editor
-
-    private val content: LinearContainer
-
     private var target: Target? = null
-    private var shownDocument: BeatmapDocument? = null
-
-    // Show the document's values in the controls.
-    private val updates = ArrayList<() -> Unit>()
-
-    // Whether the controls are being given the document's values, which isn't the player changing them.
-    private var isShowing = false
-
-    // Whether something is being written or dragged, which is undone as a whole.
-    private var isChanging = false
-    private var isWriting = false
 
     private var objects: List<EditorHitObject> = emptyList()
 
     init {
-        scrollAxes = Axis.Y
         width = WIDTH.dip
         height = fill()
         background = Background.Color(themed { palette.inset.alpha(0.5f) })
@@ -87,59 +60,31 @@ class EditorPropertiesPanel(private val state: EditorState) : ScrollableContaine
     }
 
     override fun onUpdate(clock: FrameClock) {
-        val timingPoint = editor.timingPoint.value?.takeIf { state.showsControlPoints }?.let { editor.document.timingPoint(it) }
+        val timingPoint = editor.timingPoint.value?.takeIf { state.tab == EditorTab.ControlPoints }?.let { editor.document.timingPoint(it) }
         val now = Target(
-            objects = if (state.showsControlPoints) emptySet() else editor.selection,
+            objects = if (state.tab == EditorTab.ControlPoints) emptySet() else editor.selection,
             timingPoint = timingPoint?.id,
             isTimingChange = timingPoint?.isTimingChange == true,
-            showsControlPoints = state.showsControlPoints
+            showsControlPoints = state.tab == EditorTab.ControlPoints
         )
 
         if (now != target) {
             endChange()
             target = now
-            shownDocument = null
             build(now, timingPoint)
-        }
-        if (shownDocument !== editor.document) {
-            showValues()
-        }
-        // A value written is over once its field isn't focused.
-        if (isWriting && Verktex.focusedComponent !is TextInput) {
-            endChange()
+            invalidateValues()
         }
         super.onUpdate(clock)
     }
 
-    private fun showValues() {
-        shownDocument = editor.document
+    override fun onShowValues() {
         objects = selected()
-        isShowing = true
-        updates.forEach { it() }
-        isShowing = false
     }
 
     private fun selected() = editor.selection.mapNotNull { editor.document.hitObject(it) }
 
-    private fun beginChange() {
-        isChanging = true
-        editor.beginGesture()
-    }
-
-    /**
-     * Ends the change under way, a value being written or dragged, which is then undone as a whole.
-     */
-    fun endChange() {
-        if (isChanging) {
-            isChanging = false
-            isWriting = false
-            editor.endGesture()
-        }
-    }
-
     private fun build(target: Target, timingPoint: EditorTimingPoint?) {
-        content.clearChildren()
-        updates.clear()
+        clearControls()
         objects = selected()
 
         when {
@@ -303,52 +248,12 @@ class EditorPropertiesPanel(private val state: EditorState) : ScrollableContaine
 
     //region Controls
 
-    private fun title(name: CharSequence) = content.text {
-        width = fill()
-        text = name
-        fontSettings = themed { typography.body }
-        color = themed { palette.accent }
-    }
-
-    private fun <V : Any> add(form: FormControl<V, *>, label: CharSequence, value: () -> V?, onChange: (V) -> Unit) {
-        form.label = label
-        updates += { value()?.let { form.value = it } }
-        form.onValueChanged = { if (!isShowing) onChange(it) }
-        content += form
-    }
-
     private fun toggle(label: CharSequence, value: () -> Boolean, onChange: (Boolean) -> Unit) =
         add(FormCheckbox().apply {
             showResetButton = false
             // As high as the buttons of the other rows.
             control.density = Button.Density.Small
         }, label, value, onChange)
-
-    private fun number(label: CharSequence, value: () -> Int?, minValue: Int? = 0, onChange: (Int) -> Unit) =
-        input(IntegerFormInput(null, minValue), label, { value()?.toString() }) { text -> text.toIntOrNull()?.let(onChange) }
-
-    private fun input(form: FormInput, label: CharSequence, value: () -> String?, onChange: (String) -> Unit) {
-        form.showResetButton = false
-        // What's being written stays as it is, even if it isn't a value yet.
-        add(form, label, { if (form.control.isFocused) null else value() }) { text ->
-            isWriting = true
-            beginChange()
-            onChange(text)
-        }
-    }
-
-    private fun slider(
-        label: CharSequence, value: () -> Float?, default: Float, min: Float, max: Float, step: Float, format: (Float) -> String, onChange: (Float) -> Unit
-    ) = FormSeekBar(default).apply {
-        control.min = min
-        control.max = max
-        control.step = step
-        control.onStartDragging = ::beginChange
-        control.onStopDragging = ::endChange
-        defaultValue = default
-        valueFormatter = format
-        add(this, label, { value()?.coerceIn(min, max) }, onChange)
-    }
 
     /**
      * A button showing what's chosen, in whose menu it is.
@@ -369,21 +274,6 @@ class EditorPropertiesPanel(private val state: EditorState) : ScrollableContaine
         }
         // Several objects can have different ones.
         updates += { button.text = value()?.let(name) ?: "–" }
-    }
-
-    private fun row(label: CharSequence, controls: LinearContainer.() -> Unit) = content.linearContainer {
-        width = fill()
-        spacing = themed { gap.xs }
-
-        text {
-            width = fill()
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            text = label
-            fontSettings = themed { typography.caption }
-            color = themed { palette.accent }
-        }
-        controls()
     }
 
     //endregion

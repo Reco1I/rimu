@@ -19,6 +19,19 @@ import com.reco1l.verktex.ui.control.Dropdown
 import kotlin.math.abs
 
 /**
+ * The tabs of the beatmap editor.
+ */
+enum class EditorTab {
+    Playfield,
+    ControlPoints,
+
+    /**
+     * The metadata and the difficulty settings.
+     */
+    Beatmap
+}
+
+/**
  * What a press on the playfield does.
  */
 enum class EditorTool {
@@ -58,9 +71,9 @@ class EditorState(document: BeatmapDocument) {
     }
 
     /**
-     * Whether the control points are shown rather than the playfield.
+     * What's shown between the bars.
      */
-    var showsControlPoints = false
+    var tab = EditorTab.Playfield
 
     /**
      * What a press on the playfield does.

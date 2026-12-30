@@ -8,10 +8,11 @@ panel, once its set is expanded). It edits hit objects, control points and metad
 Phones come first, which in landscape have width to spare and little height: the bars above and below the playfield are a
 single row each, and everything else is at its sides.
 
-- The top bar has the menu, the tabs, undo and redo, and what can be done with the selection (`EditorSelectionBar`).
+- The top bar has the menu, the tabs (the playfield, the control points, and the beatmap's metadata and difficulty
+  settings, `BeatmapDetails`), undo and redo, and what can be done with the selection (`EditorSelectionBar`).
 - The tools are at the left (`EditorToolPanel`), named and drawn as the hit objects they add (`ToolIcon`).
 - At the right are the properties of the selection (`EditorPropertiesPanel`), always there so that the playfield doesn't
-  move as an object is selected, and at the edge the timeline, vertical with later times below. Writing a value or
+  move as an object is selected (only the beatmap's tab has their room), and at the edge the timeline, vertical with later times below. Writing a value or
   dragging a slider of the properties is a single change to undo.
 - The bottom bar has the playback, the overview of the whole beatmap, and the timeline's speed, snapping, zoom and range
   selection (`EditorBottomBar`).
@@ -25,7 +26,7 @@ What's edited is a `BeatmapDocument` (`com/osudroid/editor/document/`), the text
 its timing points read, not the game's `Beatmap`: what the editor doesn't know of a file, and every line that wasn't
 changed, is written back as it was. It's immutable. `BeatmapEditor` holds the current one with the selection, and undoing
 is going back to an earlier one. `edit { }` is a change to undo; between `beginGesture()` and `endGesture()` (a drag, a
-value being written, the details' dialog) every change is undone at once. Drags apply to `gestureDocument`, the document they
+value being written, see `EditorForm`) every change is undone at once. Drags apply to `gestureDocument`, the document they
 started from, so that they don't add up what they round.
 
 The game reads the document again in the background as it changes (`EditorObjects`), so that the playfield shows what

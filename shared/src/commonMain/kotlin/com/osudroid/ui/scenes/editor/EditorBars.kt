@@ -42,7 +42,7 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
 
     // What the buttons depend on: they're made again when it changes.
     private data class Shown(
-        val isTiming: Boolean,
+        val tab: EditorTab,
         val timingPoint: Int?,
         val drawnPoints: Int,
         val hasSelection: Boolean,
@@ -60,7 +60,7 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
     override fun onUpdate(clock: FrameClock) {
         val editor = state.editor
         val now = Shown(
-            isTiming = state.showsControlPoints,
+            tab = state.tab,
             timingPoint = editor.timingPoint.value,
             drawnPoints = state.sliderPoints.size.coerceAtMost(2),
             hasSelection = editor.selection.isNotEmpty(),
@@ -78,7 +78,8 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         clearChildren()
 
         when {
-            shown.isTiming -> if (shown.timingPoint != null) buildTimingPoint()
+            shown.tab == EditorTab.Beatmap -> Unit
+            shown.tab == EditorTab.ControlPoints -> if (shown.timingPoint != null) buildTimingPoint()
             shown.drawnPoints > 0 -> buildDrawnSlider(shown.drawnPoints > 1)
             shown.hasSelection -> buildHitObjects(shown.canPaste)
             shown.canPaste -> buildPaste()

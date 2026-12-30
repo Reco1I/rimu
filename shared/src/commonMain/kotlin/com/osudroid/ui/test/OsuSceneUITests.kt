@@ -64,8 +64,9 @@ import com.reco1l.verktex.ui.text.text
 import com.osudroid.ui.game.GameplayPlayfield
 import com.osudroid.editor.addHitObject
 import com.osudroid.editor.BeatmapFiles
+import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.EditorHitObject
-import com.osudroid.ui.scenes.editor.BeatmapDetailsDialog
+import com.osudroid.ui.scenes.editor.BeatmapDetails
 import com.osudroid.ui.scenes.editor.ControlPointList
 import com.osudroid.ui.scenes.editor.EditorPlayfield
 import com.osudroid.ui.scenes.editor.EditorScene
@@ -516,8 +517,21 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.wait(0.2f)
                 expect("the control point changed") { document() !== before }
             }
-            step("Beatmap details") { BeatmapDetailsDialog(state).show() }
-            step("Close the details") { input.press(KeyboardEvent.Key.Escape) }
+            step("Beatmap details") {
+                var before = document()
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_beatmap.toString() } }
+                input.wait(0.3f)
+                input.waitUntil { before = document(); true }
+                input.click(Vec2(0.8f, 0.5f)) { findComponent<BeatmapDetails>(editor)?.let { findComponents<FormSeekBar>(it).firstOrNull()?.control } }
+                input.wait(0.3f)
+                expect("the circle size changed") { document() !== before }
+                input.waitUntil { state.editor.undo(); true }
+                expect("undone at once") { document() === before }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_set_preview_time.toString() } }
+                input.wait(0.3f)
+                expect("the preview time is set") { document()[DocumentSection.GENERAL, "PreviewTime"] == state.clock.time.toInt().toString() }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_playfield.toString() } }
+            }
             step("Test from here") {
                 state.clock.seek(20_000.0)
                 editor.test()

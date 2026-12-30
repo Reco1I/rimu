@@ -88,9 +88,10 @@ class EditorScene(
 
     private val playfield = EditorPlayfield(state)
     private val controlPoints = ControlPointList(state).apply { isVisible = false }
+    private val details = BeatmapDetails(state).apply { isVisible = false }
     private val tools = EditorToolPanel(state)
     private val properties = EditorPropertiesPanel(state)
-    // What's between the tools and the properties: the playfield or the control points.
+    // What's between the tools and the properties: what the tab shows.
     private val workspace = Container()
     private val timelinePanel = Container()
     private lateinit var undoButton: IconButton
@@ -121,8 +122,9 @@ class EditorScene(
                 +TabSelector().apply {
                     anchor = Anchor.CenterLeft
                     origin = Anchor.CenterLeft
-                    addButton(string.editor_tab_playfield.toString()) { showTab(isTiming = false) }
-                    addButton(string.editor_tab_control_points.toString()) { showTab(isTiming = true) }
+                    tab(string.editor_tab_playfield, EditorTab.Playfield)
+                    tab(string.editor_tab_control_points, EditorTab.ControlPoints)
+                    tab(string.editor_tab_beatmap, EditorTab.Beatmap)
                     selectedTab = 0
                 }
                 undoButton = action(FAIcon.RotateLeft) { editor.undo() }
@@ -146,6 +148,7 @@ class EditorScene(
                     clipping = ClipMode.Bounds
                     +playfield
                     +controlPoints
+                    +details
                 }
                 +properties
                 // At the edge, under the thumb.
@@ -173,12 +176,19 @@ class EditorScene(
         onActionUp = { onAction() }
     }
 
-    private fun showTab(isTiming: Boolean) {
-        playfield.isVisible = !isTiming
-        controlPoints.isVisible = isTiming
-        // They place hit objects: the list has their room.
-        tools.isVisible = !isTiming
-        state.showsControlPoints = isTiming
+    // Narrow, for the bar to have room for the selection's buttons on a small phone.
+    private fun TabSelector.tab(name: CharSequence, tab: EditorTab) {
+        addButton(name.toString()) { showTab(tab) }.padding = Padding(TAB_PADDING.dip, 0f.dip)
+    }
+
+    private fun showTab(tab: EditorTab) {
+        state.tab = tab
+        playfield.isVisible = tab == EditorTab.Playfield
+        controlPoints.isVisible = tab == EditorTab.ControlPoints
+        details.isVisible = tab == EditorTab.Beatmap
+        // They place hit objects, and the properties are of what's selected: the other tabs have their room.
+        tools.isVisible = tab == EditorTab.Playfield
+        properties.isVisible = tab != EditorTab.Beatmap
     }
 
 
@@ -411,6 +421,7 @@ class EditorScene(
         if (event is PointerEvent && event.action == PointerEvent.Action.Down) {
             // What was being written is a change of its own, before what's pressed makes another or undoes it.
             properties.endChange()
+            details.endChange()
             updateHistoryButtons()
         }
 
@@ -434,6 +445,11 @@ class EditorScene(
     }
 
     private fun onShortcut(key: KeyboardEvent.Key): Boolean {
+        // The selection isn't what's edited there.
+        if (state.tab == EditorTab.Beatmap && isForObjects(key)) {
+            return false
+        }
+
         if (state.isCtrlPressed) {
             when (key) {
                 KeyboardEvent.Key.Z -> if (state.isShiftPressed) editor.redo() else editor.undo()
@@ -473,6 +489,13 @@ class EditorScene(
         return true
     }
 
+    private fun isForObjects(key: KeyboardEvent.Key) = when (key) {
+        KeyboardEvent.Key.A, KeyboardEvent.Key.C, KeyboardEvent.Key.X, KeyboardEvent.Key.V,
+        KeyboardEvent.Key.Q, KeyboardEvent.Key.W, KeyboardEvent.Key.E, KeyboardEvent.Key.R,
+        KeyboardEvent.Key.Delete, KeyboardEvent.Key.Backspace -> true
+        else -> false
+    }
+
     private fun toggleSound(bit: Int) {
         val enable = editor.selection.any { editor.document.hitObject(it)?.hasSound(bit) == false }
         editor.edit { updateHitObjects(editor.selection) { it.withSound(bit, enable) } }
@@ -504,7 +527,6 @@ class EditorScene(
             }
             item(string.editor_test, FAIcon.Play) { test() }
             addSeparator()
-            item(string.editor_details, FAIcon.PenToSquare) { BeatmapDetailsDialog(state).show() }
             addToggle(string.editor_play_hit_sounds, FAIcon.VolumeHigh, Settings[OsuSettings.EditorPlaysHitSounds]) {
                 Settings[OsuSettings.EditorPlaysHitSounds] = it
             }
@@ -638,6 +660,8 @@ class EditorScene(
     companion object {
         private const val TAG = "EditorScene"
         private const val BAR_PADDING = 8f
+        private const val TAB_PADDING = 10f
+
         // How far the bars and the panels slide, in dips, and how small the playfield starts.
         private const val BAR_SLIDE = 20f
         private const val PANEL_SLIDE = 32f
