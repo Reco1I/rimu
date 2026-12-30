@@ -21,7 +21,7 @@ private fun GameplayPlayfield.dips(value: Float): Float {
     return if (scale > 0f) value.dip.toPixels() / scale else value
 }
 
-private fun Renderer.drawRing(center: Vec2, radius: Float, width: Float, color: Color4, fill: Color4 = Color4.Transparent) =
+internal fun Renderer.drawRing(center: Vec2, radius: Float, width: Float, color: Color4, fill: Color4 = Color4.Transparent) =
     drawRect(center.x - radius, center.y - radius, radius * 2, radius * 2, fill, width, color, radius)
 
 /**

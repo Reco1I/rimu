@@ -20,15 +20,17 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.ScaffoldScene
-import com.osudroid.ui.scenes.editor.EditorMenus.Companion.addToggle
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.Background
+import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
@@ -80,7 +82,8 @@ class EditorScene(
 
     private val playfield = EditorPlayfield(state)
     private val controlPoints = ControlPointList(state).apply { isVisible = false }
-    private val selectionBar = EditorSelectionBar(state)
+    private val tools = EditorToolPanel(state)
+    private val properties = EditorPropertiesPanel(state)
     private lateinit var undoButton: IconButton
     private lateinit var redoButton: IconButton
 
@@ -113,7 +116,7 @@ class EditorScene(
                 undoButton = action(FAIcon.RotateLeft) { editor.undo() }
                 redoButton = action(FAIcon.RotateRight) { editor.redo() }
             }
-            +selectionBar
+            +EditorSelectionBar(state)
         }
 
         body {
@@ -123,15 +126,28 @@ class EditorScene(
                 width = fill()
                 height = fill()
 
-                +EditorToolPanel(state)
+                +tools
                 +Container().apply {
                     width = fill()
                     height = fill()
+                    clipping = ClipMode.Bounds
                     +playfield
                     +controlPoints
                 }
-                +EditorTimelinePanel(state)
+                +properties
+                // At the edge, under the thumb.
+                +Container().apply {
+                    height = fill()
+                    padding = Padding(6f.dip).extendIntoSafeArea()
+                    background = Background.Color(themed { palette.inset.alpha(0.5f) })
+                    +EditorTimeline(state)
+                }
             }
+        }
+
+        bottomBar {
+            padding = Padding(BAR_PADDING.dip, 4f.dip).extendIntoSafeArea()
+            +EditorBottomBar(state)
         }
     }
 
@@ -147,7 +163,9 @@ class EditorScene(
     private fun showTab(isTiming: Boolean) {
         playfield.isVisible = !isTiming
         controlPoints.isVisible = isTiming
-        selectionBar.showsControlPoints = isTiming
+        // They place hit objects: the list has their room.
+        tools.isVisible = !isTiming
+        state.showsControlPoints = isTiming
     }
 
 
@@ -252,13 +270,17 @@ class EditorScene(
     override fun onUpdate(clock: FrameClock) {
         state.clock.update(clock.elapsedFrameTime)
 
-        undoButton.isEnabled = editor.canUndo
-        redoButton.isEnabled = editor.canRedo
+        updateHistoryButtons()
 
         if (isReady && editor.document !== readDocument && reading?.isActive != true) {
             read(editor.document)
         }
         super.onUpdate(clock)
+    }
+
+    private fun updateHistoryButtons() {
+        undoButton.isEnabled = editor.canUndo
+        redoButton.isEnabled = editor.canRedo
     }
 
     // One at a time: what changes meanwhile is read once it ends.
@@ -286,6 +308,12 @@ class EditorScene(
         if (event is KeyboardEvent) {
             state.isCtrlPressed = event.ctrlPressed || event.metaPressed
             state.isShiftPressed = event.shiftPressed
+        }
+
+        if (event is PointerEvent && event.action == PointerEvent.Action.Down) {
+            // What was being written is a change of its own, before what's pressed makes another or undoes it.
+            properties.endChange()
+            updateHistoryButtons()
         }
 
         if (super.onInputEvent(event)) {

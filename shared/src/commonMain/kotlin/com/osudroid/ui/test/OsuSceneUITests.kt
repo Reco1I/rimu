@@ -67,7 +67,7 @@ import com.osudroid.ui.scenes.editor.BeatmapDetailsDialog
 import com.osudroid.ui.scenes.editor.ControlPointList
 import com.osudroid.ui.scenes.editor.EditorPlayfield
 import com.osudroid.ui.scenes.editor.EditorScene
-import com.osudroid.ui.scenes.editor.EditorSelectionBar
+import com.osudroid.ui.scenes.editor.EditorPropertiesPanel
 import com.osudroid.ui.scenes.editor.EditorTimeline
 import com.osudroid.ui.scenes.editor.EditorToolPanel
 import com.reco1l.verktex.ui.Button
@@ -86,6 +86,8 @@ import com.osudroid.ui.scenes.songselect.BeatmapSetPanel
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.testing.findComponent
+import com.osudroid.editor.document.HitSounds
+import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.container.RecyclerContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
@@ -376,7 +378,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             fun document() = state.editor.document
             fun playfield() = findComponent<EditorPlayfield>(editor)
             fun timeline() = findComponent<EditorTimeline>(editor)
-            fun tool(index: Int) = findComponent<EditorToolPanel>(editor)?.let { findComponents<IconButton>(it).getOrNull(index) }
+            fun tool(index: Int) = findComponent<EditorToolPanel>(editor)?.let { findComponents<Button>(it).getOrNull(index) }
             // The checks of the steps, which show in the log.
             fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
 
@@ -416,13 +418,28 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                     position != null && position != before && position == state.grid.snap(position)
                 }
             }
-            // The buttons of the selection: new combo, hit sounds and properties first.
-            fun selectionButton(index: Int) = findComponent<EditorSelectionBar>(editor)?.let { findComponents<IconButton>(it).getOrNull(index) }
+            fun properties() = findComponent<EditorPropertiesPanel>(editor)
+            fun property(name: CharSequence) = properties()?.let { panel -> findComponent<TextButton>(panel) { it.text.toString() == name.toString() } }
 
-            step("Its hit sounds") { input.click { selectionButton(1) } }
-            step("Its properties") {
-                input.press(KeyboardEvent.Key.Escape)
-                input.click { selectionButton(2) }
+            step("Its hit sounds") {
+                input.click { property(Res.string.editor_clap) }
+                input.wait(0.2f)
+                expect("it has a clap") { state.selectedObject?.hasSound(HitSounds.CLAP) == true }
+            }
+            step("Its time") {
+                var before = 0.0
+                input.waitUntil { before = state.selectedObject?.time ?: 0.0; true }
+                input.click { properties()?.let { findComponent<TextInput>(it) } }
+                input.type("0")
+                input.wait(0.2f)
+                expect("it moved in time") { state.selectedObject?.time == before.toInt() * 10.0 }
+                // The press that undoes it is also what ends the writing.
+                input.click { findComponents<IconButton>(editor).getOrNull(1) }
+                input.wait(0.2f)
+                expect("it's back where it was") { state.selectedObject?.time == before }
+            }
+            step("Its curve") {
+                input.click { property(Res.string.editor_curve_perfect) }
             }
             step("The menu") {
                 input.press(KeyboardEvent.Key.Escape)
@@ -457,10 +474,14 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.click { findComponent<ControlPointList>(editor)?.let { list -> findComponents<Button>(list).getOrNull(2) } }
                 expect("a control point is selected") { state.editor.timingPoint.value != null }
             }
-            step("The control point's properties") {
-                input.click { findComponent<EditorSelectionBar>(editor)?.let { findComponent<TextButton>(it) } }
+            step("Its volume") {
+                var before: Any? = null
+                input.waitUntil { before = document(); true }
+                input.waitUntil { state.editor.timingPoint.value?.let { document().timingPoint(it) } != null }
+                input.click(Vec2(0.3f, 0.5f)) { properties()?.let { findComponents<FormSeekBar>(it).lastOrNull()?.control } }
+                input.wait(0.2f)
+                expect("the control point changed") { document() !== before }
             }
-            step("Close them") { input.press(KeyboardEvent.Key.Escape) }
             step("Beatmap details") { BeatmapDetailsDialog(state).show() }
             step("Close the details") { input.press(KeyboardEvent.Key.Escape) }
             step("Test from here") {

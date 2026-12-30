@@ -402,8 +402,8 @@ class EditorOverview(private val state: EditorState) : Canvas() {
     private var dragPointerId = -1
 
     init {
-        width = WIDTH.dip
-        height = fill()
+        width = fill()
+        height = HEIGHT.dip
         clipping = ClipMode.Bounds
     }
 
@@ -422,8 +422,8 @@ class EditorOverview(private val state: EditorState) : Canvas() {
             }
         }
 
-        val y = toLocalSpaceFromScene(event.x, event.y).y
-        val time = (y / bounds.height).coerceIn(0f, 1f) * state.clock.length
+        val x = toLocalSpaceFromScene(event.x, event.y).x
+        val time = (x / bounds.width).coerceIn(0f, 1f) * state.clock.length
         state.clock.seek(state.editor.document.snapTime(time, state.divisor))
         return true
     }
@@ -431,41 +431,41 @@ class EditorOverview(private val state: EditorState) : Canvas() {
     override fun onDraw(renderer: Renderer) {
         val document = state.editor.document
         val length = state.clock.length
-        fun yOf(time: Double) = (time / length).toFloat().coerceIn(0f, 1f) * bounds.height
+        fun xOf(time: Double) = (time / length).toFloat().coerceIn(0f, 1f) * bounds.width
 
         val line = 1f.dip.toPixels()
-        val barWidth = bounds.width / 2
-        val barX = bounds.width / 4
-        renderer.drawRect(barX, 0f, barWidth, bounds.height, Color4.White.alpha(0.12f), radius = barWidth / 2)
+        val barHeight = bounds.height / 2
+        val barY = bounds.height / 4
+        renderer.drawRect(0f, barY, bounds.width, barHeight, Color4.White.alpha(0.12f), radius = barHeight / 2)
 
         val points = document.timingPoints
         for (i in points.indices) {
             if (points[i].isKiai) {
-                val start = yOf(points[i].time)
-                renderer.drawRect(barX, start, barWidth, yOf(points.getOrNull(i + 1)?.time ?: length) - start, EditorTimeline.KIAI_COLOR.alpha(0.5f))
+                val start = xOf(points[i].time)
+                renderer.drawRect(start, barY, xOf(points.getOrNull(i + 1)?.time ?: length) - start, barHeight, EditorTimeline.KIAI_COLOR.alpha(0.5f))
             }
         }
 
         // One mark for the objects at the same place.
-        var last = -line * 2
+        var last = -line
         for (hitObject in document.hitObjects) {
-            val y = yOf(hitObject.time)
-            if (y - last >= line * 2) {
-                last = y
-                renderer.drawRect(barX + barWidth / 4, y, barWidth / 2, line, Color4.White.alpha(0.35f))
+            val x = xOf(hitObject.time)
+            if (x - last >= line * 2) {
+                last = x
+                renderer.drawRect(x, barY + barHeight / 4, line, barHeight / 2, Color4.White.alpha(0.35f))
             }
         }
         for (point in points) {
             if (point.isTimingChange) {
-                renderer.drawRect(0f, yOf(point.time), bounds.width, line, EditorTimeline.TIMING_COLOR)
+                renderer.drawRect(xOf(point.time), 0f, line, bounds.height, EditorTimeline.TIMING_COLOR)
             }
         }
 
-        val y = yOf(state.clock.time)
-        renderer.drawRect(0f, y - line * 1.5f, bounds.width, line * 3, theme.resolved.palette.accent, radius = line * 1.5f)
+        val x = xOf(state.clock.time)
+        renderer.drawRect(x - line * 1.5f, 0f, line * 3, bounds.height, theme.resolved.palette.accent, line * 1.5f)
     }
 
     private companion object {
-        const val WIDTH = 16f
+        const val HEIGHT = 16f
     }
 }

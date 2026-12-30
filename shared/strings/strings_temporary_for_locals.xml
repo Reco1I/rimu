@@ -318,7 +318,17 @@
     <string name="editor_cancel">Cancel</string>
     <string name="editor_done">Done</string>
     <string name="editor_paste">Paste</string>
-    <string name="editor_properties">Properties</string>
+    <string name="editor_tool_select">Select</string>
+    <string name="editor_circle">Circle</string>
+    <string name="editor_slider">Slider</string>
+    <string name="editor_spinner">Spinner</string>
+    <string name="editor_grid">Grid %d</string>
+    <string name="editor_objects_selected">%d objects</string>
+    <string name="editor_select_object">Select an object to change its properties</string>
+    <string name="editor_select_control_point">Select a control point to change its properties</string>
+    <string name="editor_new_combo">New combo</string>
+    <string name="editor_length">Length</string>
+    <string name="editor_kiai">Kiai</string>
     <string name="editor_grid_size">Grid of %d</string>
     <string name="editor_whistle">Whistle</string>
     <string name="editor_finish">Finish</string>
@@ -328,7 +338,7 @@
     <string name="editor_bank_normal">Normal</string>
     <string name="editor_bank_soft">Soft</string>
     <string name="editor_bank_drum">Drum</string>
-    <string name="editor_automatic">Automatic</string>
+    <string name="editor_automatic">Auto</string>
     <string name="editor_volume">Volume</string>
     <string name="editor_sample_index">Custom sample index</string>
     <string name="editor_time">Time (ms)</string>
@@ -339,8 +349,6 @@
     <string name="editor_curve_perfect">Circular arc</string>
     <string name="editor_curve_bezier">Bezier</string>
     <string name="editor_repeats">Repeats</string>
-    <string name="editor_longer">Longer</string>
-    <string name="editor_shorter">Shorter</string>
     <string name="editor_bpm">BPM</string>
     <string name="editor_beats_per_measure">Beats per measure</string>
     <string name="editor_slider_velocity">Slider velocity</string>

@@ -4,7 +4,6 @@ import com.osudroid.editor.BEAT_DIVISORS
 import com.osudroid.editor.PlacementGrid
 import com.osudroid.editor.updateHitObjects
 import com.osudroid.resources.Res.string
-import com.osudroid.ui.scenes.editor.EditorMenus.Companion.choices
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Background
@@ -15,15 +14,17 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.TextButton
-import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.button
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.iconButton
+import com.reco1l.verktex.ui.Icon
 import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
@@ -32,8 +33,8 @@ import com.reco1l.verktex.ui.themed
 import kotlin.math.abs
 
 /**
- * The options of what's selected in the beatmap editor, at the right of its top bar: the hit objects, the slider being
- * drawn, or the timing point in the list of control points.
+ * What can be done with what's selected in the beatmap editor, at the right of its top bar: the hit objects, the slider
+ * being drawn, or the timing point in the list of control points. Their properties are in the [EditorPropertiesPanel].
  */
 class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
 
@@ -42,22 +43,11 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         val isTiming: Boolean,
         val timingPoint: Int?,
         val drawnPoints: Int,
-        val count: Int,
-        val hasProperties: Boolean,
-        val isAnchorSelected: Boolean,
+        val hasSelection: Boolean,
         val canPaste: Boolean
     )
 
-    /**
-     * Whether the control points are shown rather than the playfield.
-     */
-    var showsControlPoints = false
-
-    private val menus = EditorMenus(state)
     private var shown: Shown? = null
-
-    private var newComboButton: IconButton? = null
-    private var kiaiButton: IconButton? = null
 
     init {
         spacing = themed { gap.xs }
@@ -68,12 +58,10 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
     override fun onUpdate(clock: FrameClock) {
         val editor = state.editor
         val now = Shown(
-            isTiming = showsControlPoints,
+            isTiming = state.showsControlPoints,
             timingPoint = editor.timingPoint.value,
             drawnPoints = state.sliderPoints.size.coerceAtMost(2),
-            count = editor.selection.size,
-            hasProperties = state.selectedObject != null,
-            isAnchorSelected = state.selectedAnchor != null,
+            hasSelection = editor.selection.isNotEmpty(),
             canPaste = editor.clipboard != null
         )
         if (now != shown) {
@@ -81,21 +69,16 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
             build(now)
         }
 
-        newComboButton?.isSelected = editor.selection.isNotEmpty() && editor.selection.all { editor.document.hitObject(it)?.isNewCombo == true }
-        kiaiButton?.isSelected = editor.timingPoint.value?.let { editor.document.timingPoint(it)?.isKiai } == true
-
         super.onUpdate(clock)
     }
 
     private fun build(shown: Shown) {
         clearChildren()
-        newComboButton = null
-        kiaiButton = null
 
         when {
             shown.isTiming -> if (shown.timingPoint != null) buildTimingPoint()
             shown.drawnPoints > 0 -> buildDrawnSlider(shown.drawnPoints > 1)
-            shown.count > 0 -> buildHitObjects(shown)
+            shown.hasSelection -> buildHitObjects(shown.canPaste)
             shown.canPaste -> buildPaste()
         }
     }
@@ -103,15 +86,6 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
     private fun buildTimingPoint() {
         val editor = state.editor
 
-        textButton {
-            style()
-            text = string.editor_properties
-            leadingIcon = faSolidIcon(FAIcon.Sliders)
-            onActionUp = { state.showMenu(menus.timingPoint(this)) }
-        }
-        kiaiButton = action(FAIcon.Fire) {
-            editor.edit { editor.timingPoint.value?.let { timingPoint(it) }?.let { withTimingPoint(it.withKiai(!it.isKiai)) } ?: this }
-        }
         action(FAIcon.LocationCrosshairs) { editor.timingPoint.value?.let { editor.document.timingPoint(it) }?.let { state.clock.seek(it.time) } }
         action(FAIcon.Trash) { editor.timingPoint.value?.let { id -> editor.edit { withoutTimingPoints(setOf(id)) } } }
     }
@@ -128,27 +102,10 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         action(FAIcon.Xmark) { state.sliderPoints = emptyList() }
     }
 
-    private fun buildHitObjects(shown: Shown) {
-        val editor = state.editor
-
-        // How many alone, and only of several: phones barely have room for the buttons.
-        if (shown.count > 1) {
-            text {
-                anchor = Anchor.CenterLeft
-                origin = Anchor.CenterLeft
-                text = shown.count.toString()
-                fontSettings = themed { typography.caption }
-                color = EditorState.SelectionColor.rgb
-            }
-        }
-        newComboButton = action(FAIcon.Star) { state.toggleNewCombo() }
-        action(FAIcon.Drum) { state.showMenu(menus.hitSounds(this)) }
-        if (shown.hasProperties) {
-            action(FAIcon.Sliders) { state.showMenu(menus.properties(this)) }
-        }
-        action(FAIcon.Copy) { editor.copySelected() }
-        if (shown.canPaste) {
-            action(FAIcon.Paste) { editor.paste(state.placementTime) }
+    private fun buildHitObjects(canPaste: Boolean) {
+        action(FAIcon.Copy) { state.editor.copySelected() }
+        if (canPaste) {
+            action(FAIcon.Paste) { state.editor.paste(state.placementTime) }
         }
         action(FAIcon.Trash) { state.delete() }
     }
@@ -198,7 +155,7 @@ fun EditorState.toggleNewCombo() {
  */
 class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
 
-    private val buttons: Map<EditorTool, IconButton>
+    private val buttons: Map<EditorTool, Button>
     private val gridButton: TextButton
 
     init {
@@ -213,26 +170,50 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
             padding = Padding(8f.dip).extendIntoSafeArea()
         }
 
-        fun tool(tool: EditorTool, code: Int) = tool to panel.iconButton {
+        // Named, and drawn as the hit objects are: what each adds has to be clear at first sight.
+        fun tool(tool: EditorTool, name: CharSequence, icon: Component) = tool to panel.button {
             variant = Button.Variant.Ghost
-            width = TOOL_SIZE.dip
-            height = TOOL_SIZE.dip
-            icon = code
+            width = TOOL_WIDTH.dip
+            height = TOOL_HEIGHT.dip
+            padding = Padding.Zero
             onActionUp = { state.tool = tool }
+
+            linearContainer {
+                orientation = LinearContainer.Orientation.Vertical
+                spacing = 2f.dip
+                anchor = Anchor.Center
+                origin = Anchor.Center
+
+                +icon.apply {
+                    anchor = Anchor.TopCenter
+                    origin = Anchor.TopCenter
+                }
+                text {
+                    anchor = Anchor.TopCenter
+                    origin = Anchor.TopCenter
+                    text = name
+                    fontSettings = themed { typography.smallCaption }
+                    color = themed { palette.accent }
+                }
+            }
         }
 
         buttons = mapOf(
-            tool(EditorTool.Select, FAIcon.ArrowPointer),
-            tool(EditorTool.Circle, FAIcon.Circle),
-            tool(EditorTool.Slider, FAIcon.BezierCurve),
-            tool(EditorTool.Spinner, FAIcon.Rotate)
+            tool(EditorTool.Select, string.editor_tool_select, Icon(FAIcon.ArrowPointer).apply {
+                iconSize = 20f.dip
+                height = ToolIcon.SIZE.dip
+                color = themed { palette.accent }
+            }),
+            tool(EditorTool.Circle, string.editor_circle, ToolIcon(EditorTool.Circle)),
+            tool(EditorTool.Slider, string.editor_slider, ToolIcon(EditorTool.Slider)),
+            tool(EditorTool.Spinner, string.editor_spinner, ToolIcon(EditorTool.Spinner))
         )
 
         gridButton = panel.textButton {
             variant = Button.Variant.Soft
             density = Button.Density.Small
-            width = TOOL_SIZE.dip
-            height = TOOL_SIZE.dip
+            width = TOOL_WIDTH.dip
+            height = GRID_HEIGHT.dip
             padding = Padding.Zero
             onActionUp = {
                 state.showMenu(Dropdown(this).apply {
@@ -246,7 +227,7 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
     override fun onUpdate(clock: FrameClock) {
         buttons.forEach { (tool, button) -> button.isSelected = tool == state.tool }
 
-        val label = "# ${state.grid.size}"
+        val label = string.editor_grid.format(state.grid.size).toString()
         if (gridButton.text != label) {
             gridButton.text = label
         }
@@ -254,68 +235,58 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
     }
 
     private companion object {
-        const val TOOL_SIZE = 40f
+        const val TOOL_WIDTH = 60f
+        const val TOOL_HEIGHT = 50f
+        const val GRID_HEIGHT = 32f
     }
 }
 
 /**
- * The panel at the right of the playfield: the timeline, the whole beatmap beside it, and at the edge, under the thumb,
- * the playback and how the timeline snaps, zooms and selects.
- *
- * It takes width rather than height, which the playfield needs all of on a phone.
+ * The bottom bar of the beatmap editor, a single row as low as its buttons: the playback, the whole beatmap to go through
+ * it, and how the timeline snaps, zooms and selects.
  */
-class EditorTimelinePanel(private val state: EditorState) : LinearContainer() {
+class EditorBottomBar(private val state: EditorState) : LinearContainer() {
 
-    private lateinit var playButton: IconButton
-    private lateinit var speedButton: TextButton
-    private lateinit var divisorButton: TextButton
-    private lateinit var multiSelectButton: IconButton
-    private lateinit var timeText: Text
+    private val playButton: IconButton
+    private val timeText: Text
+    private val speedButton: TextButton
+    private val divisorButton: TextButton
+    private val multiSelectButton: IconButton
 
     init {
-        height = fill()
-        spacing = themed { gap.xs }
-        padding = Padding(8f.dip).extendIntoSafeArea()
-        background = Background.Color(themed { palette.inset.alpha(0.5f) })
-        border = Border(1f.dip, left = themed { palette.accent.alpha(0.15f) })
+        width = fill()
+        spacing = 4f.dip
 
-        +EditorTimeline(state)
-        +EditorOverview(state)
+        action(FAIcon.BackwardStep) { state.step(forward = false) }
+        playButton = action(FAIcon.Play) { if (state.clock.isPlaying) state.clock.pause() else state.clock.play() }.apply {
+            variant = Button.Variant.Soft
+            width = PLAY_WIDTH.dip
+        }
+        action(FAIcon.ForwardStep) { state.step(forward = true) }
 
-        linearContainer {
-            orientation = Orientation.Vertical
-            spacing = 4f.dip
+        timeText = text {
+            // Its digits change as it plays, and what follows would move with them.
+            width = TIME_WIDTH.dip
+            alignment = Anchor.Center
             anchor = Anchor.CenterLeft
             origin = Anchor.CenterLeft
-
-            timeText = text {
-                width = CONTROLS_WIDTH.dip
-                alignment = Anchor.Center
-                fontSettings = themed { typography.smallCaption }
-                color = themed { palette.accent }
-            }
-            playButton = action(FAIcon.Play) { if (state.clock.isPlaying) state.clock.pause() else state.clock.play() }.apply {
-                variant = Button.Variant.Soft
-                width = CONTROLS_WIDTH.dip
-            }
-            row {
-                action(FAIcon.BackwardStep) { state.step(forward = false) }
-                action(FAIcon.ForwardStep) { state.step(forward = true) }
-            }
-            row {
-                speedButton = option {
-                    choices(SPEEDS, { state.clock.speed }, ::percentage) { state.clock.speed = it }
-                }
-                divisorButton = option {
-                    choices(BEAT_DIVISORS.toList(), { state.divisor }, { "1/$it" }) { state.divisor = it }
-                }
-            }
-            row {
-                action(FAIcon.MagnifyingGlassMinus) { state.zoomTimeline(closer = false) }
-                action(FAIcon.MagnifyingGlassPlus) { state.zoomTimeline(closer = true) }
-            }
-            multiSelectButton = action(FAIcon.ObjectGroup) { state.isMultiSelecting = !state.isMultiSelecting }.apply { width = CONTROLS_WIDTH.dip }
+            fontSettings = themed { typography.caption }
+            color = themed { palette.accent }
         }
+        +EditorOverview(state).apply {
+            anchor = Anchor.CenterLeft
+            origin = Anchor.CenterLeft
+        }
+
+        speedButton = option {
+            choices(SPEEDS, { state.clock.speed }, ::percentage) { state.clock.speed = it }
+        }
+        divisorButton = option {
+            choices(BEAT_DIVISORS.toList(), { state.divisor }, { "1/$it" }) { state.divisor = it }
+        }
+        action(FAIcon.MagnifyingGlassMinus) { state.zoomTimeline(closer = false) }
+        action(FAIcon.MagnifyingGlassPlus) { state.zoomTimeline(closer = true) }
+        multiSelectButton = action(FAIcon.ObjectGroup) { state.isMultiSelecting = !state.isMultiSelecting }
     }
 
     override fun onUpdate(clock: FrameClock) {
@@ -336,26 +307,23 @@ class EditorTimelinePanel(private val state: EditorState) : LinearContainer() {
         if (text != value) text = value
     }
 
-    private fun LinearContainer.row(content: LinearContainer.() -> Unit) = linearContainer {
-        spacing = 4f.dip
-        content()
-    }
-
-    private fun Container.action(code: Int, onAction: () -> Unit) = iconButton {
+    private fun action(code: Int, onAction: () -> Unit) = iconButton {
         variant = Button.Variant.Ghost
         density = Button.Density.Small
-        width = OPTION_WIDTH.dip
+        width = EditorSelectionBar.BUTTON_SIZE.dip
         height = EditorSelectionBar.BUTTON_SIZE.dip
         icon = code
         onActionUp = onAction
     }
 
     // A button showing what's chosen in its menu.
-    private fun Container.option(menu: Dropdown.() -> Unit) = textButton {
+    private fun option(menu: Dropdown.() -> Unit) = textButton {
         variant = Button.Variant.Soft
         density = Button.Density.Small
         width = OPTION_WIDTH.dip
         height = OPTION_HEIGHT.dip
+        anchor = Anchor.CenterLeft
+        origin = Anchor.CenterLeft
         padding = Padding.Zero
         onActionUp = {
             state.showMenu(Dropdown(this).apply {
@@ -368,9 +336,10 @@ class EditorTimelinePanel(private val state: EditorState) : LinearContainer() {
     private fun percentage(speed: Float) = formatString("%d%%", (speed * 100).toInt())
 
     companion object {
-        private const val OPTION_WIDTH = 42f
+        private const val PLAY_WIDTH = 52f
+        private const val TIME_WIDTH = 84f
+        private const val OPTION_WIDTH = 46f
         private const val OPTION_HEIGHT = 28f
-        private const val CONTROLS_WIDTH = OPTION_WIDTH * 2 + 4f
         private val SPEEDS = listOf(0.25f, 0.5f, 0.75f, 1f)
 
         /**

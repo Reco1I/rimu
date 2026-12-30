@@ -58,6 +58,11 @@ class EditorState(document: BeatmapDocument) {
     }
 
     /**
+     * Whether the control points are shown rather than the playfield.
+     */
+    var showsControlPoints = false
+
+    /**
      * What a press on the playfield does.
      */
     var tool = EditorTool.Select
