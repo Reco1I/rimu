@@ -16,6 +16,9 @@ single row each, and everything else is at its sides.
 - The bottom bar has the playback, the overview of the whole beatmap, and the timeline's speed, snapping, zoom and range
   selection (`EditorBottomBar`).
 
+The bars and the panels slide in from their edges as it's entered, and out as it's left, also for a test play: what shows
+another scene goes through `EditorScene.exit`, which shows it once the animation ends.
+
 ## The document
 
 What's edited is a `BeatmapDocument` (`com/osudroid/editor/document/`), the text of the `.osu` file with its hit objects and

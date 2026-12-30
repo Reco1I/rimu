@@ -31,11 +31,14 @@ import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.input.PointerEvent
+import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.Component
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.IconButton
+import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
@@ -45,10 +48,13 @@ import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.reco1l.verktex.ui.dialog.PromptDialog
+import com.reco1l.verktex.ui.fadeTo
 import com.reco1l.verktex.ui.iconButton
+import com.reco1l.verktex.ui.scaleTo
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.toast.Toasts
+import com.reco1l.verktex.ui.transformSequence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelChildren
@@ -84,6 +90,9 @@ class EditorScene(
     private val controlPoints = ControlPointList(state).apply { isVisible = false }
     private val tools = EditorToolPanel(state)
     private val properties = EditorPropertiesPanel(state)
+    // What's between the tools and the properties: the playfield or the control points.
+    private val workspace = Container()
+    private val timelinePanel = Container()
     private lateinit var undoButton: IconButton
     private lateinit var redoButton: IconButton
 
@@ -95,6 +104,9 @@ class EditorScene(
     private var isSaving = false
     private var hasSaved = false
     private var isLeaving = false
+
+    // What's done once the exit's animation ends, null while it isn't playing.
+    private var afterExit: (() -> Unit)? = null
 
     init {
         topBar {
@@ -127,16 +139,17 @@ class EditorScene(
                 height = fill()
 
                 +tools
-                +Container().apply {
+                +workspace.apply {
                     width = fill()
                     height = fill()
+                    scaleOrigin = Anchor.Center
                     clipping = ClipMode.Bounds
                     +playfield
                     +controlPoints
                 }
                 +properties
                 // At the edge, under the thumb.
-                +Container().apply {
+                +timelinePanel.apply {
                     height = fill()
                     padding = Padding(6f.dip).extendIntoSafeArea()
                     background = Background.Color(themed { palette.inset.alpha(0.5f) })
@@ -175,6 +188,8 @@ class EditorScene(
     override fun onEnter() {
         super.onEnter()
         BeatmapBackground.fadeBrightness(BACKGROUND_BRIGHTNESS)
+        isLeaving = false
+        playEntrance()
 
         val document = editor.document
         val fallbackLength = (document.hitObjects.maxOfOrNull { document.endTimeOf(it) } ?: 0.0) + SILENT_TRACK_EXCESS
@@ -197,6 +212,8 @@ class EditorScene(
     override fun onLeave() {
         super.onLeave()
 
+        // Another scene was shown meanwhile: what it was going to do isn't for that one.
+        afterExit = null
         state.closeMenu()
         state.clock.pause()
         isReady = false
@@ -244,10 +261,7 @@ class EditorScene(
         }.show()
     }
 
-    private fun leave() {
-        if (isLeaving) {
-            return
-        }
+    private fun leave() = exit {
         isLeaving = true
 
         val time = state.clock.time
@@ -261,6 +275,85 @@ class EditorScene(
             OsuGame.music.resumePreviewAfterPlay(beatmap, time.toFloat())
         }
         onExit(hasSaved)
+    }
+
+    //endregion
+
+    //region Transitions
+
+    // The bars and the panels slide in from the edges they're at, and the playfield grows between them.
+    private fun playEntrance() {
+        clearTransforms()
+        alpha = 1f
+
+        topBar?.slideIn(0f, -BAR_SLIDE, 0f)
+        tools.slideIn(-PANEL_SLIDE, 0f, 0.05f)
+        bottomBar?.slideIn(0f, BAR_SLIDE, 0.1f)
+        properties.slideIn(PANEL_SLIDE, 0f, 0.05f)
+        timelinePanel.slideIn(PANEL_SLIDE, 0f, 0.1f)
+
+        workspace.apply {
+            clearTransforms()
+            alpha = 0f
+            scale = WORKSPACE_SCALE
+            transformSequence(0.05f) {
+                fadeIn(0.4f, Easing.OutCubic)
+                scaleTo(1f, 0.55f, Easing.OutCubic)
+            }
+        }
+    }
+
+    private fun Component.slideIn(fromX: Float, fromY: Float, delay: Float) {
+        clearTransforms()
+        alpha = 0f
+        translationX = fromX.dip
+        translationY = fromY.dip
+        transformSequence(delay) {
+            fadeIn(0.4f, Easing.OutCubic)
+            translateToX(0f, 0.55f, Easing.OutCubic)
+            translateToY(0f, 0.55f, Easing.OutCubic)
+        }
+    }
+
+    /**
+     * Plays the entrance backwards, faster as nothing is to be read anymore, then does [action], which shows another
+     * scene. The editor takes no presses meanwhile.
+     */
+    private fun exit(action: () -> Unit) {
+        if (afterExit != null) {
+            return
+        }
+        afterExit = action
+        state.closeMenu()
+        state.clock.pause()
+
+        topBar?.slideOut(0f, -BAR_SLIDE)
+        bottomBar?.slideOut(0f, BAR_SLIDE)
+        tools.slideOut(-PANEL_SLIDE, 0f)
+        properties.slideOut(PANEL_SLIDE, 0f)
+        timelinePanel.slideOut(PANEL_SLIDE, 0f)
+
+        workspace.clearTransforms()
+        workspace.scaleTo(WORKSPACE_SCALE, EXIT_DURATION, Easing.InCubic)
+
+        clearTransforms()
+        // Its background with it.
+        fadeTo(0f, EXIT_DURATION, Easing.InCubic).after {
+            // The scenes don't change in the middle of an update.
+            Verktex.scheduleOnUpdate {
+                val afterExit = afterExit
+                this.afterExit = null
+                afterExit?.invoke()
+            }
+        }
+    }
+
+    private fun Component.slideOut(toX: Float, toY: Float) {
+        clearTransforms()
+        transformSequence {
+            translateToX(toX.dip.toPixels(), EXIT_DURATION, Easing.InCubic)
+            translateToY(toY.dip.toPixels(), EXIT_DURATION, Easing.InCubic)
+        }
     }
 
     //endregion
@@ -305,6 +398,11 @@ class EditorScene(
     //region Input
 
     override fun onInputEvent(event: InputEvent): Boolean {
+        // What was pressed before is still released.
+        if (afterExit != null && (event is KeyboardEvent || event is PointerEvent && event.action == PointerEvent.Action.Down)) {
+            return true
+        }
+
         if (event is KeyboardEvent) {
             state.isCtrlPressed = event.ctrlPressed || event.metaPressed
             state.isShiftPressed = event.shiftPressed
@@ -431,7 +529,7 @@ class EditorScene(
 
             withContext(UpdateDispatcher) {
                 if (tested == null) Toasts.show(string.editor_no_objects)
-                else PlayerLoader().start(PlayRequest.editorTest(beatmap, tested))
+                else exit { PlayerLoader().start(PlayRequest.editorTest(beatmap, tested)) }
             }
         }
     }
@@ -540,6 +638,12 @@ class EditorScene(
     companion object {
         private const val TAG = "EditorScene"
         private const val BAR_PADDING = 8f
+        // How far the bars and the panels slide, in dips, and how small the playfield starts.
+        private const val BAR_SLIDE = 20f
+        private const val PANEL_SLIDE = 32f
+        private const val WORKSPACE_SCALE = 0.94f
+        private const val EXIT_DURATION = 0.2f
+
         private const val BACKGROUND_BRIGHTNESS = 0.25f
 
         // How long the silent track of a beatmap without music goes on past its last object, in milliseconds.

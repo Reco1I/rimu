@@ -524,6 +524,30 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             }
         }
 
+        test("Beatmap editor transitions") {
+            useGameContext()
+            allowsNavigation = true
+
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            BeatmapSelection.beatmap = beatmap
+            var exits = 0
+            val editor = scene(EditorScene(beatmap, BeatmapFiles.load(beatmap)) { exits++ })
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+
+            step("Enter") {
+                input.waitUntil { editor.onEnter(); true }
+                input.wait(1f)
+                expect("it's shown") { editor.alpha == 1f }
+            }
+            step("Leave") {
+                // Twice, as an impatient player would.
+                input.waitUntil { editor.back(); editor.back(); true }
+                expect("it's still there while it's animated") { exits == 0 }
+                input.wait(1f)
+                expect("it left once") { exits == 1 }
+            }
+        }
+
         test("Mod menu") {
             useGameContext()
             BeatmapSelection.beatmap = firstBeatmap()
