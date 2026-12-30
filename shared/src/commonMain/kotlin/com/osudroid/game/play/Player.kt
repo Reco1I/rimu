@@ -99,6 +99,8 @@ import kotlinx.coroutines.ensureActive
 import com.osudroid.audio.Metronome
 import com.osudroid.replay.Replay
 import com.osudroid.skinning.BeatmapSkinManager
+import com.osudroid.skinning.resolveComboColors
+import com.osudroid.skinning.resolveSliderBorderColor
 import kotlin.time.Clock
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -619,21 +621,12 @@ abstract class Player(
     }
 
     // The color of the slider borders: the skin's, otherwise the beatmap's, otherwise the beatmap skin's.
-    private fun resolveSliderBorderColor(): Color4 =
-        OsuSkin.current.slider.borderColor
-            ?: playableBeatmap.colors.sliderBorderColor
-            ?: BeatmapSkinManager.getInstance().sliderColor
+    private fun resolveSliderBorderColor(): Color4 = playableBeatmap.colors.resolveSliderBorderColor()
 
     // The combo colors: the beatmap's, unless it has none or the skin overrides them.
     private fun resolveComboColors(scope: CoroutineScope?): List<Color4> {
-        if (OsuSkin.current.comboColors.forceOverride || playableBeatmap.colors.comboColors.isEmpty()) {
-            return OsuSkin.current.comboColors.resolved
-        }
-
-        return playableBeatmap.colors.comboColors.map {
-            scope?.ensureActive()
-            it.color
-        }
+        scope?.ensureActive()
+        return playableBeatmap.colors.resolveComboColors()
     }
 
     private fun createContext(speedMultiplier: Float, comboColors: List<Color4>, sliderBorderColor: Color4): GameplayContext {

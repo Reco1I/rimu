@@ -10,6 +10,7 @@ import com.osudroid.data.DatabaseManager
 import com.osudroid.data.SkinFile
 import com.osudroid.data.StoredBeatmapSet
 import com.osudroid.data.StoredSkin
+import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.library.DifficultyCalculationManager
 import com.osudroid.library.LibraryManager
 import com.reco1l.verktex.Logger
@@ -21,6 +22,8 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import okio.ByteString
 import okio.FileSystem
 import okio.IOException
 import okio.Path
@@ -145,13 +148,68 @@ object StoreImporter {
         return recordMutex.withLock {
             table.findBeatmapSetByContent(contentHash)?.let { return@withLock it }
 
-            table.putBeatmapSet(StoredBeatmapSet(directory, contentHash, dateImported), files, beatmaps)
-            LibraryFiles.setBeatmapSetFiles(directory, files)
-            LibraryManager.addBeatmapSet(BeatmapSetInfo(beatmaps[0].setId, directory, beatmaps))
+            // The difficulties the player made in the set replaced aren't in what's imported: they stay.
+            val kept = editedBeatmaps(directory).filter { edited -> files.none { it.filenameLower == edited.filenameLower } }
+            val keptBeatmaps = kept.mapNotNull { file ->
+                LibraryManager.findBeatmap(directory, file.filename) ?: parseBeatmap(store.pathOf(file.hash).toString(), directory, file.filename, dateImported)
+            }
+            val allFiles = files + kept
+            val allBeatmaps = beatmaps + keptBeatmaps
+
+            table.putBeatmapSet(StoredBeatmapSet(directory, contentHash(allFiles), dateImported), allFiles, allBeatmaps)
+            LibraryFiles.setBeatmapSetFiles(directory, allFiles)
+            LibraryManager.addBeatmapSet(BeatmapSetInfo(beatmaps[0].setId, directory, allBeatmaps))
 
             directory
         }
     }
+
+    /**
+     * Writes the beatmap file [filename] of the beatmap set [directory], one it has or a new one, with [contents],
+     * and updates the library with it, as the editor saves it. Its difficulty is calculated too.
+     *
+     * @return The beatmap as the library has it.
+     * @throws IOException If it can't be stored, or it isn't a beatmap that can be played.
+     */
+    suspend fun saveBeatmap(directory: String, filename: String, contents: ByteString): BeatmapInfo {
+        val store = LibraryFiles.store
+        val table = DatabaseManager.storedFilesTable
+
+        val hash = store.add(contents.toByteArray()).hash
+        val now = Clock.System.now().toEpochMilliseconds()
+
+        val beatmap = withContext(DifficultyCalculationManager.dispatcher) {
+            parseBeatmap(store.pathOf(hash).toString(), directory, filename, now, difficultyScope = this)
+        } ?: throw IOException("$filename can't be played")
+
+        return recordMutex.withLock {
+            val set = table.getBeatmapSet(directory) ?: throw IOException("The library doesn't have the beatmap set $directory")
+            val file = BeatmapSetFile(directory, filename, StoryboardFiles.normalize(filename), hash)
+            val files = table.getBeatmapSetFiles(directory).filter { it.filenameLower != file.filenameLower } + file
+
+            table.putBeatmap(set.copy(contentHash = contentHash(files)), file, beatmap)
+            LibraryFiles.setBeatmapSetFiles(directory, files)
+
+            val current = LibraryManager.getLibrary().find { it.directory == directory }
+            val beatmaps = current?.beatmaps.orEmpty().filter { !it.isSameFile(beatmap) } + beatmap
+            LibraryManager.addBeatmapSet(BeatmapSetInfo(current?.id ?: beatmap.setId, directory, beatmaps))
+
+            beatmap
+        }
+    }
+
+    // The .osu files of a set that the game's editor made, see BeatmapDocument.isMadeByEditor.
+    private suspend fun editedBeatmaps(directory: String): List<BeatmapSetFile> =
+        DatabaseManager.storedFilesTable.getBeatmapSetFiles(directory).filter { file ->
+            file.filenameLower.endsWith(".osu") && try {
+                BeatmapDocument.isMadeByEditor(Platform.fileSystem.read(LibraryFiles.store.pathOf(file.hash)) { readUtf8() })
+            } catch (e: IOException) {
+                Logger.e(TAG, "Failed to read $directory/${file.filename}", e)
+                false
+            }
+        }
+
+    private fun contentHash(files: List<BeatmapSetFile>) = contentHash(files.associate { it.filenameLower to it.hash })
 
     /**
      * Imports the skin of [source] as [name], replacing the one of that name. A skin with the same

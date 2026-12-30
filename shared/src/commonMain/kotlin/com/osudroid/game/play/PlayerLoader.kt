@@ -185,6 +185,14 @@ class PlayerLoader : Scene() {
 
             prepareAttempt(request.beatmap, request.mods, isRestart)
 
+            // The editor's tests are short and many: they start as retries do.
+            if (request.testedBeatmap != null) {
+                minimumTimeout = RESTART_TIMEOUT
+                settingsPanel?.idleTimeout = 0.5f
+                // The pointer that started it is often over them.
+                ignoresSettingsInput = true
+            }
+
             if (Verktex.scene !== this) {
                 Verktex.pushScene(this)
             }
@@ -282,13 +290,15 @@ class PlayerLoader : Scene() {
     /**
      * The [Player] of a mode for [request], as osu!lazer's loader is given one: the HUD editor's [EndlessPlayer], a
      * [ReplayPlayer] watching a replay, a [MultiplayerPlayer] in a room, a [ReplayPlayer] playing the replay a mod
-     * generates (Autoplay, which can't be used in rooms), otherwise a [SoloPlayer].
+     * generates (Autoplay, which can't be used in rooms), an [EditorPlayer] testing the beatmap editor's, otherwise a
+     * [SoloPlayer].
      */
     internal fun createPlayer(loaded: LoadedPlay, request: PlayRequest): Player {
         val multiplayer = OsuGame.multiplayer
 
         return when {
             request.isHUDEditor -> EndlessPlayer(this, loaded, request)
+            request.testedBeatmap != null -> EditorPlayer(this, loaded, request)
             request.replay != null -> ReplayPlayer(this, loaded, request, request.replay)
             multiplayer != null -> MultiplayerPlayer(this, loaded, request, multiplayer)
             loaded.mods.values.any { it is IModCreatesReplay } -> ReplayPlayer(this, loaded, request, replayPath = null)
@@ -535,7 +545,7 @@ class PlayerLoader : Scene() {
         isStarting = false
         multiplayerLoadElapsed = 0f
         hasTakenPreview = false
-        minimumTimeout = if (isRestart) 500L else 2000L
+        minimumTimeout = if (isRestart) RESTART_TIMEOUT else 2000L
         beatmapOptions = BeatmapOptions(beatmapInfo.setDirectory)
         isBeatmapOptionsLoaded = false
         settingsPanel = null
@@ -875,6 +885,9 @@ class PlayerLoader : Scene() {
         }
 
         private const val MULTIPLAYER_LOAD_TIMEOUT_SEC = 60f
+
+        // The least time the loader shows for as a play is retried, in milliseconds.
+        private const val RESTART_TIMEOUT = 500L
 
         // How bright the background is behind the loader, and how long it takes to fade to the
         // gameplay's brightness once it starts.

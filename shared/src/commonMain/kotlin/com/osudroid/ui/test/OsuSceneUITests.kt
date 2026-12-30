@@ -61,6 +61,16 @@ import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.osudroid.ui.scenes.mainmenu.RhythmManager
 import com.reco1l.verktex.ui.text.text
+import com.osudroid.editor.BeatmapFiles
+import com.osudroid.editor.document.EditorHitObject
+import com.osudroid.ui.scenes.editor.BeatmapDetailsDialog
+import com.osudroid.ui.scenes.editor.ControlPointList
+import com.osudroid.ui.scenes.editor.EditorPlayfield
+import com.osudroid.ui.scenes.editor.EditorScene
+import com.osudroid.ui.scenes.editor.EditorSelectionBar
+import com.osudroid.ui.scenes.editor.EditorTimeline
+import com.osudroid.ui.scenes.editor.EditorToolPanel
+import com.reco1l.verktex.ui.Button
 import com.osudroid.library.LibraryManager
 import com.osudroid.mods.Mod
 import com.osudroid.resources.Res
@@ -346,6 +356,111 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.click { beatmapPanel(0, 0) }
                 input.wait(0.3f)
                 input.click { beatmapPanel(0, 0) }
+            }
+        }
+
+        test("Beatmap editor") {
+            useGameContext()
+            // Testing the beatmap plays it.
+            allowsNavigation = true
+
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            BeatmapSelection.beatmap = beatmap
+            val editor = scene(EditorScene(beatmap, BeatmapFiles.load(beatmap)))
+            val state = editor.state
+            fun document() = state.editor.document
+            fun playfield() = findComponent<EditorPlayfield>(editor)
+            fun timeline() = findComponent<EditorTimeline>(editor)
+            fun tool(index: Int) = findComponent<EditorToolPanel>(editor)?.let { findComponents<IconButton>(it).getOrNull(index) }
+            // The checks of the steps, which show in the log.
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+
+            step("Go to 20 s") { state.clock.seek(20_000.0) }
+            step("Place a circle") {
+                val count = document().hitObjects.size
+                input.click { tool(1) }
+                input.click(Vec2(0.4f, 0.4f)) { playfield() }
+                input.wait(0.3f)
+                expect("a circle was added or replaced one, on the grid") {
+                    val placed = state.selectedObject
+                    document().hitObjects.size >= count && placed?.shape == EditorHitObject.Circle &&
+                        placed.position == state.grid.snap(placed.position)
+                }
+            }
+            step("Draw a slider") {
+                input.click { tool(2) }
+                input.click(Vec2(0.35f, 0.6f)) { playfield() }
+                input.click(Vec2(0.5f, 0.3f)) { playfield() }
+                input.click(Vec2(0.65f, 0.6f)) { playfield() }
+                input.click(Vec2(0.65f, 0.6f)) { playfield() }
+                input.wait(0.3f)
+                expect("a slider through three points was added") {
+                    (state.selectedObject?.shape as? EditorHitObject.Slider)?.anchors?.size == 2
+                }
+            }
+            step("Move it") {
+                input.click { tool(0) }
+                input.waitUntil { state.selectedObject?.let { state.clock.seek(it.time) }; true }
+                input.wait(0.3f)
+                var before: Vec2? = null
+                input.waitUntil { before = state.selectedObject?.position; true }
+                playfield()?.let { input.drag(it, Vec2(0.35f, 0.6f), Vec2(0.4f, 0.7f)) }
+                input.wait(0.3f)
+                expect("it moved on the grid") {
+                    val position = state.selectedObject?.position
+                    position != null && position != before && position == state.grid.snap(position)
+                }
+            }
+            // The buttons of the selection: new combo, hit sounds and properties first.
+            fun selectionButton(index: Int) = findComponent<EditorSelectionBar>(editor)?.let { findComponents<IconButton>(it).getOrNull(index) }
+
+            step("Its hit sounds") { input.click { selectionButton(1) } }
+            step("Its properties") {
+                input.press(KeyboardEvent.Key.Escape)
+                input.click { selectionButton(2) }
+            }
+            step("The menu") {
+                input.press(KeyboardEvent.Key.Escape)
+                input.click { findComponent<IconButton>(editor) }
+            }
+            step("Undo") {
+                input.press(KeyboardEvent.Key.Escape)
+                input.click { findComponents<IconButton>(editor).getOrNull(1) }
+                expect("it can be redone") { state.editor.canRedo }
+            }
+            step("Select a range on the timeline") {
+                state.isMultiSelecting = true
+                timeline()?.let { input.drag(it, Vec2(0.45f, 0.95f), Vec2(0.8f, 0.95f)) }
+                input.waitUntil { state.isMultiSelecting = false; true }
+                expect("several objects are selected") { state.editor.selection.size > 1 }
+            }
+            step("Copy and paste") {
+                var count = 0
+                input.waitUntil {
+                    count = document().hitObjects.size
+                    state.editor.copySelected()
+                    state.editor.paste(100_000.0)
+                    true
+                }
+                expect("they were added") { document().hitObjects.size == count + state.editor.selection.size }
+            }
+            step("Play") { state.clock.play() }
+            step("Pause") { state.clock.pause() }
+            step("Control points") {
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_control_points.toString() } }
+                input.wait(0.3f)
+                input.click { findComponent<ControlPointList>(editor)?.let { list -> findComponents<Button>(list).getOrNull(2) } }
+                expect("a control point is selected") { state.editor.timingPoint.value != null }
+            }
+            step("The control point's properties") {
+                input.click { findComponent<EditorSelectionBar>(editor)?.let { findComponent<TextButton>(it) } }
+            }
+            step("Close them") { input.press(KeyboardEvent.Key.Escape) }
+            step("Beatmap details") { BeatmapDetailsDialog(state).show() }
+            step("Close the details") { input.press(KeyboardEvent.Key.Escape) }
+            step("Test from here") {
+                state.clock.seek(20_000.0)
+                editor.test()
             }
         }
 

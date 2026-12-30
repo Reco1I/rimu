@@ -5,6 +5,7 @@ import com.osudroid.mods.ModHashMap
 import com.osudroid.scoring.ScoreBoardItem
 import com.osudroid.scoring.ScoreInfo
 
+import com.osudroid.beatmaps.Beatmap
 import com.osudroid.data.BeatmapInfo
 
 /**
@@ -41,6 +42,12 @@ data class PlayRequest(
     val isHUDEditor: Boolean = false,
 
     /**
+     * The beatmap to play in place of the file of [beatmap]: as the beatmap editor has it, to test it. The play saves no
+     * score.
+     */
+    val testedBeatmap: Beatmap? = null,
+
+    /**
      * The scores of the leaderboard shown during gameplay.
      */
     val leaderboardItems: () -> List<ScoreBoardItem> = { emptyList() },
@@ -60,6 +67,15 @@ data class PlayRequest(
             beatmap = beatmap,
             mods = ModHashMap().apply { put(ModAutoplay::class) },
             isHUDEditor = true
+        )
+
+        /**
+         * The play of the beatmap editor testing [tested], the beatmap edited from [beatmap].
+         */
+        fun editorTest(beatmap: BeatmapInfo, tested: Beatmap) = PlayRequest(
+            beatmap = beatmap,
+            mods = ModHashMap(),
+            testedBeatmap = tested
         )
     }
 }

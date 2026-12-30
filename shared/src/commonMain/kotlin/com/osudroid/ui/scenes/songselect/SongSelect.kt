@@ -21,6 +21,7 @@ import com.osudroid.resources.Res
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.SkinSounds
 import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.scenes.editor.EditorScene
 import com.osudroid.ui.ModsIndicator
 import com.osudroid.ui.scenes.modmenu.ModMenu
 import com.reco1l.verktex.Verktex
@@ -528,6 +529,21 @@ class SongSelect : Scene() {
                         }
                     }.show()
                     this@dropdown.hide()
+                }
+            }
+
+            // The difficulty selected, or the first of another set. A room's beatmap is only chosen here.
+            val edited = beatmapSetInfo.beatmaps.find { beatmap -> BeatmapSelection.beatmap?.isSameFile(beatmap) == true } ?: beatmapSetInfo.beatmaps.firstOrNull()
+
+            if (edited != null && OsuGame.multiplayer == null) {
+                addButton {
+                    text = Res.string.editor_edit_beatmap
+                    leadingIcon = faSolidIcon(FAIcon.PenRuler)
+                    onActionUp = {
+                        this@dropdown.hide()
+                        BeatmapSelection.beatmap = edited
+                        EditorScene.open(edited) { hasSaved -> if (hasSaved) loadBeatmaps() }
+                    }
                 }
             }
 

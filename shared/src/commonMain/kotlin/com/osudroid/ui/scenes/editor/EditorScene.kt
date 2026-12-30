@@ -1,0 +1,550 @@
+package com.osudroid.ui.scenes.editor
+
+import com.osudroid.BeatmapSelection
+import com.osudroid.OsuGame
+import com.osudroid.UpdateDispatcher
+import com.osudroid.data.BeatmapInfo
+import com.osudroid.editor.BeatmapFiles
+import com.osudroid.editor.document.BeatmapDocument
+import com.osudroid.editor.document.DocumentSection
+import com.osudroid.editor.document.HitSounds
+import com.osudroid.editor.toTestBeatmap
+import com.osudroid.editor.updateHitObjects
+import com.osudroid.game.loading.PlayRequest
+import com.osudroid.game.play.PlayerLoader
+import com.osudroid.library.LibraryImport
+import com.osudroid.resources.Res.string
+import com.osudroid.settings.OsuSettings
+import com.osudroid.skinning.BeatmapSkinManager
+import com.osudroid.skinning.SkinSounds
+import com.osudroid.skinning.SkinTextures
+import com.osudroid.ui.BeatmapBackground
+import com.osudroid.ui.scenes.ScaffoldScene
+import com.osudroid.ui.scenes.editor.EditorMenus.Companion.addForm
+import com.reco1l.verktex.Logger
+import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.data.dip
+import com.reco1l.verktex.data.fill
+import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.settings.Settings
+import com.reco1l.verktex.time.FrameClock
+import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.FAIcon
+import com.reco1l.verktex.ui.IconButton
+import com.reco1l.verktex.ui.container.Container
+import com.reco1l.verktex.ui.container.LinearContainer
+import com.reco1l.verktex.ui.container.linearContainer
+import com.reco1l.verktex.ui.control.Dropdown
+import com.reco1l.verktex.ui.control.TabSelector
+import com.reco1l.verktex.ui.control.TextInput
+import com.reco1l.verktex.ui.dialog.ConfirmDialog
+import com.reco1l.verktex.ui.dialog.MessageDialog
+import com.reco1l.verktex.ui.dialog.PromptDialog
+import com.reco1l.verktex.ui.form.FormCheckbox
+import com.reco1l.verktex.ui.iconButton
+import com.reco1l.verktex.ui.text.faSolidIcon
+import com.reco1l.verktex.ui.themed
+import com.reco1l.verktex.ui.toast.Toasts
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okio.IOException
+
+/**
+ * The beatmap editor: a light one, for the beatmaps of the library. It edits their hit objects on a grid, their control
+ * points and their metadata, see `docs/beatmap-editor.md`.
+ *
+ * What it's doing is in its [state], which its parts read as they update; the beatmap itself is a document of its file
+ * ([BeatmapDocument]), so that what the editor doesn't know of it is saved as it was. The game reads it again in the
+ * background as it changes, to show its objects as gameplay does ([EditorObjects]).
+ *
+ * @param onExit Called as it's left, with whether the library's beatmaps changed.
+ */
+class EditorScene(
+    private var beatmap: BeatmapInfo,
+    document: BeatmapDocument,
+    private val onExit: (hasSaved: Boolean) -> Unit = {}
+) : ScaffoldScene() {
+
+    val state = EditorState(document)
+
+    private val editor
+        get() = state.editor
+
+    private val scope = OsuGame.createScope()
+
+    private val playfield = EditorPlayfield(state)
+    private val controlPoints = ControlPointList(state).apply { isVisible = false }
+    private val selectionBar = EditorSelectionBar(state)
+    private lateinit var undoButton: IconButton
+    private lateinit var redoButton: IconButton
+
+    // The document whose objects are shown, or being read.
+    private var readDocument: BeatmapDocument? = null
+    private var reading: Job? = null
+
+    private var isReady = false
+    private var isSaving = false
+    private var hasSaved = false
+    private var isLeaving = false
+
+    init {
+        topBar {
+            padding = Padding(BAR_PADDING.dip, 4f.dip).extendIntoSafeArea()
+
+            linearContainer {
+                spacing = themed { gap.xs }
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+
+                action(FAIcon.Bars) { showMenu(this) }
+                +TabSelector().apply {
+                    anchor = Anchor.CenterLeft
+                    origin = Anchor.CenterLeft
+                    addButton(string.editor_tab_playfield.toString()) { showTab(isTiming = false) }
+                    addButton(string.editor_tab_control_points.toString()) { showTab(isTiming = true) }
+                    selectedTab = 0
+                }
+                undoButton = action(FAIcon.RotateLeft) { editor.undo() }
+                redoButton = action(FAIcon.RotateRight) { editor.redo() }
+            }
+            +selectionBar
+        }
+
+        body {
+            padding = Padding.Zero.extendIntoSafeArea()
+
+            linearContainer {
+                width = fill()
+                height = fill()
+
+                +EditorToolPanel(state)
+                +Container().apply {
+                    width = fill()
+                    height = fill()
+                    +playfield
+                    +controlPoints
+                }
+            }
+        }
+
+        bottomBar {
+            padding = Padding(BAR_PADDING.dip, 6f.dip).extendIntoSafeArea()
+            +EditorBottomBar(state)
+        }
+    }
+
+    private fun LinearContainer.action(code: Int, onAction: IconButton.() -> Unit) = iconButton {
+        variant = Button.Variant.Ghost
+        density = Button.Density.Small
+        width = EditorSelectionBar.BUTTON_SIZE.dip
+        height = EditorSelectionBar.BUTTON_SIZE.dip
+        icon = code
+        onActionUp = { onAction() }
+    }
+
+    private fun showTab(isTiming: Boolean) {
+        playfield.isVisible = !isTiming
+        controlPoints.isVisible = isTiming
+        selectionBar.showsControlPoints = isTiming
+    }
+
+
+    //region Lifecycle
+
+    // Also when a test ends, which played the music and unloaded the beatmap's skin.
+    override fun onEnter() {
+        super.onEnter()
+        BeatmapBackground.fadeBrightness(BACKGROUND_BRIGHTNESS)
+
+        val document = editor.document
+        val fallbackLength = (document.hitObjects.maxOfOrNull { document.endTimeOf(it) } ?: 0.0) + SILENT_TRACK_EXCESS
+
+        scope.launch {
+            BeatmapSkinManager.getInstance().loadBeatmapSkin(beatmap.setDirectory)
+            SkinTextures.preloadGameplay()
+            SkinSounds.preloadGameplay()
+
+            state.clock.load(beatmap.audioPath, fallbackLength)
+
+            withContext(UpdateDispatcher) {
+                OsuGame.music.volume = OsuSettings.musicVolume
+                playfield.resetSkin()
+                isReady = true
+            }
+        }
+    }
+
+    override fun onLeave() {
+        super.onLeave()
+
+        state.closeMenu()
+        state.clock.pause()
+        isReady = false
+        playfield.resetSkin()
+        scope.coroutineContext.cancelChildren()
+        readDocument = null
+
+        if (isLeaving) {
+            BeatmapSkinManager.setSkinEnabled(false)
+            BeatmapSkinManager.getInstance().clearSkin()
+        }
+    }
+
+    /**
+     * Leaves the editor, asking first if there are changes that weren't saved.
+     */
+    fun back() {
+        if (!editor.hasChanges) {
+            leave()
+            return
+        }
+
+        MessageDialog().apply {
+            title = string.editor_unsaved_title
+            text = string.editor_unsaved_message
+            addButton {
+                text = string.editor_save
+                variant = Button.Variant.Solid
+                onActionUp = {
+                    hide()
+                    save { leave() }
+                }
+            }
+            addButton {
+                text = string.editor_discard
+                onActionUp = {
+                    hide()
+                    leave()
+                }
+            }
+            addButton {
+                text = string.editor_cancel
+                onActionUp = { hide() }
+            }
+        }.show()
+    }
+
+    private fun leave() {
+        if (isLeaving) {
+            return
+        }
+        isLeaving = true
+
+        val time = state.clock.time
+        Verktex.popScene()
+
+        if (hasSaved) {
+            // The files saved over aren't of any beatmap anymore.
+            OsuGame.scope.launch { LibraryImport.cleanUpStore() }
+        }
+        if (Settings[OsuSettings.PlayMusicPreview]) {
+            OsuGame.music.resumePreviewAfterPlay(beatmap, time.toFloat())
+        }
+        onExit(hasSaved)
+    }
+
+    //endregion
+
+    //region Update
+
+    override fun onUpdate(clock: FrameClock) {
+        state.clock.update(clock.elapsedFrameTime)
+
+        undoButton.isEnabled = editor.canUndo
+        redoButton.isEnabled = editor.canRedo
+
+        if (isReady && editor.document !== readDocument && reading?.isActive != true) {
+            read(editor.document)
+        }
+        super.onUpdate(clock)
+    }
+
+    // One at a time: what changes meanwhile is read once it ends.
+    private fun read(document: BeatmapDocument) {
+        readDocument = document
+
+        reading = scope.launch {
+            try {
+                val objects = EditorObjects.of(document, beatmap.path, this)
+                ensureActive()
+                withContext(UpdateDispatcher) { state.objects = objects }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(TAG, "Failed to read the beatmap edited", e)
+            }
+        }
+    }
+
+    //endregion
+
+    //region Input
+
+    override fun onInputEvent(event: InputEvent): Boolean {
+        if (event is KeyboardEvent) {
+            state.isCtrlPressed = event.ctrlPressed || event.metaPressed
+            state.isShiftPressed = event.shiftPressed
+        }
+
+        if (super.onInputEvent(event)) {
+            return true
+        }
+        if (event !is KeyboardEvent || event.action != KeyboardEvent.Action.Down) {
+            return false
+        }
+
+        if (event.isBackPress) {
+            when {
+                state.closeMenu() -> Unit
+                state.sliderPoints.isNotEmpty() -> state.sliderPoints = emptyList()
+                else -> back()
+            }
+            return true
+        }
+        // The keys are the text's while one is being written, in a menu.
+        return Verktex.focusedComponent == null && onShortcut(event.key)
+    }
+
+    private fun onShortcut(key: KeyboardEvent.Key): Boolean {
+        if (state.isCtrlPressed) {
+            when (key) {
+                KeyboardEvent.Key.Z -> if (state.isShiftPressed) editor.redo() else editor.undo()
+                KeyboardEvent.Key.Y -> editor.redo()
+                KeyboardEvent.Key.S -> save()
+                KeyboardEvent.Key.A -> editor.select(editor.document.hitObjects.mapTo(LinkedHashSet()) { it.id })
+                KeyboardEvent.Key.C -> editor.copySelected()
+                KeyboardEvent.Key.X -> {
+                    editor.copySelected()
+                    editor.deleteSelected()
+                }
+                KeyboardEvent.Key.V -> editor.paste(state.placementTime)
+                else -> return false
+            }
+            return true
+        }
+
+        when (key) {
+            KeyboardEvent.Key.Space -> if (state.clock.isPlaying) state.clock.pause() else state.clock.play()
+            KeyboardEvent.Key.Left -> state.step(forward = false)
+            KeyboardEvent.Key.Right -> state.step(forward = true)
+            KeyboardEvent.Key.Home -> state.clock.seek(0.0)
+            KeyboardEvent.Key.End -> state.clock.seek(state.clock.length)
+            KeyboardEvent.Key.Delete, KeyboardEvent.Key.Backspace -> state.delete()
+            KeyboardEvent.Key.Enter -> state.finishSlider()
+            KeyboardEvent.Key.Digit1 -> state.tool = EditorTool.Select
+            KeyboardEvent.Key.Digit2 -> state.tool = EditorTool.Circle
+            KeyboardEvent.Key.Digit3 -> state.tool = EditorTool.Slider
+            KeyboardEvent.Key.Digit4 -> state.tool = EditorTool.Spinner
+            KeyboardEvent.Key.Q -> state.toggleNewCombo()
+            KeyboardEvent.Key.W -> toggleSound(HitSounds.WHISTLE)
+            KeyboardEvent.Key.E -> toggleSound(HitSounds.FINISH)
+            KeyboardEvent.Key.R -> toggleSound(HitSounds.CLAP)
+            KeyboardEvent.Key.F5 -> test()
+            else -> return false
+        }
+        return true
+    }
+
+    private fun toggleSound(bit: Int) {
+        val enable = editor.selection.any { editor.document.hitObject(it)?.hasSound(bit) == false }
+        editor.edit { updateHitObjects(editor.selection) { it.withSound(bit, enable) } }
+    }
+
+    //endregion
+
+    //region Menu
+
+    private fun showMenu(trigger: IconButton) {
+        state.showMenu(Dropdown(trigger).apply menu@{
+            matchesTriggerWidth = false
+
+            fun item(name: CharSequence, icon: Int, onSelect: () -> Unit) = addButton {
+                text = name
+                leadingIcon = faSolidIcon(icon)
+                onActionUp = {
+                    this@menu.hide()
+                    onSelect()
+                }
+            }
+
+            item(string.editor_save, FAIcon.FloppyDisk) { save() }
+            if (!editor.document.isMadeByEditor) {
+                item(string.editor_overwrite, FAIcon.FileImport) { confirmOverwrite() }
+            } else {
+                item(string.editor_save_as, FAIcon.Copy) { promptCopy() }
+            }
+            item(string.editor_test, FAIcon.Play) { test() }
+            addSeparator()
+            item(string.editor_details, FAIcon.PenToSquare) { BeatmapDetailsDialog(state).show() }
+            addForm(FormCheckbox(Settings[OsuSettings.EditorPlaysHitSounds]).apply {
+                label = string.editor_play_hit_sounds
+                defaultValue = true
+                onValueChanged = { Settings[OsuSettings.EditorPlaysHitSounds] = it }
+            })
+            addForm(FormCheckbox(Settings[OsuSettings.EditorAdvancesAfterPlacing]).apply {
+                label = string.editor_advance
+                defaultValue = true
+                onValueChanged = { Settings[OsuSettings.EditorAdvancesAfterPlacing] = it }
+            })
+            addSeparator()
+            item(string.editor_exit, FAIcon.ArrowLeft) { back() }
+        })
+    }
+
+    /**
+     * Plays the beatmap as it is from the editor's time, coming back to it once it ends.
+     */
+    fun test() {
+        state.clock.pause()
+        val document = editor.document
+        val time = state.clock.time
+
+        scope.launch {
+            val tested = document.toTestBeatmap(beatmap.path, time, this)
+
+            withContext(UpdateDispatcher) {
+                if (tested == null) Toasts.show(string.editor_no_objects)
+                else PlayerLoader().start(PlayRequest.editorTest(beatmap, tested))
+            }
+        }
+    }
+
+    //endregion
+
+    //region Saving
+
+    /**
+     * Saves the beatmap: over its file if the editor made it, otherwise as another difficulty of its set, whose name is
+     * asked. [onSaved] is called once it is.
+     */
+    fun save(onSaved: () -> Unit = {}) {
+        if (editor.document.isMadeByEditor) overwrite(onSaved) else promptCopy(onSaved)
+    }
+
+    private fun overwrite(onSaved: () -> Unit = {}) {
+        val document = editor.document
+        store({ BeatmapFiles.save(document, beatmap) }) {
+            editor.markSaved(document)
+            onSaved()
+        }
+    }
+
+    private fun confirmOverwrite() {
+        ConfirmDialog().apply {
+            title = string.editor_overwrite
+            text = string.editor_overwrite_message
+            onConfirm = { overwrite() }
+        }.show()
+    }
+
+    private fun promptCopy(onSaved: () -> Unit = {}) {
+        val name = editor.document[DocumentSection.METADATA, "Version"].orEmpty()
+
+        PromptDialog(TextInput()).apply dialog@{
+            title = string.editor_copy_title
+            text = string.editor_copy_message
+            // One already renamed keeps its name.
+            value = if (BeatmapFiles.hasDifficulty(beatmap, name)) BeatmapFiles.suggestedName(beatmap, name) else name
+
+            addButton {
+                text = string.editor_save
+                variant = Button.Variant.Solid
+                onActionUp = action@{
+                    val chosen = this@dialog.value.trim()
+                    if (chosen.isEmpty() || BeatmapFiles.hasDifficulty(beatmap, chosen)) {
+                        Toasts.show(string.editor_name_taken)
+                        return@action
+                    }
+                    this@dialog.hide()
+                    saveCopy(chosen, onSaved)
+                }
+            }
+            addButton {
+                text = string.editor_cancel
+                onActionUp = { this@dialog.hide() }
+            }
+        }.show()
+    }
+
+    private fun saveCopy(name: String, onSaved: () -> Unit) {
+        val copy = editor.document.asCopy(name)
+
+        store({ BeatmapFiles.saveCopy(copy, beatmap) }) {
+            // It's the copy that's edited from now on, whatever is undone.
+            editor.changeWithHistory { it.asCopy(name) }
+            editor.markSaved(copy)
+            onSaved()
+        }
+    }
+
+    // In the game's scope: leaving the editor doesn't stop it.
+    private fun store(write: suspend () -> BeatmapInfo, onStored: () -> Unit) {
+        if (isSaving) {
+            return
+        }
+        isSaving = true
+
+        OsuGame.scope.launch {
+            val saved = try {
+                write()
+            } catch (e: IOException) {
+                Logger.e(TAG, "Failed to save the beatmap", e)
+                null
+            }
+
+            withContext(UpdateDispatcher) {
+                isSaving = false
+
+                if (saved == null) {
+                    Toasts.showLong(string.editor_save_failed)
+                } else {
+                    beatmap = saved
+                    BeatmapSelection.beatmap = saved
+                    hasSaved = true
+                    Toasts.show(string.editor_saved)
+                    onStored()
+                }
+            }
+        }
+    }
+
+    //endregion
+
+    companion object {
+        private const val TAG = "EditorScene"
+        private const val BAR_PADDING = 8f
+        private const val BACKGROUND_BRIGHTNESS = 0.25f
+
+        // How long the silent track of a beatmap without music goes on past its last object, in milliseconds.
+        private const val SILENT_TRACK_EXCESS = 5000.0
+
+        /**
+         * Reads the file of [beatmap] and shows the editor on it, telling the player if it can't be read.
+         */
+        fun open(beatmap: BeatmapInfo, onExit: (hasSaved: Boolean) -> Unit = {}) {
+            OsuGame.scope.launch {
+                val document = try {
+                    BeatmapFiles.load(beatmap)
+                } catch (e: IOException) {
+                    Logger.e(TAG, "Failed to read ${beatmap.path}", e)
+                    null
+                } catch (e: IllegalArgumentException) {
+                    Logger.e(TAG, "Failed to read ${beatmap.path}", e)
+                    null
+                }
+
+                withContext(UpdateDispatcher) {
+                    if (document == null) Toasts.showLong(string.editor_open_failed)
+                    else Verktex.pushScene(EditorScene(beatmap, document, onExit))
+                }
+            }
+        }
+    }
+}

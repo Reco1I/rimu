@@ -15,7 +15,9 @@ import com.osudroid.beatmaps.parser.sections.BeatmapMetadataParser
 import com.reco1l.verktex.Platform
 import com.osudroid.utils.md5Checksum
 import okio.use
+import okio.Buffer
 import okio.BufferedSource
+import okio.ByteString
 import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
@@ -47,6 +49,11 @@ class BeatmapParser {
     private val precomputedMD5: String?
 
     /**
+     * The contents parsed instead of the file's, `null` to read the file.
+     */
+    private val contents: ByteString?
+
+    /**
      * @param path The path to the `.osu` file.
      * @param scope The [CoroutineScope] to use for coroutines.
      */
@@ -57,6 +64,21 @@ class BeatmapParser {
         this.path = if (Path.DIRECTORY_SEPARATOR == "\\") path.replace('\\', '/') else path
         this.scope = scope
         this.precomputedMD5 = precomputedMD5
+        contents = null
+    }
+
+    /**
+     * Parses [contents] rather than the file, e.g. of a beatmap being edited.
+     *
+     * @param path The path of the `.osu` file the contents are of, whether it exists or not.
+     * @param contents The contents of the file.
+     * @param scope The [CoroutineScope] to use for coroutines.
+     */
+    constructor(path: String, contents: ByteString, scope: CoroutineScope? = null) {
+        this.path = if (Path.DIRECTORY_SEPARATOR == "\\") path.replace('\\', '/') else path
+        this.scope = scope
+        this.contents = contents
+        precomputedMD5 = contents.md5().hex()
     }
 
     /**
@@ -178,7 +200,8 @@ class BeatmapParser {
         beatmap
     }
 
-    private fun openFile() = Platform.fileSystem.source(path.toPath()).buffer()
+    private fun openFile(): BufferedSource =
+        contents?.let { Buffer().write(it) } ?: Platform.fileSystem.source(path.toPath()).buffer()
 
     @Throws(IOException::class, NumberFormatException::class)
     private fun getFormatVersion(source: BufferedSource): Int {

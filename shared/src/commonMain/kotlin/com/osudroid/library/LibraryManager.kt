@@ -162,6 +162,12 @@ object LibraryManager : MusicService.Playlist {
     }
 
 
+    /**
+     * The beatmap of the file [filename] of the library's set [directory], `null` if it has none.
+     */
+    fun findBeatmap(directory: String, filename: String): BeatmapInfo? =
+        library.find { it.directory == directory }?.beatmaps?.find { it.filename == filename }
+
     @JvmStatic
     fun findBeatmapByMD5(md5: String?): BeatmapInfo? {
 

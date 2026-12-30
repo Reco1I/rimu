@@ -67,9 +67,9 @@ object PlayLoader {
         val beatmapInfo = request.beatmap
         val mods = request.mods
         // The play loaded before, when it's of the same beatmap.
-        val sameBeatmap = previous?.takeIf { it.parsedBeatmap.md5 == beatmapInfo.md5 }
+        val sameBeatmap = previous?.takeIf { it.parsedBeatmap.md5 == (request.testedBeatmap?.md5 ?: beatmapInfo.md5) }
 
-        val parsedBeatmap: Beatmap = sameBeatmap?.parsedBeatmap ?: try {
+        val parsedBeatmap: Beatmap = sameBeatmap?.parsedBeatmap ?: request.testedBeatmap?.convert(GameMode.Droid, scope = scope) ?: try {
             BeatmapCache.getBeatmap(beatmapInfo, true, GameMode.Droid, scope)
         } catch (e: IOException) {
             Logger.e(TAG, "Failed to load the beatmap: " + e.message)
@@ -81,7 +81,7 @@ object PlayLoader {
             return null
         }
 
-        if (parsedBeatmap.md5 != beatmapInfo.md5) {
+        if (request.testedBeatmap == null && parsedBeatmap.md5 != beatmapInfo.md5) {
             Toasts.showLong(Res.string.file_integrity_tampered)
             return null
         }

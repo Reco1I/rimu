@@ -123,6 +123,17 @@ object OsuSettings {
 
     //endregion
 
+    //region Beatmap editor
+
+    // The size of the placement grid, in osu!pixels.
+    @JvmField val EditorGridSize = key("editorGridSize", 16)
+    @JvmField val EditorBeatDivisor = key("editorBeatDivisor", 4)
+    // Whether the time goes to the next snap once an object is placed.
+    @JvmField val EditorAdvancesAfterPlacing = key("editorAdvancesAfterPlacing", true)
+    @JvmField val EditorPlaysHitSounds = key("editorPlaysHitSounds", true)
+
+    //endregion
+
     //region Gameplay and input
 
     @JvmField val BackButtonPressTime = key("backButtonPressTime", 300, bounds = 0..300)

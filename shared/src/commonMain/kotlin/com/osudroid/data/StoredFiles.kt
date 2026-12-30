@@ -145,6 +145,16 @@ abstract class IStoredFilesDAO {
     }
 
     /**
+     * Adds a beatmap to a set, or replaces the one of the same [file]: [set] has the hash of its contents with it.
+     */
+    @Transaction
+    open suspend fun putBeatmap(set: StoredBeatmapSet, file: BeatmapSetFile, beatmap: BeatmapInfo) {
+        insertBeatmapSet(set)
+        insertBeatmapSetFiles(listOf(file))
+        insertBeatmaps(listOf(beatmap))
+    }
+
+    /**
      * Deletes a beatmap set, its files and its beatmaps. The files stay in the store until it's
      * cleaned up.
      */
