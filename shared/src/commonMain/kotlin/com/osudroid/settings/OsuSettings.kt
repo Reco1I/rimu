@@ -161,10 +161,10 @@ object OsuSettings {
     /** Whether the game looks for a newer release as it starts, see [GameUpdater][com.osudroid.update.GameUpdater]. */
     @JvmField val CheckForUpdates = key("checkForUpdates", true)
     /**
-     * Whether the player accepts sending crash reports, see [CrashReports][com.osudroid.CrashReports]. Not backed up:
-     * it's accepted on each installation.
+     * Whether the game sends reports of its crashes, see [CrashReports][com.osudroid.CrashReports]. Backed up, so that
+     * a player who turned them off doesn't have to again.
      */
-    @JvmField val SendCrashReports = key("sendCrashReports", false, isSensitive = true)
+    @JvmField val SendCrashReports = key("sendCrashReports", true)
     @JvmField val InstallId = key("installID", "", isSensitive = true)
     @JvmField val DroidStarRatingVersion = key("droidStarRatingVersion", 0L, isSensitive = true)
     @JvmField val StandardStarRatingVersion = key("standardStarRatingVersion", 0L, isSensitive = true)

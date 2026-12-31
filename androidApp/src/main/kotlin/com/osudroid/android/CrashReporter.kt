@@ -22,7 +22,7 @@ object CrashReporter {
 
     /**
      * Sends the reports from now on, or stops sending them and deletes the ones kept on the device, so that
-     * accepting later doesn't send crashes from before.
+     * turning them on later doesn't send crashes from before.
      */
     @JvmStatic
     fun setEnabled(isEnabled: Boolean) {

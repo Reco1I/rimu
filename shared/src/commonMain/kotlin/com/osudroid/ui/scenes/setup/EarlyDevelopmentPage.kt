@@ -14,9 +14,9 @@ import com.reco1l.verktex.ui.Icon
 /**
  * The guide's first page: rimu! is in early development, and what that means for the player.
  *
- * @param asksForCrashReports Whether the page asks to send crash reports, see [com.osudroid.CrashReports].
+ * @param showsCrashReports Whether the page has the setting to send crash reports, see [com.osudroid.CrashReports].
  */
-class EarlyDevelopmentPage(asksForCrashReports: Boolean) : SetupPage() {
+class EarlyDevelopmentPage(showsCrashReports: Boolean) : SetupPage() {
 
     override val title = "Welcome"
 
@@ -48,7 +48,7 @@ class EarlyDevelopmentPage(asksForCrashReports: Boolean) : SetupPage() {
 
         actionButton("Report an issue", FAIcon.Bug) { Platform.openUrl(ISSUES_URL) }
 
-        if (asksForCrashReports) {
+        if (showsCrashReports) {
             +PreferenceCheckbox(OsuSettings.SendCrashReports).apply {
                 width = fill()
                 key = "setupSendCrashReports"

@@ -28,7 +28,7 @@
         android:resizeableActivity="false"
         android:usesCleartextTraffic="${cleartext}"
         tools:ignore="UnusedAttribute">
-        <!-- Crash reports are only sent once the player accepts it, see CrashReporter. -->
+        <!-- Nothing is sent until the game reads its setting, so that turning crash reports off is respected, see CrashReporter. -->
         <meta-data
             android:name="firebase_crashlytics_collection_enabled"
             android:value="false" />

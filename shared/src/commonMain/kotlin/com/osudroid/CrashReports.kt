@@ -10,8 +10,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Sends reports of the game's crashes to its developers, on the hosts that can
- * ([OsuGameHost.canReportCrashes]) and only while the player accepts it ([OsuSettings.SendCrashReports],
- * asked in the setup guide and off until then).
+ * ([OsuGameHost.canReportCrashes]), unless the player turns it off ([OsuSettings.SendCrashReports], also
+ * shown in the setup guide).
  *
  * The host catches and sends the crashes. This follows the setting and tells the host what the game was
  * doing, which goes with each report: the graphics and audio backends in use and the scene shown.
