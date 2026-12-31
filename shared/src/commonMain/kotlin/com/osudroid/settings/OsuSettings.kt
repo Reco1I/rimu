@@ -158,6 +158,8 @@ object OsuSettings {
     //region Application
 
     @JvmField val Language = key("language", "system")
+    /** Whether the game looks for a newer release as it starts, see [GameUpdater][com.osudroid.update.GameUpdater]. */
+    @JvmField val CheckForUpdates = key("checkForUpdates", true)
     @JvmField val InstallId = key("installID", "", isSensitive = true)
     @JvmField val DroidStarRatingVersion = key("droidStarRatingVersion", 0L, isSensitive = true)
     @JvmField val StandardStarRatingVersion = key("standardStarRatingVersion", 0L, isSensitive = true)

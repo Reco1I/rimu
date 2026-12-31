@@ -234,6 +234,9 @@
     <string name="notification_download_failed">Download failed. %s</string>
     <string name="notification_download_done">Added to the library.</string>
     <string name="notification_download_import_failed">The beatmap set couldn\'t be imported.</string>
+    <string name="update_info_ready">rimu! %s was downloaded. Tap here to install it.</string>
+    <string name="opt_check_updates_on_start_title">Check for updates on start</string>
+    <string name="opt_check_updates_on_start_summary">Notify when there\'s a new version of the game</string>
     <string name="notification_difficulty_title">Calculating beatmap difficulties</string>
     <string name="notification_difficulty_text">During this process, the game may suffer performance degradation.</string>
     <string name="notification_difficulty_progress">%d%% of the beatmaps calculated.</string>

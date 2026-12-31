@@ -47,6 +47,7 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.data.DatabaseManager
 import com.osudroid.resources.Res
 import com.osudroid.ui.scenes.setup.SetupGuide
+import com.osudroid.update.GameUpdater
 import com.osudroid.skinning.Skin
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.scenes.settings.SettingsOption.Type
@@ -291,6 +292,26 @@ val generalSection = listOf(
                         OsuGame.multiplayer?.roomScene?.updateBeatmapInfo()
                     }
                 }
+            )
+        )
+    ),
+
+    SettingsCategory(
+        title = Res.string.opt_category_updates,
+        options = listOf(
+            SettingsOption(
+                type = Type.Checkbox,
+                key = OsuSettings.CheckForUpdates.name,
+                setting = OsuSettings.CheckForUpdates,
+                title = Res.string.opt_check_updates_on_start_title,
+                summary = Res.string.opt_check_updates_on_start_summary,
+            ),
+            SettingsOption(
+                type = Type.Button,
+                key = "checkForUpdatesNow",
+                title = Res.string.opt_update_title,
+                summary = Res.string.opt_update_summary,
+                onClick = { GameUpdater.check() }
             )
         )
     ),

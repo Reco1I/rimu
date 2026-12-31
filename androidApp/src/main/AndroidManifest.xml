@@ -14,6 +14,8 @@
     <uses-permission android:name="android.permission.READ_LOGS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE"/>
+    <!-- To open the system's installer with an update of the game, see GameUpdater. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
     <application
         android:icon="@drawable/ic_launcher"
@@ -190,6 +192,17 @@
                 <data android:scheme="content" android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
+
+        <!-- Gives the system's installer the update downloaded, see AndroidOsuGameHost.installUpdate. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/update_paths" />
+        </provider>
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

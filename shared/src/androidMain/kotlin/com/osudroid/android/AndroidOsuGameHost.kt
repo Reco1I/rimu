@@ -9,6 +9,7 @@ import android.content.Intent
 import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
+import androidx.core.content.FileProvider
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.CompletableDeferred
 import android.content.res.Configuration
@@ -38,6 +39,7 @@ import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.ui.toast.Toasts
 import java.io.File
 import java.io.IOException
+import okio.Path
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.sink
@@ -414,6 +416,24 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     }
 
     //endregion
+
+    // The releases' APK is the release build's: debug and profile builds are other applications, signed with another key.
+    override val canInstallUpdates: Boolean
+        get() = buildType == "release"
+
+    override fun installUpdate(file: Path) = Platform.runOnMainThread {
+        val uri = FileProvider.getUriForFile(this, "$packageName.updates", file.toFile())
+
+        try {
+            startActivity(
+                Intent(Intent.ACTION_VIEW)
+                    .setDataAndType(uri, "application/vnd.android.package-archive")
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e: ActivityNotFoundException) {
+            Logger.e("AndroidOsuGameHost", "Failed to open the installer", e)
+        }
+    }
 
     override fun restart() {
         Settings.flush()

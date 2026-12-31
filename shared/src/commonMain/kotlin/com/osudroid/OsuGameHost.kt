@@ -4,6 +4,7 @@ import com.reco1l.verktex.GameHost
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.ui.ITextInput
+import okio.Path
 
 /**
  * What the game needs from the host it runs in, beyond the engine's [com.reco1l.verktex.Platform].
@@ -62,6 +63,19 @@ interface OsuGameHost : GameHost {
      * first. Hosts that can't do nothing, see [canRestart].
      */
     fun restart() = Unit
+
+
+    /**
+     * Whether [installUpdate] can install a newer release of the game over this one.
+     */
+    val canInstallUpdates: Boolean
+        get() = false
+
+    /**
+     * Opens the system's installer with the release of the game downloaded to [file]. Hosts that can't do nothing, see
+     * [canInstallUpdates].
+     */
+    fun installUpdate(file: Path) = Unit
 
 
     companion object {
