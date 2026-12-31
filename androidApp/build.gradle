@@ -13,7 +13,8 @@ abstract class BuildTime implements ValueSource<Long, ValueSourceParameters.None
 
 def buildTime = providers.of(BuildTime) {}
 def releaseVersionCode = buildTime.map { (int) (it / 1000) }
-def releaseVersionName = buildTime.map { new Date(it).format('yyyy.Mdd') + '.0' }
+// Named after the day, or as the release workflow names it (-PgameVersion), e.g. for a second release in a day.
+def releaseVersionName = providers.gradleProperty('gameVersion').orElse(buildTime.map { new Date(it).format('yyyy.Mdd') + '.0' })
 
 def localProperties = new Properties()
 def localPropertiesFile = new File(rootDir.getAbsolutePath(), 'local.properties')
