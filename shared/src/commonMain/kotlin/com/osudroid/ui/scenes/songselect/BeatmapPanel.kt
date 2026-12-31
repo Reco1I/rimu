@@ -8,7 +8,6 @@ import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
 import com.reco1l.verktex.data.Colors
-import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.LayoutConstraints
 import com.reco1l.verktex.data.Vec2
@@ -69,7 +68,8 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         width = fill()
         anchor = Anchor.TopRight
         origin = Anchor.TopRight
-        radius = CornerRadius(BeatmapSetPanel.CORNER_RADIUS.dip)
+        radius = BeatmapSetPanel.PANEL_RADIUS
+        skewX = BeatmapCarrousel.SHEAR
         background = Background.Color(themed {
             // Black as the badge's for the highest ratings, whose color is the text's alone.
             val color = if (OsuColors.isStarRatingBlack(rating)) Colors.Black else ColorInterpolation.colorAt(RATING_TINT, palette.surface, ratingColor, 0f, 1f)
@@ -79,6 +79,7 @@ open class BeatmapPanel(val beatmapSetPanel: BeatmapSetPanel, val beatmapInfo: B
         linearContainer {
             orientation = LinearContainer.Orientation.Horizontal
             padding = Padding(16f.dip)
+            skewX = -BeatmapCarrousel.SHEAR
             spacing = 8f.dip
 
             text {

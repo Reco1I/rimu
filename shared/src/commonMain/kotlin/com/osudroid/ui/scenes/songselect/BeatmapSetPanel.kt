@@ -51,7 +51,10 @@ import com.reco1l.verktex.ui.text.text
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.tan
 import kotlin.random.*
 import com.reco1l.verktex.ui.themed
 
@@ -172,8 +175,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                 origin = Anchor.TopRight
                 onActionLongPress = { beatmapCarrousel.onBeatmapSetLongPress?.invoke(this@BeatmapSetPanel) }
                 onActionUp = { select() }
-                radius = CornerRadius(CORNER_RADIUS.dip)
+                radius = PANEL_RADIUS
                 shadow = panelShadow(0f)
+                skewX = BeatmapCarrousel.SHEAR
 
                 // The cover is the button's background, laid out to its size: as a child, the texture's size would
                 // count in the button's own. The surface shows without a cover, and under one fading in: it's opaque,
@@ -189,6 +193,10 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         width = fill()
                         height = fill()
                         scaleType = ScaleType.Crop
+                        // Upright, and larger so it still reaches the corners of the panel.
+                        skewX = -BeatmapCarrousel.SHEAR
+                        scaleX = COVER_SCALE
+                        scaleY = COVER_SCALE
                     }
 
                     coverDim = box {
@@ -205,7 +213,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     height = fill()
                     color = themed { palette.accent }
                     alpha = 0f
-                    radius = CornerRadius(CORNER_RADIUS.dip)
+                    radius = PANEL_RADIUS
                 }
 
                 interaction.onStateChange = { state ->
@@ -228,7 +236,9 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         orientation = Orientation.Vertical
                         width = fill()
 
+                        // Each line is skewed back around itself, so they start along the edge of the panel.
                         artistText = text {
+                            skewX = -BeatmapCarrousel.SHEAR
                             text = "Unknown"
                             fontSettings = themed { typography.caption }
                             fontSize = themed { typography.caption.size }
@@ -236,6 +246,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                         }
 
                         titleText = text {
+                            skewX = -BeatmapCarrousel.SHEAR
                             color = themed { palette.accent }
                             text = "Unknown"
                             fontSettings = themed { typography.h3 }
@@ -246,6 +257,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
                     linearContainer {
                         orientation = Orientation.Horizontal
                         spacing = 6f.dip
+                        skewX = -BeatmapCarrousel.SHEAR
                         padding = Padding(0f.dip, 2f.dip)
 
                         statusBadges = BeatmapSetStatusBadges(isCompact = true)
@@ -536,9 +548,19 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
         const val OVERFLOW = 128f
 
         /**
-         * The radius of the corners of the panels, of the sets and of their difficulties, in dip.
+         * The corners of the panels, of the sets and of their difficulties. The skew sharpens the bottom left and the
+         * top right ones and softens the others, so those have a larger radius to look as round.
          */
-        const val CORNER_RADIUS = 14f
+        val PANEL_RADIUS = run {
+            val skew = abs(BeatmapCarrousel.SHEAR)
+            fun halfAngleTan(degrees: Float) = tan(degrees / 2f * PI.toFloat() / 180f)
+            val sharpened = CORNER_RADIUS * halfAngleTan(90f + skew) / halfAngleTan(90f - skew)
+
+            CornerRadius(topLeft = CORNER_RADIUS.dip, topRight = sharpened.dip, bottomRight = CORNER_RADIUS.dip, bottomLeft = sharpened.dip)
+        }
+
+        // The radius of the top left corner, in dip.
+        private const val CORNER_RADIUS = 8f
 
         /**
          * How much the panel of each set covers the one above it, in dip.
@@ -594,6 +616,7 @@ class BeatmapSetPanel(val beatmapCarrousel: BeatmapCarrousel) : RecyclableCompon
 
         // How much the black box over the cover darkens it, and the color an opaque cover takes instead.
         private const val COVER_DIM = 0.6f
+        private const val COVER_SCALE = 1.06f
         private val COVER_TINT = Color3(1f - COVER_DIM, 1f - COVER_DIM, 1f - COVER_DIM)
 
         /**

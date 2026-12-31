@@ -143,14 +143,14 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
 
     /**
      * The offset of a component following the tilt: the panels lean to the right towards the top
-     * of the carrousel.
+     * of the carrousel, as much as they're skewed ([SHEAR]), so their edges follow one line.
      */
     private fun curveOffsetOf(component: Component): Float {
         if (bounds.height <= 0f) {
             return 0f
         }
 
-        val offset = TILT * (1f - centerYOf(component) / bounds.height)
+        val offset = TILT * (bounds.height - centerYOf(component))
 
         return if (offset.isFinite()) offset else 0f
     }
@@ -274,7 +274,16 @@ class BeatmapCarrousel : RecyclerContainer<BeatmapSetModel, BeatmapSetPanel>(), 
     private enum class AutoScroll { None, Animated, Instant }
 
     companion object {
-        private const val TILT = 180f
+
+        /**
+         * The skew of the panels in degrees, the one of the beatmap's wedge and the filter bar. Their content is skewed
+         * back, so it stays upright.
+         */
+        const val SHEAR = -12f
+
+        // How far to the right the panels go for each pixel up.
+        private val TILT = tan(-SHEAR * PI.toFloat() / 180f)
+
         private const val AUTO_SCROLL_STIFFNESS = 10f
     }
 }
