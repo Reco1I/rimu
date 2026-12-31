@@ -28,6 +28,11 @@
         android:resizeableActivity="false"
         android:usesCleartextTraffic="${cleartext}"
         tools:ignore="UnusedAttribute">
+        <!-- Crash reports are only sent once the player accepts it, see CrashReporter. -->
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+
         <profileable android:shell="${profileable}" tools:targetApi="29"/>
 
         <!-- The UI test browser, only enabled in debug builds. It runs in its own process since the

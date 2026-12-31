@@ -402,6 +402,14 @@ val generalSection = listOf(
                 title = Res.string.opt_song_select_covers_title,
                 summary = Res.string.opt_song_select_covers_summary,
                 onChange = { SongSelectCovers.refresh() },
+            ),
+            SettingsOption(
+                type = Type.Checkbox,
+                key = OsuSettings.SendCrashReports.name,
+                setting = OsuSettings.SendCrashReports,
+                title = Res.string.opt_send_crash_reports_title,
+                summary = Res.string.opt_send_crash_reports_summary,
+                onAttach = { it.isVisible = OsuGameHost.current.canReportCrashes },
             )
         )
     )

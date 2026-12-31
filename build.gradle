@@ -13,6 +13,10 @@ buildscript {
         classpath 'com.android.tools.build:gradle:9.5.3'
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin_version"
         classpath "org.jetbrains.kotlin:kotlin-serialization:$kotlin_version"
+
+        // Crash reports on Android, see androidApp/build.gradle.
+        classpath 'com.google.gms:google-services:4.6.0'
+        classpath 'com.google.firebase:firebase-crashlytics-gradle:3.0.8'
     }
 }
 

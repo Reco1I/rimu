@@ -8,6 +8,8 @@ name: Release
 #   RELEASE_KEYSTORE_PASSWORD  the keystore's password
 #   RELEASE_KEY_ALIAS          the key's alias
 #   RELEASE_KEY_PASSWORD       the key's password
+#   GOOGLE_SERVICES_JSON_BASE64  optional, the Firebase project the APK's crash reports go to, as base64
+#                                (`base64 -w0 androidApp/google-services.json`); without it, it sends none
 # They're written to local.properties, which androidApp/build.gradle reads them from. The desktop
 # packages (an AppImage on Linux, a zip with rimu.exe on Windows, each with its own Java runtime)
 # aren't signed.
@@ -98,8 +100,29 @@ jobs:
           echo "RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
         } > local.properties
 
+    # Without it the APK is built without crash reports, see androidApp/build.gradle.
+    - name: Set up crash reports
+      id: firebase
+      env:
+        GOOGLE_SERVICES_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+      run: |
+        if [ -z "$GOOGLE_SERVICES_BASE64" ]; then
+          echo "::warning::GOOGLE_SERVICES_JSON_BASE64 isn't set: this release won't send crash reports."
+          exit 0
+        fi
+        if ! printf '%s' "$GOOGLE_SERVICES_BASE64" | tr -d '[:space:]' | base64 -d 2> /dev/null | jq -e . > androidApp/google-services.json; then
+          echo "::error::GOOGLE_SERVICES_JSON_BASE64 isn't valid: set it again to the output of 'base64 -w0 androidApp/google-services.json'."
+          exit 1
+        fi
+        echo "enabled=true" >> "$GITHUB_OUTPUT"
+
     - name: Assemble the APK
       run: ./gradlew :androidApp:assembleRelease
+
+    # What makes the crashes of the native libraries readable.
+    - name: Upload the native symbols to Crashlytics
+      if: steps.firebase.outputs.enabled == 'true'
+      run: ./gradlew :androidApp:uploadCrashlyticsSymbolFileRelease
 
     - name: Name the APK
       run: |
@@ -114,7 +137,7 @@ jobs:
 
     - name: Remove the release key
       if: always()
-      run: rm -f "$RUNNER_TEMP/release.jks" local.properties verktex/local.properties
+      run: rm -f "$RUNNER_TEMP/release.jks" local.properties verktex/local.properties androidApp/google-services.json
 
     - name: Upload the APK
       uses: actions/upload-artifact@v7

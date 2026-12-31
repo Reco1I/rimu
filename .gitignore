@@ -41,6 +41,9 @@ proguard_logs/
 
 release.jks
 
+# The Firebase project crash reports go to, see androidApp/build.gradle
+google-services.json
+
 # Claude configuration and history
 .claude/settings.local.json
 .claude/logs/

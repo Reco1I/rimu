@@ -78,6 +78,25 @@ interface OsuGameHost : GameHost {
     fun installUpdate(file: Path) = Unit
 
 
+    /**
+     * Whether the host can report the game's crashes to its developers, see [CrashReports].
+     */
+    val canReportCrashes: Boolean
+        get() = false
+
+    /**
+     * Sends the reports of the game's crashes from now on, or stops sending them and deletes those that weren't
+     * sent. Hosts that can't do nothing, see [canReportCrashes].
+     */
+    fun setCrashReporting(isEnabled: Boolean) = Unit
+
+    /**
+     * Sets [key] to [value] in the reports of the crashes from now on. Hosts that can't report them do nothing, see
+     * [canReportCrashes].
+     */
+    fun setCrashContext(key: String, value: String) = Unit
+
+
     companion object {
 
         /**

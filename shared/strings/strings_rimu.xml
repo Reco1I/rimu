@@ -18,6 +18,8 @@
         <item>When a mod enables it</item>
         <item>Always</item>
     </string-array>
+    <string name="opt_send_crash_reports_title">Send crash reports</string>
+    <string name="opt_send_crash_reports_summary">When the game crashes, send its developers what failed, with your device\'s model, its Android version and an identifier of this installation, through Firebase Crashlytics</string>
     <string name="opt_config_backup_title">Export settings</string>
     <string name="opt_config_backup_summary">Exports the settings, without your account, to \"rimu.cfg\" in the downloads folder</string>
     <string name="opt_config_backup_restore_title">Import settings</string>

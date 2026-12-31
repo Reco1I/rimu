@@ -12,4 +12,23 @@ public class MainActivity extends AndroidOsuGameHost {
     protected String getBuildType() {
         return BuildConfig.BUILD_TYPE;
     }
+
+    @Override
+    public boolean getCanReportCrashes() {
+        return CrashReporter.isAvailable(this);
+    }
+
+    @Override
+    public void setCrashReporting(boolean isEnabled) {
+        if (getCanReportCrashes()) {
+            CrashReporter.setEnabled(isEnabled);
+        }
+    }
+
+    @Override
+    public void setCrashContext(String key, String value) {
+        if (getCanReportCrashes()) {
+            CrashReporter.setContext(key, value);
+        }
+    }
 }

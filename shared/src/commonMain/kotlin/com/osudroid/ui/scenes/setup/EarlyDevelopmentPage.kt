@@ -1,16 +1,22 @@
 package com.osudroid.ui.scenes.setup
 
+import com.osudroid.resources.Res
+import com.osudroid.settings.OsuSettings
 import com.osudroid.ui.OsuColors
+import com.osudroid.ui.scenes.settings.PreferenceCheckbox
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.dip
+import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.Icon
 
 /**
  * The guide's first page: rimu! is in early development, and what that means for the player.
+ *
+ * @param asksForCrashReports Whether the page asks to send crash reports, see [com.osudroid.CrashReports].
  */
-class EarlyDevelopmentPage : SetupPage() {
+class EarlyDevelopmentPage(asksForCrashReports: Boolean) : SetupPage() {
 
     override val title = "Welcome"
 
@@ -41,6 +47,15 @@ class EarlyDevelopmentPage : SetupPage() {
         )
 
         actionButton("Report an issue", FAIcon.Bug) { Platform.openUrl(ISSUES_URL) }
+
+        if (asksForCrashReports) {
+            +PreferenceCheckbox(OsuSettings.SendCrashReports).apply {
+                width = fill()
+                key = "setupSendCrashReports"
+                label = Res.string.opt_send_crash_reports_title
+            }
+            paragraph(Res.string.opt_send_crash_reports_summary)
+        }
 
         paragraph("The next steps set up the essentials. You can run this guide again from the settings.")
     }

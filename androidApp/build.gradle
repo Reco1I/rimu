@@ -26,6 +26,27 @@ if (localPropertiesFile.exists()) {
 // types. The game itself is :shared.
 apply plugin: 'com.android.application'
 
+// Crash reports (CrashReporter) go to the Firebase project of google-services.json, which isn't committed so that
+// other builds of the game don't report to it. Without the file the game is built without crash reports.
+def hasFirebase = file('google-services.json').exists()
+if (hasFirebase) {
+    apply plugin: 'com.google.gms.google-services'
+    apply plugin: 'com.google.firebase.crashlytics'
+
+    // The symbols of the native libraries, which make their crashes readable, are uploaded by
+    // uploadCrashlyticsSymbolFileRelease, run by the Release workflow.
+    android.buildTypes.release.firebaseCrashlytics {
+        nativeSymbolUploadEnabled = true
+    }
+
+    // Only release builds report: the others have ids of their own, which the Firebase project doesn't have.
+    tasks.configureEach { task ->
+        if (task.name in ['processDebugGoogleServices', 'processProfileGoogleServices']) {
+            task.enabled = false
+        }
+    }
+}
+
 android {
     // :shared has the namespace com.osudroid, for its resources, so the application takes another
     // one (its BuildConfig's) and sets its id itself.
@@ -141,4 +162,10 @@ dependencies {
     // What the entry points use themselves.
     implementation 'androidx.appcompat:appcompat:1.7.1'
     implementation 'androidx.core:core-ktx:1.13.1'
+
+    // Crash reports, of Kotlin and Java code and of the native libraries. Without Firebase's configuration
+    // (google-services.json, see above) they do nothing.
+    implementation platform('com.google.firebase:firebase-bom:35.3.0')
+    implementation 'com.google.firebase:firebase-crashlytics'
+    implementation 'com.google.firebase:firebase-crashlytics-ndk'
 }

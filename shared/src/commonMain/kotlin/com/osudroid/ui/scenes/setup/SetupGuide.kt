@@ -45,14 +45,16 @@ import com.reco1l.verktex.ui.transformSequence
  * @param initialPage The index of the page shown first.
  * @param showsOsuDroidPage Whether the guide has the page importing osu!droid's beatmaps and skins, by default
  * when osu!droid's folder is on the device, or when that can't be told without access to the storage.
+ * @param asksForCrashReports Whether the first page asks to send crash reports, by default where the host can.
  */
 class SetupGuide(
     initialPage: Int = 0,
     showsOsuDroidPage: Boolean = !OsuGameHost.current.canSeeSharedFolders || OsuDroidImport.isFolderPresent(),
+    asksForCrashReports: Boolean = OsuGameHost.current.canReportCrashes,
 ) : ScaffoldScene() {
 
     private val pages: List<SetupPage> = buildList {
-        add(EarlyDevelopmentPage())
+        add(EarlyDevelopmentPage(asksForCrashReports))
         add(LanguagePage())
         if (showsOsuDroidPage) {
             add(OsuDroidPage())

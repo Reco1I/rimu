@@ -141,9 +141,10 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         test("Setup guide") {
             useGameContext()
-            // With osu!droid's page, which only shows where osu!droid is installed.
+            // With osu!droid's page, which only shows where osu!droid is installed, and the crash reports' checkbox,
+            // which only shows where the host can send them.
             listOf("Early development", "Language", "osu!droid", "Beatmaps", "Audio").forEachIndexed { i, name ->
-                subsection(name) { scene(SetupGuide(initialPage = i, showsOsuDroidPage = true)) }
+                subsection(name) { scene(SetupGuide(initialPage = i, showsOsuDroidPage = true, asksForCrashReports = true)) }
             }
         }
 

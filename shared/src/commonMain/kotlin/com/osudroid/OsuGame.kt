@@ -136,6 +136,8 @@ object OsuGame {
         val host = OsuGameHost.current
 
         OsuSettings.load()
+        // First, so that what fails from here on is reported.
+        CrashReports.start()
         createGameFolders()
 
         // Sound effects follow the sound volume setting.
