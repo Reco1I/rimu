@@ -50,6 +50,7 @@ import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.pct
 import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.math.Easing
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.FAIcon
@@ -495,6 +496,12 @@ class PlayerLoader : Scene() {
             cancel()
             return true
         }
+
+        // Beside the window's cutouts, which its content stays out of.
+        if (event is PointerEvent && event.action == PointerEvent.Action.Down && settingsPanel?.openSection != null) {
+            settingsPanel?.close()
+            return true
+        }
         return false
     }
 
@@ -520,7 +527,7 @@ class PlayerLoader : Scene() {
     private var beatmapOptions = BeatmapOptions("")
     private var isBeatmapOptionsLoaded = false
 
-    // The settings beside the loader, which show the offset of the options once they're read.
+    // The settings of the loader, which show the offset of the options once they're read.
     private var settingsPanel: PlayerLoaderSettings? = null
 
     // The song playing when the loader opened, the preview, kept playing through a tunnel effect while
@@ -569,11 +576,11 @@ class PlayerLoader : Scene() {
             width = fill()
             height = fill()
             alpha = 0f
-            padding = Padding(16f.dip)
 
             container {
                 width = fill()
                 height = fill()
+                padding = Padding(16f.dip)
 
                 if (beatmapInfo.epilepsyWarning) {
                     linearContainer {
@@ -829,7 +836,7 @@ class PlayerLoader : Scene() {
                 // Multiplayer will skip the minimum timeout if it's ready to start.
                 if (lastTouch.elapsedNow() > minimumTimeout.milliseconds || OsuGame.multiplayer != null) {
                     isStarting = true
-
+                    settingsPanel?.close()
 
                     mainContainer?.fadeOut(0.1f, Easing.OutExpo)
                     fadeOutPreview()

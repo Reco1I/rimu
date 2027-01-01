@@ -855,6 +855,20 @@ object OsuSceneUITests : UITestSuite("Scenes") {
 
         fun settings() = findComponent<PlayerLoaderSettings>(loader)
         fun offset() = settings()?.offsetSlider
+        // Expands a section with its title, unless it is, which collapses the one expanded.
+        fun open(section: PlayerLoaderSettings.Section) {
+            // Once the content rose into place, the cards move until then.
+            input.wait(0.7f)
+            if (settings()?.openSection != section) {
+                input.click { settings()?.cards?.get(section) }
+            }
+            input.wait(0.3f)
+            input.waitUntil {
+                val expanded = settings()?.cards?.filterValues { it.isExpanded }?.keys
+                if (expanded != setOf(section)) log("Input failed: expanded $expanded instead of $section")
+                true
+            }
+        }
         // Checked once the gestures queued before it played.
         fun expect(message: String, condition: () -> Boolean) = input.waitUntil {
             if (!condition()) log("Input failed: $message")
@@ -862,16 +876,18 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
         fun storyboard() = findComponent<PreferenceCheckbox>(loader) { it.label.toString() == Res.string.opt_enableStoryboard_title.toString() }
 
+        if (settings()?.cards?.values?.any { it.isExpanded } != false) log("Input failed: a section starts expanded")
+
         step("Step the offset by +5 and -1") {
             val before = offset()?.value ?: return@step log("Input failed: no offset control")
-            // Once the content rose into place, the buttons move until then.
-            input.wait(0.7f)
+            open(PlayerLoaderSettings.Section.Offset)
             input.click { settings()?.offsetSteps?.get(5) }
             input.click { settings()?.offsetSteps?.get(-1) }
             expect("the offset didn't move by 4") { offset()?.value == before + 4f }
         }
         step("Toggle the storyboard off and on") {
             val before = Settings[OsuSettings.EnableStoryboard]
+            open(PlayerLoaderSettings.Section.Visual)
             input.click { storyboard()?.control }
             expect("it didn't toggle") { Settings[OsuSettings.EnableStoryboard] != before }
             input.click { storyboard()?.control }
@@ -879,6 +895,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         }
         step("Drag the music volume, then restore it") {
             val before = Settings[OsuSettings.MusicVolume]
+            open(PlayerLoaderSettings.Section.Audio)
             val slider = findComponent<SeekBar>(loader) { it.max == 100f } ?: return@step log("Input failed: no slider")
             // Toward the end it's furthest from, so it changes whatever it was.
             if (before > 50f) input.drag(slider, Anchor.CenterRight, Anchor.CenterLeft)
@@ -886,6 +903,28 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             expect("the volume didn't change") { Settings[OsuSettings.MusicVolume] != before }
             input.waitUntil { Settings[OsuSettings.MusicVolume] = before; true }
         }
+        step("Press an empty part of a card") {
+            open(PlayerLoaderSettings.Section.Offset)
+            // The padding below its buttons.
+            input.click(Vec2(0.5f, 0.98f)) { settings()?.cards?.get(PlayerLoaderSettings.Section.Offset) }
+            input.wait(0.3f)
+            expect("it collapsed") { settings()?.openSection == PlayerLoaderSettings.Section.Offset }
+        }
+        step("Collapse it pressing outside of it") {
+            open(PlayerLoaderSettings.Section.Visual)
+            input.click(loader, Anchor.CenterLeft)
+            expect("it's still expanded") { settings()?.openSection == null }
+        }
+        step("Leave it alone until it fades") {
+            open(PlayerLoaderSettings.Section.Audio)
+            expect("it's faded while it's used") { settings()?.alpha == 1f }
+            // Resting over it keeps it opaque.
+            input.click(loader, Anchor.CenterLeft)
+            input.wait(3f)
+            expect("it didn't fade") { settings()?.alpha == 0.5f }
+        }
+        step("Expand the visual settings") { open(PlayerLoaderSettings.Section.Visual) }
+        step("Expand the offset settings") { open(PlayerLoaderSettings.Section.Offset) }
     }
 
     // What the results of the tests offer beside going back.
@@ -1014,6 +1053,10 @@ object OsuSceneUITests : UITestSuite("Scenes") {
         step("Press Solo") { menuButton("Solo") }
         step("Press Exit") { menuButton("Exit") }
         step("Stay") { clickButton("No") { findOverlay<ConfirmDialog>() } }
+        step("Select a song with a long title") {
+            val title = "A song whose title is so long that it would cover the button of the player if it wasn't cut short"
+            BeatmapSelection.beatmap = firstBeatmap()?.copy(title = title, titleUnicode = title)
+        }
         // Offline in the browser, it shows the login form, or that there's no server in a build without one.
         step("Open the player panel") { input.click { findComponent<PlayerButton>(menu) } }
     }

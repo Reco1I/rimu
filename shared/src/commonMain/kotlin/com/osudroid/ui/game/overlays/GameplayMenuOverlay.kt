@@ -14,6 +14,7 @@ import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Colors
 import com.reco1l.verktex.data.CornerRadius
 import com.reco1l.verktex.data.Padding
+import com.reco1l.verktex.data.coverParentPadding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.data.px
@@ -72,6 +73,8 @@ sealed class GameplayMenuOverlay(protected val player: Player, title: CharSequen
     init {
         width = fill()
         height = fill()
+        // Over the safe area too, which the dim covers and the content stays out of.
+        padding = coverParentPadding()
 
         dim = box {
             width = fill()

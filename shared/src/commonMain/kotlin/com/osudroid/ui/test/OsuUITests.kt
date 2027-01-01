@@ -393,19 +393,26 @@ object OsuUITests : UITestSuite("osu!") {
         }
 
         test("Skip button") {
-            val button = SkipOverlay { log("Skipped") }
+            val overlays = SkipOverlay.Layout.entries.associateWith { layout -> SkipOverlay(layout) { log("Skipped ($layout)") } }
 
             column {
-                section("Button") {
-                    +Container().apply {
-                        setSize(240f, 100f)
-                        +button
+                for ((layout, overlay) in overlays) {
+                    section(if (layout == SkipOverlay.Layout.Center) "Play" else "Replay") {
+                        +Container().apply {
+                            setSize(800f, 160f)
+                            +overlay
+                        }
                     }
                 }
             }
 
-            sliderStep("Time left", 0f, 1f, initialValue = 1f, format = UITestSliderStep.PercentFormat) { button.remaining = it }
-            step("Skip") { input.click(button) }
+            sliderStep("Time left", 0f, 1f, initialValue = 1f, format = UITestSliderStep.PercentFormat) {
+                overlays.values.forEach { overlay -> overlay.remaining = it }
+            }
+            for ((layout, overlay) in overlays) {
+                step("Hold ($layout)") { input.longPress(overlay, seconds = 1f) }
+                step("Skip ($layout)") { input.click(overlay) }
+            }
         }
 
         test("Mods") {

@@ -2,7 +2,6 @@ package com.osudroid.ui.scenes.modmenu
 
 import com.osudroid.OsuGame
 
-import com.reco1l.verktex.data.Colors
 import com.osudroid.mods.*
 import com.osudroid.mods.settings.*
 import com.osudroid.skinning.SkinSounds
@@ -63,7 +62,8 @@ class ModCustomizationView(
             height = fill()
             clipping = ClipMode.Bounds
             padding = Padding(16f.dip)
-            background = Background.Color(themed { palette.inset.alpha(0.5f) })
+            // Divides them from the settings, as the lines of the menu's bars.
+            border = Border(1f.dip, right = themed { palette.accent.alpha(0.15f) })
 
             entriesContainer = linearContainer {
                 width = SIDEBAR_WIDTH
@@ -219,17 +219,13 @@ class ModCustomizationView(
      */
     private inner class ModEntry(val mod: Mod) : Button() {
 
-        // Highlighted neutral rather than in the accent, as its selection.
-        override val highlightColor
-            get() = Colors.White
-
         init {
             width = fill()
             variant = Variant.Ghost
 
-            // A selection marked by a light background rather than a selected button's accent one.
+            // A selection marked by a translucent background, lighter than a selected button's.
             background = themed {
-                Background.Color(if (selectedMod === mod) Color4.White.alpha(0.12f) else Color4.Transparent)
+                Background.Color(if (selectedMod === mod) palette.accent.alpha(0.12f) else Color4.Transparent)
             }
 
             linearContainer {

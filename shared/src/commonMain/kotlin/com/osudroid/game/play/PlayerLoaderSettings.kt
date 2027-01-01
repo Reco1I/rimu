@@ -10,16 +10,19 @@ import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
+import com.reco1l.verktex.data.extendIntoSafeArea
 import com.reco1l.verktex.data.fill
-import com.reco1l.verktex.data.wrap
 import com.reco1l.verktex.input.InputEvent
+import com.reco1l.verktex.input.HoverEvent
+import com.reco1l.verktex.input.KeyboardEvent
+import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button.Density
 import com.reco1l.verktex.ui.Card
 import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.TextButton
-import com.reco1l.verktex.ui.card
+import com.reco1l.verktex.ui.container.Container
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.LinearContainer.Orientation
 import com.reco1l.verktex.ui.container.ScrollableContainer
@@ -31,13 +34,23 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * The settings beside the [PlayerLoader]: the beatmap's offset, the volumes and how the background shows, in
- * collapsible cards, Beatmap, Audio and Visual. It stays faded until touched.
+ * The settings of the [PlayerLoader], filling it: an accordion at its right, a card for each [Section], all
+ * collapsed at first and expanded one at a time. A press anywhere else, or back, collapses it. What's under it takes
+ * every other press. It stays faded until touched.
  */
-internal class PlayerLoaderSettings(private val host: Host, offset: Int) : ScrollableContainer() {
+internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Container() {
 
     /**
-     * What the panel needs of the loader it's in.
+     * The settings, by what they're about.
+     */
+    enum class Section(val title: CharSequence, val icon: Int) {
+        Offset(Res.string.opt_category_offset, FAIcon.Stopwatch),
+        Audio("Audio", FAIcon.VolumeHigh),
+        Visual("Visual", FAIcon.Image)
+    }
+
+    /**
+     * What the settings need of the loader it's in.
      */
     interface Host {
         /** Whether gameplay is starting, after which the background's brightness is the player's. */
@@ -46,7 +59,7 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
         /** The attempt's player, once it's made, whose video and storyboard reload as their settings change. */
         val player: Player?
 
-        /** Called on every input over the panel. */
+        /** Called while they're used: on every input over them, and on each frame while a section is expanded. */
         fun onTouched()
 
         /** Called as the offset changes, in milliseconds. */
@@ -59,11 +72,11 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
         fun onBrightnessPreview(brightness: Float?)
     }
 
-    // How long ago the panel was touched, in seconds. It fades once it's longer than idleTimeout.
+    // How long ago it was touched, in seconds. It fades once it's longer than idleTimeout.
     private var idleSince = 0f
 
     /**
-     * How long the panel stays opaque after it's touched, in seconds.
+     * How long it stays opaque after it's touched, in seconds.
      */
     var idleTimeout = 2f
 
@@ -85,33 +98,43 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
     val offsetSteps = mutableMapOf<Int, TextButton>()
 
 
+    /**
+     * The card of each section.
+     */
+    val cards: Map<Section, Card>
+
+    /**
+     * The section expanded, null for none.
+     */
+    var openSection: Section? = null
+        private set
+
+    private val column = LinearContainer().apply {
+        width = fill()
+        orientation = Orientation.Vertical
+        spacing = 8f.dip
+    }
+
+
     init {
-        width = wrap()
+        width = fill()
         height = fill()
-        maxWidth = fill(0.35f)
-        // Wide enough for a slider's label, reset button and value on one line, which 35% of a small screen isn't.
-        minWidth = 340f.dip
-        anchor = Anchor.TopRight
-        origin = Anchor.TopRight
-        scrollAxes = Axis.Y
+        // Up to the edges of the loader, where a press collapses them too.
+        padding = Padding(16f.dip).extendIntoSafeArea()
         alpha = IDLE_ALPHA
 
-        linearContainer {
-            width = fill()
-            orientation = Orientation.Vertical
-            spacing = 16f.dip
-
-            section("Beatmap", 0) {
+        cards = mapOf(
+            Section.Offset to card(Section.Offset) {
                 +offsetSlider
 
                 linearContainer {
-                    anchor = Anchor.TopCenter
-                    origin = Anchor.TopCenter
-                    spacing = 12f.dip
-                    padding = Padding(8f.dip)
+                    width = fill()
+                    spacing = 8f.dip
 
                     for (step in OFFSET_STEPS) {
                         offsetSteps[step] = textButton {
+                            // As wide as each other.
+                            width = fill()
                             text = abs(step).toString()
                             density = Density.Small
                             leadingIcon = faSolidIcon(if (step >= 0) FAIcon.Plus else FAIcon.Minus)
@@ -119,9 +142,9 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
                         }
                     }
                 }
-            }
+            },
 
-            section("Audio", 1) {
+            Section.Audio to card(Section.Audio) {
                 +FloatPreferenceSlider(OsuSettings.MusicVolume).apply {
                     label = Res.string.opt_bgm_volume_title
                     control.min = 0f
@@ -140,9 +163,9 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
                     // Heard once let go, the setting already applies to every sample.
                     control.onStopDragging = { SkinSounds.getDefault("menuhit")?.play() }
                 }
-            }
+            },
 
-            section("Visual", 2) {
+            Section.Visual to card(Section.Visual) {
                 +FloatPreferenceSlider(OsuSettings.BackgroundDim).apply {
                     label = Res.string.opt_bgdim_title
                     control.min = 0f
@@ -182,32 +205,80 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
                     label = Res.string.opt_show_scoreboard_title
                 }
             }
+        )
+
+        cards.values.forEach { column += it }
+
+        +ScrollableContainer().apply {
+            width = 360f.dip
+            maxWidth = fill()
+            height = fill()
+            anchor = Anchor.TopRight
+            origin = Anchor.TopRight
+            scrollAxes = Axis.Y
+            +column
         }
     }
 
-    // A collapsible card, which stays collapsed for the next plays once collapsed.
-    private fun LinearContainer.section(title: String, index: Int, content: LinearContainer.() -> Unit): Card = card {
+    private fun card(section: Section, content: LinearContainer.() -> Unit) = Card().apply {
         width = fill()
-        this.title = title
+        title = section.title
+        titleIcon = faSolidIcon(section.icon)
         isCollapsible = true
+        content(content)
+        collapse(animated = false)
 
-        this.content.apply(content)
-
-        onExpandStatusChange = { collapsedSections[index] = !it }
-
-        if (collapsedSections[index]) {
-            collapse()
+        onExpandStatusChange = { isExpanded ->
+            if (isExpanded) {
+                close()
+                openSection = section
+            } else if (openSection == section) {
+                openSection = null
+            }
         }
     }
+
+
+    /**
+     * Collapses the section expanded, if any.
+     */
+    fun close() {
+        openSection?.let { cards.getValue(it).collapse() }
+    }
+
 
     override fun onInputEvent(event: InputEvent): Boolean {
-        alpha = 1f
-        idleSince = 0f
-        host.onTouched()
-        return super.onInputEvent(event)
+        if (event is KeyboardEvent && event.isBackPress && openSection != null) {
+            close()
+            return true
+        }
+
+        val isOver = when (event) {
+            is PointerEvent -> isOver(event.x, event.y)
+            is HoverEvent -> isOver(event.x, event.y)
+            else -> false
+        }
+
+        if (isOver) {
+            alpha = 1f
+            idleSince = 0f
+            host.onTouched()
+        } else if (event is PointerEvent && event.action == PointerEvent.Action.Down && openSection != null) {
+            close()
+            return true
+        }
+        // The cards take the presses nothing in them does, e.g. on a label, which would collapse them otherwise.
+        return super.onInputEvent(event) || isOver && event is PointerEvent && event.action == PointerEvent.Action.Down
     }
 
+    private fun isOver(sceneX: Float, sceneY: Float) = column.containsScenePoint(sceneX, sceneY)
+
     override fun onUpdate(clock: FrameClock) {
+        // The play waits for it to be collapsed.
+        if (openSection != null) {
+            host.onTouched()
+        }
+
         idleSince += clock.elapsedFrameTime
 
         if (alpha > IDLE_ALPHA && idleSince > idleTimeout) {
@@ -218,12 +289,9 @@ internal class PlayerLoaderSettings(private val host: Host, offset: Int) : Scrol
     }
 
 
-    companion object {
-        private const val IDLE_ALPHA = 0.5f
+    private companion object {
+        const val IDLE_ALPHA = 0.5f
 
-        private val OFFSET_STEPS = intArrayOf(-5, -1, 1, 5)
-
-        // Which cards were collapsed, by their order, kept for the next plays.
-        private val collapsedSections = BooleanArray(3)
+        val OFFSET_STEPS = intArrayOf(-5, -1, 1, 5)
     }
 }

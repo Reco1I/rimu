@@ -771,15 +771,20 @@ abstract class Player(
     }
 
     private fun createSkipOverlay() {
-        // In window pixels, the HUD's are scaled.
-        val paddingBottom = skipOverlayBottomPadding
+        skipOverlay = addSkipOverlay { requestSkip() }
+    }
 
-        val overlay = SkipOverlay { requestSkip() }
-        overlay.x = (-SKIP_OVERLAY_MARGIN).px
-        overlay.y = (-paddingBottom / hud.factor - SKIP_OVERLAY_MARGIN).px
+    // In the center for a play, above the controls for a replay.
+    private fun addSkipOverlay(onSkip: () -> Unit): SkipOverlay {
+        val overlay = SkipOverlay(if (showsReplayControls) SkipOverlay.Layout.Corner else SkipOverlay.Layout.Center, onSkip)
+        // In window pixels, the HUD's are scaled.
+        overlay.bottomPadding = skipOverlayBottomPadding / hud.factor
+        if (showsReplayControls) {
+            overlay.controlsTop = { replayControls?.barTop ?: Float.MAX_VALUE }
+        }
 
         hud += overlay
-        skipOverlay = overlay
+        return overlay
     }
 
     // The misses and combo breaks of a replay watched, which its seek bar marks.
@@ -1169,7 +1174,7 @@ abstract class Player(
         val storyboard = backdrop.storyboard ?: return
         val endTime = storyboard.lastEventEndTime?.let { (it / 1000).toFloat() } ?: return
 
-        val overlay = SkipOverlay {
+        val overlay = addSkipOverlay {
             // The next step ends the attempt.
             if (!isPaused) {
                 SkinSounds.get("menuhit")?.play()
@@ -1177,11 +1182,7 @@ abstract class Player(
                 isOutroSkipped = true
             }
         }
-        overlay.x = (-SKIP_OVERLAY_MARGIN).px
-        overlay.y = (-skipOverlayBottomPadding / hud.factor - SKIP_OVERLAY_MARGIN).px
         overlay.follow(clock.time, endTime)
-
-        hud += overlay
         outroSkipOverlay = overlay
     }
 
@@ -2249,7 +2250,6 @@ abstract class Player(
         private const val BACKWARD_JUMP_TOLERANCE = 0.05f
 
         // The skip overlay's distance from the bottom right corner of the HUD.
-        private const val SKIP_OVERLAY_MARGIN = 20f
 
         // The seek bar's marks of the misses and of the combo breaks.
         private val MISS_MARK_COLOR = Colors.Red500

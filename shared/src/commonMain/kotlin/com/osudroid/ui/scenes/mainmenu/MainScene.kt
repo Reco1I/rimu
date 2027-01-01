@@ -127,6 +127,9 @@ class MainScene(playIntro: Boolean = false) : Scene() {
     private lateinit var notificationsBadge: Badge
     private lateinit var notificationCenter: NotificationCenter
     private var notificationsRevision = -1
+
+    // The most the music button can take, in pixels.
+    private var musicButtonWidth = 0f
     // The scene's background: the kiai flashes and particles, and the seasonal effects.
     private val backgroundLayer: Container
     private var kiaiParticles: ParticleSystem
@@ -362,6 +365,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                 musicButton = textButton {
                     scaleOrigin = Anchor.Center
                     leadingIcon = faSolidIcon(FAIcon.Music)
+                    // A title too long for the space it has ends with an ellipsis, see updateMusicButtonWidth.
+                    maxLines = 1
 
                     onActionUp = { musicPlayer.show() }
                 }
@@ -644,6 +649,20 @@ class MainScene(playIntro: Boolean = false) : Scene() {
             if (beatmap != null) "${beatmap.titleText} - ${beatmap.artistText}" else ""
     }
 
+    // The music button grows to the left with the song's title, up to the player's button.
+    private fun updateMusicButtonWidth() {
+        val end = musicButton.toSceneSpace(musicButton.bounds.width, 0f).x
+        val start = playerButton.toSceneSpace(playerButton.bounds.width, 0f).x
+        val available = end - start - 16f.dip.toPixels()
+
+        // Neither was laid out yet.
+        if (playerButton.bounds.width <= 0f || available <= 0f || abs(available - musicButtonWidth) < 1f) {
+            return
+        }
+        musicButtonWidth = available
+        musicButton.maxWidth = available.px
+    }
+
     /**
      * Flashes the sides as osu!lazer's MenuSideFlashes, [FLASH_IN_DURATION] ahead of each beat so
      * they're brightest on it: both on the first beat of a bar, and through kiai sections the left
@@ -759,6 +778,7 @@ class MainScene(playIntro: Boolean = false) : Scene() {
         updateFlashes()
         updateFountains(deltaTimeSec)
         updateNotificationsBadge()
+        updateMusicButtonWidth()
 
         super.onUpdate(clock)
     }
@@ -776,7 +796,6 @@ class MainScene(playIntro: Boolean = false) : Scene() {
 
         notificationsBadge.isVisible = count > 0
         notificationsBadge.text = if (count > 9) "9+" else count.toString()
-        notificationsButton.icon = if (active > 0) FAIcon.Spinner else FAIcon.Bell
     }
 
     /**

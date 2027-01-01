@@ -102,6 +102,13 @@ class ReplayControls : Container() {
         }
 
 
+    /**
+     * The top of the bar, in the scene's space, for what's placed above it.
+     */
+    val barTop: Float
+        get() = bar.toSceneSpace(0f, 0f).y
+
+
     private var selectedRate = 1f
 
     // The engine's time, accumulated on update, gestures are timed with it.
