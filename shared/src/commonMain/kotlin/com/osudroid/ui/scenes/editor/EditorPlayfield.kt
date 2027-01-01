@@ -310,6 +310,7 @@ class EditorPlayfield(private val state: EditorState) : Container() {
                 EditorTool.Circle -> state.placeCircle(point)
                 EditorTool.Slider -> addSliderPoint(if (state.sliderPoints.isEmpty()) state.placementPosition(point) else state.grid.snap(point))
                 EditorTool.Spinner -> state.placeSpinner()
+                EditorTool.Polygon -> state.placePolygon(point)
                 EditorTool.Select -> Unit
             }
 

@@ -20,11 +20,13 @@ leaves nothing behind.
 Phones come first, which in landscape have width to spare and little height: the bars above and below the playfield are a
 single row each, and everything else is at its sides.
 
-- The top bar has the menu, the tabs (the playfield, the control points, and the beatmap's metadata and difficulty
-  settings, `BeatmapDetails`), undo and redo, and what can be done with the selection (`EditorSelectionBar`).
+- The top bar has the menu, the tabs (Playfield, Timing for the control points, and Attributes for what's set of the whole
+  beatmap, `BeatmapAttributes`, in sections as the game's settings: metadata, files, difficulty, gameplay and colors), undo and redo, and what can be done with the selection (`EditorSelectionBar`).
 - The tools are at the left (`EditorToolPanel`), named and drawn as the hit objects they add (`ToolIcon`).
+  What they place things on, the grid and the distance snap, is at the right end of the top bar (`EditorPlacementBar`), with
+  how many circles a polygon has while that's the tool.
 - At the right are the properties of the selection (`EditorPropertiesPanel`), always there so that the playfield doesn't
-  move as an object is selected (only the beatmap's tab has their room), and at the edge the timeline, vertical with later times below. Writing a value or
+  move as an object is selected (only the Attributes tab has their room), and at the edge the timeline, vertical with later times below. Writing a value or
   dragging a slider of the properties is a single change to undo.
 - The bottom bar has the playback, the overview of the whole beatmap, and the timeline's speed, snapping, zoom and range
   selection (`EditorBottomBar`).
@@ -52,7 +54,7 @@ Positions are only given on the grid (`PlacementGrid`). Its size is a setting of
 only matters for what's placed or moved from then on. A drag snaps the object pressed, the rest of the selection keeping
 its place around it. Times snap to the parts of a beat (`BeatSnapping.kt`).
 
-With a distance snap (the button below the grid's, `EditorState.distanceSpacing`), circles, the start of sliders and what's
+With a distance snap (the button beside the grid's, `EditorState.distanceSpacing`), circles, the start of sliders and what's
 dragged go instead on the circle around the object before whose radius is what the slider velocity gives for the time between
 them, times the spacing (`DistanceSnap.kt`). The playfield shows it while placing. What's too far for the playfield, as after
 a break, goes on the grid.
@@ -70,8 +72,8 @@ format, which osu!stable can't open. An edge of the slider can have hit sounds a
 
 ## Patterns
 
-The wand at the end of the top bar (`Patterns.kt`) flips, rotates and reverses the selection, turns a slider into a stream
-and adds polygons. Any angle and scale are in the properties, under Transform: they apply to the selection as it was before
+The wand in the top bar (`Patterns.kt`) flips, rotates and reverses the selection, and turns a slider into a stream. The
+polygon tool places its circles around the point pressed, a part of a beat apart. Any angle and scale are in the properties, under Transform: they apply to the selection as it was before
 the control was dragged, and go back to the middle once it's let go.
 
 ## Timing
@@ -96,7 +98,7 @@ goes to it, and what's off the beat can be snapped at once.
 
 ## The song and the background
 
-They're picked in the beatmap's tab with the platform's file picker (Verktex's `FormFilePicker`), and replace the ones of
+They're picked in the files of the Attributes tab with the platform's file picker (Verktex's `FormFilePicker`), and replace the ones of
 the difficulty edited, which can be undone. The set's other difficulties keep theirs.
 
 A file picked is a draft until the beatmap is saved (`BeatmapFiles.addDraft`): a copy in the cache that `LibraryFiles` finds
@@ -133,7 +135,7 @@ saving it, a score or a replay, and comes back to the same time once it ends or 
 | Timeline | Drag to go through the beatmap, also from an object, tap to go there or to select an object. Hold an object for a moment, then drag it, to move the selection in time, or the end of the one selected to repeat it or make it longer. The select toggle, Shift or the right button select a range. |
 | Wheel | Steps through the beat's parts; with Ctrl on the timeline, zooms. |
 | Space, arrows, Home, End | Play or pause, step, start, end. |
-| 1 to 4 | Select, circle, slider, spinner. |
+| 1 to 5 | Select, circle, slider, spinner, polygon. |
 | Q, W, E, R | New combo, whistle, finish, clap. |
 | Ctrl + Z, Y, C, X, V, A, S | Undo, redo, copy, cut, paste, select all, save. |
 | Delete, F5 | Delete the selection, test. |

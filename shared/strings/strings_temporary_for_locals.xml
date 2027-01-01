@@ -315,8 +315,8 @@
     <string name="editor_export_failed">The beatmap couldn\'t be exported</string>
     <string name="editor_standard_circle_size">osu!standard circle size</string>
     <string name="editor_tab_playfield">Playfield</string>
-    <string name="editor_tab_control_points">Control points</string>
-    <string name="editor_tab_beatmap">Beatmap</string>
+    <string name="editor_tab_timing">Timing</string>
+    <string name="editor_tab_attributes">Attributes</string>
     <string name="editor_metadata">Metadata</string>
     <string name="editor_difficulty">Difficulty</string>
     <string name="editor_preview_time">Preview time</string>
@@ -345,7 +345,6 @@
     <string name="editor_circle">Circle</string>
     <string name="editor_slider">Slider</string>
     <string name="editor_spinner">Spinner</string>
-    <string name="editor_grid">Grid %d</string>
     <string name="editor_objects_selected">%d objects</string>
     <string name="editor_select_object">Select an object to change its properties</string>
     <string name="editor_select_control_point">Select a control point to change its properties</string>
@@ -392,7 +391,6 @@
     <string name="editor_slider_multiplier">Base slider velocity</string>
     <string name="editor_tick_rate">Slider tick rate</string>
     <string name="editor_waveform">Waveform</string>
-    <string name="editor_distance">Snap %s</string>
     <string name="editor_distance_off">Off</string>
     <string name="editor_distance_match">As the last two objects</string>
     <string name="editor_spacing">Spacing</string>
@@ -424,7 +422,12 @@
     <string name="editor_offset">Offset</string>
     <string name="editor_move_objects">Move the objects with it</string>
     <string name="editor_no_timing">Add a timing change to set the tempo</string>
-    <string name="editor_song_setup">Song setup</string>
+    <string name="editor_colors">Colors</string>
+    <string name="editor_gameplay">Gameplay</string>
+    <string name="editor_category_song">Song</string>
+    <string name="editor_category_sliders">Sliders</string>
+    <string name="editor_category_objects">Objects</string>
+    <string name="editor_category_screen">Screen</string>
     <string name="editor_stack_leniency">Stack leniency</string>
     <string name="editor_countdown">Countdown</string>
     <string name="editor_countdown_none">None</string>

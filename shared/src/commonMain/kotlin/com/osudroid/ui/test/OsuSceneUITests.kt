@@ -70,7 +70,7 @@ import com.osudroid.editor.addSlider
 import com.osudroid.editor.breakAt
 import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.EditorHitObject
-import com.osudroid.ui.scenes.editor.BeatmapDetails
+import com.osudroid.ui.scenes.editor.BeatmapAttributes
 import com.osudroid.ui.scenes.editor.ControlPointList
 import com.osudroid.ui.scenes.editor.EditorPlayfield
 import com.osudroid.ui.scenes.editor.EditorScene
@@ -101,6 +101,7 @@ import com.osudroid.editor.updateHitObjects
 import com.osudroid.editor.withBreaks
 import com.osudroid.ui.scenes.editor.BeatmapCheckDialog
 import com.osudroid.ui.scenes.editor.EditorSelectionBar
+import com.osudroid.ui.scenes.editor.EditorPlacementBar
 import com.osudroid.ui.scenes.editor.TimingPanel
 import com.osudroid.ui.scenes.editor.TimingWaveform
 import com.reco1l.verktex.ui.form.FormFilePicker
@@ -118,6 +119,7 @@ import com.reco1l.verktex.data.Color4
 import okio.Path.Companion.toPath
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.dialog.PromptDialog
+import com.reco1l.verktex.ui.control.TabSelector
 import com.reco1l.verktex.ui.form.FormCheckbox
 import com.reco1l.verktex.ui.form.FormColorPicker
 import kotlin.math.abs
@@ -657,7 +659,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             step("Play") { state.clock.play() }
             step("Pause") { state.clock.pause() }
             step("Control points") {
-                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_control_points.toString() } }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_timing.toString() } }
                 input.wait(0.3f)
                 input.click { findComponent<ControlPointList>(editor)?.let { list -> findComponents<Button>(list).getOrNull(2) } }
                 expect("a control point is selected") { state.editor.timingPoint.value != null }
@@ -670,16 +672,20 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.wait(0.2f)
                 expect("the control point changed") { document() !== before }
             }
-            step("Beatmap details") {
+            step("The attributes") {
                 var before = document()
-                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_beatmap.toString() } }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_attributes.toString() } }
+                input.wait(0.3f)
+                input.click { findComponent<BeatmapAttributes>(editor)?.let { findComponent<TextButton>(it) { button -> button.text.toString() == Res.string.editor_difficulty.toString() } } }
                 input.wait(0.3f)
                 input.waitUntil { before = document(); true }
-                input.click(Vec2(0.8f, 0.5f)) { findComponent<BeatmapDetails>(editor)?.let { findComponents<FormSeekBar>(it).firstOrNull()?.control } }
+                input.click(Vec2(0.8f, 0.5f)) { findComponent<BeatmapAttributes>(editor)?.let { findComponents<FormSeekBar>(it).firstOrNull()?.control } }
                 input.wait(0.3f)
                 expect("the circle size changed") { document() !== before }
                 input.waitUntil { state.editor.undo(); true }
                 expect("undone at once") { document() === before }
+                input.click { findComponent<BeatmapAttributes>(editor)?.let { findComponent<TextButton>(it) { button -> button.text.toString() == Res.string.editor_files.toString() } } }
+                input.wait(0.3f)
                 input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_set_preview_time.toString() } }
                 input.wait(0.3f)
                 expect("the preview time is set") { document()[DocumentSection.GENERAL, "PreviewTime"] == state.clock.time.toInt().toString() }
@@ -736,7 +742,7 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                     val waveform = Verktex.audio.readWaveform("sfx/nightcore-finish.ogg", isExternal = false)
                     withContext(UpdateDispatcher) { state.waveform = waveform }
                 }
-                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_control_points.toString() } }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_timing.toString() } }
                 input.wait(0.5f)
             }
             step("The offset") {
@@ -822,10 +828,24 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 expect("it's removed") { document().breaks.isEmpty() }
             }
             step("A polygon") {
-                openPatterns()
-                choose(Res.string.editor_polygon)
+                input.click { tool(4) }
+                input.wait(0.3f)
+                input.click { findComponent<EditorPlacementBar>(editor)?.let { findComponent<TextButton>(it) } }
+                input.wait(0.3f)
                 choose(Res.string.editor_polygon_corners.format(5))
+                input.click(Vec2(0.6f, 0.5f)) { playfield() }
+                input.wait(0.3f)
                 expect("its circles are selected") { state.editor.selection.size == 5 }
+                // With as many buttons as it can have.
+                input.waitUntil { state.editor.copySelected(); true }
+                input.wait(0.3f)
+                input.waitUntil {
+                    val bar = findComponent<EditorPlacementBar>(editor)!!.parent as Component
+                    val tabs = findComponent<TabSelector>(editor)!!.parent as Component
+                    val needed = (bar.bounds.width + tabs.bounds.width) / 1f.dip.toPixels()
+                    log(if (needed < 740f) "OK: the top bar fits a phone ($needed)" else "Input failed: the top bar doesn't fit a phone ($needed)")
+                    true
+                }
             }
             step("Turn it") {
                 var before = document()
@@ -901,15 +921,15 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 expect("it's on the beat") { state.editor.document.let { it.isSnapped(it.hitObject(moved)!!.time) } }
             }
             step("Combo colors") {
-                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_beatmap.toString() } }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_attributes.toString() } }
                 input.wait(0.5f)
                 input.waitUntil { state.editor.edit { withComboColors(listOf(Color4(255, 192, 0), Color4(0, 202, 0), Color4(18, 124, 255))) }; true }
                 input.wait(0.3f)
             }
-            step("Scroll to them") {
-                findComponent<BeatmapDetails>(editor)?.let { input.scroll(it, -30f) }
-                input.wait(0.5f)
-                expect("there's a control for each") { findComponent<BeatmapDetails>(editor)?.let { findComponents<FormColorPicker>(it).count { form -> form.isVisible } } == 3 }
+            step("Show them") {
+                input.click { findComponent<BeatmapAttributes>(editor)?.let { findComponent<TextButton>(it) { button -> button.text.toString() == Res.string.editor_colors.toString() } } }
+                input.wait(0.3f)
+                expect("there's a control for each") { findComponent<BeatmapAttributes>(editor)?.let { findComponents<FormColorPicker>(it).count { form -> form.isVisible } } == 3 }
             }
         }
 
@@ -955,9 +975,11 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 }
                 expect("it isn't in the library") { LibraryManager.getLibrary().none { it.directory == "Artist - Title" } }
             }
-            step("Show its details") {
-                clickButton(Res.string.editor_tab_beatmap.toString()) { editor() }
+            step("Show its files") {
+                clickButton(Res.string.editor_tab_attributes.toString()) { editor() }
                 input.wait(0.5f)
+                input.click { findComponent<BeatmapAttributes>(editor()!!)?.let { findComponent<TextButton>(it) { button -> button.text.toString() == Res.string.editor_files.toString() } } }
+                input.wait(0.3f)
             }
             step("Replace the background, and undo it") {
                 input.waitUntil {

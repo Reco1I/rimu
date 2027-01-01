@@ -30,7 +30,8 @@ class ToolIcon(private val tool: EditorTool) : Canvas() {
         val line = size * 0.075f
 
         when (tool) {
-            EditorTool.Select -> Unit
+            // Font Awesome's, they aren't a hit object.
+            EditorTool.Select, EditorTool.Polygon -> Unit
 
             EditorTool.Circle -> {
                 renderer.drawRing(Vec2(size / 2, size / 2), size * 0.46f, line, color, inside)

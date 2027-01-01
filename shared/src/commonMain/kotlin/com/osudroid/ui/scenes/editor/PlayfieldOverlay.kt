@@ -166,7 +166,13 @@ class PlayfieldOverlay(
         } else if (state.tool == EditorTool.Circle || state.tool == EditorTool.Slider) {
             // Where the spacing puts what's placed, for a finger to aim at.
             state.placementRing?.let { (center, radius) -> renderer.drawRing(center, radius, dips(1.5f), EditorState.SelectionColor.alpha(0.6f)) }
-            shownPointer()?.let { renderer.drawRing(it, placementRadius(), line, Color4.White.alpha(0.7f), Color4.White.alpha(0.15f)) }
+            shownPointer()?.let { drawPlacement(renderer, it, line) }
+        } else if (state.tool == EditorTool.Polygon) {
+            aimedPoint()?.let { point ->
+                val corners = state.polygonCorners(point)
+                drawPolygon(renderer, corners + corners.first())
+                corners.forEach { drawPlacement(renderer, it, line) }
+            }
         }
 
         box?.let { (a, b) ->
@@ -177,10 +183,16 @@ class PlayfieldOverlay(
         }
     }
 
-    // Where what's placed would be. Off the playfield nothing is about to be, unless it's pressed.
-    private fun shownPointer(): Vec2? = pointer?.takeIf {
+    private fun drawPlacement(renderer: Renderer, position: Vec2, line: Float) =
+        renderer.drawRing(position, placementRadius(), line, Color4.White.alpha(0.7f), Color4.White.alpha(0.15f))
+
+    // Off the playfield nothing is about to be placed, unless it's pressed.
+    private fun aimedPoint(): Vec2? = pointer?.takeIf {
         isPlacing || it.x in 0f..Playfield.WIDTH && it.y in 0f..Playfield.HEIGHT
-    }?.let { if (state.sliderPoints.isEmpty()) state.placementPosition(it) else state.grid.snap(it) }
+    }
+
+    // Where what's placed would be.
+    private fun shownPointer(): Vec2? = aimedPoint()?.let { if (state.sliderPoints.isEmpty()) state.placementPosition(it) else state.grid.snap(it) }
 
     private fun placementRadius() = state.objects.objects.firstOrNull()?.radius ?: state.placementRadius
 

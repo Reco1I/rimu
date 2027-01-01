@@ -192,10 +192,12 @@ class MappingToolsTest {
 
     @Test
     fun `Polygons and streams are on the beat`() {
-        val (withPolygon, polygon) = document.addPolygon(4600.0, 4, 2, 1.0)
+        val (withPolygon, polygon) = document.addPolygon(Vec2(0f, 192f), 4600.0, 4, 2, 1.0)
         val circles = polygon.map { withPolygon.hitObject(it)!! }
         assertEquals(listOf(4600.0, 4850.0, 5100.0, 5350.0), circles.map { it.time })
         assertEquals(100f, circles[0].position.distance(circles[1].position), 1.5f)
+        // Put in the playfield, as its middle was at the edge.
+        assertEquals(0f, circles.minOf { it.position.x }, 1f)
 
         val (withStream, stream) = document.toStream(ids[1], 4)!!
         val notes = stream.map { withStream.hitObject(it)!! }

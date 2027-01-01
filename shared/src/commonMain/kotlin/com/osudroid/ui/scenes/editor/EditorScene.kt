@@ -98,7 +98,7 @@ class EditorScene(
 
     private val playfield = EditorPlayfield(state)
     private val controlPoints = ControlPointList(state).apply { isVisible = false }
-    private val details = BeatmapDetails(state, ::addFile).apply { isVisible = false }
+    private val attributes = BeatmapAttributes(state, ::addFile).apply { isVisible = false }
     private val tools = EditorToolPanel(state)
     private val properties = EditorPropertiesPanel(state)
     // What's between the tools and the properties: what the tab shows.
@@ -146,14 +146,22 @@ class EditorScene(
                     anchor = Anchor.CenterLeft
                     origin = Anchor.CenterLeft
                     tab(string.editor_tab_playfield, EditorTab.Playfield)
-                    tab(string.editor_tab_control_points, EditorTab.ControlPoints)
-                    tab(string.editor_tab_beatmap, EditorTab.Beatmap)
+                    tab(string.editor_tab_timing, EditorTab.Timing)
+                    tab(string.editor_tab_attributes, EditorTab.Attributes)
                     selectedTab = 0
                 }
                 undoButton = action(FAIcon.RotateLeft) { editor.undo() }
                 redoButton = action(FAIcon.RotateRight) { editor.redo() }
             }
-            +EditorSelectionBar(state)
+            linearContainer {
+                spacing = themed { gap.xs }
+                anchor = Anchor.CenterRight
+                origin = Anchor.CenterRight
+
+                +EditorSelectionBar(state)
+                // At the end, where they stay as the selection's change.
+                +EditorPlacementBar(state)
+            }
         }
 
         body {
@@ -171,7 +179,7 @@ class EditorScene(
                     clipping = ClipMode.Bounds
                     +playfield
                     +controlPoints
-                    +details
+                    +attributes
                 }
                 +properties
                 // At the edge, under the thumb.
@@ -209,11 +217,11 @@ class EditorScene(
         tabs.selectedTab = tab.ordinal
         state.tab = tab
         playfield.isVisible = tab == EditorTab.Playfield
-        controlPoints.isVisible = tab == EditorTab.ControlPoints
-        details.isVisible = tab == EditorTab.Beatmap
+        controlPoints.isVisible = tab == EditorTab.Timing
+        attributes.isVisible = tab == EditorTab.Attributes
         // They place hit objects, and the properties are of what's selected: the other tabs have their room.
         tools.isVisible = tab == EditorTab.Playfield
-        properties.isVisible = tab != EditorTab.Beatmap
+        properties.isVisible = tab != EditorTab.Attributes
     }
 
 
@@ -555,7 +563,7 @@ class EditorScene(
         if (event is PointerEvent && event.action == PointerEvent.Action.Down) {
             // What was being written is a change of its own, before what's pressed makes another or undoes it.
             properties.endChange()
-            details.endChange()
+            attributes.endChange()
             controlPoints.timingPanel.onPressed(event.x, event.y)
             updateHistoryButtons()
         }
@@ -581,7 +589,7 @@ class EditorScene(
 
     private fun onShortcut(key: KeyboardEvent.Key): Boolean {
         // The selection isn't what's edited there.
-        if (state.tab == EditorTab.Beatmap && isForObjects(key)) {
+        if (state.tab == EditorTab.Attributes && isForObjects(key)) {
             return false
         }
 
@@ -614,6 +622,7 @@ class EditorScene(
             KeyboardEvent.Key.Digit2 -> state.tool = EditorTool.Circle
             KeyboardEvent.Key.Digit3 -> state.tool = EditorTool.Slider
             KeyboardEvent.Key.Digit4 -> state.tool = EditorTool.Spinner
+            KeyboardEvent.Key.Digit5 -> state.tool = EditorTool.Polygon
             KeyboardEvent.Key.Q -> state.toggleNewCombo()
             KeyboardEvent.Key.W -> toggleSound(HitSounds.WHISTLE)
             KeyboardEvent.Key.E -> toggleSound(HitSounds.FINISH)
@@ -705,11 +714,16 @@ class EditorScene(
     private fun showIssue(issue: BeatmapIssue) {
         showTab(
             when (issue.kind) {
-                BeatmapIssue.Kind.NoTiming -> EditorTab.ControlPoints
+                BeatmapIssue.Kind.NoTiming -> EditorTab.Timing
                 BeatmapIssue.Kind.NoObjects -> EditorTab.Playfield
-                else -> if (issue.hitObject != null) EditorTab.Playfield else EditorTab.Beatmap
+                else -> if (issue.hitObject != null) EditorTab.Playfield else EditorTab.Attributes
             }
         )
+        when (issue.kind) {
+            BeatmapIssue.Kind.NoAudio, BeatmapIssue.Kind.NoBackground, BeatmapIssue.Kind.NoPreviewTime -> attributes.show(AttributesSection.Files)
+            BeatmapIssue.Kind.MissingMetadata, BeatmapIssue.Kind.NotRomanized -> attributes.show(AttributesSection.Metadata)
+            else -> Unit
+        }
         issue.hitObject?.let { editor.select(setOf(it)) }
         issue.time?.let {
             state.clock.pause()

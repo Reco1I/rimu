@@ -10,6 +10,7 @@ import com.osudroid.editor.addSlider
 import com.osudroid.editor.addPolygon
 import com.osudroid.editor.addSpinner
 import com.osudroid.editor.distanceRing
+import com.osudroid.editor.polygonCorners
 import com.osudroid.editor.snapToRing
 import com.osudroid.editor.toStream
 import com.osudroid.editor.withTiming
@@ -33,12 +34,16 @@ import kotlin.math.abs
  */
 enum class EditorTab {
     Playfield,
-    ControlPoints,
 
     /**
-     * The metadata and the difficulty settings.
+     * The control points, and what sets the tempo by ear.
      */
-    Beatmap
+    Timing,
+
+    /**
+     * The metadata, the files and the settings of the beatmap.
+     */
+    Attributes
 }
 
 /**
@@ -48,7 +53,12 @@ enum class EditorTool {
     Select,
     Circle,
     Slider,
-    Spinner
+    Spinner,
+
+    /**
+     * Circles on the corners of a polygon.
+     */
+    Polygon
 }
 
 /**
@@ -96,6 +106,11 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
             sliderPoints = emptyList()
             selectedAnchor = null
         }
+
+    /**
+     * How many circles the polygons placed have.
+     */
+    var polygonCount = 4
 
     /**
      * The grid hit objects are placed on. It's not the beatmap's: what's already placed doesn't change with it.
@@ -305,14 +320,24 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
         editor.edit { from.withTiming(change(point), movesObjectsWithTiming) }
     }
 
+    // Without a spacing of its own, its circles are as far as the slider velocity gives.
+    private val polygonSpacing
+        get() = distanceSpacing.takeIf { it > 0 }?.toDouble() ?: 1.0
+
     /**
-     * Adds a polygon of [count] circles, and selects it.
+     * Where the circles of a polygon placed around [point] go.
      */
-    fun placePolygon(count: Int) {
-        val spacing = distanceSpacing.takeIf { it > 0 }?.toDouble() ?: 1.0
-        val (changed, ids) = editor.document.addPolygon(placementTime, count, divisor, spacing)
+    fun polygonCorners(point: Vec2): List<Vec2> =
+        editor.document.polygonCorners(grid.snap(point), placementTime, polygonCount, divisor, polygonSpacing)
+
+    /**
+     * Places a polygon around [point], and selects it.
+     */
+    fun placePolygon(point: Vec2) {
+        val (changed, ids) = editor.document.addPolygon(grid.snap(point), placementTime, polygonCount, divisor, polygonSpacing)
         editor.edit { changed }
         editor.select(ids)
+        advanceAfter(ids.last())
     }
 
     /**
@@ -379,7 +404,11 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
             (if (replaced.isEmpty()) this else withoutHitObjects(replaced)).add(time)
         }
         editor.select(setOf(id))
+        advanceAfter(id)
+    }
 
+    // To where the next object would be.
+    private fun advanceAfter(id: Int) {
         if (Settings[OsuSettings.EditorAdvancesAfterPlacing] && !clock.isPlaying) {
             val placed = editor.document.hitObject(id) ?: return
             clock.seek(editor.document.stepTime(editor.document.endTimeOf(placed), divisor, forward = true))

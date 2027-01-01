@@ -48,7 +48,7 @@ import kotlin.math.abs
 import kotlin.math.round
 
 /**
- * What can be done with what's selected in the beatmap editor, at the right of its top bar: the hit objects, the slider
+ * What can be done with what's selected in the beatmap editor, in its top bar: the hit objects, the slider
  * being drawn, or the timing point in the list of control points. Their properties are in the [EditorPropertiesPanel].
  */
 class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
@@ -75,8 +75,8 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
 
     init {
         spacing = themed { gap.xs }
-        anchor = Anchor.CenterRight
-        origin = Anchor.CenterRight
+        anchor = Anchor.CenterLeft
+        origin = Anchor.CenterLeft
     }
 
     override fun onUpdate(clock: FrameClock) {
@@ -102,8 +102,8 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         clearChildren()
 
         when {
-            shown.tab == EditorTab.Beatmap -> Unit
-            shown.tab == EditorTab.ControlPoints -> if (shown.timingPoint != null) buildTimingPoint()
+            shown.tab == EditorTab.Attributes -> Unit
+            shown.tab == EditorTab.Timing -> if (shown.timingPoint != null) buildTimingPoint()
             shown.drawnPoints > 0 -> buildDrawnSlider(shown.drawnPoints > 1, shown.isCornerDrawn)
             else -> {
                 if (shown.hasSelection) buildHitObjects(shown.canPaste)
@@ -147,7 +147,7 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         }
     }
 
-    // What's done to several objects at once, or makes them.
+    // What's done to several objects at once.
     private fun showPatterns(trigger: IconButton) = state.showMenu(Dropdown(trigger).apply {
         matchesTriggerWidth = false
         val editor = state.editor
@@ -175,17 +175,6 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
                 item(string.editor_to_stream, FAIcon.Ellipsis) { state.convertToStream() }
             }
             addSeparator()
-        }
-        addSubmenu({ show(string.editor_polygon, FAIcon.DrawPolygon) }) {
-            for (count in POLYGON_CORNERS) {
-                addButton {
-                    text = string.editor_polygon_corners.format(count)
-                    onActionUp = {
-                        state.closeMenu()
-                        state.placePolygon(count)
-                    }
-                }
-            }
         }
         item(string.editor_resnap, FAIcon.Magnet) { state.resnap() }
     })
@@ -251,8 +240,6 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
          * The height of the buttons of the editor's bars, in dips.
          */
         const val BUTTON_SIZE = 36f
-
-        private val POLYGON_CORNERS = 3..8
     }
 }
 
@@ -273,14 +260,12 @@ fun EditorState.toggleNewCombo() {
 }
 
 /**
- * The tools of the beatmap editor, at the left of the playfield: selecting, adding each kind of hit object, and the size of
- * the grid they're placed on.
+ * The tools of the beatmap editor, at the left of the playfield: selecting, and adding each kind of hit object and polygons
+ * of them. Where they're placed is in the [EditorPlacementBar].
  */
 class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
 
     private val buttons: Map<EditorTool, Button>
-    private val gridButton: TextButton
-    private val distanceButton: TextButton
 
     init {
         scrollAxes = Axis.Y
@@ -324,58 +309,91 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
             }
         }
 
+        fun glyph(code: Int) = Icon(code).apply {
+            iconSize = 20f.dip
+            height = ToolIcon.SIZE.dip
+            color = themed { palette.accent }
+        }
+
         buttons = mapOf(
-            tool(EditorTool.Select, string.editor_tool_select, Icon(FAIcon.ArrowPointer).apply {
-                iconSize = 20f.dip
-                height = ToolIcon.SIZE.dip
-                color = themed { palette.accent }
-            }),
+            tool(EditorTool.Select, string.editor_tool_select, glyph(FAIcon.ArrowPointer)),
             tool(EditorTool.Circle, string.editor_circle, ToolIcon(EditorTool.Circle)),
             tool(EditorTool.Slider, string.editor_slider, ToolIcon(EditorTool.Slider)),
-            tool(EditorTool.Spinner, string.editor_spinner, ToolIcon(EditorTool.Spinner))
+            tool(EditorTool.Spinner, string.editor_spinner, ToolIcon(EditorTool.Spinner)),
+            tool(EditorTool.Polygon, string.editor_polygon, glyph(FAIcon.DrawPolygon))
         )
-
-        gridButton = panel.textButton {
-            variant = Button.Variant.Soft
-            density = Button.Density.Small
-            width = TOOL_WIDTH.dip
-            height = GRID_HEIGHT.dip
-            padding = Padding.Zero
-            onActionUp = {
-                state.showMenu(Dropdown(this).apply {
-                    matchesTriggerWidth = false
-                    choices(PlacementGrid.SIZES, { state.grid.size }, { string.editor_grid_size.format(it) }) { state.grid = PlacementGrid(it) }
-                })
-            }
-        }
-
-        distanceButton = panel.textButton {
-            variant = Button.Variant.Soft
-            density = Button.Density.Small
-            width = TOOL_WIDTH.dip
-            height = GRID_HEIGHT.dip
-            padding = Padding.Zero
-            onActionUp = { showDistances(this) }
-        }
     }
 
     override fun onUpdate(clock: FrameClock) {
         buttons.forEach { (tool, button) -> button.isSelected = tool == state.tool }
-
-        val label = string.editor_grid.format(state.grid.size).toString()
-        if (gridButton.text != label) {
-            gridButton.text = label
-        }
-        val distance = string.editor_distance.format(distanceName(state.distanceSpacing)).toString()
-        if (distanceButton.text != distance) {
-            distanceButton.text = distance
-        }
-        distanceButton.isSelected = state.distanceSpacing > 0
         super.onUpdate(clock)
     }
 
-    private fun showDistances(trigger: TextButton) = state.showMenu(Dropdown(trigger).apply {
-        matchesTriggerWidth = false
+    private companion object {
+        const val TOOL_WIDTH = 60f
+        const val TOOL_HEIGHT = 50f
+    }
+}
+
+/**
+ * Where the tools of the beatmap editor place hit objects, at the right end of its top bar: the grid, how far from each
+ * other, and how many circles a polygon has while that's the tool.
+ */
+class EditorPlacementBar(private val state: EditorState) : LinearContainer() {
+
+    private val polygonButton: TextButton
+    private val gridButton: TextButton
+    private val distanceButton: TextButton
+
+    init {
+        spacing = themed { gap.xs }
+        anchor = Anchor.CenterLeft
+        origin = Anchor.CenterLeft
+
+        polygonButton = option(FAIcon.DrawPolygon) {
+            choices(POLYGON_CORNERS.toList(), { state.polygonCount }, { string.editor_polygon_corners.format(it) }) {
+                state.polygonCount = it
+                state.closeMenu()
+            }
+        }
+        gridButton = option(FAIcon.BorderAll) {
+            choices(PlacementGrid.SIZES, { state.grid.size }, { string.editor_grid_size.format(it) }) { state.grid = PlacementGrid(it) }
+        }
+        distanceButton = option(FAIcon.Ruler) { showDistances() }
+    }
+
+    // Its value beside an icon rather than its name, for a small phone to have room for them all.
+    private fun option(icon: Int, choices: Dropdown.() -> Unit) = textButton {
+        leadingIcon = faSolidIcon(icon)
+        variant = Button.Variant.Soft
+        density = Button.Density.Small
+        height = EditorSelectionBar.BUTTON_SIZE.dip
+        onActionUp = {
+            state.showMenu(Dropdown(this).apply {
+                matchesTriggerWidth = false
+                choices()
+            })
+        }
+    }
+
+    override fun onUpdate(clock: FrameClock) {
+        isVisible = state.tab == EditorTab.Playfield
+        polygonButton.isVisible = state.tool == EditorTool.Polygon
+        // A slider's points are only placed on the grid once it's started.
+        distanceButton.isVisible = state.sliderPoints.isEmpty()
+        distanceButton.isSelected = state.distanceSpacing > 0
+
+        polygonButton.show(state.polygonCount.toString())
+        gridButton.show(state.grid.size.toString())
+        distanceButton.show(distanceName(state.distanceSpacing).toString())
+        super.onUpdate(clock)
+    }
+
+    private fun TextButton.show(value: String) {
+        if (text != value) text = value
+    }
+
+    private fun Dropdown.showDistances() {
         choices(DISTANCES, { state.distanceSpacing }, ::distanceName) {
             state.distanceSpacing = it
             state.closeMenu()
@@ -394,15 +412,13 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
                 }
             }
         }
-    })
+    }
 
     private fun distanceName(spacing: Float): CharSequence =
         if (spacing <= 0) string.editor_distance_off else formatNumber(round(spacing * 100.0) / 100) + "x"
 
     private companion object {
-        const val TOOL_WIDTH = 60f
-        const val TOOL_HEIGHT = 50f
-        const val GRID_HEIGHT = 32f
+        val POLYGON_CORNERS = 3..8
 
         // 0 places objects on the grid.
         val DISTANCES = listOf(0f, 0.6f, 0.8f, 1f, 1.2f, 1.5f, 1.8f, 2f, 2.5f)

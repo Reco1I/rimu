@@ -86,14 +86,14 @@ class EditorPropertiesPanel(state: EditorState) : EditorForm(state) {
     }
 
     override fun onUpdate(clock: FrameClock) {
-        val timingPoint = editor.timingPoint.value?.takeIf { state.tab == EditorTab.ControlPoints }?.let { editor.document.timingPoint(it) }
+        val timingPoint = editor.timingPoint.value?.takeIf { state.tab == EditorTab.Timing }?.let { editor.document.timingPoint(it) }
         val now = Target(
-            objects = if (state.tab == EditorTab.ControlPoints) emptySet() else editor.selection,
+            objects = if (state.tab == EditorTab.Timing) emptySet() else editor.selection,
             anchor = state.selectedAnchor,
             isInBreak = state.tab == EditorTab.Playfield && editor.selection.isEmpty() && editor.document.breakAt(state.clock.time) != null,
             timingPoint = timingPoint?.id,
             isTimingChange = timingPoint?.isTimingChange == true,
-            showsControlPoints = state.tab == EditorTab.ControlPoints
+            showsControlPoints = state.tab == EditorTab.Timing
         )
 
         if (now != target) {

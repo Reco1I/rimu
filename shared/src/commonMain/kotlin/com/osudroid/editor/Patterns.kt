@@ -169,24 +169,30 @@ private fun reverseSlider(hitObject: EditorHitObject, slider: EditorHitObject.Sl
 }
 
 /**
- * Adds [count] circles from [time], a [divisor]th of a beat apart, on the corners of a regular polygon in the middle of the
- * playfield. Its sides are as long as [spacing] gives ([distanceFrom]), as far as it fits.
+ * Where the [count] corners of a regular polygon around [position] are, moved as little as needed for it to be in the
+ * playfield. Its sides are as long as [spacing] gives for a [divisor]th of a beat at [time] ([distanceFrom]), as far as it fits.
+ */
+fun BeatmapDocument.polygonCorners(position: Vec2, time: Double, count: Int, divisor: Int, spacing: Double): List<Vec2> {
+    val side = sliderSpeedAt(time) * beatLengthAt(time) / divisor * spacing
+    val radius = (side / (2 * sin(PI / count))).coerceIn(MIN_POLYGON_RADIUS, MAX_POLYGON_RADIUS).toFloat()
+    val x = position.x.coerceIn(radius, Playfield.WIDTH - radius)
+    val y = position.y.coerceIn(radius, Playfield.HEIGHT - radius)
+
+    return List(count) { i ->
+        val angle = (-PI / 2 + 2 * PI * i / count).toFloat()
+        Vec2(x + radius * cos(angle), y + radius * sin(angle)).rounded()
+    }
+}
+
+/**
+ * Adds [count] circles from [time], a [divisor]th of a beat apart, on the corners of a polygon ([polygonCorners]).
  *
  * @return The document with them and their ids.
  */
-fun BeatmapDocument.addPolygon(time: Double, count: Int, divisor: Int, spacing: Double): Pair<BeatmapDocument, Set<Int>> {
+fun BeatmapDocument.addPolygon(position: Vec2, time: Double, count: Int, divisor: Int, spacing: Double): Pair<BeatmapDocument, Set<Int>> {
     val step = beatLengthAt(time) / divisor
-    val side = sliderSpeedAt(time) * step * spacing
-    val radius = (side / (2 * sin(PI / count))).coerceIn(MIN_POLYGON_RADIUS, MAX_POLYGON_RADIUS)
-
-    val circles = List(count) { i ->
-        val angle = -PI / 2 + 2 * PI * i / count
-        EditorHitObject(
-            id = nextId + i,
-            time = round(time + i * step),
-            position = Vec2(center.x + (radius * cos(angle)).toFloat(), center.y + (radius * sin(angle)).toFloat()).rounded(),
-            isNewCombo = i == 0
-        )
+    val circles = polygonCorners(position, time, count, divisor, spacing).mapIndexed { i, corner ->
+        EditorHitObject(id = nextId + i, time = round(time + i * step), position = corner, isNewCombo = i == 0)
     }
 
     // In place of what starts then, as placing an object does.
