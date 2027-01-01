@@ -2,19 +2,27 @@ package com.osudroid.ui.scenes.editor
 
 import com.osudroid.editor.BEAT_DIVISORS
 import com.osudroid.editor.PlacementGrid
+import com.osudroid.editor.Timestamp
 import com.osudroid.editor.availableBreakAt
+import com.osudroid.editor.bookmarkAt
 import com.osudroid.editor.breakAt
 import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.editor.document.formatNumber
 import com.osudroid.editor.flip
+import com.osudroid.editor.formatTimestamp
+import com.osudroid.editor.nextBookmark
+import com.osudroid.editor.objectsOf
 import com.osudroid.editor.resnapped
 import com.osudroid.editor.reverse
 import com.osudroid.editor.rotate
 import com.osudroid.editor.spacingOf
+import com.osudroid.editor.timestampOf
+import com.osudroid.editor.toggleBookmark
 import com.osudroid.editor.updateHitObjects
 import com.osudroid.editor.withBreaks
 import com.osudroid.resources.Res.string
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
 import com.reco1l.verktex.data.Background
@@ -36,15 +44,15 @@ import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.control.Dropdown
+import com.reco1l.verktex.ui.control.TextInput
+import com.reco1l.verktex.ui.dialog.PromptDialog
 import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.Icon
-import com.reco1l.verktex.ui.text.Text
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
 import com.reco1l.verktex.ui.toast.Toasts
-import kotlin.math.abs
 import kotlin.math.round
 
 /**
@@ -244,6 +252,30 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
 }
 
 /**
+ * Copies where the objects selected are, or the editor's time, as it's written to talk about a beatmap.
+ */
+fun EditorState.copyTimestamp() {
+    val timestamp = editor.document.timestampOf(editor.selection, clock.time)
+    Platform.copyToClipboard(timestamp)
+    Toasts.show(string.editor_copied.format(timestamp.trimEnd(' ', '-')))
+}
+
+/**
+ * Goes to [timestamp], and selects the objects it's about.
+ */
+fun EditorState.goTo(timestamp: Timestamp) {
+    clock.pause()
+    clock.seek(timestamp.time)
+    editor.select(editor.document.objectsOf(timestamp))
+}
+
+fun EditorState.toggleBookmark() = editor.edit { toggleBookmark(clock.time) }
+
+fun EditorState.goToBookmark(forward: Boolean) {
+    editor.document.nextBookmark(clock.time, forward)?.let { clock.seek(it) }
+}
+
+/**
  * Moves everything that isn't on the beat to it.
  */
 fun EditorState.resnap() {
@@ -432,7 +464,7 @@ class EditorPlacementBar(private val state: EditorState) : LinearContainer() {
 class EditorBottomBar(private val state: EditorState) : LinearContainer() {
 
     private val playButton: IconButton
-    private val timeText: Text
+    private val timeButton: TextButton
     private val speedButton: TextButton
     private val divisorButton: TextButton
     private val multiSelectButton: IconButton
@@ -448,14 +480,11 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
         }
         action(FAIcon.ForwardStep) { state.step(forward = true) }
 
-        timeText = text {
-            // Its digits change as it plays, and what follows would move with them.
+        // Its digits change as it plays, and what follows would move with them.
+        timeButton = option { showPlaces() }.apply {
+            variant = Button.Variant.Ghost
             width = TIME_WIDTH.dip
-            alignment = Anchor.Center
-            anchor = Anchor.CenterLeft
-            origin = Anchor.CenterLeft
-            fontSettings = themed { typography.caption }
-            color = themed { palette.accent }
+            height = EditorSelectionBar.BUTTON_SIZE.dip
         }
         +EditorOverview(state).apply {
             anchor = Anchor.CenterLeft
@@ -477,14 +506,62 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
         playButton.icon = if (state.clock.isPlaying) FAIcon.Pause else FAIcon.Play
         multiSelectButton.isSelected = state.isMultiSelecting
 
-        timeText.show(formatTime(state.clock.time))
+        timeButton.show(formatTime(state.clock.time))
         speedButton.show(percentage(state.clock.speed))
         divisorButton.show("1/${state.divisor}")
         super.onUpdate(clock)
     }
 
-    private fun Text.show(value: String) {
-        if (text != value) text = value
+    // Where to go in the beatmap, and how to tell others.
+    private fun Dropdown.showPlaces() {
+        val editor = state.editor
+
+        fun item(name: CharSequence, icon: Int, isEnabled: Boolean = true, closes: Boolean = true, onSelect: () -> Unit) = addButton {
+            text = name
+            fixedWidthIcons = true
+            leadingIcon = faSolidIcon(icon)
+            this.isEnabled = isEnabled
+            onActionUp = {
+                if (closes) state.closeMenu()
+                onSelect()
+            }
+        }
+
+        item(string.editor_copy_timestamp, FAIcon.Copy) { state.copyTimestamp() }
+        item(string.editor_go_to, FAIcon.LocationCrosshairs) { promptTime() }
+        addSeparator()
+
+        val isMarked = editor.document.bookmarkAt(state.clock.time) != null
+        item(if (isMarked) string.editor_remove_bookmark else string.editor_add_bookmark, FAIcon.Bookmark) { state.toggleBookmark() }
+        // The menu stays, to go through several.
+        val hasBookmarks = editor.document.bookmarks.isNotEmpty()
+        item(string.editor_previous_bookmark, FAIcon.ChevronLeft, hasBookmarks, closes = false) { state.goToBookmark(forward = false) }
+        item(string.editor_next_bookmark, FAIcon.ChevronRight, hasBookmarks, closes = false) { state.goToBookmark(forward = true) }
+    }
+
+    private fun promptTime() {
+        PromptDialog(TextInput()).apply dialog@{
+            title = string.editor_go_to
+            text = string.editor_go_to_message
+
+            addButton {
+                text = string.editor_go
+                variant = Button.Variant.Solid
+                onActionUp = action@{
+                    val timestamp = Timestamp.parse(this@dialog.value)
+                    if (timestamp == null) {
+                        Toasts.show(string.editor_go_to_invalid)
+                        return@action
+                    }
+                    this@dialog.hide()
+                    state.goTo(timestamp)
+                }
+            }
+            addButton {
+                text = string.editor_cancel
+                onActionUp = { this@dialog.hide() }
+            }
+        }.show()
     }
 
     private fun TextButton.show(value: String) {
@@ -529,9 +606,6 @@ class EditorBottomBar(private val state: EditorState) : LinearContainer() {
         /**
          * A time in milliseconds as osu!'s editor shows it, `minutes:seconds:milliseconds`.
          */
-        fun formatTime(time: Double): String {
-            val milliseconds = abs(time).toLong()
-            return formatString("%s%02d:%02d:%03d", if (time < 0) "-" else "", milliseconds / 60_000, milliseconds / 1000 % 60, milliseconds % 1000)
-        }
+        fun formatTime(time: Double): String = formatTimestamp(time)
     }
 }

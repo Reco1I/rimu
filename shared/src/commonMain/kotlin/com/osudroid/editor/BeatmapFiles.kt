@@ -50,7 +50,10 @@ object BeatmapFiles {
      */
     fun createDifficulty(document: BeatmapDocument, beatmap: BeatmapInfo): BeatmapInfo = unsavedBeatmap(document, beatmap.setDirectory)
 
-    private fun unsavedBeatmap(document: BeatmapDocument, directory: String) =
+    /**
+     * A beatmap the library doesn't have, of [document], in the set [directory].
+     */
+    internal fun unsavedBeatmap(document: BeatmapDocument, directory: String) =
         BeatmapInfo(document.toBeatmap(""), directory, "", Clock.System.now().toEpochMilliseconds(), false)
 
     /**

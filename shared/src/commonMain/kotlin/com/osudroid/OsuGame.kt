@@ -31,6 +31,8 @@ import com.osudroid.ui.scenes.setup.SetupGuide
 import com.osudroid.update.GameUpdater
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.PerformanceStats
+import com.osudroid.editor.EditorRecovery
+import com.osudroid.ui.scenes.editor.EditorScene
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.audio.Sounds
@@ -203,6 +205,10 @@ object OsuGame {
                 host.onGameStarted()
 
                 GameUpdater.checkOnStart()
+
+                // What the editor had as the game was closed, if anything.
+                EditorRecovery.folder = Platform.storage.dataDirectory / "editor-recovery"
+                EditorScene.offerRecovery()
 
                 // On the first run, the setup guide shows over the menu.
                 SetupGuide.showIfFirstRun()

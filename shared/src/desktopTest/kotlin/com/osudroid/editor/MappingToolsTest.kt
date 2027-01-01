@@ -275,4 +275,34 @@ class MappingToolsTest {
         )
         assertNotNull(wrong.resnapped(4))
     }
+
+    @Test
+    fun `Bookmarks are kept in the file, in order`() {
+        val marked = document.toggleBookmark(3000.4).toggleBookmark(1000.0)
+        assertEquals(listOf(1000.0, 3000.0), BeatmapDocument.decode(marked.encode()).bookmarks)
+        assertEquals(3000.0, marked.nextBookmark(1000.0, forward = true))
+        assertEquals(1000.0, marked.nextBookmark(3000.0, forward = false))
+        assertNull(marked.nextBookmark(3000.0, forward = true))
+        assertEquals(listOf(1000.0), marked.toggleBookmark(3000.4).bookmarks)
+    }
+
+    @Test
+    fun `Timestamps lead back to the objects they were copied from`() {
+        val first = document.hitObjects.take(2)
+        val timestamp = document.timestampOf(first.mapTo(HashSet()) { it.id }, 0.0)
+        assertEquals(first.map { it.id }, document.objectsOf(Timestamp.parse(timestamp)!!).toList())
+
+        assertEquals("01:02:345 - ", document.timestampOf(emptySet(), 62_345.0))
+        assertEquals(Timestamp(62_345.0, listOf(1, 2)), Timestamp.parse("see 01:02:345 (1,2) - this"))
+        assertEquals(Timestamp(5000.0), Timestamp.parse(" 5000 "))
+        assertNull(Timestamp.parse("nowhere"))
+    }
+
+    @Test
+    fun `The circle size a beatmap is made for is kept in the file`() {
+        assertNull(document.usesStandardCircleSize)
+        for (isStandard in listOf(true, false)) {
+            assertEquals(isStandard, BeatmapDocument.decode(document.withStandardCircleSize(isStandard).encode()).usesStandardCircleSize)
+        }
+    }
 }

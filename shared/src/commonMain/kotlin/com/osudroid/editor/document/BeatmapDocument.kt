@@ -4,6 +4,7 @@ import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.constants.SampleBank
 import com.osudroid.beatmaps.parser.BeatmapParser
 import com.osudroid.editor.EditorBreak
+import com.osudroid.editor.readBookmarks
 import com.osudroid.editor.readBreaks
 import com.reco1l.verktex.data.Color4
 import kotlin.math.roundToInt
@@ -148,6 +149,21 @@ data class BeatmapDocument(
      * Its breaks in the order they start, read once: a storyboard's events can be thousands of lines.
      */
     val breaks: List<EditorBreak> by lazy { readBreaks() }
+
+    /**
+     * The times marked in the editor to go back to them, in order.
+     */
+    val bookmarks: List<Double> by lazy { readBookmarks() }
+
+    /**
+     * Whether its circle size is meant as osu!'s, rather than as osu!droid's, which is larger. `null` if it doesn't tell:
+     * only the game's editor writes it.
+     */
+    val usesStandardCircleSize: Boolean?
+        get() = this[DocumentSection.EDITOR, CIRCLE_SIZE_KEY]?.let { it == STANDARD_CIRCLE_SIZE }
+
+    fun withStandardCircleSize(isStandard: Boolean) =
+        with(DocumentSection.EDITOR, CIRCLE_SIZE_KEY, if (isStandard) STANDARD_CIRCLE_SIZE else "droid")
 
     fun hitObject(id: Int): EditorHitObject? = objectsById[id]
 
@@ -341,6 +357,8 @@ data class BeatmapDocument(
 
         // Not one of osu!'s, which ignores it and leaves it out as it saves the beatmap.
         private const val MADE_BY_EDITOR_KEY = "RimuEditor"
+        private const val CIRCLE_SIZE_KEY = "RimuCircleSize"
+        private const val STANDARD_CIRCLE_SIZE = "osu"
 
         /**
          * Whether the game's editor made the beatmap file of [text], without reading all of it.

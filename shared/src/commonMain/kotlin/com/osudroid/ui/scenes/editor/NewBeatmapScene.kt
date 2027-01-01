@@ -23,9 +23,11 @@ import com.reco1l.verktex.ui.clearTransforms
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
 import com.reco1l.verktex.ui.container.scrollableContainer
+import com.reco1l.verktex.ui.control.Select
 import com.reco1l.verktex.ui.form.FormControl
 import com.reco1l.verktex.ui.form.FormFilePicker
 import com.reco1l.verktex.ui.form.FormInput
+import com.reco1l.verktex.ui.form.FormSelect
 import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
@@ -75,6 +77,13 @@ class NewBeatmapScene : ScaffoldScene() {
     private val creatorForm = input(string.editor_creator, Settings[OsuSettings.OnlineUsername])
     private val versionForm = input(string.editor_difficulty_name, "Normal")
 
+    // How large the circles are: it's kept in the beatmap, and can be changed in its attributes.
+    private val gameForm = FormSelect(listOf(Settings[OsuSettings.EditorUsesStandardCircleSize])).apply {
+        label = string.editor_mapping_for
+        options = listOf(true, false).map { Select.Option(it, circleSizeName(it)) }
+        showResetButton = false
+    }
+
     init {
         background = Background.Color(themed { palette.surface })
 
@@ -119,8 +128,8 @@ class NewBeatmapScene : ScaffoldScene() {
                     padding = Padding(24f.dip)
                     spacing = 24f.dip
 
-                    column(audioForm, backgroundForm, versionForm)
-                    column(titleForm, artistForm, creatorForm)
+                    column(audioForm, backgroundForm, gameForm)
+                    column(titleForm, artistForm, creatorForm, versionForm)
                 }
             }
         }
@@ -209,8 +218,12 @@ class NewBeatmapScene : ScaffoldScene() {
             return
         }
 
+        val isStandard = gameForm.value.firstOrNull() == true
+        Settings[OsuSettings.EditorUsesStandardCircleSize] = isStandard
+
         // The set is made first, as its name is where the files are found.
         val document = BeatmapDocument.create(titleForm.value, artistForm.value, creatorForm.value, versionForm.value, audioFilename = "")
+            .withStandardCircleSize(isStandard)
         val beatmap = BeatmapFiles.createBeatmap(document)
 
         var withFiles = document.withAudio(BeatmapFiles.addDraft(beatmap.setDirectory, audio))

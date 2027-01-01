@@ -296,6 +296,11 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         drawBreaks(renderer, from, to)
         drawTicks(renderer, from, to)
         drawTimingPoints(renderer, from, to)
+        for (time in document.bookmarks) {
+            if (time in from..to) {
+                renderer.drawRect(0f, yOf(time) - pixels(1f), bounds.width, pixels(2f), BOOKMARK_COLOR)
+            }
+        }
 
         (drag as? Drag.Range)?.takeIf { hasMoved }?.let { range ->
             val start = yOf(range.from)
@@ -439,6 +444,7 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         val KIAI_COLOR = Color4(1f, 0.6f, 0.1f)
         val TIMING_COLOR = Color4(1f, 0.3f, 0.3f)
         val VELOCITY_COLOR = Color4(0.3f, 0.9f, 0.4f)
+        val BOOKMARK_COLOR = Color4(0.35f, 0.6f, 1f)
         val BREAK_COLOR = Color4(0.5f, 0.7f, 1f)
         val WAVEFORM_COLOR = Color4(0.55f, 0.65f, 0.9f, 0.3f)
 
@@ -534,6 +540,10 @@ class EditorOverview(private val state: EditorState) : Canvas() {
             if (point.isTimingChange) {
                 renderer.drawRect(xOf(point.time), 0f, line, bounds.height, EditorTimeline.TIMING_COLOR)
             }
+        }
+
+        for (time in document.bookmarks) {
+            renderer.drawRect(xOf(time) - line / 2, 0f, line * 2, bounds.height, EditorTimeline.BOOKMARK_COLOR)
         }
 
         val x = xOf(state.clock.time)

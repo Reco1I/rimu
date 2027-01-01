@@ -228,13 +228,20 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
         }
 
     /**
-     * Whether objects are shown, and tested, as large as osu!standard has them, rather than as the game's gameplay does.
+     * Whether objects are shown, and tested, as large as osu!standard has them, rather than as the game's gameplay does. A
+     * beatmap made with the editor keeps its own, the others have the one chosen last.
      */
-    var usesStandardCircleSize = Settings[OsuSettings.EditorUsesStandardCircleSize]
+    var usesStandardCircleSize: Boolean
+        get() = editor.document.usesStandardCircleSize ?: lastUsesStandardCircleSize
         set(value) {
-            field = value
+            lastUsesStandardCircleSize = value
             Settings[OsuSettings.EditorUsesStandardCircleSize] = value
+            if (editor.document.isMadeByEditor) {
+                editor.edit { withStandardCircleSize(value) }
+            }
         }
+
+    private var lastUsesStandardCircleSize = Settings[OsuSettings.EditorUsesStandardCircleSize]
 
     /**
      * The time an object placed now is at.

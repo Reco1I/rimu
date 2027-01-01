@@ -45,6 +45,11 @@ internal val AUDIO_FILES = FileFilter(extensions = listOf("mp3", "ogg", "wav"))
 internal val IMAGE_FILES = FileFilter(extensions = listOf("jpg", "jpeg", "png"))
 
 /**
+ * The game whose circle size a beatmap is made for.
+ */
+internal fun circleSizeName(isStandard: Boolean): CharSequence = if (isStandard) string.editor_mapping_for_osu else string.editor_mapping_for_droid
+
+/**
  * The sections of the beatmap's attributes.
  */
 enum class AttributesSection(val title: CharSequence, val icon: Int) {
@@ -185,6 +190,11 @@ private class AttributesForm(state: EditorState, private val addFile: (Path) -> 
 
             AttributesSection.Difficulty -> {
                 category(string.editor_difficulty) {
+                    option(string.editor_mapping_for, { listOf(true, false) }, { state.usesStandardCircleSize }, ::circleSizeName) {
+                        state.usesStandardCircleSize = it
+                        // It isn't in the document of a beatmap the editor didn't make.
+                        invalidateValues()
+                    }
                     difficulty("CircleSize", string.editor_circle_size, 5f, 0f, 10f, 0.1f)
                     // A beatmap without it takes the overall difficulty's.
                     difficulty("ApproachRate", string.editor_approach_rate, difficulty("OverallDifficulty") ?: 5f, 0f, 10f, 0.1f)

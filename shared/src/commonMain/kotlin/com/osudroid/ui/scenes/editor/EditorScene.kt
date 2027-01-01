@@ -7,6 +7,7 @@ import com.osudroid.UpdateDispatcher
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.editor.BeatmapFiles
 import com.osudroid.editor.BeatmapIssue
+import com.osudroid.editor.EditorRecovery
 import com.osudroid.editor.check
 import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.DocumentSection
@@ -80,12 +81,14 @@ import okio.Path
  *
  * @param isSaved Whether the library has [beatmap], false for a new one, which is stored as it's first saved
  * ([BeatmapFiles.createBeatmap], [BeatmapFiles.createDifficulty]).
+ * @param recovered What the editor had as the game was closed, `null` to start from [beatmap] as it is.
  * @param onExit Called as it's left, with whether the library's beatmaps changed.
  */
 class EditorScene(
     private var beatmap: BeatmapInfo,
     document: BeatmapDocument,
     private var isSaved: Boolean = true,
+    recovered: EditorRecovery.Recovered? = null,
     private val onExit: (hasSaved: Boolean) -> Unit = {}
 ) : ScaffoldScene() {
 
@@ -95,6 +98,14 @@ class EditorScene(
         get() = state.editor
 
     private val scope = OsuGame.createScope()
+
+    // What wasn't saved is kept in it as it changes, for the game to be closed without losing it.
+    private val recovery = recovered?.session ?: EditorRecovery.newSession()
+    private var keptDocument: BeatmapDocument? = null
+    private var sinceKept = 0f
+
+    // Where it goes once the song is loaded, as the time can't go past it.
+    private var initialTime = recovered?.time
 
     private val playfield = EditorPlayfield(state)
     private val controlPoints = ControlPointList(state).apply { isVisible = false }
@@ -133,6 +144,8 @@ class EditorScene(
     private var afterExit: (() -> Unit)? = null
 
     init {
+        recovered?.savedDocument?.let { editor.markSaved(it) }
+
         topBar {
             padding = Padding(BAR_PADDING.dip, 4f.dip).extendIntoSafeArea()
 
@@ -251,6 +264,8 @@ class EditorScene(
                 OsuGame.music.volume = OsuSettings.musicVolume
                 playfield.resetSkin()
                 isReady = true
+                initialTime?.let { state.clock.seek(it) }
+                initialTime = null
             }
             readWaveform(audioPath)
         }
@@ -286,6 +301,11 @@ class EditorScene(
         playfield.resetSkin()
         scope.coroutineContext.cancelChildren()
         readDocument = null
+
+        // The game can be closed in the middle of a test too.
+        if (!isLeaving) {
+            keepUnsaved()
+        }
 
         if (isLeaving) {
             BeatmapSkinManager.setSkinEnabled(false)
@@ -351,6 +371,7 @@ class EditorScene(
 
     // Lets go of the files picked that weren't saved, and of those the beatmap's replaced.
     private fun cleanUpFiles() {
+        OsuGame.scope.launch { recovery?.close() }
         BeatmapFiles.discardDrafts(beatmap.setDirectory)
         if (!hasSaved) {
             return
@@ -464,10 +485,29 @@ class EditorScene(
         if (isReady) {
             updateFiles()
         }
+        sinceKept += clock.elapsedFrameTime
+        // At once as the game goes to the background, where Android may close it.
+        if (isReady && editor.document !== keptDocument && (!Verktex.isActive.value || sinceKept >= KEEP_INTERVAL && !editor.isInGesture)) {
+            keepUnsaved()
+        }
         if (isReady && reading?.isActive != true && (editor.document !== readDocument || state.usesStandardCircleSize != isStandardSizeRead)) {
             read(editor.document)
         }
         super.onUpdate(clock)
+    }
+
+    private fun keepUnsaved() {
+        val recovery = recovery ?: return
+        val document = editor.document
+        val savedDocument = editor.savedDocument
+        val directory = beatmap.setDirectory
+        val filename = if (isSaved) beatmap.filename else null
+        val time = state.clock.time
+        keptDocument = document
+        sinceKept = 0f
+
+        // In the game's scope: a test, which leaves this scene, doesn't stop it.
+        OsuGame.scope.launch { recovery.write(document, savedDocument, directory, filename, time) }
     }
 
     // Also as they're undone.
@@ -605,6 +645,9 @@ class EditorScene(
                     editor.deleteSelected()
                 }
                 KeyboardEvent.Key.V -> editor.paste(state.placementTime)
+                KeyboardEvent.Key.B -> state.toggleBookmark()
+                KeyboardEvent.Key.Left -> state.goToBookmark(forward = false)
+                KeyboardEvent.Key.Right -> state.goToBookmark(forward = true)
                 else -> return false
             }
             return true
@@ -689,7 +732,6 @@ class EditorScene(
             addToggle(string.editor_advance, FAIcon.ForwardStep, Settings[OsuSettings.EditorAdvancesAfterPlacing]) {
                 Settings[OsuSettings.EditorAdvancesAfterPlacing] = it
             }
-            addToggle(string.editor_standard_circle_size, FAIcon.CircleDot, state.usesStandardCircleSize) { state.usesStandardCircleSize = it }
             addSeparator()
             item(string.editor_exit, FAIcon.ArrowLeft) { back() }
         })
@@ -869,6 +911,8 @@ class EditorScene(
                     hasSaved = true
                     Toasts.show(string.editor_saved)
                     onStored()
+                    // There's nothing to recover anymore, unless it changed meanwhile.
+                    if (!isLeaving) keepUnsaved()
                 }
             }
         }
@@ -889,6 +933,9 @@ class EditorScene(
 
         private const val BACKGROUND_BRIGHTNESS = 0.25f
 
+        // How long after the last time what wasn't saved is kept again, in seconds.
+        private const val KEEP_INTERVAL = 5f
+
         // How long the silent track of a beatmap without music goes on past its last object, in milliseconds.
         private const val SILENT_TRACK_EXCESS = 5000.0
 
@@ -906,7 +953,66 @@ class EditorScene(
         fun openNewDifficulty(beatmap: BeatmapInfo, onExit: (hasSaved: Boolean) -> Unit = {}) = promptNewDifficulty(beatmap) { name ->
             read(beatmap) { document ->
                 val created = document.asNewDifficulty(name)
-                Verktex.pushScene(EditorScene(BeatmapFiles.createDifficulty(created, beatmap), created, isSaved = false, onExit))
+                Verktex.pushScene(EditorScene(BeatmapFiles.createDifficulty(created, beatmap), created, isSaved = false, onExit = onExit))
+            }
+        }
+
+        /**
+         * Asks the player what to do with the beatmaps that weren't saved as the game was closed, if there are any: going on
+         * with one, deleting it, or being asked the next time.
+         */
+        fun offerRecovery() {
+            OsuGame.scope.launch {
+                val pending = EditorRecovery.findPending()
+                withContext(UpdateDispatcher) { offerRecovery(pending) }
+            }
+        }
+
+        private fun offerRecovery(pending: List<EditorRecovery.Pending>) {
+            val lost = pending.firstOrNull() ?: return
+
+            MessageDialog().apply {
+                title = string.editor_recover_title
+                text = string.editor_recover_message.format(lost.name)
+                addButton {
+                    text = string.editor_recover
+                    variant = Button.Variant.Solid
+                    onActionUp = {
+                        hide()
+                        recover(lost)
+                    }
+                }
+                addButton {
+                    text = string.editor_discard
+                    onActionUp = {
+                        hide()
+                        OsuGame.scope.launch { lost.discard() }
+                        offerRecovery(pending.drop(1))
+                    }
+                }
+                addButton {
+                    text = string.editor_recover_later
+                    onActionUp = { hide() }
+                }
+            }.show()
+        }
+
+        private fun recover(lost: EditorRecovery.Pending) {
+            OsuGame.scope.launch {
+                val recovered = try {
+                    lost.recover()
+                } catch (e: IOException) {
+                    Logger.e(TAG, "Failed to recover ${lost.name}", e)
+                    null
+                } catch (e: IllegalArgumentException) {
+                    Logger.e(TAG, "Failed to recover ${lost.name}", e)
+                    null
+                }
+
+                withContext(UpdateDispatcher) {
+                    if (recovered == null) Toasts.showLong(string.editor_open_failed)
+                    else Verktex.pushScene(EditorScene(recovered.beatmap, recovered.document, recovered.savedDocument != null, recovered))
+                }
             }
         }
 

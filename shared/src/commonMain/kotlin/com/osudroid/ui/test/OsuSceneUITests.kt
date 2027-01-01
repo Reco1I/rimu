@@ -66,6 +66,7 @@ import com.reco1l.verktex.ui.text.text
 import com.osudroid.ui.game.GameplayPlayfield
 import com.osudroid.editor.addHitObject
 import com.osudroid.editor.BeatmapFiles
+import com.osudroid.editor.EditorRecovery
 import com.osudroid.editor.addSlider
 import com.osudroid.editor.breakAt
 import com.osudroid.editor.document.DocumentSection
@@ -100,6 +101,7 @@ import com.osudroid.editor.spacingOf
 import com.osudroid.editor.updateHitObjects
 import com.osudroid.editor.withBreaks
 import com.osudroid.ui.scenes.editor.BeatmapCheckDialog
+import com.osudroid.ui.scenes.editor.EditorBottomBar
 import com.osudroid.ui.scenes.editor.EditorSelectionBar
 import com.osudroid.ui.scenes.editor.EditorPlacementBar
 import com.osudroid.ui.scenes.editor.TimingPanel
@@ -120,6 +122,7 @@ import okio.Path.Companion.toPath
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.dialog.PromptDialog
 import com.reco1l.verktex.ui.control.TabSelector
+import com.reco1l.verktex.ui.dialog.MessageDialog
 import com.reco1l.verktex.ui.form.FormCheckbox
 import com.reco1l.verktex.ui.form.FormColorPicker
 import kotlin.math.abs
@@ -930,6 +933,81 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.click { findComponent<BeatmapAttributes>(editor)?.let { findComponent<TextButton>(it) { button -> button.text.toString() == Res.string.editor_colors.toString() } } }
                 input.wait(0.3f)
                 expect("there's a control for each") { findComponent<BeatmapAttributes>(editor)?.let { findComponents<FormColorPicker>(it).count { form -> form.isVisible } } == 3 }
+            }
+        }
+
+        test("Beatmap editor places") {
+            useGameContext()
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            val editor = scene(EditorScene(beatmap, BeatmapFiles.load(beatmap)))
+            val state = editor.state
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+            fun openMenu() {
+                input.click { findComponent<EditorBottomBar>(editor)?.let { findComponent<TextButton>(it) } }
+                input.wait(0.3f)
+            }
+
+            step("Add a bookmark") {
+                input.waitUntil { state.clock.length > 1 }
+                // Its bars slide in.
+                input.wait(1f)
+                input.waitUntil { state.clock.seek(20_000.0); true }
+                openMenu()
+                clickButton(Res.string.editor_add_bookmark) { Verktex.overlayHost }
+                input.wait(0.3f)
+                expect("it's there") { state.editor.document.bookmarks == listOf(20_000.0) }
+            }
+            step("Go back to it") {
+                input.waitUntil { state.clock.seek(40_000.0); true }
+                openMenu()
+                clickButton(Res.string.editor_previous_bookmark) { Verktex.overlayHost }
+                input.wait(0.3f)
+                expect("it's there") { state.clock.time == 20_000.0 }
+                input.waitUntil { state.closeMenu(); true }
+            }
+            step("Go to a timestamp") {
+                openMenu()
+                clickButton(Res.string.editor_go_to) { Verktex.overlayHost }
+                input.wait(0.5f)
+                input.click { findOverlay<PromptDialog<*>>()?.input }
+                input.type("00:30:000 (1)")
+                clickButton(Res.string.editor_go) { findOverlay<PromptDialog<*>>() }
+                input.wait(0.5f)
+                expect("its object is selected") { state.clock.time == 30_000.0 && (state.selectedObject?.time ?: 0.0) >= 29_999 }
+                openMenu()
+            }
+        }
+
+        test("Beatmap recovery") {
+            useGameContext()
+            allowsNavigation = true
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            BeatmapSelection.beatmap = beatmap
+            scene(MainScene())
+            val folder = Platform.storage.cacheDirectory / "recovery-ui-test"
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+            onDispose { EditorRecovery.folder = null }
+
+            step("Lose a beatmap") {
+                var isKept = false
+                OsuGame.scope.launch {
+                    Platform.fileSystem.deleteRecursively(folder, mustExist = false)
+                    EditorRecovery.folder = folder
+                    val saved = BeatmapFiles.load(beatmap)
+                    val edited = saved.withoutHitObjects(setOf(saved.hitObjects.first().id))
+                    EditorRecovery.newSession()?.write(edited, saved, beatmap.setDirectory, beatmap.filename, 20_000.0)
+                    isKept = true
+                }
+                input.waitUntil { isKept }
+                input.waitUntil { EditorScene.offerRecovery(); true }
+                input.waitUntil { findOverlay<MessageDialog>() != null }
+                input.wait(0.5f)
+            }
+            step("Recover it") {
+                clickButton(Res.string.editor_recover) { findOverlay<MessageDialog>() }
+                input.waitUntil { Verktex.scene is EditorScene }
+                input.wait(1.5f)
+                expect("it's as it was, not saved yet") { (Verktex.scene as EditorScene).state.let { it.editor.hasChanges && it.clock.time == 20_000.0 } }
             }
         }
 

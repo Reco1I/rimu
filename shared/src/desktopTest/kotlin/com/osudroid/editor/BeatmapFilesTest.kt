@@ -286,4 +286,43 @@ class BeatmapFilesTest {
         assertEquals(standard, scale(true), 1e-4f)
         assertTrue(scale(false) > standard)
     }
+
+    @Test
+    fun `What wasn't saved is recovered, until it is`() = runBlocking {
+        EditorRecovery.folder = File(folder, "recovery").toOkioPath()
+        try {
+            val original = import()
+            val saved = BeatmapFiles.load(original)
+            val song = File(folder, "song.ogg").apply { writeText("new song") }
+            val name = BeatmapFiles.addDraft("set", song.toOkioPath())
+            val edited = saved.addHitObject(100_000.0, Vec2.Zero, EditorHitObject.Circle).withAudio(name)
+
+            val session = EditorRecovery.newSession()!!
+            session.write(edited, saved, "set", original.filename, 1234.0)
+            // The game is closed, and the system clears its cache.
+            LibraryFiles.removeDraftFiles("set")
+            song.delete()
+
+            val recovered = EditorRecovery.findPending().single().recover(folder.toOkioPath())
+            assertEquals(edited.encode(), recovered.document.encode())
+            assertEquals(saved.encode(), recovered.savedDocument!!.encode())
+            assertEquals(original, recovered.beatmap)
+            assertEquals(1234.0, recovered.time, 0.0)
+            assertEquals("new song", File(LibraryFiles.beatmapSetFile("set", name)!!).readText())
+
+            // Saved, there's nothing to recover, nor once it's closed.
+            recovered.session.write(edited, edited, "set", original.filename, 0.0)
+            assertTrue(EditorRecovery.findPending().isEmpty())
+            recovered.session.write(edited, null, "new set", null, 0.0)
+            val new = EditorRecovery.findPending().single().recover(folder.toOkioPath())
+            assertEquals("new set", new.beatmap.setDirectory)
+            assertEquals(null, new.savedDocument)
+            recovered.session.close()
+            recovered.session.write(edited, null, "new set", null, 0.0)
+            assertTrue(EditorRecovery.findPending().isEmpty())
+        } finally {
+            EditorRecovery.folder = null
+            BeatmapFiles.discardDrafts("set")
+        }
+    }
 }

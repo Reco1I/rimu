@@ -62,9 +62,11 @@ a break, goes on the grid.
 A slider's curve and length are the file's until its anchors change, when its length is that of the new curve, snapped
 (`SliderEditing.kt`).
 
-The playfield shows objects as large as the game's gameplay has them, or as osu!standard does with the menu's "osu!standard
-circle size" (`OsuSettings.EditorUsesStandardCircleSize`), which tests follow too. It's an option of the editor: the file's
-circle size doesn't change, nor how large the game plays it.
+The playfield shows objects as large as the game's gameplay has them, or as osu!standard does when the beatmap's circle size
+is osu!'s: it's chosen as a beatmap is created and in its difficulty attributes (`EditorState.usesStandardCircleSize`), and
+tests follow it. A beatmap made with the editor keeps the choice in its file (`RimuCircleSize`, in `[Editor]`), the others
+have the one made last (`OsuSettings.EditorUsesStandardCircleSize`). It's only for the editor: the file's circle size doesn't
+change, nor how large the game plays it.
 
 An anchor selected can be a corner, where the curve is split, or be made an arc with the ones at its sides. Curves are mixed
 as osu!stable reads them: the slider stays a bezier one, the arc being anchors that draw it, rather than osu!lazer's own
@@ -115,6 +117,20 @@ have no beatmap id. The original is only overwritten from the menu, after a conf
 `BeatmapFiles` saves through `StoreImporter.saveBeatmap`, as the files of a set are in the file store. Importing or updating
 a set again keeps the copies made with the editor, with the files they name, but replaces an original that was overwritten.
 
+## Recovering
+
+What wasn't saved is kept as it's edited (`EditorRecovery`), a few seconds after a change and at once as the game goes to the
+background, where Android may close it: the document and the files picked, in a folder of `editor-recovery/` in the data
+directory for each time the editor is opened. It's deleted once the beatmap is saved or left without saving. What's found as
+the game starts is offered once the menu's intro ends (`EditorScene.offerRecovery`), to go on with it, delete it or be asked
+the next time. The history isn't kept. The UI test browsers keep nothing (`EditorRecovery.folder` is `null`).
+
+## Places
+
+Pressing the time in the bottom bar opens what's about places of the beatmap. A timestamp (`Timestamps.kt`, as
+`00:12:345 (1,2) -`) is copied for the selection, or for the editor's time, and "Go to…" follows one, selecting its objects.
+Bookmarks (`Bookmarks.kt`) are osu!'s own, in `[Editor]`, and show in the timeline and the overview.
+
 ## Exporting
 
 "Export as .osz" writes the whole set, every difficulty and the files they use, to the downloads folder, after saving what
@@ -137,5 +153,6 @@ saving it, a score or a replay, and comes back to the same time once it ends or 
 | Space, arrows, Home, End | Play or pause, step, start, end. |
 | 1 to 5 | Select, circle, slider, spinner, polygon. |
 | Q, W, E, R | New combo, whistle, finish, clap. |
+| Ctrl + B, left, right | Add or remove a bookmark, go to the previous, the next. |
 | Ctrl + Z, Y, C, X, V, A, S | Undo, redo, copy, cut, paste, select all, save. |
 | Delete, F5 | Delete the selection, test. |
