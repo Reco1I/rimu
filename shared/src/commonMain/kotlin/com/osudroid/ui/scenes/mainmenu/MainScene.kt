@@ -314,18 +314,16 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                         }
                     }
 
-                    +menuButton(FAIcon.UserGroup, "Multi") action@{
-                        if (!MultiplayerClient.isAvailable) {
-                            Toasts.showLong("Multiplayer isn't available yet.")
-                            return@action
-                        }
-
+                    +menuButton(FAIcon.UserGroup, "Multi") {
                         MultiplayerClient.enter()
 
                         LibraryImport.refresh()
 
                         Verktex.pushScene(LobbyScene())
                         OsuGame.music.isGaming = true
+                    }.apply {
+                        // Hidden until the game's server has it.
+                        isVisible = MultiplayerClient.isAvailable
                     }
 
                     +menuButton(FAIcon.TableList, "Browse") {
