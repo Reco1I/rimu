@@ -2,7 +2,18 @@ package com.osudroid.ui.scenes.editor
 
 import com.osudroid.editor.BEAT_DIVISORS
 import com.osudroid.editor.PlacementGrid
+import com.osudroid.editor.availableBreakAt
+import com.osudroid.editor.breakAt
+import com.osudroid.editor.document.BeatmapDocument
+import com.osudroid.editor.document.EditorHitObject
+import com.osudroid.editor.document.formatNumber
+import com.osudroid.editor.flip
+import com.osudroid.editor.resnapped
+import com.osudroid.editor.reverse
+import com.osudroid.editor.rotate
+import com.osudroid.editor.spacingOf
 import com.osudroid.editor.updateHitObjects
+import com.osudroid.editor.withBreaks
 import com.osudroid.resources.Res.string
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Axis
@@ -32,7 +43,9 @@ import com.reco1l.verktex.ui.text.faSolidIcon
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
+import com.reco1l.verktex.ui.toast.Toasts
 import kotlin.math.abs
+import kotlin.math.round
 
 /**
  * What can be done with what's selected in the beatmap editor, at the right of its top bar: the hit objects, the slider
@@ -45,9 +58,18 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         val tab: EditorTab,
         val timingPoint: Int?,
         val drawnPoints: Int,
+        val isCornerDrawn: Boolean,
         val hasSelection: Boolean,
-        val canPaste: Boolean
+        val canPaste: Boolean,
+        val breakAction: BreakAction
     )
+
+    // What can be done with the break at the editor's time, with nothing selected.
+    private enum class BreakAction { None, Add, Remove }
+
+    private var breakDocument: BeatmapDocument? = null
+    private var breakTime = Double.NaN
+    private var breakAction = BreakAction.None
 
     private var shown: Shown? = null
 
@@ -63,8 +85,10 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
             tab = state.tab,
             timingPoint = editor.timingPoint.value,
             drawnPoints = state.sliderPoints.size.coerceAtMost(2),
+            isCornerDrawn = state.isCornerDrawn,
             hasSelection = editor.selection.isNotEmpty(),
-            canPaste = editor.clipboard != null
+            canPaste = editor.clipboard != null,
+            breakAction = if (state.tab == EditorTab.Playfield && editor.selection.isEmpty()) findBreakAction() else BreakAction.None
         )
         if (now != shown) {
             shown = now
@@ -80,11 +104,91 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         when {
             shown.tab == EditorTab.Beatmap -> Unit
             shown.tab == EditorTab.ControlPoints -> if (shown.timingPoint != null) buildTimingPoint()
-            shown.drawnPoints > 0 -> buildDrawnSlider(shown.drawnPoints > 1)
-            shown.hasSelection -> buildHitObjects(shown.canPaste)
-            shown.canPaste -> buildPaste()
+            shown.drawnPoints > 0 -> buildDrawnSlider(shown.drawnPoints > 1, shown.isCornerDrawn)
+            else -> {
+                if (shown.hasSelection) buildHitObjects(shown.canPaste)
+                else {
+                    if (shown.breakAction != BreakAction.None) buildBreak(shown.breakAction)
+                    if (shown.canPaste) buildPaste()
+                }
+                // Always at the edge, as some of it needs no selection.
+                action(FAIcon.WandMagicSparkles) { showPatterns(this) }
+            }
         }
     }
+
+    // Looked for again only as the beatmap or the time change.
+    private fun findBreakAction(): BreakAction {
+        val document = state.editor.document
+        val time = state.clock.time
+        if (document !== breakDocument || time != breakTime) {
+            breakDocument = document
+            breakTime = time
+            breakAction = when {
+                document.breakAt(time) != null -> BreakAction.Remove
+                document.availableBreakAt(time) != null -> BreakAction.Add
+                else -> BreakAction.None
+            }
+        }
+        return breakAction
+    }
+
+    private fun buildBreak(breakAction: BreakAction) = textButton {
+        val isAdded = breakAction == BreakAction.Remove
+        style()
+        text = if (isAdded) string.editor_remove_break else string.editor_add_break
+        leadingIcon = faSolidIcon(FAIcon.MugHot)
+        onActionUp = {
+            val time = state.clock.time
+            state.editor.edit {
+                if (isAdded) withBreaks(breaks - listOfNotNull(breakAt(time)).toSet())
+                else withBreaks(breaks + listOfNotNull(availableBreakAt(time)))
+            }
+        }
+    }
+
+    // What's done to several objects at once, or makes them.
+    private fun showPatterns(trigger: IconButton) = state.showMenu(Dropdown(trigger).apply {
+        matchesTriggerWidth = false
+        val editor = state.editor
+
+        fun TextButton.show(name: CharSequence, icon: Int) {
+            text = name
+            fixedWidthIcons = true
+            leadingIcon = faSolidIcon(icon)
+        }
+        fun item(name: CharSequence, icon: Int, onSelect: () -> Unit) = addButton {
+            show(name, icon)
+            onActionUp = {
+                state.closeMenu()
+                onSelect()
+            }
+        }
+
+        if (editor.selection.isNotEmpty()) {
+            item(string.editor_flip_horizontally, FAIcon.LeftRight) { editor.edit { flip(editor.selection, horizontally = true) } }
+            item(string.editor_flip_vertically, FAIcon.UpDown) { editor.edit { flip(editor.selection, horizontally = false) } }
+            item(string.editor_rotate_left, FAIcon.ArrowRotateLeft) { editor.edit { rotate(editor.selection, -90f) } }
+            item(string.editor_rotate_right, FAIcon.ArrowRotateRight) { editor.edit { rotate(editor.selection, 90f) } }
+            item(string.editor_reverse, FAIcon.Backward) { editor.edit { reverse(editor.selection) } }
+            if (state.selectedObject?.shape is EditorHitObject.Slider) {
+                item(string.editor_to_stream, FAIcon.Ellipsis) { state.convertToStream() }
+            }
+            addSeparator()
+        }
+        addSubmenu({ show(string.editor_polygon, FAIcon.DrawPolygon) }) {
+            for (count in POLYGON_CORNERS) {
+                addButton {
+                    text = string.editor_polygon_corners.format(count)
+                    onActionUp = {
+                        state.closeMenu()
+                        state.placePolygon(count)
+                    }
+                }
+            }
+        }
+        item(string.editor_resnap, FAIcon.Magnet) { state.resnap() }
+    })
 
     private fun buildTimingPoint() {
         val editor = state.editor
@@ -93,13 +197,19 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
         action(FAIcon.Trash) { editor.timingPoint.value?.let { id -> editor.edit { withoutTimingPoints(setOf(id)) } } }
     }
 
-    private fun buildDrawnSlider(canFinish: Boolean) {
+    private fun buildDrawnSlider(canFinish: Boolean, isCornerDrawn: Boolean) {
         textButton {
             style()
             text = string.editor_done
             leadingIcon = faSolidIcon(FAIcon.Check)
             isEnabled = canFinish
             onActionUp = { state.finishSlider() }
+        }
+        textButton {
+            style()
+            text = string.editor_corner
+            isEnabled = canFinish && !isCornerDrawn
+            onActionUp = { state.addCorner() }
         }
         action(FAIcon.RotateLeft) { state.sliderPoints = state.sliderPoints.dropLast(1) }
         action(FAIcon.Xmark) { state.sliderPoints = emptyList() }
@@ -141,7 +251,17 @@ class EditorSelectionBar(private val state: EditorState) : LinearContainer() {
          * The height of the buttons of the editor's bars, in dips.
          */
         const val BUTTON_SIZE = 36f
+
+        private val POLYGON_CORNERS = 3..8
     }
+}
+
+/**
+ * Moves everything that isn't on the beat to it.
+ */
+fun EditorState.resnap() {
+    editor.edit { resnapped(divisor) }
+    Toasts.show(string.editor_resnapped)
 }
 
 /**
@@ -160,6 +280,7 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
 
     private val buttons: Map<EditorTool, Button>
     private val gridButton: TextButton
+    private val distanceButton: TextButton
 
     init {
         scrollAxes = Axis.Y
@@ -227,6 +348,15 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
                 })
             }
         }
+
+        distanceButton = panel.textButton {
+            variant = Button.Variant.Soft
+            density = Button.Density.Small
+            width = TOOL_WIDTH.dip
+            height = GRID_HEIGHT.dip
+            padding = Padding.Zero
+            onActionUp = { showDistances(this) }
+        }
     }
 
     override fun onUpdate(clock: FrameClock) {
@@ -236,13 +366,46 @@ class EditorToolPanel(private val state: EditorState) : ScrollableContainer() {
         if (gridButton.text != label) {
             gridButton.text = label
         }
+        val distance = string.editor_distance.format(distanceName(state.distanceSpacing)).toString()
+        if (distanceButton.text != distance) {
+            distanceButton.text = distance
+        }
+        distanceButton.isSelected = state.distanceSpacing > 0
         super.onUpdate(clock)
     }
+
+    private fun showDistances(trigger: TextButton) = state.showMenu(Dropdown(trigger).apply {
+        matchesTriggerWidth = false
+        choices(DISTANCES, { state.distanceSpacing }, ::distanceName) {
+            state.distanceSpacing = it
+            state.closeMenu()
+        }
+
+        // Going on with the spacing of what was just placed.
+        val document = state.editor.document
+        val spacing = document.hitObjects.lastOrNull { it.time < state.placementTime }?.let { document.spacingOf(it) }
+        if (spacing != null && spacing > 0) {
+            addSeparator()
+            addButton {
+                text = string.editor_distance_match
+                onActionUp = {
+                    state.distanceSpacing = (round(spacing * 100) / 100).toFloat()
+                    state.closeMenu()
+                }
+            }
+        }
+    })
+
+    private fun distanceName(spacing: Float): CharSequence =
+        if (spacing <= 0) string.editor_distance_off else formatNumber(round(spacing * 100.0) / 100) + "x"
 
     private companion object {
         const val TOOL_WIDTH = 60f
         const val TOOL_HEIGHT = 50f
         const val GRID_HEIGHT = 32f
+
+        // 0 places objects on the grid.
+        val DISTANCES = listOf(0f, 0.6f, 0.8f, 1f, 1.2f, 1.5f, 1.8f, 2f, 2.5f)
     }
 }
 

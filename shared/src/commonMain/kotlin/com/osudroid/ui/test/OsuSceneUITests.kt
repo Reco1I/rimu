@@ -6,7 +6,6 @@ import com.osudroid.mods.implementations.ModHardRock
 import com.osudroid.mods.implementations.ModHidden
 import com.osudroid.ui.scenes.calibration.CalibrationScene
 import com.osudroid.mods.ModHashMap
-
 import com.osudroid.beatmaplisting.BeatmapSetModel
 import com.osudroid.beatmaplisting.BeatmapSearchSource
 import com.osudroid.beatmaplisting.BeatmapSearch
@@ -15,9 +14,10 @@ import com.reco1l.verktex.ui.themed
 import kotlinx.coroutines.launch
 import com.osudroid.multiplayer.api.MultiplayerIdentity
 import com.osudroid.multiplayer.MultiplayerClient
-
 import com.osudroid.OsuGame
 import com.osudroid.BeatmapSelection
+import com.osudroid.UpdateDispatcher
+import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.debug.MockRoom
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.game.play.PlayerLoaderSettings
@@ -66,6 +66,8 @@ import com.reco1l.verktex.ui.text.text
 import com.osudroid.ui.game.GameplayPlayfield
 import com.osudroid.editor.addHitObject
 import com.osudroid.editor.BeatmapFiles
+import com.osudroid.editor.addSlider
+import com.osudroid.editor.breakAt
 import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.ui.scenes.editor.BeatmapDetails
@@ -93,6 +95,14 @@ import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.testing.findComponent
 import com.osudroid.editor.document.HitSounds
+import com.osudroid.editor.isSnapped
+import com.osudroid.editor.spacingOf
+import com.osudroid.editor.updateHitObjects
+import com.osudroid.editor.withBreaks
+import com.osudroid.ui.scenes.editor.BeatmapCheckDialog
+import com.osudroid.ui.scenes.editor.EditorSelectionBar
+import com.osudroid.ui.scenes.editor.TimingPanel
+import com.osudroid.ui.scenes.editor.TimingWaveform
 import com.reco1l.verktex.ui.form.FormFilePicker
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.IconButton
@@ -104,10 +114,15 @@ import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.TextButton
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
+import com.reco1l.verktex.data.Color4
 import okio.Path.Companion.toPath
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
 import com.reco1l.verktex.ui.dialog.PromptDialog
+import com.reco1l.verktex.ui.form.FormCheckbox
+import com.reco1l.verktex.ui.form.FormColorPicker
+import kotlin.math.abs
 import kotlin.time.Clock
+import kotlinx.coroutines.withContext
 
 /**
  * Tests for the scenes of the game and the components that need the game around them, which runs
@@ -497,7 +512,13 @@ object OsuSceneUITests : UITestSuite("Scenes") {
             // The checks of the steps, which show in the log.
             fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
 
-            step("Go to 20 s") { state.clock.seek(20_000.0) }
+            step("Go to 20 s") {
+                // The time can't go past the song, which is being loaded.
+                input.waitUntil { state.clock.length > 1 }
+                // Its bars slide in.
+                input.wait(1f)
+                input.waitUntil { state.clock.seek(20_000.0); true }
+            }
             step("Place a circle") {
                 val count = document().hitObjects.size
                 input.click { tool(1) }
@@ -691,6 +712,204 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 expect("it's still there while it's animated") { exits == 0 }
                 input.wait(1f)
                 expect("it left once") { exits == 1 }
+            }
+        }
+
+        test("Beatmap editor timing") {
+            useGameContext()
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            val editor = scene(EditorScene(beatmap, BeatmapFiles.load(beatmap)))
+            val state = editor.state
+            fun document() = state.editor.document
+            fun panel() = findComponent<TimingPanel>(editor)
+            fun icon(code: Int) = panel()?.let { findComponents<IconButton>(it).firstOrNull { button -> button.icon == code } }
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+            var before = document()
+
+            step("The control points") {
+                // The time can't go past the song, which is being loaded.
+                input.waitUntil { state.clock.length > 1 }
+                // Its bars slide in.
+                input.wait(1f)
+                // The made up beatmaps have no song: one of the game's sounds stands for it.
+                OsuGame.scope.launch {
+                    val waveform = Verktex.audio.readWaveform("sfx/nightcore-finish.ogg", isExternal = false)
+                    withContext(UpdateDispatcher) { state.waveform = waveform }
+                }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_control_points.toString() } }
+                input.wait(0.5f)
+            }
+            step("The offset") {
+                input.waitUntil { before = document(); true }
+                input.click { icon(FAIcon.AngleRight) }
+                input.wait(0.2f)
+                expect("the beats and the objects are a millisecond later") {
+                    document().timingPoints.first().time == before.timingPoints.first().time + 1 && document().hitObjects.first().time == before.hitObjects.first().time + 1
+                }
+                input.waitUntil { state.editor.undo(); before = document(); true }
+                findComponent<TimingWaveform>(editor)?.let { input.drag(it, Vec2(0.5f, 0.5f), Vec2(0.55f, 0.5f)) }
+                input.wait(0.2f)
+                expect("dragging the beats moves them") { document().timingPoints.first().time > before.timingPoints.first().time }
+                input.waitUntil { state.editor.undo(); true }
+                expect("undone at once") { document() === before }
+            }
+            step("Tap the tempo") {
+                repeat(8) {
+                    input.click { panel()?.let { findComponent<TextButton>(it) } }
+                    input.wait(0.4f)
+                }
+                expect("the tempo is what was tapped") { state.editor.isInGesture && document().timingPoints.first().beatLength != before.timingPoints.first().beatLength }
+                input.click { icon(FAIcon.Bell) }
+                input.waitUntil { state.clock.pause(); true }
+                input.wait(0.2f)
+                expect("the metronome is on") { state.playsMetronome }
+                input.waitUntil { state.editor.undo(); true }
+                expect("undone at once") { document() === before }
+                input.waitUntil { state.clock.seek(300.0); true }
+            }
+        }
+
+        test("Beatmap editor patterns") {
+            useGameContext()
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            val editor = scene(EditorScene(beatmap, BeatmapFiles.load(beatmap)))
+            val state = editor.state
+            val spacing = state.distanceSpacing
+            fun document() = state.editor.document
+            fun playfield() = findComponent<EditorPlayfield>(editor)
+            fun tool(index: Int) = findComponent<EditorToolPanel>(editor)?.let { findComponents<Button>(it).getOrNull(index) }
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+            fun openPatterns() {
+                input.click { findComponent<EditorSelectionBar>(editor)?.let { findComponents<IconButton>(it).lastOrNull() } }
+                input.wait(0.3f)
+            }
+            fun choose(name: CharSequence) {
+                input.click { findComponent<TextButton>(Verktex.overlayHost ?: editor) { it.text.toString() == name.toString() } }
+                input.wait(0.3f)
+            }
+            fun property(name: CharSequence) = findComponent<EditorPropertiesPanel>(editor)?.let { panel -> findComponent<Component>(panel) { it is FormCheckbox && it.label.toString() == name.toString() || it is TextButton && it.text.toString() == name.toString() } }
+
+            step("Place by distance") {
+                // The time can't go past the song, which is being loaded.
+                input.waitUntil { state.clock.length > 1 }
+                // Its bars slide in.
+                input.wait(1f)
+                input.waitUntil {
+                    state.editor.edit { withoutHitObjects(hitObjects.mapTo(HashSet()) { it.id }).withBreaks(emptyList()).addHitObject(20_000.0, Vec2(128f, 192f), EditorHitObject.Circle) }
+                    state.distanceSpacing = 1f
+                    state.clock.seek(20_500.0)
+                    true
+                }
+                input.click { tool(1) }
+                input.click(Vec2(0.6f, 0.4f)) { playfield() }
+                input.wait(0.3f)
+                expect("it's as far as its time gives") { state.selectedObject?.let { document().spacingOf(it) }?.let { abs(it - 1) < 0.03 } == true }
+            }
+            step("A break") {
+                input.waitUntil {
+                    state.editor.edit { addHitObject(40_000.0, Vec2(128f, 192f), EditorHitObject.Circle) }
+                    state.editor.clearSelection()
+                    state.clock.seek(30_000.0)
+                    true
+                }
+                input.click { tool(0) }
+                input.wait(0.3f)
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_add_break.toString() } }
+                input.wait(0.3f)
+                expect("it's added") { document().breakAt(30_000.0) != null }
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_remove_break.toString() } }
+                input.wait(0.3f)
+                expect("it's removed") { document().breaks.isEmpty() }
+            }
+            step("A polygon") {
+                openPatterns()
+                choose(Res.string.editor_polygon)
+                choose(Res.string.editor_polygon_corners.format(5))
+                expect("its circles are selected") { state.editor.selection.size == 5 }
+            }
+            step("Turn it") {
+                var before = document()
+                input.waitUntil { before = document(); true }
+                input.click(Vec2(0.7f, 0.5f)) { findComponent<EditorPropertiesPanel>(editor)?.let { panel -> findComponents<FormSeekBar>(panel).first { it.label.toString() == Res.string.editor_rotation.toString() }.control } }
+                input.wait(0.3f)
+                expect("it turned") { document() !== before && document().hitObjects.size == before.hitObjects.size }
+                expect("the control is back in the middle") { findComponent<EditorPropertiesPanel>(editor)?.let { panel -> findComponents<FormSeekBar>(panel).first { it.label.toString() == Res.string.editor_rotation.toString() }.value } == 0f }
+                input.waitUntil { state.editor.undo(); true }
+                expect("undone at once") { document() === before }
+                openPatterns()
+                choose(Res.string.editor_flip_vertically)
+                expect("it's flipped") { document() !== before }
+            }
+            step("A slider with a corner and an arc") {
+                input.waitUntil {
+                    state.editor.edit {
+                        addSlider(30_000.0, Vec2(100f, 200f), listOf(Vec2(200f, 200f), Vec2(200f, 200f), Vec2(260f, 120f), Vec2(320f, 200f)), 4, SliderPathType.Bezier)
+                    }
+                    state.editor.select(setOf(document().nextId - 1))
+                    state.clock.seek(30_000.0)
+                    state.selectedAnchor = 2
+                    true
+                }
+                input.wait(0.5f)
+                input.click { property(Res.string.editor_arc) }
+                input.wait(0.3f)
+                expect("it has an arc") { (state.selectedObject?.shape as? EditorHitObject.Slider)?.anchors.orEmpty().size > 4 }
+            }
+            step("The sound of its start") {
+                input.click { property(Res.string.editor_edge_all) }
+                input.wait(0.3f)
+                choose(Res.string.editor_edge_start)
+                input.click { property(Res.string.editor_finish) }
+                input.wait(0.3f)
+                expect("only its start has it") { state.selectedObject?.let { it.nodeSoundsAt(0) == HitSounds.FINISH && it.nodeSoundsAt(1) == 0 && it.sounds == 0 } == true }
+                input.waitUntil { state.distanceSpacing = spacing; true }
+            }
+        }
+
+        test("Beatmap editor check") {
+            useGameContext()
+            val beatmap = LibraryManager.getLibrary().first().beatmaps.first()
+            val editor = scene(EditorScene(beatmap, BeatmapFiles.load(beatmap)))
+            val state = editor.state
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+            fun button(name: CharSequence) = findOverlay<BeatmapCheckDialog>()?.let { dialog -> findComponent<TextButton>(dialog) { name.toString() in it.text.toString() } }
+            var moved = 0
+
+            step("Check it") {
+                // The time can't go past the song, which is being loaded.
+                input.waitUntil { state.clock.length > 1 }
+                // Its bars slide in.
+                input.wait(1f)
+                input.waitUntil {
+                    val first = state.editor.document.hitObjects.first()
+                    moved = first.id
+                    state.editor.edit { updateHitObjects(setOf(first.id)) { it.copy(time = it.time + 9) } }
+                    editor.check()
+                    true
+                }
+                input.waitUntil { findOverlay<BeatmapCheckDialog>() != null }
+                input.wait(0.5f)
+                input.click { button(Res.string.editor_issue_unsnapped) }
+                input.waitUntil { findOverlay<BeatmapCheckDialog>() == null }
+                expect("it goes to what's wrong") { state.editor.selection == setOf(moved) && findOverlay<BeatmapCheckDialog>() == null }
+            }
+            step("Fix it") {
+                input.waitUntil { editor.check(); true }
+                input.wait(1f)
+                input.click { button(Res.string.editor_check_resnap) }
+                input.wait(0.5f)
+                expect("it's on the beat") { state.editor.document.let { it.isSnapped(it.hitObject(moved)!!.time) } }
+            }
+            step("Combo colors") {
+                input.click { findComponent<TextButton>(editor) { it.text.toString() == Res.string.editor_tab_beatmap.toString() } }
+                input.wait(0.5f)
+                input.waitUntil { state.editor.edit { withComboColors(listOf(Color4(255, 192, 0), Color4(0, 202, 0), Color4(18, 124, 255))) }; true }
+                input.wait(0.3f)
+            }
+            step("Scroll to them") {
+                findComponent<BeatmapDetails>(editor)?.let { input.scroll(it, -30f) }
+                input.wait(0.5f)
+                expect("there's a control for each") { findComponent<BeatmapDetails>(editor)?.let { findComponents<FormColorPicker>(it).count { form -> form.isVisible } } == 3 }
             }
         }
 

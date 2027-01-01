@@ -123,9 +123,6 @@ fun BeatmapDocument.withBreaksBetweenObjects(): BeatmapDocument {
     else copy(sections = sections.toMutableList().also { it[index] = events.copy(lines = lines) })
 }
 
-// The shortest break of osu!'s editor, in milliseconds.
-private const val MIN_BREAK_DURATION = 650.0
-
 /**
  * Hit objects copied, with their times relative to the first one's.
  */

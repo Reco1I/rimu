@@ -10,7 +10,11 @@ import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.container.linearContainer
+import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.control.Dropdown
 import com.reco1l.verktex.ui.control.TextInput
+import com.reco1l.verktex.ui.form.FormCheckbox
+import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.form.FormControl
 import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.form.FormSeekBar
@@ -82,7 +86,7 @@ abstract class EditorForm(protected val state: EditorState) : ScrollableContaine
         updates.clear()
     }
 
-    private fun beginChange() {
+    protected fun beginChange() {
         isChanging = true
         editor.beginGesture()
     }
@@ -153,6 +157,34 @@ abstract class EditorForm(protected val state: EditorState) : ScrollableContaine
             color = themed { palette.accent }
         }
         controls()
+    }
+
+    protected fun toggle(label: CharSequence, value: () -> Boolean, onChange: (Boolean) -> Unit) =
+        add(FormCheckbox().apply {
+            showResetButton = false
+            // As high as the buttons of the other rows.
+            control.density = Button.Density.Small
+        }, label, value, onChange)
+
+    /**
+     * A button showing what's chosen, in whose menu it is.
+     */
+    protected fun <T> option(label: CharSequence, options: () -> List<T>, value: () -> T?, name: (T) -> CharSequence, onChange: (T) -> Unit) = row(label) {
+        val button = textButton {
+            variant = Button.Variant.Soft
+            density = Button.Density.Small
+            onActionUp = {
+                state.showMenu(Dropdown(this).apply {
+                    matchesTriggerWidth = false
+                    choices(options(), value, name) {
+                        onChange(it)
+                        state.closeMenu()
+                    }
+                })
+            }
+        }
+        // Several objects can have different ones.
+        updates += { button.text = value()?.let(name) ?: "–" }
     }
 
     //endregion

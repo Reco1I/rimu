@@ -1,20 +1,26 @@
 package com.osudroid.ui.scenes.editor
 
+import com.osudroid.beatmaps.constants.SampleBank
 import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.formatNumber
 import com.osudroid.resources.Res.string
 import com.reco1l.verktex.FileFilter
 import com.reco1l.verktex.data.Anchor
+import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
 import com.reco1l.verktex.data.fill
 import com.reco1l.verktex.localization.formatString
+import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Button
+import com.reco1l.verktex.ui.FAIcon
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
+import com.reco1l.verktex.ui.form.FormColorPicker
 import com.reco1l.verktex.ui.form.FormFilePicker
 import com.reco1l.verktex.ui.form.FormInput
+import com.reco1l.verktex.ui.iconButton
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
@@ -58,6 +64,10 @@ class BeatmapDetails(state: EditorState, private val addFile: (Path) -> String) 
                 metadata("Version", string.editor_difficulty_name)
                 metadata("Source", string.editor_source)
                 metadata("Tags", string.editor_tags)
+                title(string.editor_song_setup)
+                songSetup()
+                title(string.editor_combo_colors)
+                comboColors()
             }
             column {
                 title(string.editor_files)
@@ -116,6 +126,79 @@ class BeatmapDetails(state: EditorState, private val addFile: (Path) -> String) 
         }
     }
 
+    private fun general(key: String) = editor.document[DocumentSection.GENERAL, key]
+    private fun setGeneral(key: String, value: String) = editor.edit { with(DocumentSection.GENERAL, key, value) }
+
+    private fun songSetup() {
+        slider(string.editor_stack_leniency, { general("StackLeniency")?.toFloatOrNull() ?: 0.7f }, 0.7f, 0f, 1f, 0.1f, { formatString("%.1f", it) }) {
+            setGeneral("StackLeniency", formatNumber((it * 10).roundToInt() / 10.0))
+        }
+        option(string.editor_bank, { SampleBank.entries.drop(1) }, { SampleBank.parse(general("SampleSet")) }, EditorPropertiesPanel::bankName) {
+            setGeneral("SampleSet", it.name)
+        }
+        option(string.editor_countdown, { COUNTDOWNS.indices.toList() }, { general("Countdown")?.toIntOrNull() ?: 1 }, { COUNTDOWNS.getOrElse(it) { COUNTDOWNS[0] } }) {
+            setGeneral("Countdown", it.toString())
+        }
+        for ((key, name) in listOf(
+            "LetterboxInBreaks" to string.editor_letterbox,
+            "WidescreenStoryboard" to string.editor_widescreen,
+            "EpilepsyWarning" to string.editor_epilepsy_warning
+        )) {
+            toggle(name, { general(key) == "1" }) { setGeneral(key, if (it) "1" else "0") }
+        }
+    }
+
+    // Of as many as there can be, those there are. Without any, the skin's are used.
+    private fun comboColors() {
+        row(string.editor_combo_colors_count) {
+            val count = text {
+                anchor = Anchor.CenterLeft
+                origin = Anchor.CenterLeft
+                fontSettings = themed { typography.caption }
+                color = themed { palette.accent }
+            }
+            fun button(code: Int, change: (List<Color4>) -> List<Color4>) = iconButton {
+                icon = code
+                variant = Button.Variant.Soft
+                density = Button.Density.Small
+                onActionUp = { editor.edit { withComboColors(change(comboColors)) } }
+            }
+            // osu! needs two at least.
+            val remove = button(FAIcon.Minus) { if (it.size <= 2) emptyList() else it.dropLast(1) }
+            val add = button(FAIcon.Plus) { colors -> if (colors.isEmpty()) DEFAULT_COLORS.take(2) else colors + DEFAULT_COLORS[colors.size % DEFAULT_COLORS.size] }
+
+            updates += {
+                val size = editor.document.comboColors.size
+                count.text = if (size == 0) string.editor_combo_colors_skin else size.toString()
+                remove.isEnabled = size > 0
+                add.isEnabled = size < MAX_COLORS
+            }
+        }
+
+        repeat(MAX_COLORS) { i ->
+            val form = FormColorPicker()
+            form.showResetButton = false
+            form.showAlpha = false
+            add(form, string.editor_combo_color.format(i + 1), { editor.document.comboColors.getOrNull(i) }) { color ->
+                // Picked by dragging: it's a single change until the picker closes.
+                picking = form
+                beginChange()
+                editor.edit { withComboColors(comboColors.mapIndexed { j, other -> if (j == i) color else other }) }
+            }
+            updates += { form.isVisible = i < editor.document.comboColors.size }
+        }
+    }
+
+    private var picking: FormColorPicker? = null
+
+    override fun onUpdate(clock: FrameClock) {
+        if (picking?.dropdown?.isExpanded == false) {
+            picking = null
+            endChange()
+        }
+        super.onUpdate(clock)
+    }
+
     // Where the song select starts the song.
     private fun previewTime() = row(string.editor_preview_time) {
         val shown = text {
@@ -134,5 +217,15 @@ class BeatmapDetails(state: EditorState, private val addFile: (Path) -> String) 
             val time = editor.document[DocumentSection.GENERAL, "PreviewTime"]?.toDoubleOrNull()?.takeIf { it >= 0 }
             shown.text = time?.let(EditorBottomBar::formatTime) ?: "–"
         }
+    }
+
+    private companion object {
+        const val MAX_COLORS = 8
+
+        // osu!'s own.
+        val DEFAULT_COLORS = listOf(Color4(255, 192, 0), Color4(0, 202, 0), Color4(18, 124, 255), Color4(242, 24, 57))
+
+        // In the order of their values in the file.
+        val COUNTDOWNS = listOf(string.editor_countdown_none, string.editor_countdown_normal, string.editor_countdown_half, string.editor_countdown_double)
     }
 }

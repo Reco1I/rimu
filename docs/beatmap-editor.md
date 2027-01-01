@@ -52,12 +52,47 @@ Positions are only given on the grid (`PlacementGrid`). Its size is a setting of
 only matters for what's placed or moved from then on. A drag snaps the object pressed, the rest of the selection keeping
 its place around it. Times snap to the parts of a beat (`BeatSnapping.kt`).
 
+With a distance snap (the button below the grid's, `EditorState.distanceSpacing`), circles, the start of sliders and what's
+dragged go instead on the circle around the object before whose radius is what the slider velocity gives for the time between
+them, times the spacing (`DistanceSnap.kt`). The playfield shows it while placing. What's too far for the playfield, as after
+a break, goes on the grid.
+
 A slider's curve and length are the file's until its anchors change, when its length is that of the new curve, snapped
 (`SliderEditing.kt`).
 
 The playfield shows objects as large as the game's gameplay has them, or as osu!standard does with the menu's "osu!standard
 circle size" (`OsuSettings.EditorUsesStandardCircleSize`), which tests follow too. It's an option of the editor: the file's
 circle size doesn't change, nor how large the game plays it.
+
+An anchor selected can be a corner, where the curve is split, or be made an arc with the ones at its sides. Curves are mixed
+as osu!stable reads them: the slider stays a bezier one, the arc being anchors that draw it, rather than osu!lazer's own
+format, which osu!stable can't open. An edge of the slider can have hit sounds and banks of its own (the "Edge" property).
+
+## Patterns
+
+The wand at the end of the top bar (`Patterns.kt`) flips, rotates and reverses the selection, turns a slider into a stream
+and adds polygons. Any angle and scale are in the properties, under Transform: they apply to the selection as it was before
+the control was dragged, and go back to the middle once it's let go.
+
+## Timing
+
+The tempo and the offset are set below the control points (`TimingPanel`), for the timing change selected or else the one at
+the editor's time: tapping along to the song (`TapTempo`, from four taps, each of them making it more precise), dragging the
+beats over the song's waveform, and a step at a time, with the metronome on (`EditorMetronome`). While tapping, every tap is
+the same change to undo. What's on the beats of a timing change moves with it (`BeatmapDocument.withTiming`), unless "Move the
+objects with it" is off in its properties.
+
+The waveform, also behind the timeline (an option of the menu), is read in the background by Verktex's
+`AudioDriver.readWaveform`. The web can't read it, so it isn't shown there.
+
+Breaks are added and removed from the top bar with nothing selected, where there's room for one, and their times are in the
+properties while the editor's time is in one (`Breaks.kt`).
+
+## Checking
+
+"Check the beatmap", in the menu, lists what's likely to be a mistake (`BeatmapCheck.kt`): objects off the beat, overlapping
+or cut by the screen, a missing background, song, preview time or metadata, and romanized titles that aren't. Pressing one
+goes to it, and what's off the beat can be snapped at once.
 
 ## The song and the background
 

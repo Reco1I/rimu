@@ -164,6 +164,8 @@ class PlayfieldOverlay(
         if (state.sliderPoints.isNotEmpty()) {
             drawSliderPreview(renderer, line)
         } else if (state.tool == EditorTool.Circle || state.tool == EditorTool.Slider) {
+            // Where the spacing puts what's placed, for a finger to aim at.
+            state.placementRing?.let { (center, radius) -> renderer.drawRing(center, radius, dips(1.5f), EditorState.SelectionColor.alpha(0.6f)) }
             shownPointer()?.let { renderer.drawRing(it, placementRadius(), line, Color4.White.alpha(0.7f), Color4.White.alpha(0.15f)) }
         }
 
@@ -178,7 +180,7 @@ class PlayfieldOverlay(
     // Where what's placed would be. Off the playfield nothing is about to be, unless it's pressed.
     private fun shownPointer(): Vec2? = pointer?.takeIf {
         isPlacing || it.x in 0f..Playfield.WIDTH && it.y in 0f..Playfield.HEIGHT
-    }?.let { state.grid.snap(it) }
+    }?.let { if (state.sliderPoints.isEmpty()) state.placementPosition(it) else state.grid.snap(it) }
 
     private fun placementRadius() = state.objects.objects.firstOrNull()?.radius ?: state.placementRadius
 
@@ -239,7 +241,7 @@ class PlayfieldOverlay(
         val radius = placementRadius()
 
         if (points.size >= 2) {
-            val slider = EditorHitObject.Slider(state.curveOf(points.size), points.drop(1).map { it - head }, slides = 1, length = 0.0)
+            val slider = EditorHitObject.Slider(state.curveOf(points), points.drop(1).map { it - head }, slides = 1, length = 0.0)
             val curve = previewCurve(slider)
             for (i in 1 until curve.size) {
                 renderer.drawLine(head.x + curve[i - 1].x, head.y + curve[i - 1].y, head.x + curve[i].x, head.y + curve[i].y, line * 2, Color4.White)

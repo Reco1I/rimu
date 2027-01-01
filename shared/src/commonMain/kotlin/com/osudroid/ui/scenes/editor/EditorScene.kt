@@ -6,6 +6,8 @@ import com.osudroid.OsuGameHost
 import com.osudroid.UpdateDispatcher
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.editor.BeatmapFiles
+import com.osudroid.editor.BeatmapIssue
+import com.osudroid.editor.check
 import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.HitSounds
@@ -102,6 +104,8 @@ class EditorScene(
     // What's between the tools and the properties: what the tab shows.
     private val workspace = Container()
     private val timelinePanel = Container()
+    private val tabs = TabSelector()
+    private val metronome = EditorMetronome(state)
     private lateinit var undoButton: IconButton
     private lateinit var redoButton: IconButton
 
@@ -115,6 +119,7 @@ class EditorScene(
     private var shownAudio = document.audioFilename
     private var shownBackground = document.backgroundFilename
     private var audioLoading: Job? = null
+    private var waveformPath: String? = null
 
     // The files the beatmap had and doesn't anymore, or had for a while.
     private val replacedFiles = LinkedHashSet<String>()
@@ -137,7 +142,7 @@ class EditorScene(
                 origin = Anchor.CenterLeft
 
                 action(FAIcon.Bars) { showMenu(this) }
-                +TabSelector().apply {
+                +tabs.apply {
                     anchor = Anchor.CenterLeft
                     origin = Anchor.CenterLeft
                     tab(string.editor_tab_playfield, EditorTab.Playfield)
@@ -200,6 +205,8 @@ class EditorScene(
     }
 
     private fun showTab(tab: EditorTab) {
+        controlPoints.timingPanel.endTapping()
+        tabs.selectedTab = tab.ordinal
         state.tab = tab
         playfield.isVisible = tab == EditorTab.Playfield
         controlPoints.isVisible = tab == EditorTab.ControlPoints
@@ -237,6 +244,26 @@ class EditorScene(
                 playfield.resetSkin()
                 isReady = true
             }
+            readWaveform(audioPath)
+        }
+    }
+
+    // It's kept while the song is the same, as a test ends.
+    private suspend fun readWaveform(path: String) {
+        if (path == waveformPath) {
+            return
+        }
+        withContext(UpdateDispatcher) { state.waveform = null }
+
+        val waveform = try {
+            Verktex.audio.readWaveform(path, isExternal = true)
+        } catch (e: IllegalStateException) {
+            Logger.e(TAG, "Failed to read the waveform of $path", e)
+            null
+        }
+        withContext(UpdateDispatcher) {
+            state.waveform = waveform
+            waveformPath = path
         }
     }
 
@@ -422,6 +449,7 @@ class EditorScene(
 
     override fun onUpdate(clock: FrameClock) {
         state.clock.update(clock.elapsedFrameTime)
+        metronome.update()
 
         updateHistoryButtons()
 
@@ -470,6 +498,7 @@ class EditorScene(
                 OsuGame.music.volume = OsuSettings.musicVolume
                 state.clock.seek(state.clock.time)
             }
+            readWaveform(path)
         }
     }
 
@@ -527,6 +556,7 @@ class EditorScene(
             // What was being written is a change of its own, before what's pressed makes another or undoes it.
             properties.endChange()
             details.endChange()
+            controlPoints.timingPanel.onPressed(event.x, event.y)
             updateHistoryButtons()
         }
 
@@ -639,7 +669,11 @@ class EditorScene(
                 item(string.editor_export, FAIcon.FileExport) { export() }
             }
             item(string.editor_test, FAIcon.Play) { test() }
+            item(string.editor_check, FAIcon.ListCheck) { check() }
             addSeparator()
+            addToggle(string.editor_waveform, FAIcon.WaveSquare, Settings[OsuSettings.EditorShowsWaveform]) {
+                Settings[OsuSettings.EditorShowsWaveform] = it
+            }
             addToggle(string.editor_play_hit_sounds, FAIcon.VolumeHigh, Settings[OsuSettings.EditorPlaysHitSounds]) {
                 Settings[OsuSettings.EditorPlaysHitSounds] = it
             }
@@ -650,6 +684,37 @@ class EditorScene(
             addSeparator()
             item(string.editor_exit, FAIcon.ArrowLeft) { back() }
         })
+    }
+
+    /**
+     * Shows what's likely to be a mistake in the beatmap, each leading to where it is.
+     */
+    fun check() {
+        val document = editor.document
+
+        scope.launch {
+            val issues = document.check()
+
+            withContext(UpdateDispatcher) {
+                if (issues.isEmpty()) Toasts.show(string.editor_check_passed)
+                else BeatmapCheckDialog(issues, ::showIssue, state::resnap).show()
+            }
+        }
+    }
+
+    private fun showIssue(issue: BeatmapIssue) {
+        showTab(
+            when (issue.kind) {
+                BeatmapIssue.Kind.NoTiming -> EditorTab.ControlPoints
+                BeatmapIssue.Kind.NoObjects -> EditorTab.Playfield
+                else -> if (issue.hitObject != null) EditorTab.Playfield else EditorTab.Beatmap
+            }
+        )
+        issue.hitObject?.let { editor.select(setOf(it)) }
+        issue.time?.let {
+            state.clock.pause()
+            state.clock.seek(it)
+        }
     }
 
     /**

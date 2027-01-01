@@ -5,6 +5,7 @@ import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.editor.forEachSnap
 import com.osudroid.editor.moveInTime
 import com.osudroid.editor.snapTime
+import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.data.ClipMode
 import com.reco1l.verktex.data.Color4
@@ -14,6 +15,7 @@ import com.reco1l.verktex.graphics.Renderer
 import com.reco1l.verktex.input.InputEvent
 import com.reco1l.verktex.input.PointerEvent
 import com.reco1l.verktex.input.ScrollEvent
+import com.reco1l.verktex.settings.Settings
 import com.reco1l.verktex.time.FrameClock
 import com.reco1l.verktex.ui.Canvas
 import kotlin.math.abs
@@ -289,7 +291,9 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         val from = timeAt(0f)
         val to = timeAt(bounds.height)
 
+        drawWaveform(renderer)
         drawKiai(renderer, from, to)
+        drawBreaks(renderer, from, to)
         drawTicks(renderer, from, to)
         drawTimingPoints(renderer, from, to)
 
@@ -309,6 +313,30 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
 
         val center = bounds.height / 2
         renderer.drawRect(0f, center - pixels(1f), bounds.width, pixels(2f), theme.resolved.palette.accent)
+    }
+
+    // From its center out, a bar every few pixels.
+    private fun drawWaveform(renderer: Renderer) {
+        val waveform = state.waveform?.takeIf { Settings[OsuSettings.EditorShowsWaveform] } ?: return
+        val height = pixels(WAVEFORM_BAR)
+
+        var y = 0f
+        while (y < bounds.height) {
+            val width = waveform.peakBetween(timeAt(y) / 1000, timeAt(y + height) / 1000) * bounds.width
+            if (width > 0f) {
+                renderer.drawRect((bounds.width - width) / 2, y, width, height, WAVEFORM_COLOR)
+            }
+            y += height
+        }
+    }
+
+    private fun drawBreaks(renderer: Renderer, from: Double, to: Double) {
+        for (rest in document.breaks) {
+            if (rest.end > from && rest.start < to) {
+                val start = yOf(max(from, rest.start))
+                renderer.drawRect(0f, start, bounds.width, yOf(min(to, rest.end)) - start, BREAK_COLOR.alpha(0.2f))
+            }
+        }
     }
 
     private fun drawKiai(renderer: Renderer, from: Double, to: Double) {
@@ -411,6 +439,11 @@ class EditorTimeline(private val state: EditorState) : Canvas() {
         val KIAI_COLOR = Color4(1f, 0.6f, 0.1f)
         val TIMING_COLOR = Color4(1f, 0.3f, 0.3f)
         val VELOCITY_COLOR = Color4(0.3f, 0.9f, 0.4f)
+        val BREAK_COLOR = Color4(0.5f, 0.7f, 1f)
+        val WAVEFORM_COLOR = Color4(0.55f, 0.65f, 0.9f, 0.3f)
+
+        // How high a bar of the waveform is, in dips.
+        private const val WAVEFORM_BAR = 1.5f
 
         private const val OBJECT_RADIUS = 13f
         private const val END_HANDLE_WIDTH = 14f
@@ -481,6 +514,11 @@ class EditorOverview(private val state: EditorState) : Canvas() {
                 val start = xOf(points[i].time)
                 renderer.drawRect(start, barY, xOf(points.getOrNull(i + 1)?.time ?: length) - start, barHeight, EditorTimeline.KIAI_COLOR.alpha(0.5f))
             }
+        }
+
+        for (rest in document.breaks) {
+            val start = xOf(rest.start)
+            renderer.drawRect(start, barY, xOf(rest.end) - start, barHeight, EditorTimeline.BREAK_COLOR.alpha(0.4f))
         }
 
         // One mark for the objects at the same place.

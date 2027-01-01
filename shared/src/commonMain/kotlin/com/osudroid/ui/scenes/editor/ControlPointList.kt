@@ -43,6 +43,11 @@ class ControlPointList(private val state: EditorState) : LinearContainer() {
         onCreateComponent = { Row() }
     }
 
+    /**
+     * What sets the tempo and the offset, by ear.
+     */
+    val timingPanel = TimingPanel(state)
+
     init {
         width = fill()
         height = fill()
@@ -64,6 +69,7 @@ class ControlPointList(private val state: EditorState) : LinearContainer() {
             }
         }
         +list
+        +timingPanel
     }
 
     override fun onUpdate(clock: FrameClock) {

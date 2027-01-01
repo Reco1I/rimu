@@ -7,14 +7,21 @@ import com.osudroid.editor.BeatmapEditor
 import com.osudroid.editor.PlacementGrid
 import com.osudroid.editor.addHitObject
 import com.osudroid.editor.addSlider
+import com.osudroid.editor.addPolygon
 import com.osudroid.editor.addSpinner
+import com.osudroid.editor.distanceRing
+import com.osudroid.editor.snapToRing
+import com.osudroid.editor.toStream
+import com.osudroid.editor.withTiming
 import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.EditorHitObject
+import com.osudroid.editor.document.EditorTimingPoint
 import com.osudroid.editor.snapTime
 import com.osudroid.editor.stepTime
 import com.osudroid.editor.withAnchors
 import com.osudroid.settings.OsuSettings
+import com.reco1l.verktex.audio.Waveform
 import com.reco1l.verktex.data.Color4
 import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.settings.Settings
@@ -98,6 +105,35 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
             field = value
             Settings[OsuSettings.EditorGridSize] = value.size
         }
+
+    /**
+     * How far objects are placed from the one before them, times what the time between them gives, 0 to place them on the
+     * [grid]. It's a tool of the editor too.
+     */
+    var distanceSpacing = Settings[OsuSettings.EditorDistanceSpacing]
+        set(value) {
+            field = value
+            Settings[OsuSettings.EditorDistanceSpacing] = value
+        }
+
+    /**
+     * Whether what's on the beats of a timing change follows it as it's changed.
+     */
+    var movesObjectsWithTiming = Settings[OsuSettings.EditorMovesObjectsWithTiming]
+        set(value) {
+            field = value
+            Settings[OsuSettings.EditorMovesObjectsWithTiming] = value
+        }
+
+    /**
+     * How loud the song is along its time, `null` until it's read, or where it can't be.
+     */
+    var waveform: Waveform? = null
+
+    /**
+     * Whether the beats are heard as the song plays.
+     */
+    var playsMetronome = false
 
     /**
      * The part of a beat times snap to: 4 for a quarter.
@@ -206,7 +242,87 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
      */
     fun step(forward: Boolean) = clock.seek(editor.document.stepTime(clock.time, divisor, forward))
 
-    fun placeCircle(position: Vec2) = place { addHitObject(it, grid.snap(position), EditorHitObject.Circle) }
+    fun placeCircle(position: Vec2) {
+        val snapped = placementPosition(position)
+        place { addHitObject(it, snapped, EditorHitObject.Circle) }
+    }
+
+    // What the ring was last worked out from, as it's asked for on every frame.
+    private var ringDocument: BeatmapDocument? = null
+    private var ringTime = 0.0
+    private var ringSpacing = 0f
+    private var ring: Pair<Vec2, Float>? = null
+
+    /**
+     * The circle an object placed now is on with the [distanceSpacing], its centre and its radius, `null` when it's on the
+     * [grid].
+     */
+    val placementRing: Pair<Vec2, Float>?
+        get() {
+            val document = editor.document
+            val time = placementTime
+
+            if (document !== ringDocument || time != ringTime || distanceSpacing != ringSpacing) {
+                ringDocument = document
+                ringTime = time
+                ringSpacing = distanceSpacing
+                ring = if (distanceSpacing > 0) document.distanceRing(time, distanceSpacing.toDouble()) else null
+            }
+            return ring
+        }
+
+    /**
+     * Where an object placed at [point] goes.
+     */
+    fun placementPosition(point: Vec2): Vec2 =
+        placementRing?.let { (center, radius) -> snapToRing(point, center, radius) } ?: grid.snap(point)
+
+    /**
+     * Where the object [id] goes as it's dragged to [point], from where it was in [from].
+     */
+    fun dragPosition(id: Int, point: Vec2, from: BeatmapDocument): Vec2 {
+        val hitObject = from.hitObject(id)
+        if (distanceSpacing <= 0 || hitObject == null) {
+            return grid.snap(point)
+        }
+        return from.distanceRing(hitObject.time, distanceSpacing.toDouble(), editor.selection)
+            ?.let { (center, radius) -> snapToRing(point, center, radius) } ?: grid.snap(point)
+    }
+
+    /**
+     * The timing change being edited: the one selected, otherwise the one at the editor's time.
+     */
+    val timingChange: EditorTimingPoint?
+        get() = editor.timingPoint.value?.let { editor.document.timingPoint(it) }?.takeIf { it.isTimingChange }
+            ?: editor.document.timingChangeAt(clock.time)
+
+    /**
+     * Changes the timing change [id] with [change], from how it was before the gesture under way.
+     */
+    fun changeTiming(id: Int, change: (EditorTimingPoint) -> EditorTimingPoint) {
+        val from = editor.gestureDocument
+        val point = from.timingPoint(id) ?: return
+        editor.edit { from.withTiming(change(point), movesObjectsWithTiming) }
+    }
+
+    /**
+     * Adds a polygon of [count] circles, and selects it.
+     */
+    fun placePolygon(count: Int) {
+        val spacing = distanceSpacing.takeIf { it > 0 }?.toDouble() ?: 1.0
+        val (changed, ids) = editor.document.addPolygon(placementTime, count, divisor, spacing)
+        editor.edit { changed }
+        editor.select(ids)
+    }
+
+    /**
+     * Turns the slider selected into circles along it, and selects them.
+     */
+    fun convertToStream() {
+        val (changed, ids) = selectedObject?.let { editor.document.toStream(it.id, divisor) } ?: return
+        editor.edit { changed }
+        editor.select(ids)
+    }
 
     /**
      * Places a spinner lasting a measure.
@@ -220,21 +336,37 @@ class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
      * Places the slider drawn, if it has more than its head.
      */
     fun finishSlider() {
-        val points = sliderPoints
+        // A corner needs something after it.
+        val points = if (isCornerDrawn) sliderPoints.dropLast(1) else sliderPoints
         sliderPoints = emptyList()
 
         if (points.size >= 2) {
-            place { addSlider(it, points.first(), points.drop(1), divisor, curveOf(points.size)) }
+            place { addSlider(it, points.first(), points.drop(1), divisor, curveOf(points)) }
         }
     }
 
     /**
-     * The curve a slider through [points] points is drawn with.
+     * The curve a slider through [points] is drawn with.
      */
-    fun curveOf(points: Int) = when (points) {
-        2 -> SliderPathType.Linear
-        3 -> SliderPathType.PerfectCurve
+    fun curveOf(points: List<Vec2>) = when {
+        points.size == 2 -> SliderPathType.Linear
+        points.size == 3 && points[0] != points[1] && points[1] != points[2] -> SliderPathType.PerfectCurve
         else -> SliderPathType.Bezier
+    }
+
+    /**
+     * Whether the last point of the slider being drawn is a corner already, where its curve is split.
+     */
+    val isCornerDrawn: Boolean
+        get() = sliderPoints.size >= 2 && sliderPoints[sliderPoints.size - 2] == sliderPoints.last()
+
+    /**
+     * Makes the last point of the slider being drawn a corner.
+     */
+    fun addCorner() {
+        if (sliderPoints.size >= 2 && !isCornerDrawn) {
+            sliderPoints += sliderPoints.last()
+        }
     }
 
     // Adds an object at the time snapped, instead of one starting then, and goes on to where the next would be.

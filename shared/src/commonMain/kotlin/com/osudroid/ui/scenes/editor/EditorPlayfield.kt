@@ -276,8 +276,9 @@ class EditorPlayfield(private val state: EditorState) : Container() {
             is Drag.Place -> Unit
 
             is Drag.Move -> {
-                // The object pressed lands on the grid, the others stay where they are around it.
-                val target = state.grid.snap(drag.start + (point - pressedAt))
+                // The object pressed lands on the grid, or as far from the one before
+                // as its time gives, and the others stay where they are around it.
+                val target = state.dragPosition(drag.id, drag.start + (point - pressedAt), editor.gestureDocument)
                 editor.edit { editor.gestureDocument.moveInPlayfield(editor.selection, target - drag.start) }
             }
 
@@ -307,7 +308,7 @@ class EditorPlayfield(private val state: EditorState) : Container() {
         when (drag) {
             is Drag.Place -> when (state.tool) {
                 EditorTool.Circle -> state.placeCircle(point)
-                EditorTool.Slider -> addSliderPoint(state.grid.snap(point))
+                EditorTool.Slider -> addSliderPoint(if (state.sliderPoints.isEmpty()) state.placementPosition(point) else state.grid.snap(point))
                 EditorTool.Spinner -> state.placeSpinner()
                 EditorTool.Select -> Unit
             }

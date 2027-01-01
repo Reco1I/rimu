@@ -3,6 +3,10 @@ package com.osudroid.editor.document
 import com.osudroid.beatmaps.Beatmap
 import com.osudroid.beatmaps.constants.SampleBank
 import com.osudroid.beatmaps.parser.BeatmapParser
+import com.osudroid.editor.EditorBreak
+import com.osudroid.editor.readBreaks
+import com.reco1l.verktex.data.Color4
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
@@ -64,7 +68,7 @@ data class BeatmapDocument(
     }
 
     // Before the first section the game reads objects or timing from, as those depend on the others.
-    private fun withNewSection(section: DocumentSection): BeatmapDocument {
+    internal fun withNewSection(section: DocumentSection): BeatmapDocument {
         val end = sections.indexOfFirst { it.name == DocumentSection.TIMING_POINTS || it.name == DocumentSection.HIT_OBJECTS }
         return copy(sections = sections.toMutableList().also { it.add(end, section) })
     }
@@ -113,6 +117,37 @@ data class BeatmapDocument(
 
     // As the game reads it, see BeatmapEventsParser.
     private fun isBackground(line: String) = line.startsWith("0,0")
+
+    /**
+     * The colours of its combos in the order they're used, empty for the skin's.
+     */
+    val comboColors: List<Color4>
+        get() = sections.firstOrNull { it.name == DocumentSection.COLORS }?.lines.orEmpty().mapNotNull { line ->
+            val index = comboColorRegex.find(line)?.groupValues?.get(1)?.toIntOrNull() ?: return@mapNotNull null
+            val parts = line.substringAfter(':').split(',').map { it.trim().toIntOrNull() ?: return@mapNotNull null }
+            if (parts.size < 3) null else index to Color4(parts[0], parts[1], parts[2])
+        }.sortedBy { it.first }.map { it.second }
+
+    /**
+     * This document with [colors] for its combos, none for it to have the skin's.
+     */
+    fun withComboColors(colors: List<Color4>): BeatmapDocument {
+        fun part(value: Float) = (value * 255).roundToInt().coerceIn(0, 255)
+        val lines = colors.mapIndexed { i, color -> "Combo${i + 1} : ${part(color.red)},${part(color.green)},${part(color.blue)}" }
+
+        val index = sections.indexOfFirst { it.name == DocumentSection.COLORS }
+        if (index < 0) {
+            return if (colors.isEmpty()) this else withNewSection(DocumentSection(DocumentSection.COLORS, lines + ""))
+        }
+
+        val kept = sections[index].lines.filterNot { comboColorRegex.containsMatchIn(it) }
+        return copy(sections = sections.toMutableList().also { it[index] = it[index].copy(lines = lines + kept) })
+    }
+
+    /**
+     * Its breaks in the order they start, read once: a storyboard's events can be thousands of lines.
+     */
+    val breaks: List<EditorBreak> by lazy { readBreaks() }
 
     fun hitObject(id: Int): EditorHitObject? = objectsById[id]
 
@@ -312,6 +347,7 @@ data class BeatmapDocument(
          */
         fun isMadeByEditor(text: String): Boolean = text.lineSequence().any { it.startsWith("$MADE_BY_EDITOR_KEY:") }
 
+        private val comboColorRegex = Regex("^Combo(\\d+)\\s*:")
         private val formatVersionRegex = Regex("osu file format v(\\d+)")
 
         // As Beatmap.getOffsetTime.

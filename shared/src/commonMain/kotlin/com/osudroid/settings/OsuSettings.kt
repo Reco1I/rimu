@@ -133,6 +133,11 @@ object OsuSettings {
     @JvmField val EditorPlaysHitSounds = key("editorPlaysHitSounds", true)
     // Whether objects are as large as osu!standard's in the editor and its tests, rather than as in gameplay.
     @JvmField val EditorUsesStandardCircleSize = key("editorUsesStandardCircleSize", false)
+    // How far objects are placed from the one before, times what the time between them gives, 0 to place them on the grid.
+    @JvmField val EditorDistanceSpacing = key("editorDistanceSpacing", 0f)
+    // Whether what's on the beats of a timing change follows it as it's changed.
+    @JvmField val EditorMovesObjectsWithTiming = key("editorMovesObjectsWithTiming", true)
+    @JvmField val EditorShowsWaveform = key("editorShowsWaveform", true)
 
     //endregion
 

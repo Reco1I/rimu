@@ -143,6 +143,40 @@ data class EditorHitObject(
     )
 
     /**
+     * The hit sounds of the edge [node] of a slider, as [sounds]: 0 is its head, and the last its tail.
+     */
+    fun nodeSoundsAt(node: Int): Int = (shape as? Slider)?.nodeSounds?.getOrNull(node) ?: sounds
+
+    /**
+     * The sample of the edge [node] of a slider: [sample] with the banks that edge has.
+     */
+    fun nodeSampleAt(node: Int): HitSample {
+        val banks = (shape as? Slider)?.nodeBanks?.getOrNull(node)?.let { HitSample.decode(it) } ?: return sample
+        return sample.copy(normalBank = banks.normalBank, additionBank = banks.additionBank)
+    }
+
+    /**
+     * This slider with the hit sound of [bit], or without it, on its edge [node] alone.
+     */
+    fun withNodeSound(node: Int, bit: Int, enabled: Boolean): EditorHitObject {
+        if (shape !is Slider) {
+            return this
+        }
+        val nodes = List(shape.slides + 1, ::nodeSoundsAt)
+        return copy(shape = shape.copy(nodeSounds = nodes.mapIndexed { i, sounds -> if (i != node) sounds else if (enabled) sounds or bit else sounds and bit.inv() }))
+    }
+
+    /**
+     * This slider with the banks of [value] on its edge [node] alone.
+     */
+    fun withNodeSample(node: Int, value: HitSample): EditorHitObject {
+        if (shape !is Slider) {
+            return this
+        }
+        return copy(shape = shape.copy(nodeBanks = List(shape.slides + 1) { if (it == node) value.banks else nodeSampleAt(it).banks }))
+    }
+
+    /**
      * This object [delta] milliseconds later, a spinner's end too.
      */
     fun movedInTime(delta: Double) = copy(

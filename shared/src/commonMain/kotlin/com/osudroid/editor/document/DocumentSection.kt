@@ -46,6 +46,7 @@ data class DocumentSection(val name: String, val lines: List<String>) {
         const val DIFFICULTY = "Difficulty"
         const val EVENTS = "Events"
         const val TIMING_POINTS = "TimingPoints"
+        const val COLORS = "Colours"
         const val HIT_OBJECTS = "HitObjects"
 
         private val lineBreaks = Regex("[\r\n]+")
