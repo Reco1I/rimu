@@ -26,6 +26,7 @@ import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.CarrouselLinearContainer
 import com.osudroid.ui.MenuButton
 import com.osudroid.ui.scenes.LoaderScene
+import com.osudroid.ui.scenes.editor.NewBeatmapScene
 import com.osudroid.ui.scenes.settings.SettingsMenu
 import com.osudroid.ui.scenes.songselect.SongSelect
 import com.reco1l.verktex.Verktex
@@ -325,6 +326,8 @@ class MainScene(playIntro: Boolean = false) : Scene() {
                         // Hidden until the game's server has it.
                         isVisible = MultiplayerClient.isAvailable
                     }
+
+                    +menuButton(FAIcon.PenRuler, "Create") { Verktex.pushScene(NewBeatmapScene()) }
 
                     +menuButton(FAIcon.TableList, "Browse") {
                         BeatmapListing.show()

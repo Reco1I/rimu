@@ -197,4 +197,22 @@ class BeatmapDocumentTest {
             listOf(slider.path.pathType, slider.path.controlPoints, slider.path.expectedDistance, slider.nodeSamples.map { node -> node.map(::describe) })
         }
     )
+
+    @Test
+    fun `The background is replaced in place, or added`() {
+        val events = "osu file format v14\n\n[Events]\n//Background and Video events\n0,0,\"a.jpg\",5,6\nVideo,0,\"v.mp4\"\n\n[HitObjects]\n"
+        val document = BeatmapDocument.decode(events)
+        assertEquals("a.jpg", document.backgroundFilename)
+        assertEquals(events.replace("a.jpg", "b.png").replace("\n", "\r\n").substringBefore("[HitObjects]"),
+            document.withBackground("b.png").encode().substringBefore("[TimingPoints]"))
+
+        val without = BeatmapDocument.decode("osu file format v14\n\n[General]\nMode: 0\n\n[HitObjects]\n")
+        assertEquals(null, without.backgroundFilename)
+        assertEquals("c.png", without.withBackground("c.png").backgroundFilename)
+        assertEquals("c.png", without.withBackground("c.png").toBeatmap("a.osu").events.backgroundFilename)
+
+        val created = BeatmapDocument.create("T", "A", "C", "V", "s.mp3").withBackground("d.png")
+        assertEquals("d.png", created.toBeatmap("a.osu").events.backgroundFilename)
+        assertEquals("s.mp3", created.toBeatmap("a.osu").general.audioFilename)
+    }
 }

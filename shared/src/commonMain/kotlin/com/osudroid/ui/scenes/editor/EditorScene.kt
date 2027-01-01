@@ -2,6 +2,7 @@ package com.osudroid.ui.scenes.editor
 
 import com.osudroid.BeatmapSelection
 import com.osudroid.OsuGame
+import com.osudroid.OsuGameHost
 import com.osudroid.UpdateDispatcher
 import com.osudroid.data.BeatmapInfo
 import com.osudroid.editor.BeatmapFiles
@@ -13,6 +14,7 @@ import com.osudroid.editor.updateHitObjects
 import com.osudroid.game.loading.PlayRequest
 import com.osudroid.game.play.PlayerLoader
 import com.osudroid.library.LibraryImport
+import com.osudroid.library.store.StoreImporter
 import com.osudroid.resources.Res.string
 import com.osudroid.settings.OsuSettings
 import com.osudroid.skinning.BeatmapSkinManager
@@ -20,7 +22,9 @@ import com.osudroid.skinning.SkinSounds
 import com.osudroid.skinning.SkinTextures
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.ScaffoldScene
+import com.osudroid.ui.scenes.mainmenu.MainScene
 import com.reco1l.verktex.Logger
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Background
@@ -62,24 +66,28 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.IOException
+import okio.Path
 
 /**
- * The beatmap editor: a light one, for the beatmaps of the library. It edits their hit objects on a grid, their control
- * points and their metadata, see `docs/beatmap-editor.md`.
+ * The beatmap editor: a light one, for the beatmaps of the library and new ones. It edits their hit objects on a grid,
+ * their control points, their metadata and their files, see `docs/beatmap-editor.md`.
  *
  * What it's doing is in its [state], which its parts read as they update; the beatmap itself is a document of its file
  * ([BeatmapDocument]), so that what the editor doesn't know of it is saved as it was. The game reads it again in the
  * background as it changes, to show its objects as gameplay does ([EditorObjects]).
  *
+ * @param isSaved Whether the library has [beatmap], false for a new one, which is stored as it's first saved
+ * ([BeatmapFiles.createBeatmap], [BeatmapFiles.createDifficulty]).
  * @param onExit Called as it's left, with whether the library's beatmaps changed.
  */
 class EditorScene(
     private var beatmap: BeatmapInfo,
     document: BeatmapDocument,
+    private var isSaved: Boolean = true,
     private val onExit: (hasSaved: Boolean) -> Unit = {}
 ) : ScaffoldScene() {
 
-    val state = EditorState(document)
+    val state = EditorState(document, isSaved)
 
     private val editor
         get() = state.editor
@@ -88,7 +96,7 @@ class EditorScene(
 
     private val playfield = EditorPlayfield(state)
     private val controlPoints = ControlPointList(state).apply { isVisible = false }
-    private val details = BeatmapDetails(state).apply { isVisible = false }
+    private val details = BeatmapDetails(state, ::addFile).apply { isVisible = false }
     private val tools = EditorToolPanel(state)
     private val properties = EditorPropertiesPanel(state)
     // What's between the tools and the properties: what the tab shows.
@@ -100,6 +108,16 @@ class EditorScene(
     // The document whose objects are shown, or being read.
     private var readDocument: BeatmapDocument? = null
     private var reading: Job? = null
+    private var isStandardSizeRead = false
+
+    // The names of the files shown and played, which follow the document's.
+    private var shownSections: List<DocumentSection>? = null
+    private var shownAudio = document.audioFilename
+    private var shownBackground = document.backgroundFilename
+    private var audioLoading: Job? = null
+
+    // The files the beatmap had and doesn't anymore, or had for a while.
+    private val replacedFiles = LinkedHashSet<String>()
 
     private var isReady = false
     private var isSaving = false
@@ -198,18 +216,21 @@ class EditorScene(
     override fun onEnter() {
         super.onEnter()
         BeatmapBackground.fadeBrightness(BACKGROUND_BRIGHTNESS)
+        BeatmapBackground.show(editedBeatmap())
+        // The music stops at its end, whichever scene it was opened from.
+        OsuGame.music.isGaming = true
         isLeaving = false
         playEntrance()
 
-        val document = editor.document
-        val fallbackLength = (document.hitObjects.maxOfOrNull { document.endTimeOf(it) } ?: 0.0) + SILENT_TRACK_EXCESS
+        val audioPath = editedBeatmap().audioPath
+        val fallbackLength = fallbackLength()
 
-        scope.launch {
+        audioLoading = scope.launch {
             BeatmapSkinManager.getInstance().loadBeatmapSkin(beatmap.setDirectory)
             SkinTextures.preloadGameplay()
             SkinSounds.preloadGameplay()
 
-            state.clock.load(beatmap.audioPath, fallbackLength)
+            state.clock.load(audioPath, fallbackLength)
 
             withContext(UpdateDispatcher) {
                 OsuGame.music.volume = OsuSettings.musicVolume
@@ -240,9 +261,12 @@ class EditorScene(
     /**
      * Leaves the editor, asking first if there are changes that weren't saved.
      */
-    fun back() {
+    fun back() = confirmUnsaved { leave() }
+
+    // Calls action once what wasn't saved is, or the player doesn't want it.
+    private fun confirmUnsaved(action: () -> Unit) {
         if (!editor.hasChanges) {
-            leave()
+            action()
             return
         }
 
@@ -254,14 +278,14 @@ class EditorScene(
                 variant = Button.Variant.Solid
                 onActionUp = {
                     hide()
-                    save { leave() }
+                    save(action)
                 }
             }
             addButton {
                 text = string.editor_discard
                 onActionUp = {
                     hide()
-                    leave()
+                    action()
                 }
             }
             addButton {
@@ -274,17 +298,43 @@ class EditorScene(
     private fun leave() = exit {
         isLeaving = true
 
+        // A new beatmap that wasn't saved isn't one to go back to: the one selected before is.
+        val selected = if (isSaved) beatmap else BeatmapSelection.beatmap
+        val isSameSong = selected != null && selected.audioPath == editedBeatmap().audioPath
         val time = state.clock.time
+
         Verktex.popScene()
 
-        if (hasSaved) {
-            // The files saved over aren't of any beatmap anymore.
-            OsuGame.scope.launch { LibraryImport.cleanUpStore() }
+        // The menu plays its song itself as it's entered.
+        if (selected != null && Settings[OsuSettings.PlayMusicPreview] && Verktex.scene !is MainScene) {
+            OsuGame.music.resumePreviewAfterPlay(selected, if (isSameSong) time.toFloat() else Float.MAX_VALUE)
         }
-        if (Settings[OsuSettings.PlayMusicPreview]) {
-            OsuGame.music.resumePreviewAfterPlay(beatmap, time.toFloat())
-        }
+        BeatmapBackground.show(BeatmapSelection.beatmap)
+        cleanUpFiles()
         onExit(hasSaved)
+    }
+
+    // Lets go of the files picked that weren't saved, and of those the beatmap's replaced.
+    private fun cleanUpFiles() {
+        BeatmapFiles.discardDrafts(beatmap.setDirectory)
+        if (!hasSaved) {
+            return
+        }
+
+        val directory = beatmap.setDirectory
+        val replaced = replacedFiles.toList()
+
+        OsuGame.scope.launch {
+            try {
+                if (replaced.isNotEmpty()) {
+                    StoreImporter.removeUnusedFiles(directory, replaced)
+                }
+            } catch (e: IOException) {
+                Logger.e(TAG, "Failed to remove the replaced files of $directory", e)
+            }
+            // The files saved over aren't of any beatmap anymore.
+            LibraryImport.cleanUpStore()
+        }
     }
 
     //endregion
@@ -375,11 +425,64 @@ class EditorScene(
 
         updateHistoryButtons()
 
-        if (isReady && editor.document !== readDocument && reading?.isActive != true) {
+        if (isReady) {
+            updateFiles()
+        }
+        if (isReady && reading?.isActive != true && (editor.document !== readDocument || state.usesStandardCircleSize != isStandardSizeRead)) {
             read(editor.document)
         }
         super.onUpdate(clock)
     }
+
+    // Also as they're undone.
+    private fun updateFiles() {
+        val document = editor.document
+        // Changes of the objects leave the sections as they are.
+        if (document.sections === shownSections) {
+            return
+        }
+        shownSections = document.sections
+
+        if (document.backgroundFilename != shownBackground) {
+            shownBackground?.let { replacedFiles += it }
+            shownBackground = document.backgroundFilename
+            BeatmapBackground.show(editedBeatmap())
+        }
+        if (document.audioFilename != shownAudio) {
+            replacedFiles += shownAudio
+            shownAudio = document.audioFilename
+            loadAudio()
+        }
+    }
+
+    private fun loadAudio() {
+        state.clock.pause()
+
+        val path = editedBeatmap().audioPath
+        val fallbackLength = fallbackLength()
+        val previous = audioLoading
+
+        audioLoading = scope.launch {
+            // In the order they were chosen.
+            previous?.join()
+            state.clock.load(path, fallbackLength)
+            withContext(UpdateDispatcher) {
+                OsuGame.music.volume = OsuSettings.musicVolume
+                state.clock.seek(state.clock.time)
+            }
+        }
+    }
+
+    // How long the silent track of a beatmap whose music can't be played is, in milliseconds.
+    private fun fallbackLength(): Double {
+        val document = editor.document
+        return (document.hitObjects.maxOfOrNull { document.endTimeOf(it) } ?: 0.0) + SILENT_TRACK_EXCESS
+    }
+
+    // The beatmap with the files the document has now, which may not be saved.
+    private fun editedBeatmap() = editor.document.let { beatmap.copy(audioFilename = it.audioFilename, backgroundFilename = it.backgroundFilename) }
+
+    private fun addFile(file: Path) = BeatmapFiles.addDraft(beatmap.setDirectory, file)
 
     private fun updateHistoryButtons() {
         undoButton.isEnabled = editor.canUndo
@@ -389,10 +492,12 @@ class EditorScene(
     // One at a time: what changes meanwhile is read once it ends.
     private fun read(document: BeatmapDocument) {
         readDocument = document
+        val usesStandardCircleSize = state.usesStandardCircleSize
+        isStandardSizeRead = usesStandardCircleSize
 
         reading = scope.launch {
             try {
-                val objects = EditorObjects.of(document, beatmap.path, this)
+                val objects = EditorObjects.of(document, beatmap.path, this, usesStandardCircleSize)
                 ensureActive()
                 withContext(UpdateDispatcher) { state.objects = objects }
             } catch (e: CancellationException) {
@@ -520,10 +625,18 @@ class EditorScene(
             }
 
             item(string.editor_save, FAIcon.FloppyDisk) { save() }
-            if (!editor.document.isMadeByEditor) {
-                item(string.editor_overwrite, FAIcon.FileImport) { confirmOverwrite() }
-            } else {
-                item(string.editor_save_as, FAIcon.Copy) { promptCopy() }
+            // Of one the library has: a new one is only saved.
+            if (isSaved) {
+                if (!editor.document.isMadeByEditor) {
+                    item(string.editor_overwrite, FAIcon.FileImport) { confirmOverwrite() }
+                } else {
+                    item(string.editor_save_as, FAIcon.Copy) { promptCopy() }
+                }
+                item(string.editor_new_difficulty, FAIcon.FileCirclePlus) { confirmUnsaved { createDifficulty() } }
+            }
+            // There's none on the web, whose files are in memory.
+            if (Platform.storage.downloadsDirectory != null) {
+                item(string.editor_export, FAIcon.FileExport) { export() }
             }
             item(string.editor_test, FAIcon.Play) { test() }
             addSeparator()
@@ -533,6 +646,7 @@ class EditorScene(
             addToggle(string.editor_advance, FAIcon.ForwardStep, Settings[OsuSettings.EditorAdvancesAfterPlacing]) {
                 Settings[OsuSettings.EditorAdvancesAfterPlacing] = it
             }
+            addToggle(string.editor_standard_circle_size, FAIcon.CircleDot, state.usesStandardCircleSize) { state.usesStandardCircleSize = it }
             addSeparator()
             item(string.editor_exit, FAIcon.ArrowLeft) { back() }
         })
@@ -545,13 +659,59 @@ class EditorScene(
         state.clock.pause()
         val document = editor.document
         val time = state.clock.time
+        val edited = editedBeatmap()
+        val usesStandardCircleSize = state.usesStandardCircleSize
 
         scope.launch {
-            val tested = document.toTestBeatmap(beatmap.path, time, this)
+            val tested = document.toTestBeatmap(beatmap.path, time, usesStandardCircleSize, this)
 
             withContext(UpdateDispatcher) {
                 if (tested == null) Toasts.show(string.editor_no_objects)
-                else exit { PlayerLoader().start(PlayRequest.editorTest(beatmap, tested)) }
+                else exit { PlayerLoader().start(PlayRequest.editorTest(edited, tested)) }
+            }
+        }
+    }
+
+    /**
+     * Goes on with a new difficulty of the same set, whose name is asked, made from the beatmap as it was last saved.
+     */
+    private fun createDifficulty() {
+        val document = editor.savedDocument ?: return
+
+        promptNewDifficulty(beatmap) { name ->
+            val created = document.asNewDifficulty(name)
+            val info = BeatmapFiles.createDifficulty(created, beatmap)
+
+            exit {
+                isLeaving = true
+                cleanUpFiles()
+                val hasSavedBefore = hasSaved
+                Verktex.replaceScene(EditorScene(info, created, isSaved = false) { onExit(it || hasSavedBefore) })
+            }
+        }
+    }
+
+    /**
+     * Writes the beatmap's set to the downloads folder as a `.osz` file, saving what wasn't first.
+     */
+    private fun export() {
+        if (editor.hasChanges) save { exportSaved() } else exportSaved()
+    }
+
+    private fun exportSaved() {
+        val exported = beatmap
+
+        OsuGame.scope.launch {
+            val file = try {
+                val folder = Platform.storage.downloadsDirectory
+                if (folder != null && OsuGameHost.current.requestStorageAccess()) BeatmapFiles.export(exported, folder) else null
+            } catch (e: IOException) {
+                Logger.e(TAG, "Failed to export ${exported.setDirectory}", e)
+                null
+            }
+
+            withContext(UpdateDispatcher) {
+                Toasts.showLong(if (file != null) string.editor_exported.format(file.toString()) else string.editor_export_failed)
             }
         }
     }
@@ -570,7 +730,7 @@ class EditorScene(
 
     private fun overwrite(onSaved: () -> Unit = {}) {
         val document = editor.document
-        store({ BeatmapFiles.save(document, beatmap) }) {
+        store({ if (isSaved) BeatmapFiles.save(document, beatmap) else BeatmapFiles.saveNew(document, beatmap) }) {
             editor.markSaved(document)
             onSaved()
         }
@@ -586,31 +746,10 @@ class EditorScene(
 
     private fun promptCopy(onSaved: () -> Unit = {}) {
         val name = editor.document[DocumentSection.METADATA, "Version"].orEmpty()
+        // One already renamed keeps its name.
+        val suggested = if (BeatmapFiles.hasDifficulty(beatmap, name)) BeatmapFiles.suggestedName(beatmap, name) else name
 
-        PromptDialog(TextInput()).apply dialog@{
-            title = string.editor_copy_title
-            text = string.editor_copy_message
-            // One already renamed keeps its name.
-            value = if (BeatmapFiles.hasDifficulty(beatmap, name)) BeatmapFiles.suggestedName(beatmap, name) else name
-
-            addButton {
-                text = string.editor_save
-                variant = Button.Variant.Solid
-                onActionUp = action@{
-                    val chosen = this@dialog.value.trim()
-                    if (chosen.isEmpty() || BeatmapFiles.hasDifficulty(beatmap, chosen)) {
-                        Toasts.show(string.editor_name_taken)
-                        return@action
-                    }
-                    this@dialog.hide()
-                    saveCopy(chosen, onSaved)
-                }
-            }
-            addButton {
-                text = string.editor_cancel
-                onActionUp = { this@dialog.hide() }
-            }
-        }.show()
+        promptDifficultyName(string.editor_copy_title, string.editor_copy_message, suggested, string.editor_save, beatmap) { saveCopy(it, onSaved) }
     }
 
     private fun saveCopy(name: String, onSaved: () -> Unit) {
@@ -646,6 +785,7 @@ class EditorScene(
                     Toasts.showLong(string.editor_save_failed)
                 } else {
                     beatmap = saved
+                    isSaved = true
                     BeatmapSelection.beatmap = saved
                     hasSaved = true
                     Toasts.show(string.editor_saved)
@@ -676,7 +816,55 @@ class EditorScene(
         /**
          * Reads the file of [beatmap] and shows the editor on it, telling the player if it can't be read.
          */
-        fun open(beatmap: BeatmapInfo, onExit: (hasSaved: Boolean) -> Unit = {}) {
+        fun open(beatmap: BeatmapInfo, onExit: (hasSaved: Boolean) -> Unit = {}) = read(beatmap) { document ->
+            Verktex.pushScene(EditorScene(beatmap, document, onExit = onExit))
+        }
+
+        /**
+         * Asks the name of a new difficulty of the set of [beatmap], and shows the editor on it. It has the metadata, the
+         * files and the timing of [beatmap].
+         */
+        fun openNewDifficulty(beatmap: BeatmapInfo, onExit: (hasSaved: Boolean) -> Unit = {}) = promptNewDifficulty(beatmap) { name ->
+            read(beatmap) { document ->
+                val created = document.asNewDifficulty(name)
+                Verktex.pushScene(EditorScene(BeatmapFiles.createDifficulty(created, beatmap), created, isSaved = false, onExit))
+            }
+        }
+
+        private fun promptNewDifficulty(beatmap: BeatmapInfo, onChosen: (name: String) -> Unit) =
+            promptDifficultyName(string.editor_new_difficulty, string.editor_new_difficulty_message, "", string.editor_create, beatmap, onChosen)
+
+        // Asks for a name no difficulty of the beatmap's set has.
+        private fun promptDifficultyName(
+            title: CharSequence, message: CharSequence, name: String, action: CharSequence, beatmap: BeatmapInfo, onChosen: (name: String) -> Unit
+        ) {
+            PromptDialog(TextInput()).apply dialog@{
+                this.title = title
+                text = message
+                value = name
+
+                addButton {
+                    text = action
+                    variant = Button.Variant.Solid
+                    onActionUp = action@{
+                        val chosen = this@dialog.value.trim()
+                        if (chosen.isEmpty() || BeatmapFiles.hasDifficulty(beatmap, chosen)) {
+                            Toasts.show(string.editor_name_taken)
+                            return@action
+                        }
+                        this@dialog.hide()
+                        onChosen(chosen)
+                    }
+                }
+                addButton {
+                    text = string.editor_cancel
+                    onActionUp = { this@dialog.hide() }
+                }
+            }.show()
+        }
+
+        // Calls onRead on the update thread, or tells the player that it can't be read.
+        private fun read(beatmap: BeatmapInfo, onRead: (BeatmapDocument) -> Unit) {
             OsuGame.scope.launch {
                 val document = try {
                     BeatmapFiles.load(beatmap)
@@ -690,7 +878,7 @@ class EditorScene(
 
                 withContext(UpdateDispatcher) {
                     if (document == null) Toasts.showLong(string.editor_open_failed)
-                    else Verktex.pushScene(EditorScene(beatmap, document, onExit))
+                    else onRead(document)
                 }
             }
         }

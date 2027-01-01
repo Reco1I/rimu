@@ -5,6 +5,7 @@ import com.osudroid.beatmaps.hitobjects.HitSampleInfo
 import com.osudroid.beatmaps.hitobjects.Slider
 import com.osudroid.beatmaps.hitobjects.Spinner
 import com.osudroid.editor.document.BeatmapDocument
+import com.osudroid.editor.useStandardCircleSize
 import com.osudroid.game.GameplaySliderPath
 import com.osudroid.game.convertSliderPath
 import com.osudroid.game.createSliderRenderPath
@@ -119,14 +120,19 @@ class EditorObjects private constructor(
         val Empty = EditorObjects(null, emptyList(), emptyList(), Color4.White)
 
         /**
-         * The objects of [document], whose file is at [path]. It reads the whole beatmap: it's called in the background.
+         * The objects of [document], whose file is at [path], as large as osu!standard's with [usesStandardCircleSize]. It
+         * reads the whole beatmap: it's called in the background.
          */
-        fun of(document: BeatmapDocument, path: String, scope: CoroutineScope): EditorObjects {
+        fun of(document: BeatmapDocument, path: String, scope: CoroutineScope, usesStandardCircleSize: Boolean = false): EditorObjects {
             if (document.hitObjects.isEmpty()) {
                 return Empty
             }
 
-            val beatmap = document.toBeatmap(path, scope).createDroidPlayableBeatmap(scope = scope)
+            val parsed = document.toBeatmap(path, scope)
+            if (usesStandardCircleSize) {
+                parsed.useStandardCircleSize()
+            }
+            val beatmap = parsed.createDroidPlayableBeatmap(scope = scope)
             val hitObjects = beatmap.hitObjects.objects
             check(hitObjects.size == document.hitObjects.size) { "The game reads ${hitObjects.size} of ${document.hitObjects.size} objects" }
 

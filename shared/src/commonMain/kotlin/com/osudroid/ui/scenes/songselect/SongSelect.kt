@@ -539,6 +539,18 @@ class SongSelect : Scene() {
                 }
             }
 
+            // A room's beatmap is only chosen here.
+            if (OsuGame.multiplayer == null) {
+                addButton {
+                    text = Res.string.editor_new_difficulty
+                    leadingIcon = faSolidIcon(FAIcon.FileCirclePlus)
+                    onActionUp = {
+                        this@dropdown.hide()
+                        createDifficulty(beatmapSetInfo)
+                    }
+                }
+            }
+
             val setId = beatmapSetInfo.beatmaps.firstNotNullOfOrNull { beatmap -> beatmap.setId?.takeIf { it > 0 } }
             val statuses = BeatmapStatusChecker.shared.known(beatmapSetInfo.beatmaps)
 
@@ -575,6 +587,14 @@ class SongSelect : Scene() {
             }
             show()
         }
+    }
+
+    // Shows the editor on a new difficulty of the set, with the files and the timing of its selected one, or its first.
+    private fun createDifficulty(beatmapSetInfo: BeatmapSetInfo) {
+        val beatmaps = beatmapSetInfo.beatmaps
+        val source = beatmaps.find { BeatmapSelection.beatmap?.isSameFile(it) == true } ?: beatmaps.firstOrNull() ?: return
+
+        EditorScene.openNewDifficulty(source) { hasSaved -> if (hasSaved) loadBeatmaps() }
     }
 
     /**

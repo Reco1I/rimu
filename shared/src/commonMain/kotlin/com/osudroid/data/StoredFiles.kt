@@ -151,12 +151,13 @@ abstract class IStoredFilesDAO {
     }
 
     /**
-     * Adds a beatmap to a set, or replaces the one of the same [file]: [set] has the hash of its contents with it.
+     * Adds a beatmap to a set, or replaces the one of the same file, with [files], its own and those added with it: [set]
+     * has the hash of its contents with them.
      */
     @Transaction
-    open suspend fun putBeatmap(set: StoredBeatmapSet, file: BeatmapSetFile, beatmap: BeatmapInfo) {
+    open suspend fun putBeatmap(set: StoredBeatmapSet, files: List<BeatmapSetFile>, beatmap: BeatmapInfo) {
         insertBeatmapSet(set)
-        insertBeatmapSetFiles(listOf(file))
+        insertBeatmapSetFiles(files)
         insertBeatmaps(listOf(beatmap))
     }
 
@@ -169,6 +170,15 @@ abstract class IStoredFilesDAO {
         set?.let { insertBeatmapSet(it) }
         file?.let { deleteBeatmapSetFile(it.setDirectory, it.filenameLower) }
         deleteBeatmapRow(beatmap.setDirectory, beatmap.filename)
+    }
+
+    /**
+     * Takes [files] out of a set, whose hash in [set] is of its contents without them.
+     */
+    @Transaction
+    open suspend fun deleteFiles(set: StoredBeatmapSet, files: List<BeatmapSetFile>) {
+        insertBeatmapSet(set)
+        files.forEach { deleteBeatmapSetFile(it.setDirectory, it.filenameLower) }
     }
 
     /**

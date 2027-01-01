@@ -60,12 +60,59 @@ data class BeatmapDocument(
             return copy(sections = sections.toMutableList().also { it[index] = it[index].with(key, value) })
         }
 
-        // Before the first section the game reads objects or timing from, as those depend on the others.
-        val end = sections.indexOfFirst { it.name == DocumentSection.TIMING_POINTS || it.name == DocumentSection.HIT_OBJECTS }
-        return copy(sections = sections.toMutableList().also {
-            it.add(end, DocumentSection(section, listOf("")).with(key, value))
-        })
+        return withNewSection(DocumentSection(section, listOf("")).with(key, value))
     }
+
+    // Before the first section the game reads objects or timing from, as those depend on the others.
+    private fun withNewSection(section: DocumentSection): BeatmapDocument {
+        val end = sections.indexOfFirst { it.name == DocumentSection.TIMING_POINTS || it.name == DocumentSection.HIT_OBJECTS }
+        return copy(sections = sections.toMutableList().also { it.add(end, section) })
+    }
+
+    /**
+     * The name of the audio file, empty for none.
+     */
+    val audioFilename: String
+        get() = this[DocumentSection.GENERAL, "AudioFilename"].orEmpty()
+
+    fun withAudio(filename: String) = with(DocumentSection.GENERAL, "AudioFilename", filename)
+
+    /**
+     * The name of the background's file, `null` for none.
+     */
+    val backgroundFilename: String?
+        get() = sections.firstOrNull { it.name == DocumentSection.EVENTS }?.lines?.lastOrNull(::isBackground)
+            ?.split(',')?.getOrNull(2)?.trim()?.trim('"')?.ifEmpty { null }
+
+    /**
+     * This document with the file [filename] as its background, which keeps the position the one it replaces had.
+     */
+    fun withBackground(filename: String): BeatmapDocument {
+        if (backgroundFilename == filename) {
+            return this
+        }
+
+        val index = sections.indexOfFirst { it.name == DocumentSection.EVENTS }
+        if (index < 0) {
+            return withNewSection(DocumentSection(DocumentSection.EVENTS, listOf("0,0,\"$filename\",0,0", "")))
+        }
+
+        val lines = sections[index].lines.toMutableList()
+        // The last one is the one the game shows.
+        val replaced = lines.indexOfLast(::isBackground)
+        if (replaced >= 0) {
+            val fields = lines[replaced].split(',').toMutableList()
+            if (fields.size > 2) fields[2] = "\"$filename\"" else fields += "\"$filename\""
+            lines[replaced] = fields.joinToString(",")
+        } else {
+            // Under osu!'s own comment for it, otherwise first.
+            lines.add(lines.indexOfFirst { it.startsWith("//Background") } + 1, "0,0,\"$filename\",0,0")
+        }
+        return copy(sections = sections.toMutableList().also { it[index] = it[index].copy(lines = lines) })
+    }
+
+    // As the game reads it, see BeatmapEventsParser.
+    private fun isBackground(line: String) = line.startsWith("0,0")
 
     fun hitObject(id: Int): EditorHitObject? = objectsById[id]
 
@@ -185,6 +232,19 @@ data class BeatmapDocument(
         .with(DocumentSection.EDITOR, MADE_BY_EDITOR_KEY, "1")
 
     /**
+     * A difficulty to start from nothing in the set of this one, [name]: with its metadata, its settings, its files and its
+     * timing, without hit objects, breaks nor slider velocities.
+     */
+    fun asNewDifficulty(name: String): BeatmapDocument = copy(
+        sections = sections.map { section ->
+            if (section.name != DocumentSection.EVENTS) section
+            else section.copy(lines = section.lines.filterNot { it.startsWith("2,") || it.startsWith("Break,") })
+        },
+        timingPoints = timingPoints.filter { it.isTimingChange },
+        hitObjects = emptyList()
+    ).asCopy(name)
+
+    /**
      * The text of the file.
      */
     fun encode(): String {
@@ -242,6 +302,8 @@ data class BeatmapDocument(
     companion object {
         private const val DEFAULT_BEAT_LENGTH = 1000.0
 
+        private const val DEFAULT_BPM = 120
+
         // Not one of osu!'s, which ignores it and leaves it out as it saves the beatmap.
         private const val MADE_BY_EDITOR_KEY = "RimuEditor"
 
@@ -254,6 +316,66 @@ data class BeatmapDocument(
 
         // As Beatmap.getOffsetTime.
         private fun timeOffsetOf(formatVersion: Int) = if (formatVersion < 5) 24 else 0
+
+        /**
+         * A beatmap to start from nothing, whose timing is that of [DEFAULT_BPM] until it's set.
+         */
+        fun create(title: String, artist: String, creator: String, version: String, audioFilename: String): BeatmapDocument = decode(
+            """
+            osu file format v14
+
+            [General]
+            AudioFilename:
+            AudioLeadIn: 0
+            PreviewTime: -1
+            Countdown: 0
+            SampleSet: Soft
+            StackLeniency: 0.7
+            Mode: 0
+            LetterboxInBreaks: 0
+            WidescreenStoryboard: 1
+
+            [Editor]
+            $MADE_BY_EDITOR_KEY: 1
+
+            [Metadata]
+            Title:
+            TitleUnicode:
+            Artist:
+            ArtistUnicode:
+            Creator:
+            Version:
+            Source:
+            Tags:
+            BeatmapID:0
+            BeatmapSetID:-1
+
+            [Difficulty]
+            HPDrainRate:5
+            CircleSize:4
+            OverallDifficulty:5
+            ApproachRate:5
+            SliderMultiplier:1.4
+            SliderTickRate:1
+
+            [Events]
+            //Background and Video events
+            //Break Periods
+
+            [TimingPoints]
+            0,${60000 / DEFAULT_BPM},4,2,0,100,1,0
+
+            [HitObjects]
+
+            """.trimIndent()
+        )
+            .withAudio(audioFilename)
+            .with(DocumentSection.METADATA, "Title", title)
+            .with(DocumentSection.METADATA, "TitleUnicode", title)
+            .with(DocumentSection.METADATA, "Artist", artist)
+            .with(DocumentSection.METADATA, "ArtistUnicode", artist)
+            .with(DocumentSection.METADATA, "Creator", creator)
+            .with(DocumentSection.METADATA, "Version", version)
 
         /**
          * Reads the text of a `.osu` file.

@@ -75,6 +75,7 @@ import com.osudroid.ui.scenes.editor.EditorScene
 import com.osudroid.ui.scenes.editor.EditorPropertiesPanel
 import com.osudroid.ui.scenes.editor.EditorTimeline
 import com.osudroid.ui.scenes.editor.EditorToolPanel
+import com.osudroid.ui.scenes.editor.NewBeatmapScene
 import com.reco1l.verktex.ui.Button
 import com.osudroid.library.LibraryManager
 import com.osudroid.mods.Mod
@@ -92,6 +93,7 @@ import com.reco1l.verktex.data.Vec2
 import com.reco1l.verktex.input.KeyboardEvent
 import com.reco1l.verktex.testing.findComponent
 import com.osudroid.editor.document.HitSounds
+import com.reco1l.verktex.ui.form.FormFilePicker
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.IconButton
 import com.reco1l.verktex.ui.container.RecyclerContainer
@@ -100,8 +102,11 @@ import com.reco1l.verktex.ui.container.ScrollableContainer
 import com.reco1l.verktex.ui.control.SeekBar
 import com.reco1l.verktex.ui.control.TextInput
 import com.reco1l.verktex.ui.TextButton
+import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
+import okio.Path.Companion.toPath
 import com.reco1l.verktex.ui.dialog.ConfirmDialog
+import com.reco1l.verktex.ui.dialog.PromptDialog
 import kotlin.time.Clock
 
 /**
@@ -686,6 +691,93 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 expect("it's still there while it's animated") { exits == 0 }
                 input.wait(1f)
                 expect("it left once") { exits == 1 }
+            }
+        }
+
+        test("New beatmap") {
+            useGameContext()
+            allowsNavigation = true
+
+            val source = LibraryManager.getLibrary().first().beatmaps.first()
+            BeatmapSelection.beatmap = source
+            scene(MainScene())
+
+            // A copy, as the picker gives it: it's deleted once it isn't used.
+            fun picked(path: String, name: String): okio.Path {
+                val folder = Platform.storage.cacheDirectory / "picked" / "ui-test"
+                Platform.fileSystem.createDirectories(folder)
+                return (folder / name).also { Platform.fileSystem.copy(path.toPath(), it) }
+            }
+            fun form() = Verktex.scene as? NewBeatmapScene
+            fun editor() = Verktex.scene as? EditorScene
+            fun expect(what: String, isMet: () -> Boolean) = input.waitUntil { true.also { log(if (isMet()) "OK: $what" else "Input failed: $what") } }
+
+            step("Press Create") { input.click { findComponent<MenuButton>(Verktex.scene) { "Create" in it.text.toString() } } }
+            step("Create it without a song") {
+                input.waitUntil { form() != null }
+                input.wait(1f)
+                clickButton(Res.string.editor_create.toString()) { form() }
+                expect("it's still asked for") { form() != null }
+            }
+            step("Pick the files") {
+                input.waitUntil {
+                    form()?.audioForm?.control?.setFile(picked(source.audioPath, "Artist - Title.mp3"))
+                    form()?.backgroundForm?.control?.setFile(picked(source.backgroundPath!!, "background.png"))
+                    form() != null
+                }
+            }
+            step("Create it") {
+                clickButton(Res.string.editor_create.toString()) { form() }
+                input.waitUntil { editor() != null }
+                input.wait(1f)
+                expect("it has the song and its title") {
+                    val document = editor()?.state?.editor?.document
+                    document?.audioFilename == "Artist - Title.mp3" && document[DocumentSection.METADATA, "Title"] == "Title"
+                }
+                expect("it isn't in the library") { LibraryManager.getLibrary().none { it.directory == "Artist - Title" } }
+            }
+            step("Show its details") {
+                clickButton(Res.string.editor_tab_beatmap.toString()) { editor() }
+                input.wait(0.5f)
+            }
+            step("Replace the background, and undo it") {
+                input.waitUntil {
+                    findComponents<FormFilePicker>(editor()!!).last().control.setFile(picked(source.backgroundPath!!, "background.png"))
+                    true
+                }
+                expect("the new one is used") { editor()?.state?.editor?.document?.backgroundFilename == "background 2.png" }
+                input.waitUntil { editor()?.state?.editor?.undo(); true }
+                expect("the first one is back") { editor()?.state?.editor?.document?.backgroundFilename == "background.png" }
+            }
+        }
+
+        test("New difficulty") {
+            useGameContext()
+            allowsNavigation = true
+            val songSelect = scene(SongSelect().apply { loadBeatmaps() })
+            var beatmaps = emptyList<BeatmapInfo>()
+
+            step("Open the menu of a set") {
+                val panel = findComponent<BeatmapSetPanel>(songSelect) ?: return@step log("Input failed: no set is shown")
+                beatmaps = panel.boundData?.beatmapSetInfo?.beatmaps.orEmpty()
+                input.longPress(panel.button)
+                input.wait(0.5f)
+            }
+            step("Choose a new difficulty") {
+                clickButton(Res.string.editor_new_difficulty.toString()) { Verktex.overlayHost ?: songSelect }
+                input.wait(1f)
+                input.click { findOverlay<PromptDialog<*>>()?.input }
+                input.type("Mine")
+                clickButton(Res.string.editor_create.toString()) { findOverlay<PromptDialog<*>>() }
+                input.waitUntil { Verktex.scene is EditorScene }
+                input.wait(1f)
+                input.waitUntil {
+                    val document = (Verktex.scene as EditorScene).state.editor.document
+                    val isRight = document[DocumentSection.METADATA, "Version"] == "Mine" && document.hitObjects.isEmpty() &&
+                        document.audioFilename == beatmaps.firstOrNull()?.let { BeatmapFiles.load(it).audioFilename }
+                    log(if (isRight) "OK: it's empty, with the set's song" else "Input failed: it isn't the set's new difficulty")
+                    true
+                }
             }
         }
 

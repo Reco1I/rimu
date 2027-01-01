@@ -106,6 +106,11 @@ object ImportFilter {
         return normalized.mapKeys { (path, _) -> path.removePrefix("$folder/") }
     }
 
+    /**
+     * The files the `.osu` file of [text] names, normalized: its audio, its samples and those of its events.
+     */
+    fun filesOfBeatmap(text: String): Set<String> = referencedFiles(text).toSet() + StoryboardFiles.scan(listOf(text)).paths
+
     // The files an .osu file names outside of its events: its audio and the files of hit objects' samples.
     private fun referencedFiles(text: String): List<String> {
         val files = ArrayList<String>()

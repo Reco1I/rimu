@@ -6,8 +6,10 @@ import com.reco1l.verktex.bindables.Bindable
 /**
  * A beatmap being edited: its [document], what's selected of it, and its history. Everything that shows the beatmap
  * follows its bindables. It's used from the update thread alone.
+ *
+ * @param isSaved Whether [document] is saved, false for a beatmap that's new.
  */
-class BeatmapEditor(document: BeatmapDocument) {
+class BeatmapEditor(document: BeatmapDocument, isSaved: Boolean = true) {
 
     private class State(val document: BeatmapDocument, val selection: Set<Int>, val timingPoint: Int?)
 
@@ -20,7 +22,11 @@ class BeatmapEditor(document: BeatmapDocument) {
     // The state before the changes of the gesture under way, which are one in the history.
     private var gestureStart: State? = null
 
-    private var savedDocument = document
+    /**
+     * The beatmap as it was last saved, `null` if it never was.
+     */
+    var savedDocument: BeatmapDocument? = document.takeIf { isSaved }
+        private set
 
     /**
      * The beatmap as it is now, to follow its changes. It's changed with [edit].
@@ -49,7 +55,7 @@ class BeatmapEditor(document: BeatmapDocument) {
      * Whether the beatmap has changes that weren't saved, see [markSaved].
      */
     val hasChanges: Boolean
-        get() = document !== savedDocument && document.encode() != savedDocument.encode()
+        get() = document !== savedDocument && document.encode() != savedDocument?.encode()
 
     val canUndo: Boolean
         get() = undoStack.isNotEmpty() && gestureStart == null

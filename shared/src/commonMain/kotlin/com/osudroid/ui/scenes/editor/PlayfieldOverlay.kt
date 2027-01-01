@@ -180,7 +180,7 @@ class PlayfieldOverlay(
         isPlacing || it.x in 0f..Playfield.WIDTH && it.y in 0f..Playfield.HEIGHT
     }?.let { state.grid.snap(it) }
 
-    private fun placementRadius() = state.objects.objects.firstOrNull()?.radius ?: DEFAULT_RADIUS
+    private fun placementRadius() = state.objects.objects.firstOrNull()?.radius ?: state.placementRadius
 
     private fun drawSelected(renderer: Renderer, item: EditorObject, line: Float) {
         val hitObject = state.editor.document.hitObject(item.id) ?: return
@@ -273,7 +273,6 @@ class PlayfieldOverlay(
         const val ANCHOR_PRESS_RADIUS = 16f
         const val MIN_MIDPOINT_DISTANCE = 44f
 
-        const val DEFAULT_RADIUS = 32f
         const val SPINNER_RADIUS = 80f
 
         val CORNER_COLOR = Color4(1f, 0.35f, 0.35f)

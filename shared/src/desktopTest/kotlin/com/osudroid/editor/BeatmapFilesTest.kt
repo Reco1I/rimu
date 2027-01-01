@@ -161,4 +161,129 @@ class BeatmapFilesTest {
         assertEquals(document.hitObjects.size, document.toTestBeatmap("a.osu", 1e9)!!.hitObjects.objects.size)
         assertEquals(null, document.copy(hitObjects = emptyList()).toTestBeatmap("a.osu", 0.0))
     }
+
+    // A file as the picker gives it, in the cache.
+    private fun picked(name: String, contents: String) =
+        File(File(folder, "picked").apply { mkdirs() }, name).apply { writeText(contents) }.toOkioPath()
+
+    private fun setFiles(directory: String) = LibraryFiles.beatmapSetFiles(directory).keys
+
+    @Test
+    fun `A new beatmap is stored with its set and its files as it's saved`() = runBlocking {
+        val created = BeatmapDocument.create("Title?", "Artist", "Me", "Normal", "")
+        val unsaved = BeatmapFiles.createBeatmap(created)
+        val audio = picked("so,ng.mp3", "audio")
+        val document = created
+            .withAudio(BeatmapFiles.addDraft(unsaved.setDirectory, audio))
+            .withBackground(BeatmapFiles.addDraft(unsaved.setDirectory, picked("bg.jpg", "background")))
+
+        assertEquals("Artist - Title", unsaved.setDirectory)
+        assertEquals("song.mp3", document.audioFilename)
+        assertTrue(LibraryManager.getLibrary().isEmpty())
+        // What's edited finds them before it's saved.
+        assertEquals("audio", File(unsaved.copy(audioFilename = document.audioFilename).audioPath).readText())
+
+        // Without any object yet.
+        val saved = BeatmapFiles.saveNew(document, unsaved)
+        BeatmapFiles.discardDrafts(unsaved.setDirectory)
+
+        assertEquals("Artist - Title (Me) [Normal].osu", saved.filename)
+        assertEquals(listOf(saved), beatmaps())
+        assertEquals("audio", File(saved.audioPath).readText())
+        assertEquals("background", File(saved.backgroundPath!!).readText())
+        assertEquals(120f, saved.mostCommonBPM)
+        assertFalse(audio.toFile().exists())
+        assertTrue(BeatmapFiles.load(saved).isMadeByEditor)
+
+        LibraryManager.loadFromDatabase()
+        LibraryFiles.load()
+        assertEquals(listOf(saved), beatmaps())
+
+        // Another one of the same name is another set.
+        assertEquals("Artist - Title 2", BeatmapFiles.createBeatmap(created).setDirectory)
+    }
+
+    @Test
+    fun `A new difficulty keeps the files and the timing of the one it's made from`() = runBlocking {
+        val original = import()
+        val source = BeatmapFiles.load(original)
+        val document = source.asNewDifficulty("Hard")
+
+        assertTrue(document.hitObjects.isEmpty())
+        assertEquals(source.timingPoints.filter { it.isTimingChange }, document.timingPoints)
+        assertEquals(source.audioFilename, document.audioFilename)
+        assertEquals(source.backgroundFilename, document.backgroundFilename)
+
+        val unsaved = BeatmapFiles.createDifficulty(document, original)
+        assertEquals(1, beatmaps().size)
+
+        val saved = BeatmapFiles.saveNew(document.addHitObject(1000.0, Vec2.Zero, EditorHitObject.Circle), unsaved)
+        assertEquals(setOf(original, saved), beatmaps().toSet())
+        assertEquals("Hard", saved.version)
+        assertEquals(1, saved.totalHitObjectCount)
+    }
+
+    @Test
+    fun `A file replaced leaves the set once no difficulty uses it`() = runBlocking {
+        val original = import()
+        val copy = BeatmapFiles.saveCopy(BeatmapFiles.load(original).asCopy("Mine"), original)
+
+        // Of the name the set's has.
+        suspend fun replace(beatmap: BeatmapInfo, name: String): BeatmapInfo {
+            val document = BeatmapFiles.load(beatmap)
+            val saved = BeatmapFiles.save(document.withBackground(BeatmapFiles.addDraft("set", picked(name, "mine"))), beatmap)
+            BeatmapFiles.discardDrafts("set")
+            StoreImporter.removeUnusedFiles("set", listOf(document.backgroundFilename!!))
+            return saved
+        }
+
+        val changed = replace(copy, "katamari2.jpg")
+        assertEquals("katamari2 2.jpg", changed.backgroundFilename)
+        assertEquals("mine", File(changed.backgroundPath!!).readText())
+        assertEquals("background", File(original.backgroundPath!!).readText())
+
+        // An update of the set keeps it, as the difficulty that uses it.
+        import(background = "updated")
+        assertEquals("mine", File(changed.backgroundPath!!).readText())
+
+        val last = replace(LibraryManager.findBeatmap("set", "normal.osu")!!, "other.png")
+        assertEquals("mine", File(last.backgroundPath!!).readText())
+        assertFalse("katamari2.jpg" in setFiles("set"))
+        assertTrue("katamari2 2.jpg" in setFiles("set"))
+
+        // The database too.
+        LibraryFiles.load()
+        assertFalse("katamari2.jpg" in setFiles("set"))
+    }
+
+    @Test
+    fun `An exported set is imported as it was`() = runBlocking {
+        val original = import()
+        val copy = BeatmapFiles.saveCopy(BeatmapFiles.load(original).asCopy("Mine"), original)
+        val downloads = File(folder, "downloads").toOkioPath()
+
+        val archive = BeatmapFiles.export(copy, downloads)
+        assertTrue(archive.name.endsWith(".osz"))
+        // The one there isn't written over.
+        assertNotEquals(archive, BeatmapFiles.export(copy, downloads))
+
+        LibraryManager.deleteBeatmapSet(LibraryManager.getLibrary().single())
+        StoreImporter.importBeatmapSet(ImportSource.zip(archive), "imported")
+
+        assertEquals(setOf("normal.osu", copy.filename), beatmaps().map { it.filename }.toSet())
+        assertEquals("audio", File(beatmaps().first().audioPath).readText())
+        assertEquals("background", File(beatmaps().first().backgroundPath!!).readText())
+    }
+
+    @Test
+    fun `A test can have objects as large as osu!standard's`() {
+        val document = BeatmapDocument.decode(osu)
+        fun scale(usesStandard: Boolean) = document.toTestBeatmap("a.osu", 0.0, usesStandard)!!
+            .createDroidPlayableBeatmap().hitObjects.objects.first().gameplayScale
+
+        val standard = document.toBeatmap("a.osu").createStandardPlayableBeatmap().hitObjects.objects.first().gameplayScale
+
+        assertEquals(standard, scale(true), 1e-4f)
+        assertTrue(scale(false) > standard)
+    }
 }

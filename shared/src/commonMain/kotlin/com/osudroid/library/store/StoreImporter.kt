@@ -29,6 +29,7 @@ import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 import com.reco1l.verktex.io.openZipArchive
+import com.reco1l.verktex.io.writeZipArchive
 import kotlin.time.Clock
 
 /**
@@ -154,12 +155,16 @@ object StoreImporter {
         return recordMutex.withLock {
             table.findBeatmapSetByContent(contentHash)?.let { return@withLock it }
 
-            // The difficulties the player made in the set replaced aren't in what's imported: they stay.
-            val kept = editedBeatmaps(directory).filter { edited -> files.none { it.filenameLower == edited.filenameLower } }
+            // The difficulties the player made in the set replaced aren't in what's imported: they stay, with the files
+            // they name, which may not be in it either.
+            val imported = files.mapTo(HashSet()) { it.filenameLower }
+            val previousFiles = table.getBeatmapSetFiles(directory).filter { it.filenameLower !in imported }
+            val kept = previousFiles.filter { isMadeByEditor(it) }
             val keptBeatmaps = kept.mapNotNull { file ->
                 LibraryManager.findBeatmap(directory, file.filename) ?: parseBeatmap(store.pathOf(file.hash).toString(), directory, file.filename, dateImported)
             }
-            val allFiles = files + kept
+            val named = kept.mapNotNull { readText(it) }.flatMapTo(HashSet()) { ImportFilter.filesOfBeatmap(it) }
+            val allFiles = files + kept + previousFiles.filter { it.filenameLower in named && it !in kept }
             val allBeatmaps = beatmaps + keptBeatmaps
 
             table.putBeatmapSet(StoredBeatmapSet(directory, contentHash(allFiles), dateImported), allFiles, allBeatmaps)
@@ -174,10 +179,18 @@ object StoreImporter {
      * Writes the beatmap file [filename] of the beatmap set [directory], one it has or a new one, with [contents],
      * and updates the library with it, as the editor saves it. Its difficulty is calculated too.
      *
+     * @param addedFiles The files to add to the set with it, their paths by their names.
+     * @param createsSet Whether the set is made if the library doesn't have it.
      * @return The beatmap as the library has it.
      * @throws IOException If it can't be stored, or it isn't a beatmap that can be played.
      */
-    suspend fun saveBeatmap(directory: String, filename: String, contents: ByteString): BeatmapInfo {
+    suspend fun saveBeatmap(
+        directory: String,
+        filename: String,
+        contents: ByteString,
+        addedFiles: Map<String, Path> = emptyMap(),
+        createsSet: Boolean = false
+    ): BeatmapInfo {
         val store = LibraryFiles.store
         val table = DatabaseManager.storedFilesTable
 
@@ -188,12 +201,16 @@ object StoreImporter {
             parseBeatmap(store.pathOf(hash).toString(), directory, filename, now, difficultyScope = this)
         } ?: throw IOException("$filename can't be played")
 
-        return recordMutex.withLock {
-            val set = table.getBeatmapSet(directory) ?: throw IOException("The library doesn't have the beatmap set $directory")
-            val file = BeatmapSetFile(directory, filename, StoryboardFiles.normalize(filename), hash)
-            val files = table.getBeatmapSetFiles(directory).filter { it.filenameLower != file.filenameLower } + file
+        val saved = (addedFiles.mapValues { (_, path) -> store.add(Platform.fileSystem.source(path)).hash } + (filename to hash))
+            .map { (name, hash) -> BeatmapSetFile(directory, name, StoryboardFiles.normalize(name), hash) }
 
-            table.putBeatmap(set.copy(contentHash = contentHash(files)), file, beatmap)
+        return recordMutex.withLock {
+            val set = table.getBeatmapSet(directory)
+                ?: StoredBeatmapSet(directory, contentHash = "", dateImported = now).takeIf { createsSet }
+                ?: throw IOException("The library doesn't have the beatmap set $directory")
+            val files = table.getBeatmapSetFiles(directory).filter { file -> saved.none { it.filenameLower == file.filenameLower } } + saved
+
+            table.putBeatmap(set.copy(contentHash = contentHash(files)), saved, beatmap)
             LibraryFiles.setBeatmapSetFiles(directory, files)
 
             val current = LibraryManager.getLibrary().find { it.directory == directory }
@@ -233,16 +250,58 @@ object StoreImporter {
         true
     }
 
-    // The .osu files of a set that the game's editor made, see BeatmapDocument.isMadeByEditor.
-    private suspend fun editedBeatmaps(directory: String): List<BeatmapSetFile> =
-        DatabaseManager.storedFilesTable.getBeatmapSetFiles(directory).filter { file ->
-            file.filenameLower.endsWith(".osu") && try {
-                BeatmapDocument.isMadeByEditor(Platform.fileSystem.read(LibraryFiles.store.pathOf(file.hash)) { readUtf8() })
-            } catch (e: IOException) {
-                Logger.e(TAG, "Failed to read $directory/${file.filename}", e)
-                false
-            }
+    /**
+     * Takes the files [names] out of the beatmap set [directory], those none of its beatmaps uses anymore, as the editor
+     * replaced them. They stay in the store until it's cleaned up.
+     */
+    suspend fun removeUnusedFiles(directory: String, names: Collection<String>) = recordMutex.withLock {
+        val table = DatabaseManager.storedFilesTable
+        val set = table.getBeatmapSet(directory) ?: return@withLock
+
+        val candidates = names.mapTo(HashSet()) { StoryboardFiles.normalize(it) }
+        val files = table.getBeatmapSetFiles(directory)
+        val used = usedFiles(files).toSet()
+        val (removed, kept) = files.partition { it.filenameLower in candidates && it !in used }
+
+        if (removed.isNotEmpty()) {
+            table.deleteFiles(set.copy(contentHash = contentHash(kept)), removed)
+            LibraryFiles.setBeatmapSetFiles(directory, kept)
         }
+    }
+
+    /**
+     * Writes the beatmap set [directory] to [archive] as a `.osz` file, with every beatmap of it and the files they use.
+     *
+     * @throws IOException If the library doesn't have the set, or the archive can't be written.
+     */
+    suspend fun exportBeatmapSet(directory: String, archive: Path) {
+        val files = usedFiles(DatabaseManager.storedFilesTable.getBeatmapSetFiles(directory))
+        if (files.isEmpty()) {
+            throw IOException("The library doesn't have the beatmap set $directory")
+        }
+        Platform.fileSystem.writeZipArchive(archive, files.associate { it.filename.replace('\\', '/') to LibraryFiles.store.pathOf(it.hash) })
+    }
+
+    // Those of a beatmap set's files that importing it would keep: one the editor replaced may still be there.
+    private fun usedFiles(files: List<BeatmapSetFile>): List<BeatmapSetFile> {
+        val byName = files.associateBy { it.filename }
+        val used = ImportFilter.beatmapSetFiles(byName.keys) { name ->
+            // Without one of its beatmaps, what that one uses would look unused.
+            Platform.fileSystem.read(LibraryFiles.store.pathOf(byName.getValue(name).hash)) { readUtf8() }
+        }
+        return files.filter { it.filename in used }
+    }
+
+    // Whether a file of a set is a beatmap that the game's editor made, see BeatmapDocument.isMadeByEditor.
+    private fun isMadeByEditor(file: BeatmapSetFile) =
+        file.filenameLower.endsWith(".osu") && readText(file)?.let { BeatmapDocument.isMadeByEditor(it) } == true
+
+    private fun readText(file: BeatmapSetFile): String? = try {
+        Platform.fileSystem.read(LibraryFiles.store.pathOf(file.hash)) { readUtf8() }
+    } catch (e: IOException) {
+        Logger.e(TAG, "Failed to read ${file.setDirectory}/${file.filename}", e)
+        null
+    }
 
     private fun contentHash(files: List<BeatmapSetFile>) = contentHash(files.associate { it.filenameLower to it.hash })
 

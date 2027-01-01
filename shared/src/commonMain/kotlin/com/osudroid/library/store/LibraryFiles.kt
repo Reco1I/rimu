@@ -47,6 +47,9 @@ object LibraryFiles {
     // Each set's files by their name in lowercase, with their hash.
     private val setFiles = HashMap<String, Map<String, String>>()
 
+    // The files the editor's beatmaps use that weren't saved in their sets yet, each set's paths by their name in lowercase.
+    private val draftFiles = HashMap<String, Map<String, String>>()
+
     // The files of the skins loaded, by name, the same way.
     private val skinFiles = HashMap<String, Map<String, String>>()
 
@@ -84,13 +87,34 @@ object LibraryFiles {
             return null
         }
 
-        if (directory.toPath().isAbsolute) {
-            return "${directory.trimEnd('/')}/$filename"
-        }
+        val name = normalize(filename)
+        val (hash, draft) = synchronized(lock) { setFiles[directory]?.get(name) to draftFiles[directory]?.get(name) }
 
-        val hash = synchronized(lock) { setFiles[directory]?.get(normalize(filename)) } ?: return null
-        return store.pathOf(hash).toString()
+        return when {
+            hash != null -> store.pathOf(hash).toString()
+            draft != null -> draft
+            directory.toPath().isAbsolute -> "${directory.trimEnd('/')}/$filename"
+            else -> null
+        }
     }
+
+    /**
+     * Has the beatmap set [directory], which may not be in the library yet, find its file [filename] at [path], until it's
+     * saved in the set or the drafts are [removed][removeDraftFiles]: what's being edited is shown and played with it.
+     */
+    fun addDraftFile(directory: String, filename: String, path: String) = synchronized(lock) {
+        draftFiles[directory] = draftFiles[directory].orEmpty() + (normalize(filename) to path)
+    }
+
+    /**
+     * Forgets the files added with [addDraftFile] to the beatmap set [directory], returning their paths.
+     */
+    fun removeDraftFiles(directory: String): Collection<String> = synchronized(lock) { draftFiles.remove(directory) }?.values.orEmpty()
+
+    /**
+     * The path of the draft [filename] of the beatmap set [directory], `null` if it has no such draft.
+     */
+    fun draftFile(directory: String, filename: String): String? = synchronized(lock) { draftFiles[directory]?.get(normalize(filename)) }
 
     /**
      * The files of the beatmap set [directory], their names (as the set has them) by their path.

@@ -131,6 +131,8 @@ object OsuSettings {
     // Whether the time goes to the next snap once an object is placed.
     @JvmField val EditorAdvancesAfterPlacing = key("editorAdvancesAfterPlacing", true)
     @JvmField val EditorPlaysHitSounds = key("editorPlaysHitSounds", true)
+    // Whether objects are as large as osu!standard's in the editor and its tests, rather than as in gameplay.
+    @JvmField val EditorUsesStandardCircleSize = key("editorUsesStandardCircleSize", false)
 
     //endregion
 

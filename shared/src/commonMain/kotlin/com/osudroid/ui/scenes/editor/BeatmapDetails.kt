@@ -1,8 +1,10 @@
 package com.osudroid.ui.scenes.editor
 
+import com.osudroid.editor.document.BeatmapDocument
 import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.formatNumber
 import com.osudroid.resources.Res.string
+import com.reco1l.verktex.FileFilter
 import com.reco1l.verktex.data.Anchor
 import com.reco1l.verktex.data.Padding
 import com.reco1l.verktex.data.dip
@@ -11,16 +13,31 @@ import com.reco1l.verktex.localization.formatString
 import com.reco1l.verktex.ui.Button
 import com.reco1l.verktex.ui.container.LinearContainer
 import com.reco1l.verktex.ui.container.linearContainer
+import com.reco1l.verktex.ui.form.FormFilePicker
 import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.text.text
 import com.reco1l.verktex.ui.textButton
 import com.reco1l.verktex.ui.themed
 import kotlin.math.roundToInt
+import okio.Path
 
 /**
- * The metadata of the beatmap edited and, beside it as phones are wide, its difficulty settings and its preview time.
+ * The audio files a beatmap can have.
  */
-class BeatmapDetails(state: EditorState) : EditorForm(state) {
+internal val AUDIO_FILES = FileFilter(extensions = listOf("mp3", "ogg", "wav"))
+
+/**
+ * The images a beatmap can have as its background.
+ */
+internal val IMAGE_FILES = FileFilter(extensions = listOf("jpg", "jpeg", "png"))
+
+/**
+ * The metadata of the beatmap edited and, beside it as phones are wide, its files, its difficulty settings and its preview
+ * time.
+ *
+ * @param addFile Adds a file picked to the beatmap's set, returning its name there.
+ */
+class BeatmapDetails(state: EditorState, private val addFile: (Path) -> String) : EditorForm(state) {
 
     init {
         width = fill()
@@ -43,6 +60,9 @@ class BeatmapDetails(state: EditorState) : EditorForm(state) {
                 metadata("Tags", string.editor_tags)
             }
             column {
+                title(string.editor_files)
+                file(string.editor_audio, AUDIO_FILES, { editor.document.audioFilename }) { withAudio(it) }
+                file(string.editor_background, IMAGE_FILES, { editor.document.backgroundFilename.orEmpty() }) { withBackground(it) }
                 title(string.editor_difficulty)
                 difficulty("CircleSize", string.editor_circle_size, 5f, 0f, 10f, 0.1f)
                 // A beatmap without it takes the overall difficulty's.
@@ -63,6 +83,21 @@ class BeatmapDetails(state: EditorState) : EditorForm(state) {
             spacing = themed { gap.md }
         }
         controls()
+    }
+
+    // The file picked replaces the one the beatmap has, which can be undone as any change.
+    private fun file(name: CharSequence, files: FileFilter, value: () -> String, change: BeatmapDocument.(String) -> BeatmapDocument) {
+        val form = FormFilePicker().apply {
+            filter = files
+            placeholder = string.editor_choose_file
+            onFilePicked = { file ->
+                endChange()
+                val added = addFile(file)
+                editor.edit { change(added) }
+            }
+        }
+        // Its value is the document's, which the file picked may have another name in.
+        add(form, name, value) {}
     }
 
     private fun difficulty(key: String) = editor.document[DocumentSection.DIFFICULTY, key]?.toFloatOrNull()

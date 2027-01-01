@@ -301,6 +301,19 @@
 
     <!-- The beatmap editor -->
     <string name="editor_edit_beatmap">Edit beatmap</string>
+    <string name="editor_new_beatmap">New beatmap</string>
+    <string name="editor_new_beatmap_incomplete">Choose a song, a title and a name for the difficulty</string>
+    <string name="editor_new_difficulty">New difficulty</string>
+    <string name="editor_new_difficulty_message">It starts without hit objects, with the files, the metadata and the timing of the one it\'s made from. It\'s called:</string>
+    <string name="editor_create">Create</string>
+    <string name="editor_files">Files</string>
+    <string name="editor_audio">Song</string>
+    <string name="editor_background">Background</string>
+    <string name="editor_choose_file">Choose a file</string>
+    <string name="editor_export">Export as .osz</string>
+    <string name="editor_exported">Exported to %s</string>
+    <string name="editor_export_failed">The beatmap couldn\'t be exported</string>
+    <string name="editor_standard_circle_size">osu!standard circle size</string>
     <string name="editor_tab_playfield">Playfield</string>
     <string name="editor_tab_control_points">Control points</string>
     <string name="editor_tab_beatmap">Beatmap</string>

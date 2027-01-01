@@ -1,5 +1,7 @@
 package com.osudroid.ui.scenes.editor
 
+import com.osudroid.beatmaps.hitobjects.CircleSizeCalculator
+import com.osudroid.beatmaps.hitobjects.HitObject
 import com.osudroid.beatmaps.hitobjects.SliderPathType
 import com.osudroid.editor.BeatmapEditor
 import com.osudroid.editor.PlacementGrid
@@ -7,6 +9,7 @@ import com.osudroid.editor.addHitObject
 import com.osudroid.editor.addSlider
 import com.osudroid.editor.addSpinner
 import com.osudroid.editor.document.BeatmapDocument
+import com.osudroid.editor.document.DocumentSection
 import com.osudroid.editor.document.EditorHitObject
 import com.osudroid.editor.snapTime
 import com.osudroid.editor.stepTime
@@ -43,10 +46,12 @@ enum class EditorTool {
 
 /**
  * What the parts of the beatmap editor's scene share: the beatmap edited, the time, and how it's being edited.
+ *
+ * @param isSaved Whether the library has the beatmap.
  */
-class EditorState(document: BeatmapDocument) {
+class EditorState(document: BeatmapDocument, isSaved: Boolean = true) {
 
-    val editor = BeatmapEditor(document)
+    val editor = BeatmapEditor(document, isSaved)
     val clock = EditorClock()
 
     private var menu: Dropdown? = null
@@ -160,6 +165,25 @@ class EditorState(document: BeatmapDocument) {
      * Where [hitObject] is shown, stacked as in gameplay.
      */
     fun shownPositionOf(hitObject: EditorHitObject): Vec2 = hitObject.position + stackOffsetOf(hitObject.id)
+
+    /**
+     * The radius of the objects placed, in osu!pixels, for a beatmap without any to take it from.
+     */
+    val placementRadius: Float
+        get() {
+            val circleSize = editor.document[DocumentSection.DIFFICULTY, "CircleSize"]?.toFloatOrNull()?.coerceIn(0f, 10f) ?: 5f
+            val droidSize = if (usesStandardCircleSize) CircleSizeCalculator.standardCSToDroidCS(circleSize) else circleSize
+            return HitObject.OBJECT_RADIUS * CircleSizeCalculator.droidCSToDroidScale(droidSize)
+        }
+
+    /**
+     * Whether objects are shown, and tested, as large as osu!standard has them, rather than as the game's gameplay does.
+     */
+    var usesStandardCircleSize = Settings[OsuSettings.EditorUsesStandardCircleSize]
+        set(value) {
+            field = value
+            Settings[OsuSettings.EditorUsesStandardCircleSize] = value
+        }
 
     /**
      * The time an object placed now is at.

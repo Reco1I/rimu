@@ -1,7 +1,19 @@
 # Beatmap editor
 
 A light editor for the beatmaps of the library, opened from the menu of a difficulty in song select (a long press on its
-panel, once its set is expanded). It edits hit objects, control points and metadata. It doesn't create beatmap sets.
+panel, once its set is expanded), and for new ones. It edits hit objects, control points, metadata, and the song and the
+background.
+
+## Creating
+
+- Create, in the main menu, makes a new beatmap (`NewBeatmapScene`), from a song, a title and a name for the difficulty.
+  It's a set of its own, with a timing of 120 BPM until it's set in the control points (`BeatmapDocument.create`).
+- "New difficulty", in the menu of a beatmap set in song select (a long press on its panel) and in the editor's, adds one to
+  the set. It has the files, the metadata, the settings and the timing changes of the set's selected difficulty, or its first
+  one, and no hit objects, breaks nor slider velocities (`BeatmapDocument.asNewDifficulty`).
+
+Neither is in the library until it's first saved (`EditorScene`'s `isSaved`, `BeatmapFiles.saveNew`): leaving without saving
+leaves nothing behind.
 
 ## The layout
 
@@ -43,6 +55,20 @@ its place around it. Times snap to the parts of a beat (`BeatSnapping.kt`).
 A slider's curve and length are the file's until its anchors change, when its length is that of the new curve, snapped
 (`SliderEditing.kt`).
 
+The playfield shows objects as large as the game's gameplay has them, or as osu!standard does with the menu's "osu!standard
+circle size" (`OsuSettings.EditorUsesStandardCircleSize`), which tests follow too. It's an option of the editor: the file's
+circle size doesn't change, nor how large the game plays it.
+
+## The song and the background
+
+They're picked in the beatmap's tab with the platform's file picker (Verktex's `FormFilePicker`), and replace the ones of
+the difficulty edited, which can be undone. The set's other difficulties keep theirs.
+
+A file picked is a draft until the beatmap is saved (`BeatmapFiles.addDraft`): a copy in the cache that `LibraryFiles` finds
+by a name no other file of the set has, so that it's shown, played and tested as the set's are. Saving stores the drafts
+the beatmap names in its set. Leaving the editor deletes the drafts, and takes the files that were replaced out of the set
+once none of its difficulties uses them (`StoreImporter.removeUnusedFiles`).
+
 ## Saving
 
 A beatmap the editor didn't make is saved as another difficulty of its set, whose name is asked, and the editor goes on
@@ -50,7 +76,13 @@ with that copy, over which later saves are written. Copies are marked with `Rimu
 have no beatmap id. The original is only overwritten from the menu, after a confirmation.
 
 `BeatmapFiles` saves through `StoreImporter.saveBeatmap`, as the files of a set are in the file store. Importing or updating
-a set again keeps the copies made with the editor, but replaces an original that was overwritten.
+a set again keeps the copies made with the editor, with the files they name, but replaces an original that was overwritten.
+
+## Exporting
+
+"Export as .osz" writes the whole set, every difficulty and the files they use, to the downloads folder, after saving what
+wasn't (`BeatmapFiles.export`, over Verktex's `writeZipArchive`). A file already there isn't written over. It isn't offered
+on the web, which has no downloads folder.
 
 ## Testing
 

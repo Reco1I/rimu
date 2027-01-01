@@ -66,6 +66,14 @@ object CircleSizeCalculator {
     fun droidCSToDroidScale(cs: Float) = max(1e-3f, standardCSToStandardScale(cs - DROID_STANDARD_CS_OFFSET, true))
 
     /**
+     * Converts osu!standard circle size to the osu!droid circle size whose objects are as large.
+     *
+     * @param cs The osu!standard circle size to convert.
+     * @return The osu!droid circle size.
+     */
+    fun standardCSToDroidCS(cs: Float) = cs + DROID_STANDARD_CS_OFFSET
+
+    /**
      * Converts osu!droid circle size to osu!droid difficulty scale before replay version 7.
      *
      * @param cs The circle size to convert.
