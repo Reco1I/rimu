@@ -85,7 +85,8 @@ sealed class GameplayMenuOverlay(protected val player: Player, title: CharSequen
         val content = container {
             width = fill()
             height = fill()
-            padding = Padding(48f.dip, 24f.dip).extendIntoSafeArea()
+            // The other scenes' margin: with a wider one the safe area looks added twice.
+            padding = Padding(16f.dip, 24f.dip).extendIntoSafeArea()
         }
 
         info = content.linearContainer {
