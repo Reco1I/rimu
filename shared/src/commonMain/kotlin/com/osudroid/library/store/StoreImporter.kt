@@ -58,6 +58,12 @@ class ImportSource private constructor(
     }
 
     /**
+     * The size of all its files in bytes, uncompressed: the most that importing it can take, as not all are kept.
+     */
+    val size: Long
+        get() = files.values.sumOf { fileSystem.metadataOrNull(it)?.size ?: 0L }
+
+    /**
      * Reads the text of the file [name], `null` if it can't.
      */
     fun readText(name: String): String? {

@@ -225,6 +225,10 @@
     <string name="notification_osudroid_import">Import</string>
     <string name="notification_osudroid_importing">Importing from osu!droid… (%1$d/%2$d)</string>
     <string name="notification_osudroid_nothing">There\'s nothing new to import from osu!droid\'s folder.</string>
+    <string name="notification_osudroid_measuring">Checking the space osu!droid\'s library takes…</string>
+    <string name="notification_osudroid_no_space">Importing osu!droid\'s library copies it, which needs up to %1$s of free space, and there\'s %2$s. Free some space and import it again from the settings (Library), or import only what fits.</string>
+    <string name="notification_osudroid_import_fitting">Import what fits</string>
+    <string name="notification_osudroid_skipped">%d beatmap sets or skins weren\'t imported, there isn\'t enough free space. Free some and import them from the settings (Library).</string>
     <string name="opt_import_osudroid_title">Import from osu!droid</string>
     <string name="opt_import_osudroid_summary">Copies the beatmap sets and skins of osu!droid\'s folder into the library. osu!droid\'s files are left as they are.</string>
     <string name="notification_import_failed_title">Import failed</string>

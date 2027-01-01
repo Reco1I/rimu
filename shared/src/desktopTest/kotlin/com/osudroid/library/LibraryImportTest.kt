@@ -58,6 +58,7 @@ class LibraryImportTest {
         DatabaseManager.database.close()
         Notifications.reset()
         GameFolders.rootOverride = null
+        OsuDroidImport.freeSpace = OsuDroidImport::libraryFreeSpace
         folder.deleteRecursively()
         OsuSettings.all.values.forEach { Settings.remove(it) }
     }
@@ -252,6 +253,56 @@ class LibraryImportTest {
         assertTrue(File(set, "notes.txt").exists())
         assertTrue(File(skin, "skin.ini").exists())
         assertTrue(OsuDroidImport.findPending().isEmpty())
+    }
+
+    private fun osuDroidSet(name: String, audio: String) {
+        val set = File(songs, name).apply { mkdirs() }
+        (beatmapSet + ("20.mp3" to audio)).forEach { (file, content) -> File(set, file).writeText(content) }
+    }
+
+    private fun importFromOsuDroid(onlyWhatFits: Boolean = false) = runBlocking {
+        withTimeout(30_000) { OsuDroidImport.importAll(onlyWhatFits).join() }
+        LibraryManager.loadFromDatabase()
+        LibraryManager.getLibrary().map { it.directory }
+    }
+
+    @Test
+    fun testOsuDroidsLibraryIsntImportedWithoutSpaceForIt() = runBlocking {
+        osuDroidSet("Small", "audio")
+        osuDroidSet("Large", "a".repeat(1_000_000))
+        OsuDroidImport.freeSpace = { OsuDroidImport.RESERVED_SPACE + 500_000 }
+
+        assertEquals(emptyList<String>(), importFromOsuDroid())
+        assertEquals(2, OsuDroidImport.findPending().size)
+        assertEquals(Notification.State.Failed, Notifications.entries.single().state)
+        assertNotNull(Notifications.entries.single().actionLabel)
+
+        // Asked for what fits, the rest is still offered.
+        assertEquals(listOf("Small"), importFromOsuDroid(onlyWhatFits = true))
+        assertEquals(listOf("Large"), OsuDroidImport.findPending().map { it.path.name })
+
+        OsuDroidImport.freeSpace = { OsuDroidImport.RESERVED_SPACE + 2_000_000 }
+        assertEquals(listOf("Large", "Small"), importFromOsuDroid().sorted())
+        assertTrue(OsuDroidImport.findPending().isEmpty())
+    }
+
+    @Test
+    fun testASetThatRunsOutOfSpaceIsOfferedAgain() = runBlocking {
+        osuDroidSet("Set", "audio")
+
+        // The store can't be written to, and the space is gone by the time it fails.
+        val store = LibraryFiles.store
+        File(folder, "blocked").writeText("a file")
+        LibraryFiles.store = FileStore(File(folder, "blocked/files").toOkioPath())
+        val free = ArrayDeque(listOf(Long.MAX_VALUE, Long.MAX_VALUE))
+        OsuDroidImport.freeSpace = { free.removeFirstOrNull() ?: 0L }
+
+        assertEquals(emptyList<String>(), importFromOsuDroid())
+        assertEquals(1, OsuDroidImport.findPending().size)
+
+        LibraryFiles.store = store
+        OsuDroidImport.freeSpace = { null }
+        assertEquals(listOf("Set"), importFromOsuDroid())
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.osudroid.OsuGameHost
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.OsuDroidImportRecord
 import com.osudroid.library.store.ImportSource
+import com.osudroid.library.store.LibraryFiles
 import com.osudroid.library.store.StoreImporter
 import com.osudroid.notifications.Notification
 import com.osudroid.notifications.Notifications
@@ -13,9 +14,13 @@ import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinElements
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
+import com.reco1l.verktex.localization.formatString
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import okio.IOException
 import okio.Path
 import okio.Path.Companion.toPath
 
@@ -29,6 +34,9 @@ import okio.Path.Companion.toPath
  * osu!droid's files are copied (through the import's filter), never moved nor deleted: osu!droid
  * keeps its library. Each folder or archive imported is remembered with when it was last modified,
  * so it's only offered again once it changes.
+ *
+ * The copies take space: when they may not fit ([RESERVED_SPACE] is always left free) nothing is imported until the
+ * player asks for what fits. What doesn't fit isn't remembered as imported, so it's offered again.
  */
 object OsuDroidImport {
 
@@ -44,6 +52,16 @@ object OsuDroidImport {
      * Why osu!droid's folder can't be imported without access to the storage.
      */
     const val STORAGE_ACCESS_NEEDED = "rimu! needs access to the storage to read osu!droid's folder."
+
+    /**
+     * The free space an import leaves, in bytes: the game's database and the system need some too.
+     */
+    const val RESERVED_SPACE = 512L * 1024 * 1024
+
+    // The free space where the library is kept, in bytes, null if it can't be told. Tests give their own.
+    internal var freeSpace: () -> Long? = ::libraryFreeSpace
+
+    internal fun libraryFreeSpace(): Long? = Platform.getFreeSpace(LibraryFiles.store.root)
 
     /**
      * A beatmap set or skin of osu!droid's folder: a folder or an archive at [path].
@@ -109,17 +127,20 @@ object OsuDroidImport {
      * Imports what osu!droid's folder has that wasn't imported, once no refresh or import runs,
      * telling its progress in a notification. Asks for access to the storage first, without which it
      * tells it can't.
+     *
+     * @param onlyWhatFits Whether to import what fits when there isn't enough free space for everything, otherwise
+     * nothing is imported then, and a notification offers to.
      */
-    fun importAll(): Job = OsuGame.scope.launch {
+    fun importAll(onlyWhatFits: Boolean = false): Job = OsuGame.scope.launch {
         if (!OsuGameHost.current.requestStorageAccess()) {
             Notifications.post(Res.string.notification_osudroid_title, STORAGE_ACCESS_NEEDED, isError = true)
             return@launch
         }
 
-        importPending().join()
+        importPending(onlyWhatFits).join()
     }
 
-    private fun importPending(): Job = LibraryImport.runExclusively {
+    private fun importPending(onlyWhatFits: Boolean): Job = LibraryImport.runExclusively {
         val pending = findPending()
         val title = Res.string.notification_osudroid_title
 
@@ -128,20 +149,42 @@ object OsuDroidImport {
             return@runExclusively
         }
 
-        val task = Notifications.startTask(title, Res.string.notification_osudroid_importing.format(0, pending.size), isIndeterminate = false)
+        val task = Notifications.startTask(title, Res.string.notification_osudroid_measuring)
+        val skipped = AtomicInt(0)
 
         // Each beatmap set can be played as soon as it's imported, without waiting for the rest.
         val names = try {
+            val sizes = pending.associateWith { sizeOf(it) }
+
+            if (!onlyWhatFits && !fits(sizes.values.sum())) {
+                notifyNoSpace(sizes.values.sum())
+                return@runExclusively
+            }
+
+            task.isIndeterminate = false
             LibraryImport.importEach(pending, onProgress = { done ->
                 task.text = Res.string.notification_osudroid_importing.format(done, pending.size)
                 task.progress = done.toFloat() / pending.size
             }) { item ->
+                // Checked for each: other applications use the space too while it runs.
+                if (!fits(sizes.getValue(item))) {
+                    skipped.incrementAndFetch()
+                    return@importEach null
+                }
+
                 val name = try {
                     import(item)
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
+                    // Errors too: one that runs out of memory would close the game, at each import.
                     Logger.e(TAG, "Failed to import ${item.path}", e)
+
+                    // It may be the space that ran out, not the item that's wrong.
+                    if (!fits(0)) {
+                        skipped.incrementAndFetch()
+                        return@importEach null
+                    }
                     null
                 }
 
@@ -156,20 +199,52 @@ object OsuDroidImport {
         val (skins, sets) = pending.zip(names).filter { (_, name) -> name != null }.partition { (item, _) -> item.isSkin }
 
         LibraryImport.onImported(sets.mapNotNull { it.second }, skins.mapNotNull { it.second })
+
+        if (skipped.load() > 0) {
+            // What was copied of those that failed takes space.
+            StoreImporter.cleanup()
+            Notifications.post(title, Res.string.notification_osudroid_skipped.format(skipped.load()), isError = true)
+        }
+    }
+
+    // Whether size bytes can be copied leaving the reserved space, or it can't be told.
+    private fun fits(size: Long): Boolean {
+        val free = freeSpace() ?: return true
+        return free - RESERVED_SPACE >= size
+    }
+
+    private fun notifyNoSpace(size: Long) {
+        var notification: Notification? = null
+        notification = Notifications.post(
+            title = Res.string.notification_osudroid_title,
+            text = Res.string.notification_osudroid_no_space.format(formatSize(size + RESERVED_SPACE), formatSize(freeSpace() ?: 0L)),
+            isError = true,
+            action = Res.string.notification_osudroid_import_fitting,
+            onAction = {
+                notification?.dismiss()
+                importAll(onlyWhatFits = true)
+            }
+        )
+    }
+
+    private fun formatSize(bytes: Long): String {
+        val mebibytes = bytes / (1024.0 * 1024.0)
+        return if (mebibytes < 1024) formatString("%.0f MB", mebibytes) else formatString("%.1f GB", mebibytes / 1024)
+    }
+
+    // The most importing the item can take, 0 if it can't be read, which the import then tells.
+    private fun sizeOf(item: Item): Long = try {
+        sourceOf(item).size
+    } catch (e: IOException) {
+        Logger.e(TAG, "Failed to measure ${item.path}", e)
+        0L
     }
 
     // Imports an item, returning its name in the library, null if it couldn't be.
     private suspend fun import(item: Item): String? {
         val path = item.path
-        val isArchive = Platform.fileSystem.metadataOrNull(path)?.isRegularFile == true
-
-        val source = when {
-            item.isRootSkin -> ImportSource.folder(path, recursive = false)
-            isArchive -> ImportSource.zip(path)
-            else -> ImportSource.folder(path)
-        }
-
-        val name = if (isArchive) path.name.substringBeforeLast('.') else path.name
+        val source = sourceOf(item)
+        val name = if (isArchive(path)) path.name.substringBeforeLast('.') else path.name
 
         return when {
             item.isRootSkin -> StoreImporter.importSkin(source, ROOT_SKIN_NAME)
@@ -177,6 +252,14 @@ object OsuDroidImport {
             else -> StoreImporter.importBeatmapSet(source, LibraryImport.beatmapSetName(name))
         }
     }
+
+    private fun sourceOf(item: Item) = when {
+        item.isRootSkin -> ImportSource.folder(item.path, recursive = false)
+        isArchive(item.path) -> ImportSource.zip(item.path)
+        else -> ImportSource.folder(item.path)
+    }
+
+    private fun isArchive(path: Path) = Platform.fileSystem.metadataOrNull(path)?.isRegularFile == true
 
     // Every beatmap set and skin of osu!droid's folder.
     private fun findItems(): List<Item> {
