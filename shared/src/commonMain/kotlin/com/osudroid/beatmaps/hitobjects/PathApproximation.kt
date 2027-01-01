@@ -18,6 +18,10 @@ object PathApproximation {
 
     private const val BEZIER_TOLERANCE = 0.25f
     private const val CIRCULAR_ARC_TOLERANCE = 0.1f
+
+    // An arc that takes this many points is of a circle so large that it's nearly a line, as osu!lazer has it.
+    private const val MAX_CIRCULAR_ARC_POINTS = 1000
+
     private const val BEZIER_TOLERANCE_THRESHOLD = BEZIER_TOLERANCE * BEZIER_TOLERANCE * 4
 
     /**
@@ -180,13 +184,17 @@ object PathApproximation {
         // is: 2 * acos(1 - TOLERANCE / radius)
         // The special case is required for extremely short sliders where the radius is smaller than
         // the tolerance. This is a pathological rather than a realistic case.
-        val amountPoints =
-            if (2 * radius <= CIRCULAR_ARC_TOLERANCE) 2
-            else max(
-                2,
-                ceil(thetaRange / (2 * acos(1 - CIRCULAR_ARC_TOLERANCE / radius)))
-                    .toInt()
-            )
+        val exactPoints =
+            if (2 * radius <= CIRCULAR_ARC_TOLERANCE) 2.0
+            else ceil(thetaRange / (2 * acos(1 - CIRCULAR_ARC_TOLERANCE / radius)))
+
+        // Almost collinear points: the angle between two points rounds to zero, and the amount of points to infinity
+        // (or NaN), which can't be allocated. Negated so that NaN is caught too.
+        if (!(exactPoints < MAX_CIRCULAR_ARC_POINTS)) {
+            return approximateBezier(controlPoints, scope)
+        }
+
+        val amountPoints = max(2, exactPoints.toInt())
 
         val output = ArrayList<Vec2>(amountPoints)
 
