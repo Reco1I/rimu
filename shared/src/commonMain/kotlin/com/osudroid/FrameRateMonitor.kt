@@ -20,7 +20,6 @@ import com.reco1l.verktex.ui.Scene
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /**
  * Watches the frame rate, in gameplay and in the menus, and suggests lowering the resolution in a
@@ -127,7 +126,9 @@ object FrameRateMonitor {
         job = OsuGame.scope.launch {
             while (true) {
                 delay(SAMPLE_INTERVAL)
-                withContext(UpdateDispatcher) { update() }
+                // Under the tree lock, not on the update thread: the engine is disposed when the player leaves the game,
+                // whose process may go on, and scheduling on it then throws.
+                Verktex.withTreeLock { if (Verktex.isInitialized) update() }
             }
         }
     }
