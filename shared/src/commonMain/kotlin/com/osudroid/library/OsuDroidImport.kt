@@ -12,9 +12,9 @@ import com.osudroid.notifications.Notifications
 import com.osudroid.resources.Res
 import com.osudroid.settings.GameFolders
 import com.osudroid.skinning.SkinElements
+import com.osudroid.utils.formatFileSize
 import com.reco1l.verktex.Logger
 import com.reco1l.verktex.Platform
-import com.reco1l.verktex.localization.formatString
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.incrementAndFetch
 import kotlin.coroutines.cancellation.CancellationException
@@ -217,7 +217,7 @@ object OsuDroidImport {
         var notification: Notification? = null
         notification = Notifications.post(
             title = Res.string.notification_osudroid_title,
-            text = Res.string.notification_osudroid_no_space.format(formatSize(size + RESERVED_SPACE), formatSize(freeSpace() ?: 0L)),
+            text = Res.string.notification_osudroid_no_space.format(formatFileSize(size + RESERVED_SPACE), formatFileSize(freeSpace() ?: 0L)),
             isError = true,
             action = Res.string.notification_osudroid_import_fitting,
             onAction = {
@@ -225,11 +225,6 @@ object OsuDroidImport {
                 importAll(onlyWhatFits = true)
             }
         )
-    }
-
-    private fun formatSize(bytes: Long): String {
-        val mebibytes = bytes / (1024.0 * 1024.0)
-        return if (mebibytes < 1024) formatString("%.0f MB", mebibytes) else formatString("%.1f GB", mebibytes / 1024)
     }
 
     // The most importing the item can take, 0 if it can't be read, which the import then tells.

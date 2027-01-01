@@ -20,6 +20,10 @@ data class LegacySkinIni(
     @Serializable
     data class General(
         /**
+         * Who made the skin, only shown to the player.
+         */
+        @SerialName("Author") val author: String? = null,
+        /**
          * The version the skin is made for: a number, `latest`, or nothing for 1.0.
          */
         @SerialName("Version") val version: String? = null,

@@ -229,6 +229,24 @@ class LibraryImportTest {
     }
 
     @Test
+    fun testDeletingASkinLeavesTheFilesOthersUse() = runBlocking {
+        val first = archive(File(folder, "First.osk"), mapOf("skin.ini" to "[General]", "hitcircle.png" to "shared", "cursor.png" to "own"))
+        val second = archive(File(folder, "Second.osk"), mapOf("skin.ini" to "[General]", "hitcircle.png" to "shared"))
+        LibraryImport.importSkin(first.toOkioPath())
+        LibraryImport.importSkin(second.toOkioPath())
+        Skins.load()
+
+        val own = File(LibraryFiles.skinFile("First", "cursor.png")!!)
+        Skins.delete("First")
+
+        assertEquals(listOf("Second"), Skins.all.map { it.name })
+        assertTrue(storedFiles().getSkinFiles("First").isEmpty())
+        assertNull(LibraryFiles.skinFile("First", "cursor.png"))
+        assertFalse(own.exists())
+        assertEquals("shared", File(LibraryFiles.skinFile("Second", "hitcircle.png")!!).readText())
+    }
+
+    @Test
     fun testOsuDroidsFolderIsImportedOnlyWhenAskedAndLeftAsItIs() = runBlocking {
         val set = File(songs, "1 Kenji Ninuma - DISCOPRINCE").apply { mkdirs() }
         beatmapSet.forEach { (name, content) -> File(set, name).writeText(content) }

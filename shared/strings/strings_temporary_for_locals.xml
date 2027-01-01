@@ -379,6 +379,13 @@
     <string name="editor_slider_multiplier">Base slider velocity</string>
     <string name="editor_tick_rate">Slider tick rate</string>
     <string name="editor_set_preview_time">Set to now</string>
+    <string name="skin_in_use">In use</string>
+    <string name="skin_author">by %1$s</string>
+    <string name="skin_files">%1$d files, %2$s</string>
+    <string name="skin_imported_on">Imported on %1$s</string>
+    <string name="skin_default_summary">rimu!\'s own skin</string>
+    <string name="skin_remove">Remove skin</string>
+    <string name="skin_remove_message">Are you sure you want to remove the skin \"%1$s\"? Its files will be removed from the device.</string>
     <string name="beatmap_delete_difficulty">Delete difficulty</string>
     <string name="beatmap_delete_difficulty_message">Are you sure you want to delete the difficulty \"%1$s\" of \"%2$s\"? Its file will be removed from the device.</string>
     <string name="beatmap_delete_last_difficulty_message">\"%1$s\" is the only difficulty of \"%2$s\": the whole beatmap set will be deleted. Are you sure? Its files will be removed from the device.</string>

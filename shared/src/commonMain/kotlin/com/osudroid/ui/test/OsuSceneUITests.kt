@@ -43,7 +43,9 @@ import com.osudroid.ui.scenes.beatmaplisting.BeatmapListingScene
 import com.osudroid.ui.scenes.multiplayer.LobbyScene
 import kotlinx.coroutines.delay
 import com.osudroid.ui.scenes.multiplayer.RoomChat
+import com.osudroid.data.StoredSkin
 import com.osudroid.ui.scenes.settings.SettingsMenu
+import com.osudroid.ui.scenes.settings.SkinSelectScene
 import com.osudroid.ui.scenes.settings.graphicsSection
 import com.osudroid.ui.BeatmapSetStatusBadges
 import com.osudroid.ui.scenes.songselect.SongSelect
@@ -237,6 +239,35 @@ object OsuSceneUITests : UITestSuite("Scenes") {
                 input.click { findComponent<TextInput>(settings) }
                 input.erase()
             }
+            step("Go back") { input.press(KeyboardEvent.Key.Escape) }
+        }
+
+        test("Skin select") {
+            useGameContext()
+
+            // Made up skins, without files: they're previewed as the default skin. Picking one only logs it.
+            var skins = List(12) { StoredSkin("Skin ${it + 1}", "made-up-$it", Clock.System.now().toEpochMilliseconds()) }
+            val select = scene(SkinSelectScene(
+                skins = { skins },
+                onSelected = { log("Selected \"$it\"") },
+                onRemoved = { removed ->
+                    skins = skins - removed
+                    log("Removed \"${removed.name}\"")
+                }
+            ))
+
+            fun removeButton() = findComponent<IconButton>(select) { it.icon == FAIcon.Trash && it.isVisible }
+
+            step("Pick the first skin") { input.click { removeButton()?.parent } }
+            step("Remove the first skin") { input.click { removeButton() } }
+            step("Confirm") {
+                clickButton("Yes") { findOverlay<ConfirmDialog>() }
+                input.waitUntil {
+                    if (skins.size != 11) log("Input failed: ${skins.size} skins left instead of 11")
+                    true
+                }
+            }
+            step("Scroll down") { input.scroll(select, -8f) }
             step("Go back") { input.press(KeyboardEvent.Key.Escape) }
         }
 

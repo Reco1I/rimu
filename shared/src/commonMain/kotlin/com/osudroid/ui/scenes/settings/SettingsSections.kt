@@ -424,13 +424,14 @@ val skinSection = listOf(
                 key = "skinPath",
                 title = Res.string.opt_skinpath_title,
                 summary = Res.string.opt_skinpath_summary,
-                // The button names the skin in use and opens the previews of the skins to pick another.
-                // Loading a skin shows the loader over the settings, which show the section again as it ends,
-                // so the button is made again with the new skin.
+                // The button names the skin in use and opens the list of the skins, to pick another
+                // or remove them.
+                // The settings show the section again as the list is left, so the button is made again with the
+                // new skin.
                 onAttach = { button ->
                     button as TextButton
                     button.text = "${Res.string.opt_skinpath_title}: ${Skins.current.ifEmpty { "Default" }}"
-                    button.onActionUp = { SkinSelectModal(onSelected = ::loadSkin).show() }
+                    button.onActionUp = { Verktex.withTreeLock { Verktex.pushScene(SkinSelectScene()) } }
                 }
             ),
             SettingsOption(

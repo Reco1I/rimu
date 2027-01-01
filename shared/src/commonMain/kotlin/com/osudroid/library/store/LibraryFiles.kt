@@ -131,6 +131,14 @@ object LibraryFiles {
     }
 
     /**
+     * The files of the skin [name], the path of each by its name in lowercase, none if it isn't loaded.
+     */
+    fun skinFiles(name: String): Map<String, String> {
+        val files = synchronized(lock) { skinFiles[name] } ?: return emptyMap()
+        return files.entries.associate { (filename, hash) -> filename to store.pathOf(hash).toString() }
+    }
+
+    /**
      * Whether the skin [name] is loaded and has the file [filename].
      */
     fun hasSkinFile(name: String, filename: String) = synchronized(lock) { skinFiles[name]?.containsKey(normalize(filename)) == true }

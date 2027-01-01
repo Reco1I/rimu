@@ -31,6 +31,12 @@ class LegacySkinIniTest {
     }
 
     @Test
+    fun `The author is read whole`() {
+        assertEquals("Someone, and others", LegacySkinIni.decode("[General]\nAuthor: Someone, and others").general.author)
+        assertEquals(null, LegacySkinIni.decode("[General]\nName: Test").general.author)
+    }
+
+    @Test
     fun `An osu!stable skin_ini is read`() {
         val configuration = convert(
             """

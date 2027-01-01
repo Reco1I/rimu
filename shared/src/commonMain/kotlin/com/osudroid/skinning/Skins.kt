@@ -2,7 +2,9 @@ package com.osudroid.skinning
 
 import com.osudroid.data.DatabaseManager
 import com.osudroid.data.StoredSkin
+import com.osudroid.library.LibraryImport
 import com.osudroid.library.store.LibraryFiles
+import com.osudroid.library.store.StoreImporter
 import com.osudroid.settings.OsuSettings
 import com.reco1l.verktex.settings.Settings
 import kotlin.concurrent.Volatile
@@ -51,6 +53,16 @@ object Skins {
         if (!isDefault && all.none { it.name == current }) {
             current = ""
         }
+    }
+
+    /**
+     * Deletes the skin [name] from the library. Its files leave the file store unless a beatmap set or another
+     * skin uses them. The skin in use has to be changed first, as its textures and configuration are loaded.
+     */
+    suspend fun delete(name: String) {
+        StoreImporter.removeSkin(name)
+        load()
+        LibraryImport.cleanUpStore()
     }
 
     /**

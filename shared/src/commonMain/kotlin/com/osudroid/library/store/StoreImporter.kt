@@ -279,6 +279,14 @@ object StoreImporter {
     }
 
     /**
+     * Takes the skin [name] out of the database. Its files stay in the store until it's cleaned up.
+     */
+    internal suspend fun removeSkin(name: String) = recordMutex.withLock {
+        DatabaseManager.storedFilesTable.deleteSkin(name)
+        LibraryFiles.setSkinFiles(name, null)
+    }
+
+    /**
      * Parses the beatmaps of every beatmap set of the store again, replacing those the database
      * has, e.g. once they were cleared. Their difficulty is left to [DifficultyCalculationManager.calculateDifficulties].
      */
