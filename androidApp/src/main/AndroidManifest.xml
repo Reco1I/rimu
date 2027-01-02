@@ -40,7 +40,7 @@
         <activity
             android:name="com.osudroid.ui.test.OsuUITestActivity"
             android:theme="@style/AppTheme"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboard|keyboardHidden|navigation|touchscreen|uiMode|fontScale|density|orientation|screenLayout|screenSize|smallestScreenSize|colorMode"
             android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustPan"
             android:label="rimu! UI tests"
@@ -55,10 +55,12 @@
             </intent-filter>
         </activity>
 
+        <!-- The game. It draws and sizes everything itself, so it handles every configuration change but the
+             language: Android would make the activity again for the others, and the whole game with it. -->
         <activity
             android:name="com.osudroid.android.MainActivity"
             android:theme="@style/AppTheme"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize"
+            android:configChanges="keyboard|keyboardHidden|navigation|touchscreen|uiMode|fontScale|density|orientation|screenLayout|screenSize|smallestScreenSize|colorMode"
             android:launchMode="singleInstance"
             android:screenOrientation="sensorLandscape"
             android:windowSoftInputMode="adjustPan"
@@ -197,6 +199,17 @@
                 <data android:scheme="content" android:mimeType="application/x-zip-compressed" />
             </intent-filter>
         </activity>
+
+        <!-- Shown over the game when its last start crashed, see StartupCrash. In a process of its own, as the
+             game may crash again meanwhile. -->
+        <activity
+            android:name="com.osudroid.android.StartupCrashActivity"
+            android:theme="@style/StartupCrashTheme"
+            android:label="@string/startup_crash_title"
+            android:process=":crash"
+            android:taskAffinity=".crash"
+            android:excludeFromRecents="true"
+            android:exported="false" />
 
         <!-- Gives the system's installer the update downloaded, see AndroidOsuGameHost.installUpdate. -->
         <provider

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What StartupCrashActivity shows: Android's resources, as the game's strings need the engine. -->
+<resources>
+    <string name="startup_crash_title">rimu! crashed while starting</string>
+    <string name="startup_crash_message">This is what failed the last time. Nothing was sent: share it with rimu!\'s developers so they can fix it.</string>
+    <string name="startup_crash_copy">Copy</string>
+    <string name="startup_crash_share">Share</string>
+    <string name="startup_crash_close">Close</string>
+
+    <style name="StartupCrashTheme" parent="android:Theme.Material.NoActionBar" />
+</resources>

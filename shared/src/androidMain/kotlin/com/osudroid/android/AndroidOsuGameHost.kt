@@ -138,6 +138,9 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     }
 
     override fun onDestroy() {
+        // Before the engine is disposed of: the game may still be loading, and the activity may be made again.
+        OsuGame.onEngineStopping()
+
         super.onDestroy()
         AccessibilityDetector.unregister(this)
     }

@@ -11,8 +11,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import com.osudroid.library.LibraryImport
 import com.osudroid.audio.MusicService
 import com.osudroid.multiplayer.MultiplayerClient
@@ -51,6 +54,9 @@ import com.osudroid.library.LibraryManager
  * The game: its startup and the services every scene shares.
  */
 object OsuGame {
+
+    private val PREVIOUS_LOADING_TIMEOUT = 5.seconds
+
 
     /**
      * The music of the game. Replaced by the UI test browser with one that plays nothing.
@@ -125,6 +131,9 @@ object OsuGame {
     // Completed once the engine started, see onEngineStarted.
     private var engineStarted = CompletableDeferred<Unit>()
 
+    // The loading start launches, until the menu shows.
+    private var loading: Job? = null
+
     /**
      * Called by each host once the engine started, after [start]: the game loads from then on, as its loading
      * schedules work on the engine's threads.
@@ -132,6 +141,15 @@ object OsuGame {
     @JvmStatic
     fun onEngineStarted() {
         engineStarted.complete(Unit)
+    }
+
+    /**
+     * Called by a host before it disposes of the engine, when the game may be started again in the same process
+     * (Android's activity, recreated): what was still loading stops, as it would go on without the engine.
+     */
+    @JvmStatic
+    fun onEngineStopping() {
+        loading?.cancel()
     }
 
     @JvmStatic
@@ -167,62 +185,82 @@ object OsuGame {
         val engineStarted = CompletableDeferred<Unit>()
         this.engineStarted = engineStarted
 
-        scope.launch {
+        val previousLoading = loading
+
+        loading = scope.launch {
             engineStarted.await()
-            DatabaseManager.open()
-            // The skins and the files of the beatmap sets, which the skin and the library find
-            // theirs in.
-            Skins.load()
-            LibraryFiles.load()
-            init()
 
-            // The "Show FPS" setting shows the engine's performance overlay.
-            Settings[VerktexSettings.ShowPerformanceOverlay] = Settings[OsuSettings.ShowFps]
+            // One cancelled as the engine was disposed only stops at its next suspension, which never comes if it
+            // waits for a task the engine dropped.
+            previousLoading?.let { withTimeoutOrNull(PREVIOUS_LOADING_TIMEOUT) { it.join() } }
 
-            // The resolution scale setting is stored as a percentage.
-            Settings[VerktexSettings.ResolutionScale] = Settings[OsuSettings.ResolutionScale] / 100f
-
-            // The difficulties are calculated after the refresh, which resets the outdated ones first.
-            LibraryManager.loadFromDatabase()
-
-            splashScene.playWelcomeAnimation()
-
-            // The menu is prepared while the splash shows, so that its intro doesn't wait for it.
-            // Every scene from the menu on is drawn over the selected beatmap's background, the
-            // splash over black: installed dark, it loads its texture meanwhile.
-            Verktex.withTreeLock {
-                BeatmapBackground.install()
-                BeatmapBackground.setBrightness(0f)
+            try {
+                load(splashScene, host)
+            } catch (e: Exception) {
+                // Between two suspensions, a cancelled loading goes on without the engine, where anything can fail.
+                if (isActive) {
+                    throw e
+                }
+                Logger.w("OsuGame", "The loading stopped with the engine: $e")
             }
-
-            val menu = MainScene(playIntro = true)
-            menu.prepareIntro()
-
-            // What runs in the background waits for the intro, which it would make stutter.
-            menu.onIntroFinished = {
-                // Before the host's, so that a file the game was opened with is imported after it.
-                LibraryImport.refresh()
-
-                host.onGameStarted()
-
-                GameUpdater.checkOnStart()
-
-                // What the editor had as the game was closed, if anything.
-                EditorRecovery.folder = Platform.storage.dataDirectory / "editor-recovery"
-                EditorScene.offerRecovery()
-
-                // On the first run, the setup guide shows over the menu, unless the data of an installation before
-                // this one is used.
-                SharedStorage.checkOnStart { SetupGuide.showIfFirstRun() }
-            }
-
-            delay(2500.milliseconds)
-
-            // The splash can't be gone back to.
-            Verktex.resetScenes(menu)
-
-            FrameRateMonitor.start()
         }
+    }
+
+    // Loads the game while the splash shows, then shows the menu.
+    private suspend fun load(splashScene: SplashScene, host: OsuGameHost) {
+        DatabaseManager.open()
+        // The skins and the files of the beatmap sets, which the skin and the library find
+        // theirs in.
+        Skins.load()
+        LibraryFiles.load()
+        init()
+
+        // The "Show FPS" setting shows the engine's performance overlay.
+        Settings[VerktexSettings.ShowPerformanceOverlay] = Settings[OsuSettings.ShowFps]
+
+        // The resolution scale setting is stored as a percentage.
+        Settings[VerktexSettings.ResolutionScale] = Settings[OsuSettings.ResolutionScale] / 100f
+
+        // The difficulties are calculated after the refresh, which resets the outdated ones first.
+        LibraryManager.loadFromDatabase()
+
+        splashScene.playWelcomeAnimation()
+
+        // The menu is prepared while the splash shows, so that its intro doesn't wait for it.
+        // Every scene from the menu on is drawn over the selected beatmap's background, the
+        // splash over black: installed dark, it loads its texture meanwhile.
+        Verktex.withTreeLock {
+            BeatmapBackground.install()
+            BeatmapBackground.setBrightness(0f)
+        }
+
+        val menu = MainScene(playIntro = true)
+        menu.prepareIntro()
+
+        // What runs in the background waits for the intro, which it would make stutter.
+        menu.onIntroFinished = {
+            // Before the host's, so that a file the game was opened with is imported after it.
+            LibraryImport.refresh()
+
+            host.onGameStarted()
+
+            GameUpdater.checkOnStart()
+
+            // What the editor had as the game was closed, if anything.
+            EditorRecovery.folder = Platform.storage.dataDirectory / "editor-recovery"
+            EditorScene.offerRecovery()
+
+            // On the first run, the setup guide shows over the menu, unless the data of an installation before
+            // this one is used.
+            SharedStorage.checkOnStart { SetupGuide.showIfFirstRun() }
+        }
+
+        delay(2500.milliseconds)
+
+        // The splash can't be gone back to.
+        Verktex.resetScenes(menu)
+
+        FrameRateMonitor.start()
     }
 
     // The folder of the replays, in the data directory as the file store is.
