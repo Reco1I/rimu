@@ -51,6 +51,14 @@ object OsuSettings {
     val all: Map<String, OsuSettingKey<*>>
         get() = keys
 
+    /**
+     * The names of the settings other applications mustn't read, which stay in the application's private folder wherever
+     * the others are ([Settings.privateNames], [DataFolder]). Not every [sensitive][OsuSettingKey.isSensitive] one: the
+     * others go with the data, e.g. the versions its star ratings are of.
+     */
+    val privateNames: Set<String>
+        get() = setOf(OnlineUsername.name, OnlineToken.name, InstallId.name)
+
 
     //region Graphics
 

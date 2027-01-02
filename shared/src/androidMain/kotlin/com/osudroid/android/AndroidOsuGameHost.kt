@@ -24,6 +24,9 @@ import com.osudroid.OsuGameHost
 import com.osudroid.library.BeatmapCache
 import com.osudroid.library.LibraryImport
 import com.osudroid.debug.QuickPlay
+import com.osudroid.data.DatabaseManager
+import com.osudroid.settings.DataFolder
+import com.osudroid.settings.OsuSettings
 import com.osudroid.difficulty.BeatmapDifficultyCalculator
 import com.osudroid.multiplayer.MultiplayerClient
 import com.osudroid.multiplayer.api.LobbyAPI
@@ -40,6 +43,7 @@ import com.reco1l.verktex.ui.toast.Toasts
 import java.io.File
 import java.io.IOException
 import okio.Path
+import okio.Path.Companion.toOkioPath
 import okio.Path.Companion.toPath
 import okio.buffer
 import okio.sink
@@ -76,7 +80,11 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
         super.onCreate(savedInstanceState)
     }
 
-    override fun onEngineInitialized() = OsuGame.start()
+    override fun onEngineInitialized() {
+        // Before the game reads them: the data directory may be one other applications read.
+        Settings.privateNames = OsuSettings.privateNames
+        OsuGame.start()
+    }
 
     override fun onEngineStarted() = OsuGame.onEngineStarted()
 
@@ -360,6 +368,30 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
     override val canRestart: Boolean
         get() = true
 
+    //region Data folder
+
+    // Read as the engine is initialized, before the settings and the database.
+    override val dataDirectory: Path
+        get() = dataFolder.current
+
+    override val dataFolder: DataFolder
+        get() = processDataFolder ?: createDataFolder().also { processDataFolder = it }
+
+    @Suppress("DEPRECATION")
+    private fun createDataFolder(): DataFolder {
+        val isMounted = Environment.getExternalStorageState() == Environment.MEDIA_MOUNTED
+        // Debug and profile builds are another application, whose files the release's wouldn't know.
+        val name = if (packageName.endsWith(".debug")) "rimu-debug" else "rimu"
+
+        return DataFolder(
+            privateDirectory = filesDir.toOkioPath(),
+            sharedDirectory = if (isMounted) Environment.getExternalStorageDirectory().toOkioPath() / name else null,
+            databaseName = DatabaseManager.fileName(buildType)
+        ).apply { resolve(hasStorageAccess) }
+    }
+
+    //endregion
+
     //region Storage access
 
     // Android 11 and newer: access to all files, granted in the system's settings. Older: the storage permission.
@@ -450,6 +482,9 @@ abstract class AndroidOsuGameHost : AndroidGameHost(), OsuGameHost {
 
 
     private companion object {
+        // The process's, not the activity's: the folder can't change while the database and the settings are open.
+        var processDataFolder: DataFolder? = null
+
         const val GIBIBYTE = 1073741824.0
 
         const val STORAGE_ACCESS_NEEDED = "rimu! needs access to the storage to open this file."

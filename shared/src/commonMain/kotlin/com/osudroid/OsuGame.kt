@@ -27,6 +27,7 @@ import com.osudroid.skinning.Skin
 import com.osudroid.ui.BeatmapBackground
 import com.osudroid.ui.scenes.SplashScene
 import com.osudroid.ui.scenes.mainmenu.MainScene
+import com.osudroid.ui.scenes.settings.SharedStorage
 import com.osudroid.ui.scenes.setup.SetupGuide
 import com.osudroid.update.GameUpdater
 import com.reco1l.verktex.Logger
@@ -210,8 +211,9 @@ object OsuGame {
                 EditorRecovery.folder = Platform.storage.dataDirectory / "editor-recovery"
                 EditorScene.offerRecovery()
 
-                // On the first run, the setup guide shows over the menu.
-                SetupGuide.showIfFirstRun()
+                // On the first run, the setup guide shows over the menu, unless the data of an installation before
+                // this one is used.
+                SharedStorage.checkOnStart { SetupGuide.showIfFirstRun() }
             }
 
             delay(2500.milliseconds)
@@ -223,7 +225,7 @@ object OsuGame {
         }
     }
 
-    // The folder of the replays, in the application's private folder as the file store is.
+    // The folder of the replays, in the data directory as the file store is.
     private fun createGameFolders() {
         try {
             Platform.fileSystem.createDirectories(GameFolders.scorePath.toPath())

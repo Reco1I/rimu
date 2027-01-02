@@ -38,6 +38,7 @@ import kotlin.math.max
 import com.reco1l.verktex.ui.form.FormSeekBar
 import com.reco1l.verktex.ui.form.FormInput
 import com.reco1l.verktex.ui.form.FormControl
+import com.reco1l.verktex.ui.form.FormCheckbox
 import com.osudroid.multiplayer.api.model.WinCondition
 import com.osudroid.multiplayer.api.model.RoomTeam
 import com.osudroid.multiplayer.api.model.TeamMode
@@ -835,6 +836,36 @@ private fun antiAliasingOption() = SettingsOption(
 )
 
 /**
+ * Whether the game's data is kept in the shared storage, on the hosts where it can be ([OsuGameHost.dataFolder]). It isn't
+ * a setting, as it tells where the settings are: changing it moves the data and restarts the game, see [SharedStorage].
+ */
+private fun sharedStorageOption(): SettingsOption {
+    var checkbox: FormCheckbox? = null
+
+    return SettingsOption(
+        type = Type.Checkbox,
+        key = "sharedStorage",
+        title = Res.string.opt_shared_storage_title,
+        summary = Res.string.opt_shared_storage_summary,
+        initialValue = { OsuGameHost.current.dataFolder?.isShared ?: false },
+        onAttach = {
+            checkbox = it as FormCheckbox
+            // Not from a multiplayer room, which the restart would leave.
+            it.isVisible = OsuGameHost.current.dataFolder != null && OsuGame.multiplayer == null
+        },
+        onChange = { value ->
+            val folder = OsuGameHost.current.dataFolder
+            val changed = checkbox
+
+            // Set back to what it is when nothing changed, which comes here too.
+            if (folder != null && value != folder.isShared) {
+                SharedStorage.change(folder, toShared = value as Boolean) { changed?.value = folder.isShared }
+            }
+        }
+    )
+}
+
+/**
  * Asks to restart the game for a setting the engine only reads when it starts, telling [message] (why, what the change
  * does). The game restarts right away when confirmed, the change waits for the next start otherwise. Hosts that can't
  * restart the game ([OsuGameHost.canRestart]) only tell it.
@@ -1112,6 +1143,7 @@ val librarySection = listOf(
     SettingsCategory(
         title = Res.string.opt_category_storage,
         options = listOf(
+            sharedStorageOption(),
             SettingsOption(
                 type = Type.Button,
                 key = "clear_beatmap_cache",

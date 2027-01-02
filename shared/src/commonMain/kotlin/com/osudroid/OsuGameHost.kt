@@ -1,5 +1,6 @@
 package com.osudroid
 
+import com.osudroid.settings.DataFolder
 import com.reco1l.verktex.GameHost
 import com.reco1l.verktex.Platform
 import com.reco1l.verktex.Verktex
@@ -49,6 +50,14 @@ interface OsuGameHost : GameHost {
      * settings to the downloads folder).
      */
     suspend fun requestStorageAccess(): Boolean = hasStorageAccess
+
+
+    /**
+     * Where the game's data is kept, on hosts whose player can choose it, null on the others. Changing it takes
+     * [restart].
+     */
+    val dataFolder: DataFolder?
+        get() = null
 
 
     /**

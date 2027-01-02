@@ -21,7 +21,7 @@ import okio.Path.Companion.toPath
 object LibraryFiles {
 
     /**
-     * The file store, in the application's private folder, next to the database. Tests give one of
+     * The file store, in the data directory, next to the database. Tests give one of
      * their own.
      */
     var store: FileStore

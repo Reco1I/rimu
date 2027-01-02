@@ -59,12 +59,16 @@ object DatabaseManager {
         get() = database.getBeatmapStatusTable()
 
     /**
-     * The path to the database file, in the application's private folder: the game's folder is
-     * shared with osu!droid, and only keeps what the player handles (beatmaps, skins, replays).
+     * The name of the database file of a build of [buildType].
+     */
+    fun fileName(buildType: String) = "room-$buildType.db"
+
+    /**
+     * The path to the database file, in the data directory.
      */
     @JvmStatic
     val databasePath: String
-        get() = (Platform.storage.dataDirectory / "databases" / "room-${Platform.application.buildType}.db").toString()
+        get() = (Platform.storage.dataDirectory / "databases" / fileName(Platform.application.buildType)).toString()
 
     /**
      * The database, set once it's open, see [open].
